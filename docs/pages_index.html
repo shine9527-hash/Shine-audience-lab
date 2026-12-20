@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shine · AI 虚拟观众实验室 v1.0 静态预览</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 15% 10%, #192030 0%, #0b0e14 55%, #07090d 100%);
+    color: #f3f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.65;
+    padding: 32px 20px 56px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; letter-spacing: 1.2px;
+    color: #f5b041; margin-bottom: 10px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #f5b041; }
+  h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 800; line-height: 1.25; color: #fff; }
+  .lead { margin-top: 12px; font-size: 16px; color: #a7b1c4; max-width: 720px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 20px; border-radius: 12px; font-size: 14.5px; font-weight: 700;
+    text-decoration: none; transition: opacity .15s ease;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn-primary { background: linear-gradient(135deg, #f5b041, #e67e22); color: #0b0e14; }
+  .btn-sec { background: rgba(255,255,255,0.08); color: #e8edf5; border: 1px solid rgba(255,255,255,0.14); }
+  .shot {
+    margin-top: 28px; border-radius: 16px; overflow: hidden;
+    border: 1px solid rgba(245,176,65,0.30);
+    box-shadow: 0 22px 54px rgba(0,0,0,0.55); background: #0d111a;
+  }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot-cap { padding: 12px 16px; font-size: 13px; color: #9ba5b7; border-top: 1px solid rgba(255,255,255,0.08); }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 26px; }
+  .card {
+    background: rgba(20,25,36,0.88); border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 14px; padding: 18px 20px;
+  }
+  .card h2 { font-size: 16px; color: #f5b041; margin-bottom: 8px; }
+  .card p { font-size: 14px; color: #cbd5e1; }
+  .box {
+    margin-top: 26px; padding: 20px 22px; border-radius: 14px;
+    background: rgba(20,25,36,0.92); border: 1px solid rgba(255,255,255,0.10);
+  }
+  .box h3 { font-size: 15.5px; color: #fff; margin-bottom: 10px; }
+  pre {
+    background: #090c12; border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 10px; padding: 14px; overflow-x: auto;
+    font-size: 13px; color: #fde68a; white-space: pre-wrap; word-break: break-word;
+  }
+  .nav-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .pill {
+    font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12);
+  }
+  .pill.active { background: rgba(245,176,65,0.18); color: #f5b041; border-color: rgba(245,176,65,0.45); }
+  .sample-box {
+    margin-top: 22px; padding: 18px 20px; border-radius: 14px;
+    background: rgba(20,25,36,0.90); border: 1px solid rgba(245,176,65,0.22);
+    display: grid; grid-template-columns: minmax(220px, 320px) 1fr; gap: 18px; align-items: center;
+  }
+  @media (max-width: 680px) { .sample-box { grid-template-columns: 1fr; } }
+  .sample-box video { width: 100%; border-radius: 10px; background: #000; display: block; }
+  .sample-box h3 { font-size: 15.5px; color: #f5b041; margin-bottom: 6px; }
+  .sample-box p { font-size: 13.5px; color: #cbd5e1; }
+  .note { margin-top: 18px; font-size: 13px; color: #8c96a8; }
+  .note a { color: #93c5fd; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow"><span class="dot"></span>SHINE AUDIENCE LAB v1.0 · 静态预览页（完整版需本机启动）</div>
+  <div class="nav-pills" aria-label="本机放映厅同名导航预览">
+    <span class="pill active">开头 PK</span>
+    <span class="pill">单条试映</span>
+    <span class="pill">我的观众</span>
+  </div>
+  <h1>两条开头，哪条更值得发？</h1>
+  <p class="lead">把两条视频放进本机浏览器，先免费并排慢放前 2 秒；需要第二个意见时，让 AI 换个顺序再看一遍。本页为公开静态介绍，不收集 API 密钥，也不上传你的任何视频。</p>
+
+  <div class="cta-row">
+    <a class="btn btn-primary" href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest">下载最新版创作者安装包（ZIP）</a>
+    <a class="btn btn-sec" href="https://github.com/shine9527-hash/Shine-audience-lab">查看 GitHub 仓库与文档</a>
+    <a class="btn btn-sec" href="./classic.html">体验经典版静态练习（《雨中来客》）</a>
+  </div>
+
+  <div class="shot">
+    <img src="./examples/v1-creator-home.png" alt="Shine v1.0 开头选片暗黑放映厅界面">
+    <div class="shot-cap">▲ 新版 v1.0 暗黑放映厅首页（内置示例图）。本机启动后顶部可见同名导航：开头 PK · 单条试映 · 我的观众。</div>
+  </div>
+
+  <div class="sample-box">
+    <video controls playsinline preload="metadata" src="./examples/ridge.mp4"></video>
+    <div>
+      <h3>免费内置 2 秒示例：《山那边》</h3>
+      <p>没带自己的片子也能直接试：现在可先点击左侧播放这段内置 2 秒有声示例；下载本机启动后，进入<strong>「单条试映 → 免费看 5 种模拟反应」</strong>即可免密钥离线跑完完整试映体验。</p>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="card">
+      <h2>① 开头 PK（本机启动可用）</h2>
+      <p>免费并排拖动同一条时间轴回看前 2 秒；确认后才向 Gemini 发送两条开头做双向互换有声盲测，冲突或差距过小直接留给你决定。</p>
+    </div>
+    <div class="card">
+      <h2>② 单条试映 + 4+1 改片卡</h2>
+      <p>支持免密钥体验内置 2 秒示例《山那边》（5 种模拟反应），也支持本机免费版 / 豆包 6 帧 / Gemini 有声三种档位。</p>
+    </div>
+    <div class="card">
+      <h2>③ 我的观众 · 24h 核对</h2>
+      <p>导入近期同类 5 条旧片与真实 2 秒跳出率，无需手填日期；支持旧片档案首帧管理、跨组转移、撤回与发后 24–25h 实测核对。</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>30 秒在本机启动完整版（需 Python 3.10+、FFmpeg 和 FFprobe）</h3>
+    <p style="font-size:13.5px;color:#cbd5e1;margin-bottom:10px;">Windows 下载解压后双击 <strong>启动新版.cmd</strong> 即可；更省事的办法，直接把下面这段话复制给 <strong>豆包办公 / WorkBuddy / 千问办公</strong>（连下载安装都能帮着办好）：</p>
+    <pre>请帮我下载/安装并启动 Shine-audience-lab（https://github.com/shine9527-hash/Shine-audience-lab），在本机建立属于我的「观众实验室」（如果我当前文件夹已解压好，直接在这里启动即可）。
+1. 先读仓库里的 AI_SETUP.md，检查 Python 3.10+、ffmpeg 和 ffprobe；缺依赖先告诉我怎么装，不要上传我的视频，也不要读取或索要我的 API 密钥。
+2. 只在本机 127.0.0.1 的空闲端口 8800 启动 room.py，确认页面能打开并看到“哪条开头更留人？”，把可点击的本机网址发给我；不要替我选作品，也不要私自调用付费模型。
+3. 启动完成后，结合界面里的三个入口，用大白话教我怎么长期用好它：
+   - 【开头 PK】当我有多个待发视频开头（hook）拿不准时，如何先免费并排回看前 2 秒，再按需挑出更留人的版本；
+   - 【我的观众】如何建立我自己的历史视频数据档案（先导入 5 条同类型近期旧片与真实 2 秒跳出率），并在每次发完满 24 小时后回来填真实数据，让每次发布都成为下一次判断的养料；
+   - 【单条试映】如何持续迭代我的作品、看 4+1 观众视角改片建议，让 2 秒跳出预估更准、短视频内容越来越好。</pre>
+  </div>
+
+  <p class="note">
+    说明：完整版运行在你自己的电脑 <code>http://127.0.0.1:8800/</code>，原片与 SQLite 记录不上传任何作者服务器。旧版静态练习页位于 <a href="./classic.html">classic.html</a>（离线单条粗估体验，与新版多标签放映厅不同）。
+  </p>
+</div>
+</body>
+</html>

@@ -20,15 +20,32 @@ jobs:
       - name: Install FFmpeg (macOS)
         if: runner.os == 'macOS'
         run: brew install ffmpeg
-      - name: Run tests (Unix)
+      - name: Install FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y }
+      - name: Log toolchain versions (Unix)
         if: runner.os != 'Windows'
         run: |
-          python3 -B -X utf8 -m unittest discover -s tests -v
-          python3 -B -X utf8 skills/opening-2s/scripts/verify_offline.py
-      - name: Run tests (Windows)
+          python3 --version
+          ffmpeg -version | head -n 1
+      - name: Log toolchain versions (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y }
-          python -B -X utf8 -m unittest discover -s tests -v
-          python -B -X utf8 skills/opening-2s/scripts/verify_offline.py
+          python --version
+          (ffmpeg -version | Select-Object -First 1)
+      - name: Run offline verification (Unix)
+        if: runner.os != 'Windows'
+        run: python3 -B -S -X utf8 skills/opening-2s/scripts/verify_offline.py
+      - name: Run offline verification (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: python -B -S -X utf8 skills/opening-2s/scripts/verify_offline.py
+      - name: Run unit tests (Unix)
+        if: runner.os != 'Windows'
+        run: python3 -B -S -X utf8 -m unittest discover -s tests -v
+      - name: Run unit tests (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: python -B -S -X utf8 -m unittest discover -s tests -v

@@ -1,14 +1,25 @@
 # Shine · AI Screening Room
 
-**Will viewers still be there when the moment lands?**
+**Two openings — which one earns the next second? Only one clip — what should you fix before posting?**
 
-Play the first two seconds, estimate early exits, and pause at a possible swipe. Let someone see about 0.8 seconds without sound and guess what happens next. A timed pause is kept separate from a voluntary swipe.
+Drop your videos into a local dark-cinema browser room to inspect the first 2 seconds side by side for free. When you want a second opinion, run order-swapped audio-video opening PK (abstaining on conflicts or tiny margins), test single clips with 4+1 audience feedback, and calibrate against your own 24–25h outcomes. Everything stays on your machine (`127.0.0.1:8800`).
 
-[简体中文](README.md) · [Methods](docs/method.md) · [Personal mode](personal/README.md)
+[Download Latest Release (ZIP)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) · [简体中文](README.md) · [Setup & Keys](AI_SETUP.md) · [Capability Matrix](CAPABILITY_MATRIX.md) · [Methods](docs/method.md)
+
+![Shine v1.0 Creator Edition opening PK home screen](examples/v1-creator-home.png)
+
+**Quick start (Python 3.10+, FFmpeg & FFprobe, pure stdlib — no `pip install` needed):**
+- **Windows**: Extract and double-click **`启动新版.cmd`**, then open `http://127.0.0.1:8800/`.
+- **macOS / Linux**: Run `python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`, then open `http://127.0.0.1:8800/`.
+- **No clips or API key yet?** Open "单条试映" → "免费看 5 种模拟反应" to inspect the built-in 2-second sample locally for free. The UI is in Simplified Chinese.
+
+---
+
+## Classic Offline Archive & Earlier Research Notes
 
 ![Two frames from the included clip and five scripted reactions](examples/screen.png)
 
-**Try it locally.** Extract the folder and open `room.html` in Chrome or Edge. The demo reactions are scripted. Browser estimates on your own clip are approximate. Custom AI reactions need a configured service, explicit consent and potentially a paid request. The interface is in Simplified Chinese.
+**Try the classic static page.** Extract the folder and open `room.html` in Chrome or Edge. The demo reactions are scripted. Browser estimates on your own clip are approximate. Custom AI reactions need a configured service, explicit consent and potentially a paid request. The interface is in Simplified Chinese.
 
 - **Full local app (Python 3.11+ & FFmpeg/ffprobe, loopback `127.0.0.1` only)**:
   - Windows: double-click `start-windows.cmd` (or `start-with-api.cmd`); for the Track-First Personal Calibration Desk (`/personal`, separate local ledger), double-click `start-personal.cmd` (or `start-personal-ai.cmd`).

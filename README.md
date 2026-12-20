@@ -2,7 +2,7 @@
 
 **两条开头，哪条更值得发？** 放入 A 和 B，先免费并排看前 2 秒。需要第二个意见时，让 AI 换个顺序再看一遍。两次看法打架或差距太小，Shine 会留给你自己选。
 
-[下载 v1.0.0](https://github.com/shine9527-hash/Shine-audience-lab/releases/download/v1.0.0/Shine-audience-lab-v1.0.0.zip) · [启动指南](AI_SETUP.md) · [能力边界](CAPABILITY_MATRIX.md) · [English](README.en.md)
+[下载最新版安装包（ZIP）](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) · [启动指南](AI_SETUP.md) · [能力边界](CAPABILITY_MATRIX.md) · [English](README.en.md)
 
 ![Shine 开头选片界面，左右分别放入 A 和 B](examples/v1-creator-home.png)
 
@@ -17,10 +17,16 @@
 
 ### 方式一：最省事——把下面这段话复制给「豆包办公 / WorkBuddy / 千问办公 / Claude Code」
 
-下载解压本仓库后，把下面这段发给任何有本机文件和终端权限的 AI 助手，它会自动检查环境并给出可点击网址：
+不用自己敲命令，直接把下面这段话发给任何有本机文件和终端权限的 AI 助手，它会帮你安装检查环境、拉起放映厅并教你上手：
 
 ```text
-请在我当前解压的 Shine-audience-lab 文件夹中启动放映厅。先读 AI_SETUP.md，检查 Python 3.10+、ffmpeg 和 ffprobe。缺少依赖先告诉我，不要上传视频或读取密钥。只在本机 127.0.0.1 的空闲端口 8800 启动 room.py，验证首页能看到“哪条开头更留人？”，把可点击的本机链接给我。不要替我选择作品或调用付费模型。
+请帮我下载/安装并启动 Shine-audience-lab（https://github.com/shine9527-hash/Shine-audience-lab），在本机建立属于我的「观众实验室」（如果我当前文件夹已解压好，直接在这里启动即可）。
+1. 先读仓库里的 AI_SETUP.md，检查 Python 3.10+、ffmpeg 和 ffprobe；缺依赖先告诉我怎么装，不要上传我的视频，也不要读取或索要我的 API 密钥。
+2. 只在本机 127.0.0.1 的空闲端口 8800 启动 room.py，确认页面能打开并看到“哪条开头更留人？”，把可点击的本机网址发给我；不要替我选作品，也不要私自调用付费模型。
+3. 启动完成后，结合界面里的三个入口，用大白话教我怎么长期用好它：
+   - 【开头 PK】当我有多个待发视频开头（hook）拿不准时，如何先免费并排回看前 2 秒，再按需挑出更留人的版本；
+   - 【我的观众】如何建立我自己的历史视频数据档案（先导入 5 条同类型近期旧片与真实 2 秒跳出率），并在每次发完满 24 小时后回来填真实数据，让每次发布都成为下一次判断的养料；
+   - 【单条试映】如何持续迭代我的作品、看 4+1 观众视角改片建议，让 2 秒跳出预估更准、短视频内容越来越好。
 ```
 
 ### 方式二：手动启动

@@ -1,9 +1,12 @@
 """Behavioral invariants of forward replay. All fixtures are synthetic."""
+import importlib.util
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from personal import account, feedback, track as t
+
+HAS_NUMPY = bool(importlib.util.find_spec("numpy"))
 
 
 def bank(n=12):
@@ -13,6 +16,7 @@ def bank(n=12):
                  a=-30.+i%7, x=17.+(i*3)%8, y=float(15+13*i%35)) for i in range(n)]
 
 
+@unittest.skipUnless(HAS_NUMPY, "requires optional numpy")
 class AccountTest(unittest.TestCase):
     def test_only_the_prefix_matters(self):
         rows=bank()

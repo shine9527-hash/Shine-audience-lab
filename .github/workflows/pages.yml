@@ -1,5 +1,7 @@
 name: Deploy static preview to GitHub Pages
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +21,10 @@ jobs:
       - name: Assemble static preview site
         run: |
           mkdir -p _site/examples
-          cp room.html _site/index.html
+          cp docs/pages_index.html _site/index.html
+          cp examples/v1-creator-home.png _site/examples/v1-creator-home.png
+          cp examples/ridge.mp4 _site/examples/ridge.mp4
+          cp room.html _site/classic.html
           cp examples/rain.mp4 _site/examples/rain.mp4
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
