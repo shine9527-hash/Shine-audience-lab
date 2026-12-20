@@ -1,0 +1,3607 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>个人赛道校准台 · Shine-audience-lab</title>
+<style>
+*{box-sizing:border-box}
+:where(body,.libraryBody){margin:0;color:#f5f1ea;background:#0e1011;font:15px/1.64 system-ui,"Microsoft YaHei",sans-serif;--h:#f6c67c;--m:#a6aeac;--green:#76dfbe;--risk:#fca5a5;--line:#2d3130;--card:#17191a;--soft:#202322;color-scheme:dark}
+main,header{max-width:1100px;margin:auto;padding:0 24px}
+header,.flex,.choice,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{min-height:70px;border-bottom:1px solid var(--line);padding-top:10px;padding-bottom:10px}
+header strong{font-size:17px;letter-spacing:.4px;display:flex;align-items:center;gap:8px}
+
+.badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid rgba(246,198,124,.4);color:var(--h);background:rgba(246,198,124,.08)}
+.badge.ok{border-color:rgba(118,223,190,.45);color:var(--green);background:rgba(118,223,190,.09)}
+.badge.bad{border-color:rgba(252,165,165,.45);color:var(--risk);background:rgba(252,165,165,.09)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.24;margin:8px 0}
+h2{font-size:18.5px;line-height:1.38}
+h3{font-size:14.5px;line-height:1.4;color:#f3efe8}
+small,footer{font-size:12.5px;color:var(--m)}
+a{color:var(--h);text-underline-offset:3px}
+p{color:#c6ccc9}
+b,em{color:var(--h);font-style:normal}
+code{font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;background:#111314;border:1px solid var(--line);padding:2px 6px;border-radius:6px;color:#f3e2c2;word-break:break-all}
+button,select,input[type=number],input[type=text],input[type=password],.btn{font:inherit;font-size:14px;border:1px solid #444847;border-radius:9px;background:#242726;color:inherit;padding:8px 13px;cursor:pointer;text-decoration:none}
+input[type=number],input[type=text],input[type=password]{cursor:text;background:#121415}
+input[type=number]{width:84px;padding:6px 9px}
+input[type=text],input[type=password]{min-width:220px;flex:1}
+button:hover:not(:disabled),.btn:hover,.drop:hover,.pick-box:hover{border-color:var(--h)}
+:focus-visible{outline:3px solid var(--h);outline-offset:3px}
+button:disabled,select:disabled{opacity:.48;cursor:default}
+.go{background:var(--h);font-weight:700;color:#21180d;border:none;padding:10px 18px}
+.ghost{background:transparent;border-color:#3b403f;font-size:13px;padding:7px 11px}
+.danger{border-color:rgba(252,165,165,.5);color:var(--risk);background:transparent}
+section{margin:24px 0}
+article{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card)}
+.tag{letter-spacing:1.1px;font-size:11.5px;font-weight:700;color:var(--green)}
+.tag.risk{color:var(--risk)}
+.grid{display:grid;grid-template-columns:1.02fr 1fr;gap:18px;align-items:stretch}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.drop,.pick-box{min-height:112px;padding:18px;border:1px dashed #646158;text-align:center;display:grid;align-content:center;justify-items:center;gap:4px;cursor:pointer;border-radius:12px;background:linear-gradient(135deg,#25211a,#151717);overflow-wrap:anywhere}
+.drop span,.pick-box span{color:var(--h);font-size:24px;line-height:1}
+.drop strong,.pick-box strong{font-size:15.5px}
+.sub-card{margin-top:16px;padding:16px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.warn-box{margin-top:12px;padding:11px 14px;border-radius:10px;background:rgba(252,165,165,.08);border:1px solid rgba(252,165,165,.36);font-size:13px;color:#ffd2d2}
+.warn-box.amber{background:rgba(246,198,124,.09);border-color:rgba(246,198,124,.4);color:#ffe4b8}
+.warn-box.ok{background:rgba(118,223,190,.07);border-color:rgba(118,223,190,.32);color:#c9f5e6}
+.warn-box ul{margin:6px 0 0 18px;padding:0}
+tr.is-excluded{opacity:.58}
+.meta-pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pill{font-size:12px;padding:3px 9px;border-radius:999px;background:#111314;border:1px solid #3c4240;color:#dde2df;font-variant-numeric:tabular-nums}
+.tbl-wrap{margin-top:12px;max-height:310px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:7px 9px;border-bottom:1px solid #262928;text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:#141617;color:#d6dbd8;font-weight:600;white-space:nowrap}
+tr.is-blocked{background:rgba(252,165,165,.06)}
+.env-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:10px}
+.env-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#131516;border:1px solid var(--line);font-size:12.5px}
+.prog-track{height:8px;border-radius:999px;background:#111314;border:1px solid var(--line);overflow:hidden;margin-top:10px}
+.prog-fill{height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--h));transition:width .2s}
+#info,#pkErr,#wizMsg{color:#ffd5a2;font-size:13.5px;margin-top:10px;min-height:1.2em}
+#result{background:radial-gradient(ellipse at 100% 0,#28312a,var(--card) 66%);display:flex;flex-direction:column;justify-content:flex-start}
+#result p{margin-top:8px;font-size:13.5px}
+#answer{font:700 44px/1.18 system-ui;font-variant-numeric:tabular-nums;margin:6px 0;color:var(--green)}
+.num{font-variant-numeric:tabular-nums}
+.contrib-wrap{margin-top:12px;padding:12px 14px;border-radius:10px;background:#141718;border:1px solid var(--line)}
+.contrib-row{display:grid;grid-template-columns:1.3fr 1fr auto;align-items:center;gap:8px;margin-top:7px;font-size:12.5px}
+.bar-bg{position:relative;height:8px;border-radius:999px;background:#0b0d0e;border:1px solid #2a2e2d;overflow:hidden}
+.bar-mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#555a58}
+.bar-seg{position:absolute;top:0;bottom:0;border-radius:999px}
+.bar-seg.pos{left:50%;background:var(--risk)}
+.bar-seg.neg{right:50%;background:var(--green)}
+.hyp-wrap{margin-top:10px;padding:12px 14px;border-radius:10px;background:rgba(246,198,124,.05);border:1px solid rgba(246,198,124,.24)}
+.hyp-item{margin-top:8px;padding:8px 10px;border-radius:8px;background:#141617;border:1px solid var(--line);font-size:12.5px}
+.numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:16px}
+.numbers strong{display:block;font-size:23px;color:var(--green);margin-top:2px}
+.numbers .kpi{padding:10px 12px;border-radius:10px;background:var(--soft);border:1px solid var(--line)}
+.numbers .kpi.muted-kpi strong{color:#e6e2da;font-size:20px}
+#strip{display:flex;align-items:flex-end;gap:5px;margin:16px 0 8px;min-height:110px;overflow-x:auto;padding:6px 1px}
+#strip button{flex:1;min-width:22px;background:none;border:0;border-radius:0;padding:0;font-size:11px;color:#c3c5c2;display:grid;gap:5px;justify-items:center}
+#strip button span{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--h)}
+#strip button[data-good] span{background:#609f90}
+#strip button[aria-current=true] span{box-shadow:0 0 0 2px #fff}
+#explain{background:var(--soft);padding:12px 16px;border-radius:8px;font-size:13.5px;margin-top:10px}
+#buttons,.actions{margin-top:12px;justify-content:flex-start}
+#memo{margin-top:8px}
+#permit,.consent-box{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(246,198,124,.07);border:1px solid rgba(246,198,124,.28);font-size:13px}
+#permit label,.consent-box label,.chk-line{display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px}
+input[type=checkbox]{accent-color:var(--h);margin-top:3px;flex:0 0 auto}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;color:var(--h);font-size:13px;font-weight:600}
+details p{font-size:12.5px;margin-top:6px}
+.nb-list,.pk-list{display:grid;gap:6px;margin-top:8px}
+.nb-item,.pk-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 11px;border-radius:8px;background:var(--soft);font-size:13px;border:1px solid var(--line)}
+.pk-pills{display:flex;gap:6px;flex-wrap:wrap}
+.pk-verdict{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.pk-card{border-radius:12px;padding:16px;border:1px solid var(--line);background:var(--soft)}
+.pk-card.best{border-color:rgba(118,223,190,.42);background:linear-gradient(150deg,rgba(118,223,190,.09),var(--soft))}
+.pk-card.risk{border-color:rgba(252,165,165,.38);background:linear-gradient(150deg,rgba(252,165,165,.08),var(--soft))}
+.pk-pick{font-size:20px;font-weight:700;margin:6px 0 4px;overflow-wrap:anywhere}
+.pk-card.best .pk-pick{color:var(--green)}
+.pk-card.risk .pk-pick{color:var(--risk)}
+footer{padding:16px 0 44px;border-top:1px solid var(--line);margin-top:32px}
+[hidden]{display:none!important}
+.sr{position:absolute;left:-10000px}
+@media(max-width:760px){
+  main,header{padding:0 14px}
+  .grid,.grid-2,.pk-verdict{grid-template-columns:1fr}
+  article{padding:15px}
+  section{margin:18px 0}
+  .go,#mode,#wizMode{width:100%}
+  input[type=text],input[type=password]{min-width:0;width:100%}
+  .contrib-row{grid-template-columns:1fr auto}
+  .contrib-row .bar-bg{display:none}
+}
+/* Selection, import and screening share one grid and color palette. */
+:where(body,.libraryBody){--h:#f5be72;--line:#2c2d33;--m:#aaaab4;--risk:#ff9f9b;--card:#151519;--soft:#1d1d23;background:radial-gradient(ellipse 72% 45% at 50% 0%,#171514 0%,transparent 76%),#0b0b0e;color:#f6f5f2;font-family:"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;min-height:100vh}
+details:not([open])>:not(summary){display:none!important}
+main,header{max-width:1136px;padding-inline:32px}
+main{display:flex;flex-direction:column;min-height:calc(100vh - 72px)}
+main>*{min-width:0}
+header{height:72px}
+.brand{display:flex;align-items:center;gap:7px;font-size:21px;font-weight:700;letter-spacing:-.8px}
+.brand span{font-size:14px;color:#bbbcc4;letter-spacing:0;font-weight:500;border-left:1px solid #434348;padding-left:14px;margin-left:9px}
+header a{font-size:14px;text-decoration:none;color:var(--m)}
+header a:hover{color:var(--h)}
+header .choice{gap:22px}
+#home{border-radius:9px;border:1px solid #36363d;background:#18181e;padding:6px 13px;color:#ebeaf0}
+#home:hover{border-color:var(--h)}
+h1{font-size:clamp(28px,3.15vw,42px);line-height:1.35;letter-spacing:-.7px;margin:0}
+h1:focus{outline:0}
+h2{font-size:21px}
+h3{font-size:17px}
+main :where(button,input,select,small,p,label,strong,summary,div,section,article,span,h1,h2,h3){min-width:0;overflow-wrap:anywhere}
+select,input,button{max-width:100%}
+button,select,input[type=number],input[type=text],input[type=password]{background:#1f2026;border-color:#3c3c46;transition:background .15s,border-color .15s,color .15s}
+button:not(:disabled):hover{background:#292933}
+button.go{background:linear-gradient(180deg,#facb85,#f0b459);font-size:15px;font-weight:700;padding:12px 22px;color:#211508;border-radius:11px;line-height:1.6}
+button.go:hover:not(:disabled){background:#ffcf87}
+button.go:disabled{background:#39383a;color:#bdbbc3;opacity:.8}
+.ghost{background:none}
+section{margin:9px 0}
+#welcome{margin:34px 0 15px}
+#welcome .tag{display:none}
+#welcome:has(#steps[hidden]) #state:not([hidden]){display:block;color:var(--h);margin-bottom:8px;font-size:13px}
+#intro:not(:empty){margin-top:6px;font-size:15px;color:var(--m)}
+[data-step] #welcome{text-align:center;margin:clamp(28px,6vh,70px) 0 0}
+#steps{display:flex;gap:18px;justify-content:center;align-items:center;margin:0 auto 24px;list-style:none;padding:0;color:#a7a6ad;font-size:14px}
+#steps li{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#steps li+li::before{content:"";width:48px;height:1px;background:#414045;margin-right:12px}
+#steps li span{font:600 12px/23px "Segoe UI",sans-serif;color:inherit;width:24px;text-align:center;border-radius:50%;border:1px solid #414045}
+#steps li[aria-current=step]{color:var(--h);font-weight:600}
+#steps li[aria-current=step] span{color:#191410;background:var(--h);border-color:var(--h)}
+#setup{margin:0 0 32px}
+.comparison{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:16px;color:var(--m);font-size:15px}
+.comparison>span{display:inline-flex;align-items:center;gap:9px}
+.comparison>span+svg{color:#6c6970}
+.comparison span:last-child{color:#f6d49b}
+.comparison i{display:inline-block;width:15px;height:18px;border:1.5px solid currentColor;border-radius:4px;opacity:.82}
+.comparison span:last-child i{box-shadow:-3px -3px #181511,-4px -4px #f6d49b;margin-left:4px;transform:translateY(2px)}
+.track-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:clamp(28px,5.4vh,64px) 0 28px}
+.track-card{text-align:left;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto auto;padding:20px 18px 22px;gap:5px 8px;min-height:clamp(215px,28vh,255px);background:radial-gradient(ellipse 94% 86% at 16% 32%,rgba(var(--art),.083),transparent 84%),#141418;border:1px solid #303036;border-radius:19px;align-content:start;position:relative}
+.track-card[aria-pressed=true]{border-color:var(--h);background:linear-gradient(130deg,#312617,#1e1914 88%);box-shadow:inset 0 0 0 .5px #f1b35e}
+.track-card .tick{align-self:center;width:19px;height:19px;border-radius:50%;border:1.4px solid #595961}
+.track-card[aria-pressed=true] .tick{background:var(--h);border-color:var(--h);position:relative}
+.track-card[aria-pressed=true] .tick::before{content:"";width:8px;height:4px;position:absolute;top:4px;left:4px;transform:rotate(-45deg);border-left:2px solid #1a130d;border-bottom:2px solid #1a130d}
+.track-card .badge{justify-self:end;color:#c6c5cf;background:#222228;border:0;font-weight:500;padding:2px 9px;line-height:1.6;font-size:12px}
+.track-card .badge.ok{background:#17372f;color:#8ce6c7}
+.track-card svg{align-self:center;color:rgb(var(--art));grid-column:1/-1;width:76px;height:70px;margin:7px 0 12px -4px;filter:drop-shadow(0 4px 15px rgba(var(--art),.13))}
+.track-card strong,.track-card small{grid-column:1/-1}
+.track-card strong{font-size:22px;line-height:1.4;letter-spacing:.2px}
+.track-card small{font-size:14px;line-height:1.55;color:#b9b9c2}
+.track-card[aria-pressed=true] small{color:#d6c8b2}
+.track-card[data-track=talk]{--art:247,190,113}
+.track-card[data-track=code_animation]{--art:144,184,252}
+.track-card[data-track=huaguxi]{--art:240,153,164}
+.track-card[data-track=lifestyle]{--art:120,217,189}
+.track-card[data-track=other]{--art:197,171,250}
+.next{display:flex;align-items:center;justify-content:space-between;gap:22px}
+.next strong{font-size:16px;font-weight:600}
+.next p{font-size:13.5px;margin-top:3px;color:var(--m)}
+#toImport{display:flex;gap:22px;align-items:center;justify-content:center;flex:none;min-width:166px}
+#technical{margin-top:auto;border-top:1px solid var(--line);padding:16px 0}
+#technical summary,#usePath summary{color:var(--m);font-weight:500}
+#technical summary:hover,#usePath summary:hover{color:var(--h)}
+.tech-body{max-width:900px}
+.tech-body p{font-size:14px;line-height:1.8;margin-top:10px;color:var(--m)}
+.tech-body h3{margin-top:16px}
+footer{display:flex;justify-content:space-between;gap:9px;margin:0;padding:12px 0 20px;color:#95959e;font-size:12px;flex-wrap:wrap}
+#uploadPane{margin:26px 0 6px}
+.import-status{color:var(--m);font-size:14px}
+.pick-box,.drop{background:#15151a;border:1px dashed #53535d;border-radius:16px;gap:8px;min-height:200px;position:relative}
+.pick-box:focus-within,.drop:focus-within,.is-drag{border-color:var(--h);background:#251e18}
+.pick-box svg,.drop svg{color:var(--h);margin-bottom:4px}
+.pick-box strong{font-size:18px}
+.pick-box small{font-size:14px}
+.sr{position:absolute;left:0;width:1px;height:1px;clip-path:inset(50%)}
+#wizPreview{padding:22px;margin-top:20px;background:var(--card)}
+#wizBuildBox{margin-top:20px;padding:22px;background:#101013!important}
+#wizModeWhy{margin-top:10px!important;color:var(--m)!important}
+#wizMsg:empty,#info:empty,#pkErr:empty,#wizProgText:empty,#wizModeWhy:empty,.tech-body p:empty{display:none}
+.env-grid{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
+.env-item{background:var(--card)}
+.tbl-wrap th{background:#202026}
+.alerts:has(.warn-box:not([hidden])){margin-top:22px}
+.alerts .warn-box{font-size:14px;line-height:1.65;padding:14px 18px;margin:0;display:grid;gap:4px;align-content:start;border-color:#613338;background:#27181d;color:#edbdc0}
+.alerts .warn-box.amber{border-color:#644c2d;background:#281f17;color:#e6c89e}
+.alerts .warn-box.ok{color:#b6e6d6;border-color:#255342;background:#122722}
+.alerts .warn-box strong{font-size:16px;color:#ff9b9b}
+.alerts .warn-box.amber strong{color:#ffd08a}
+.alerts .warn-box.ok strong{color:#91e9ca}
+article{padding:24px;border-radius:18px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#result{background:radial-gradient(ellipse at 80% -20%,#1f302d,transparent 72%),#141518}
+#result .tag{font-size:13px}
+#answer{font-size:54px;margin:12px 0}
+#desk .drop{min-height:165px;background:#101014}
+#desk .drop:hover{background:#211c17}
+#desk #buttons{display:grid;grid-template-columns:minmax(0,1fr) auto}
+#desk #mode,#wizMode{min-height:46px}
+#desk #info{color:var(--h)}
+.pk-verdict{grid-template-columns:repeat(2,minmax(0,1fr))}
+#runPkBtn{background:#292930;color:var(--h);border:1px solid #44434c;font-weight:600}
+#runPkBtn:disabled{color:var(--m)}
+#pkCount{padding-left:7px;font-weight:500}
+#history{margin-bottom:36px}
+#history .kpi{padding:14px}
+#history .kpi strong{font-size:26px}
+#strip button{min-width:28px}
+#strip button[aria-current=true]{color:white}
+@media(max-width:930px){
+  main,header{padding-inline:22px}
+  .track-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .track-card[data-track=other]{grid-column:1/-1;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:auto auto;min-height:0;align-items:center;column-gap:13px}
+  .track-card[data-track=other] .tick{grid-area:1/1/3/2}
+  .track-card[data-track=other] .badge{grid-area:1/4/3/5}
+  .track-card[data-track=other] svg{grid-area:1/2/3/3;margin:0;width:48px;height:48px}
+  .track-card[data-track=other] strong{grid-area:1/3}
+  .track-card[data-track=other] small{grid-area:2/3}
+
+  .track-card{min-height:170px}
+  .grid{grid-template-columns:1fr}
+}
+@media(max-width:620px){
+  main,header{padding-inline:17px}
+  header{height:62px;min-height:62px;padding-block:0}
+  .brand{font-size:19px;gap:4px}
+  .brand span{font-size:13px;margin-left:5px;padding-left:9px}
+  .brand svg{width:23px}
+  header .choice{gap:11px}
+  header a{font-size:12.5px}
+  #home{padding:5px 8px}
+  main{min-height:calc(100vh - 62px)}
+  [data-step] #welcome{margin:28px 0 0}
+  #steps{gap:10px;font-size:13px;margin-bottom:17px}
+  #steps li{gap:6px}
+  #steps li+li::before{width:20px;margin-right:4px}
+  #steps li span{font-size:11px;width:21px;line-height:19px}
+  h1{font-size:27px;letter-spacing:0}
+  .comparison{gap:9px;font-size:13px}
+  .comparison i{display:none}
+  .comparison svg{width:20px}
+  .track-card{padding:14px;gap:3px 5px;border-radius:15px}
+  .track-card .tick{width:17px;height:17px}
+  .track-card[aria-pressed=true] .tick::before{left:3px;top:3px}
+  .track-grid{gap:10px;margin:22px 0 14px}
+  .track-card svg{width:58px;height:54px;margin:6px 0 7px -2px}
+  .track-card strong{font-size:18px}
+  .track-card small{font-size:13px}
+  .track-card .badge{font-size:12px;padding-inline:7px}
+  .next{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  .next strong{display:none}
+  [data-step="1"] #setup{margin:0 0 30px}
+  [data-step="1"] #technical{margin-top:0}
+  [data-step="1"] .track-card:not([data-track=other]){min-height:clamp(155px,20svh,185px)}
+  [data-step="1"] .track-card:not([data-track=other]) svg{width:59px;height:53px}
+  [data-step="1"] .next p{text-align:center}
+  [data-step="1"] header .brand span{display:none}
+  .next p{font-size:13px;margin-top:3px}
+  .next strong{font-size:15px}
+  #toImport{width:100%;gap:10px}
+  #setup{margin-bottom:22px}
+  footer{font-size:12px;gap:5px}
+  [data-step="1"] #choosePane{min-height:calc(100svh - 225px);display:flex;flex-direction:column;justify-content:center}
+  .grid-2,.pk-verdict{grid-template-columns:1fr}
+  .pick-box{min-height:152px}
+  .pick-box strong{font-size:16px}
+  .pick-box small{font-size:13px}
+  #wizPreview,#wizBuildBox{padding:14px}
+  .alerts{gap:10px}
+  .alerts .warn-box{padding:12px 14px;font-size:13px}
+  .alerts .warn-box strong{font-size:15px}
+  #welcome{margin-top:22px}
+  .alerts:has(.warn-box:not([hidden])){margin-top:14px}
+  article{padding:16px}
+  #answer{font-size:42px}
+  #desk .drop{min-height:136px}
+  #history .choice{width:100%}
+  #history .choice select{width:100%}
+  #history .numbers{grid-template-columns:1fr 1fr}
+  #history .kpi{padding:10px}
+  #history .kpi strong{font-size:23px}
+  #pkSection .choice{width:100%;justify-content:flex-start}
+  #pkSection .choice label{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  #pkSection .choice #clearPkBtn{margin-left:auto}
+  #result .actions button{width:100%}
+}
+@media(max-width:360px){.brand span{display:none}.comparison{font-size:12px;gap:6px}.track-card{padding:12px}.track-card small{font-size:12px}}
+@media(max-width:620px){
+  [data-step="1"] #choosePane{min-height:calc(100svh - 201px)}
+  #wizPreview .choice{width:100%}
+  #wizPreview select,#wizPreview .choice select{width:100%}
+  #wizPreview .tbl-wrap{max-height:360px;border:none;border-radius:0}
+  #wizPreview table,#wizPreview tbody{display:block}
+  #wizPreview thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #wizPreview tr{display:grid;grid-template-columns:26px auto minmax(0,1fr);gap:6px;align-items:center;background:var(--soft);padding:12px;border-radius:10px;margin:7px 0}
+  #wizPreview tr.is-blocked{background:#351f22}
+  #wizPreview td{display:block;min-width:0;overflow-wrap:anywhere;border:0;padding:0}
+  #wizPreview td:first-child{grid-column:1}
+  #wizPreview td:nth-child(2){grid-column:2}
+  #wizPreview td:nth-child(3){grid-column:3}
+  #wizPreview td:nth-child(4){grid-column:1/-1;grid-row:5;color:var(--m)}
+  #wizPreview td:nth-child(5),#wizPreview td:nth-child(6){grid-column:1/-1}
+  #wizPreview td:nth-child(5)::before{content:"跳出率  ";color:var(--m)}
+  #wizPreview td:nth-child(4)::before{content:"匹配依据  "}
+  #wizPreview td:last-child{grid-area:2/1/3/-1}
+  #wizPreview td:last-child .badge{display:inline-block;max-width:100%;white-space:normal}
+  #wizPreview .is-excluded{opacity:.8}
+  #wizPreview .meta-pills{gap:5px}
+  #wizPreview #wizWindow{width:100%}
+  .pick-box strong{max-width:100%;overflow-wrap:anywhere}
+}
+.alerts{align-items:stretch}
+.alerts .warn-box.amber:has(strong){align-content:center}
+.hint-stack:has(#diagBanner[hidden]){display:none}
+.hint-stack:has(.compare-hint){border:1px solid #3d3e46;background:linear-gradient(130deg,#212128,#19191f);border-radius:13px;padding:16px 18px}
+.alerts .warn-box.compare-hint{background:none;color:#c6c6d0;border:none;padding:0}
+.alerts .compare-hint strong{color:#f8f6ee}
+#pairActions{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 16px;margin-top:13px}
+#pairBtn{font-size:14px;color:#ffd593;background:#342c20;border-color:#6d5230;padding:8px 14px;font-weight:600}
+#pairBtn:hover{background:#433625}
+#diagReason{margin:0;padding:0;border:none}
+#diagReason summary{color:#b8b8c2;font-weight:500}
+#rawDiag{font-size:13px;line-height:1.7}
+#pairView{margin:16px 0 0;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:16px;font-variant-numeric:tabular-nums}
+#pairView h2{font-size:18px}
+#pairView p{font-size:14px;color:#bebfc8;line-height:1.65;margin-top:7px}
+#pairItems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+#pairItems:empty,#pairGuide:empty{display:none}
+.pair-entry{display:grid;gap:4px;padding:16px;text-align:left;background:#1c1c22;font-size:14px;color:#c9c9d1}
+.pair-entry strong{font-size:29px;line-height:1.3;color:var(--green)}
+.pair-entry+.pair-entry strong,.pair-entry small{color:var(--h)}
+.pair-entry small{margin-top:5px;font-size:13px}
+@media(max-width:620px){
+  #pairView,.hint-stack:has(.compare-hint){padding:14px}
+  #pairItems{gap:8px}
+  .pair-entry{font-size:13px;gap:3px;padding:10px}
+  .pair-entry strong{font-size:24px}
+  #pairView h2{font-size:16px}
+  #pairView p{font-size:13px}
+  .pair-entry small{font-size:12px}
+  .pair-entry span{line-height:1.6}
+  #pairActions{gap:8px 12px}
+}
+/* Local import, review and action cues */
+.import-file{min-width:0;display:flex;flex-direction:column;align-items:center}
+.import-file .pick-box{width:100%;flex:1;grid-template-columns:minmax(0,1fr)}
+.fileAction,.quickLink{color:var(--h);background:transparent;border:0;font-size:14px;padding:9px 10px;min-height:44px;text-decoration:none}
+.fileAction:hover,.quickLink:hover{text-decoration:underline}
+#tableHelp{margin-top:4px}
+#tableHelp summary,#usePath summary{font-size:14px;min-height:34px}
+#usePath{margin-top:0}
+.sheetSample{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px;margin:10px 0 12px;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.sheetSample>div{display:grid;gap:6px;align-content:start}
+.sheetSample b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.preview-summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:12px 0 4px;font-size:14px;color:var(--green)}
+#detection{margin:6px 0;padding:4px 0;border:0}
+#detection summary{font-weight:400;color:var(--m)}
+#wizBlockers p,.guideText,#wizModeWhy,#tableHelp p{font-size:14px!important;line-height:1.65;margin-top:6px}
+.guideText,#tableHelp p{color:var(--m)}
+#wizBlockers p:first-child{margin-top:0}
+#wizPreview tr[hidden]{display:none!important}
+#wizPreview td:last-child small{display:block}
+#wizPreview input[type=checkbox]{width:17px;height:17px;cursor:pointer}
+#wizModeWhy,#keyStatus{color:var(--h)!important}
+#desk #signalInfo{margin-top:10px;padding:0;border:0}
+#signalInfo summary{color:var(--m);font-weight:400}
+#pkSection,#result,#history,#wizPreview{scroll-margin-top:20px}
+#desk .quickLink{display:inline-flex;align-items:center}
+#jumpToPk[hidden],#nextClip[hidden]{display:none!important}
+#pkEmpty small{font-size:14px}
+#comparisonLine{color:var(--t)}
+#strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(30px,1fr));grid-auto-rows:114px;align-items:end;gap:8px 5px;padding:4px;max-height:365px;overflow:auto;scroll-padding:5px}
+#strip button{min-width:0;width:100%;max-width:74px;min-height:108px;align-content:end}
+#strip button:focus-visible{outline-offset:0}
+#strip button[aria-current=true] span{box-shadow:0 0 0 2px #fff}
+#strip button[aria-current=true]{font-weight:bold}
+#history #explain{overflow-wrap:anywhere}
+#history .numbers .kpi[hidden]{display:none!important}
+#pkReview p{margin-top:6px;overflow-wrap:anywhere;font-size:14px}
+@media(max-width:720px){
+  #uploadPane .grid-2{gap:4px}
+  #uploadPane .pick-box{min-height:136px}
+  .sheetSample{padding:12px;grid-template-columns:1fr;gap:6px}
+  .sheetSample>div{display:flex;align-items:center;justify-content:space-between}
+  #wizBuildBox input,#wizBuildBox button,#wizPreview select,#wizTableSel,#wizSheet,#mode,#algo,#kind{max-width:100%}
+  #wizBuildBox #wizWindow,#wizBuildBox #wizKeyInput{flex:1 1 100%;width:100%;min-width:0}
+  #wizMaxReqWrap{display:flex;align-items:center;gap:8px}
+  #wizKeyWrap{display:flex;flex-wrap:wrap}
+  #wizMaxReqWrap[hidden],#wizKeyWrap[hidden]{display:none}
+  #wizPreview input[type=checkbox]{width:20px;height:20px}
+  #wizPreview .chk-line{padding:6px 0}
+  #filterIssues,#wizPreview button,#wizPreview select,#pkSection button,#resultActions button{min-height:42px}
+  #strip{column-gap:4px}
+}
+/* One local record per opening. Details stay outside the screening flow. */
+.heading-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+[data-step] .heading-row{justify-content:center}
+#openFeedback,#goToRecord{color:var(--h);border-color:#574831;min-height:42px;padding:8px 14px;font-size:14px}
+#openFeedback.has-next{color:#ffd699;background:#2c2114;border-color:#735328}
+#safetyStop{margin:30px 0}
+#safetyStop p{margin:.6em 0 1em}
+#lockStart{margin-top:16px;border-radius:12px;border:1px solid #454336;background:#211e18;padding:14px}
+#lockStart>p:not(:empty){margin:0 0 10px;color:#e3d6c0}
+#lockStart.saved{background:#16211e;border-color:#2c5145}
+#lockStart.saved>p{color:#bbe4d6}
+#lockStart>p:empty,#fbMessage:empty,#editProblem:empty,#calHint:empty{display:none}
+#lockStart .actions{margin:0;gap:8px}
+#applyLock{font-size:14px;padding:10px 15px}
+#lockStart small{display:block;margin-top:8px}
+#calHint{border-left:2px solid #8f8c7c;padding-left:10px;color:#c3c3c7}
+#historyCheck{margin-top:13px;padding:12px 15px;background:#1d1e23;border-radius:12px}
+#historyCheck>p{font-size:14px}
+#historyCheck details{margin-top:8px;padding-top:8px;border-color:#36363c}
+#checkRows{padding:0;list-style:none;display:grid;gap:7px;max-height:280px;overflow:auto}
+#checkRows li{font-size:13.5px;line-height:1.75;border-top:1px solid var(--line);padding:7px 0 0}
+#checkRows span{display:block;color:#c6c5ce}
+:is(#quickGuide,#feedback,#pickDialog){color:inherit;font:inherit;background:#141418;width:min(calc(100% - 30px),680px);border:1px solid #434249;max-width:unset;padding:0;border-radius:20px;max-height:min(90vh,930px);max-height:min(92dvh,930px);overscroll-behavior:contain;overflow:auto;scrollbar-color:#4a494e #141418;scrollbar-width:thin}
+:is(#quickGuide,#feedback,#pickDialog)::backdrop{background:#040306c9;backdrop-filter:blur(4px)}
+body:has(dialog[open]){overflow:hidden}
+#feedback *{min-width:0;overflow-wrap:anywhere}
+#feedback :is(button,input){min-height:42px}
+#feedback h2:focus,#fbMessage:focus{outline:none}
+.ledger-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 24px;background:#141418;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.ledger-body{padding:22px 24px 26px;font-size:14px}
+#fbMessage{color:#f2c995;font-size:14px;margin-bottom:12px}
+#feedbackRows{display:grid;gap:12px}
+#ledgerSummary{margin-bottom:16px}
+#ledgerSummary p+p{margin-top:6px}
+#ledgerSummary strong{display:block;font-size:17px;margin-bottom:6px}
+:is(#livePairs,#savedPicks) p{font-size:14px;line-height:1.65;text-wrap:pretty}
+:is(#livePairs,#savedPicks) .pair-row{margin-top:9px;border-left:2px solid #776548;padding-left:12px;font-size:14px}
+:is(#livePairs,#savedPicks) .pair-row small{display:block;font-variant-numeric:tabular-nums;color:#c9c3b9}
+:is(#livePairs,#savedPicks) .score{font-weight:600;color:#faf6eb}
+#ledgerSummary #savedPicks>summary{color:var(--green)}
+#pickActions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+#pickActions:has(button[hidden]):has(small:empty){display:none}
+#pickHint{color:var(--green)}
+#pkShortlist{margin:10px 0 4px;color:var(--h);font-size:14px;overflow-wrap:anywhere}
+#savePickBtn{color:var(--h);font-size:14px;white-space:normal}
+#pickDialog{max-width:580px}
+#pickDialog .actions{margin:14px 0 0;display:flex;flex-wrap:wrap;gap:9px}
+#pickDialog button{white-space:normal;min-height:42px;font-size:14px}
+#pickHeading{font-size:20px;outline:none}
+#pickRule{font-size:14px}
+#decisionClips{margin:14px 0;display:grid;gap:9px}
+#decisionClips>div{display:grid;gap:6px 12px;grid-template-columns:minmax(0,1fr) auto;align-items:center;background:#1e1e24;border:1px solid #36353c;padding:14px;border-radius:13px;font-variant-numeric:tabular-nums}
+#decisionClips>div small{grid-column:1/-1;color:var(--h)}
+#decisionClips strong{font-size:16px;white-space:normal;overflow-wrap:anywhere}
+#decisionClips span{font-size:16px;color:var(--green);font-weight:600}
+#pickCaution,#pickProblem{font-size:14px;text-wrap:pretty}
+#pickProblem:not(:empty){margin-top:8px;color:#ffcf89}
+#ledgerSummary details{margin-top:8px;padding-top:8px}
+#feedbackRows article{padding:16px 18px;background:#1c1c21;border-radius:14px;border-color:#333339}
+.ledger-caption{font-size:13px;color:#c5c4cd}
+.ledger-caption strong{display:block;color:#f5f3ee;font-size:15px}
+.record-status{font-weight:500;color:var(--h)}
+.record-result{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;font-variant-numeric:tabular-nums;margin:14px 0;background:#111115;border:1px solid #2c2c31;border-radius:11px;padding:12px 15px}
+.record-result strong,.record-result small{display:block}
+.record-result strong{font-size:19px;color:#e9e8e4}
+.record-result div:nth-child(2) strong{color:var(--green)}
+#feedbackRows .record-result{margin-bottom:0}
+#feedbackRows .actions,.ledger-body .actions{margin-top:14px;gap:8px}
+#feedback .go{font-size:14px;padding:9px 16px}
+#feedback .void-action{border:none;background:none;color:var(--m)}
+#recordEdit label{font-weight:600;display:block;margin:16px 0 6px}
+#modeStats>span{display:inline-block;max-width:100%;margin-right:.25em}
+#recordEdit #pctNote.attention,#extraCheck{color:#ffda9f}
+#extraCheck{margin-top:14px;padding:12px;border-radius:10px;background:#352d24;display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.65}
+#extraCheck input{margin-top:3px;width:18px;height:18px;accent-color:var(--h);flex-shrink:0}
+#recordEdit small{display:block;margin-top:6px;font-size:13px}
+#clockZone{margin-top:12px;font-size:13px;color:var(--m)}
+#recordEdit input{background:#0d0e11;border:1px solid #43414c;border-radius:9px;font:inherit;padding:9px 12px;font-size:16px;color:#f6f2ef}
+#recordEdit input:invalid{box-shadow:none}
+#publishedAt,.time-input{width:100%}
+.time-input,.pct-input{display:flex;align-items:center;gap:8px}
+#observedAt,#realPct{flex:1;width:0;min-width:0}
+#useNow{flex:none}
+#editProblem{color:#ffb7aa;margin-top:10px}
+.window-line{margin-top:6px;font-size:13px;color:var(--h)}
+#recordPreview p{margin-top:10px}
+#recordPreview .confirmed{font-size:16px;font-weight:600;color:var(--green)}
+#recordPreview .last-check{color:#ffda9f}
+#feedbackRows .group-heading{margin-top:12px}
+#feedbackRows .group-heading:first-child{margin-top:0}
+#recordHelp{margin-top:16px}
+@media(max-width:620px){
+ .heading-row{gap:8px}
+ #openFeedback{font-size:13.5px;padding:7px 10px}
+ :is(#feedback,#quickGuide){width:calc(100% - 20px);border-radius:16px;max-height:95dvh}
+ .ledger-head{padding:12px 15px}
+ .ledger-body{padding:16px}
+ #feedbackRows article{padding:13px}
+ .record-result{gap:8px;padding:11px}
+ .record-result strong{font-size:16px}
+ .ledger-caption strong{font-size:14px}
+ .record-result small{font-size:12px}
+ #feedback .go{width:auto}
+ #feedback h2{font-size:19px}
+ #recordEdit input{font-size:14px;padding:8px}
+ #feedbackRows .record-result{padding:8px;gap:6px}
+}
+@media(max-width:379px){.time-input{display:grid;grid-template-columns:minmax(0,1fr)}#observedAt{width:100%}.record-result{grid-template-columns:1fr}.record-result div{display:flex;justify-content:space-between;align-items:center;gap:8px}}
+#quickGuide ol{padding-left:24px;margin:0}
+#quickGuide li::marker{color:var(--h);font-size:16px;font-weight:700}
+#quickGuide h3{font-size:16px}
+#quickGuide li+li{margin-top:18px}
+#quickGuide p{margin-top:5px}
+#quickGuide .guide-next{margin:18px 0 12px;padding-top:14px;border-top:1px solid var(--line)}
+#quickGuide a{display:inline-block}
+#guideHeadline{font-size:20px}
+#guideLink{cursor:pointer}
+.pk-open{color:var(--h);min-height:40px}
+#result .estimate-name{font-size:14px;color:#c2c2ca;line-height:1.45;margin-top:6px}
+#result .estimate-name:empty{display:none}
+#result p#lockMessage{margin:0 0 10px}
+#lockStart button:disabled{opacity:.65}
+#methodEvidence{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+#methodEvidence small{display:block;font-size:13px}
+#methodReview{padding:5px 0 6px;color:var(--h);border:0}
+#historyTitle:focus{outline:none}
+#history .separate{font-size:14px;color:#efdec4;margin-top:10px}
+#calendarTools{display:flex;align-items:center;gap:10px;margin-top:10px}
+#calendarTools button{flex:none;color:var(--h)}
+#calendarTools small{margin-top:0}
+#feedback #calendarTools{border-radius:10px;background:#1d1d23;padding:10px}
+#lockStart.saved + #resultActions #cardBtn{color:var(--green);border-color:#426355}
+#result #resultActions{display:flex;gap:8px}
+#result #resultActions button{width:auto;flex:0 1 auto}
+#result:has(#lockStart.saved) #cardBtn{order:-1}
+#resultActions a{display:inline-flex;align-items:center}
+#result .estimate-name{font-size:13.5px}
+#feedbackRows .record-status{margin-top:5px}
+@media(max-width:620px){
+  #calendarTools{align-items:flex-start}
+  #calendarTools button{padding-inline:8px}
+  #result #resultActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #result #resultActions a{justify-content:center}
+  #history .separate{font-size:13px}
+  #methodReview{min-height:38px}
+  #methodEvidence{margin-top:10px;padding-top:10px}
+}
+#pairActions:not(:has(#diagReason:not([hidden]))){margin-top:7px}
+#pairActions:has(#diagReason[hidden]) #pairBtn{font-weight:500;font-size:13.5px;color:var(--h);border-color:#49413a;background:none}
+#historyCheck summary,#checkRows li,#result .actions button{line-height:1.6}
+#feedback .ledger-body p{line-height:1.7}
+#feedback .ledger-body small{line-height:1.6}
+#history .kpi,#feedbackRows .ledger-caption{text-wrap:pretty}
+#result .actions #cardBtn{min-height:42px}
+#result strong#title{font-size:15px}
+#result #facts{font-size:13.5px}
+
+#methodDuel{margin:13px 0 5px;background:#16171b;border:1px solid var(--line,#30313a);padding:12px 15px;border-radius:14px}
+#methodDuel summary{line-height:1.6;font-size:15px;color:var(--gold,#ffd18a)}
+#methodDuel .mdRows{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));margin:12px 0}
+#methodDuel .mdCell{background:#202126;border-radius:11px;padding:13px;min-width:0;display:grid;gap:6px;font-size:14px;line-height:1.5}
+#methodDuel .mdCell span{color:#dddce4}
+#methodDuel .mdCell small{font-size:13px;color:#bdbdc7}
+#methodDuel p{line-height:1.65;margin-top:7px;font-size:14px;color:#cccdd4}
+#methodDuel .samePairs{font-weight:600;color:#f4f1e9}
+#openReplaySummary{font-size:14px;min-height:42px;padding:7px 16px;margin-top:10px}
+#replaySummary{width:min(92vw,540px);max-height:94dvh;padding:18px;margin:auto;color:#f9f9fa;background:#15151a;border:1px solid #39393e;border-radius:18px;overflow:auto}
+#replaySummary::backdrop{background:#08090bd9}
+#replaySummary h2{font-size:20px;margin:0}
+#replaySummary p{font-size:13px;line-height:1.55;margin:7px 0 12px;color:#c3c4cc}
+#scoreCanvas{width:min(100%,46dvh);height:auto;display:block;margin:0 auto;border-radius:12px;border:1px solid #2d2f35}
+#replaySummary .reports{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+#replaySummary .reports button{min-height:44px;flex:1;white-space:normal;padding:9px 12px}
+@media(max-width:500px){#replaySummary{padding:14px}#replaySummary .reports button{font-size:14px}}
+.libraryBody{min-height:0;text-align:left}
+.libraryBody main{min-height:0;padding-bottom:22px}
+.libraryBody header{position:sticky;top:0;z-index:7;min-height:58px;height:auto;background:#111114;gap:10px}
+.libraryBody header .brand{letter-spacing:0;font-size:17px}
+.libraryBody header .brand svg,.libraryBody header .brand span{display:none}
+.libraryBody header .choice{gap:12px}
+.libraryBody #home{padding:6px 13px}
+.libraryBody #welcome{margin-top:18px}
+.libraryBody #headline{font-size:clamp(23px,2.5vw,31px)}
+.libraryBody #steps{margin-bottom:12px}
+.libraryBody .track-card{min-height:186px;padding:14px}
+.libraryBody .track-card svg{width:60px;height:50px;margin:8px 0}
+.libraryBody #carryNote{border-radius:10px;display:flex;align-items:center;flex-wrap:wrap;padding:10px 13px;gap:8px;margin-top:14px;color:#e1d7c3;background:#282118;font-size:14px}
+.libraryBody #carryNote span{flex:1 1 200px}
+.libraryBody #carryNote button{padding:5px 10px;font-size:13px}
+.libraryBody #steps:has(li:nth-child(2)[aria-current]),.libraryBody #steps:has(li:nth-child(3)[aria-current]){margin-top:4px}
+.libraryBody .next{margin-top:17px}
+.libraryBody #desk,.libraryBody #result,.libraryBody #pkSection{scroll-margin-top:74px}
+.libraryBody #welcome #state:not([hidden]){display:none}
+.libraryBody #welcome:has(#steps[hidden]){margin-bottom:10px}
+.libraryBody #welcome .heading-row{margin-top:0}
+.libraryBody #diagBanner.small-sample{display:block;padding:0;background:none;border:0;color:#aaaab4;font-size:13px}
+.libraryBody #diagBanner.small-sample strong{display:none}
+.libraryBody #diagBanner.small-sample span{display:block;margin:0;font-size:13px;color:inherit}
+.libraryBody #welcome .alerts:has(#diagBanner.small-sample:not([hidden])){margin-top:4px}
+.libraryBody header a{white-space:nowrap}
+.libraryBody #name{overflow-wrap:anywhere}
+#sampleScope{color:#acacb6;font-size:13px;margin:11px 0 0}
+@media(max-width:700px){
+ .libraryBody header{min-height:54px;padding:8px 16px}
+ .libraryBody #home{padding:5px 9px}
+ .libraryBody .track-card:not([data-track=other]){min-height:145px}
+ .libraryBody .track-card[data-track=other]{min-height:0}
+ .libraryBody #steps{font-size:12px}
+ .libraryBody .track-card svg{height:44px;margin:3px 0}
+ .libraryBody #welcome{margin-top:10px}
+ .libraryBody #intro{line-height:1.55}
+}
+/* Account estimates use the same main ticket and chronological replay as the desk. */
+#reviewNow{margin-top:10px;color:var(--h);border-color:#5b4832}
+#accountEstimate,#accountReplay{margin-top:14px;border-radius:13px;border:1px solid #3a3d43;background:#101215;padding:15px 17px;font-variant-numeric:tabular-nums}
+#accountEstimate{background:#121e1d;border-color:#28443f}
+#accountEstimate strong{font-size:15px;color:var(--green)}
+#result #accountReason{margin:4px 0;color:#e1eae6}
+#accountEstimate small{color:#b6c9c5}
+#accountReplay{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);align-items:center;gap:18px 32px;padding:20px;background:linear-gradient(125deg,#1d1c1c,#111216 68%)}
+#accountReplay h3{font-size:19px;margin:6px 0}
+#accountReplay p{font-size:14px}
+#accountAdvice{margin-top:4px;color:#f4dcb7}
+#accountReplay h3{text-wrap:balance}
+.coCreate{width:100%;line-height:1.8}
+.coCreate a{margin-right:10px;color:var(--h)}
+@media(max-width:700px){
+  #choosePane #sampleScope{order:1}
+  #choosePane .next{margin-top:0}
+  #choosePane .track-grid{margin:16px 0 10px}
+  #choosePane .track-card:not([data-track=other]){min-height:138px;padding:12px}
+  #choosePane .track-card:not([data-track=other]) svg{height:42px;margin:4px 0}
+}
+#accountReplay small{display:block;margin-top:6px}
+#accountReplay .tag{color:var(--h);letter-spacing:.5px;font-size:13px}
+#accountBars{display:grid;gap:8px}
+#accountBars>small{margin:0}
+.acctRow{display:grid;align-items:center;gap:12px;grid-template-columns:8em minmax(0,1fr) 4.2em;font-size:14px;color:#dddde2}
+.acctRow strong{text-align:right}
+.acctRow i{display:block;height:7px;border-radius:7px;background:#2b2d35}
+.acctRow i i{background:#828491}
+.acctRow.best{color:var(--green)}
+.acctRow.best i i{background:var(--green)}
+#accountReplay:not([hidden])~.numbers,#history:has(#accountReplay:not([hidden])) #comparisonLine{display:none}
+@media(max-width:800px){
+  #accountReplay{grid-template-columns:minmax(0,1fr);padding:15px}
+  .acctRow{font-size:13px;gap:6px;grid-template-columns:7.5em minmax(0,1fr) 4em}
+  #accountReplay h3{font-size:17px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="27" height="23" viewBox="0 0 36 30" aria-hidden="true"><path fill="#f2b45a" d="M4 1h28v6a8 8 0 0 0 0 16v6H4v-6A8 8 0 0 0 4 7Z"/><path fill="#141210" d="M14 8v14l11-7z"/></svg>
+    Shine <span>个人校准</span>
+  </div>
+  <div class="choice">
+    <a id="guideLink" href="/personal-guide">使用指南</a>
+    <a id="home" href="/">回放映厅 ↗</a>
+  </div>
+</header>
+<main>
+  <article id="safetyStop" role="alert" hidden>
+    <h2>参照库或记录已变化</h2>
+    <p>已停止本次操作并隐藏旧结果。请重新打开当前库，核对后再继续。</p>
+    <button type="button" class="go" id="refreshBank">刷新并重新核对</button>
+  </article>
+  <section id="welcome">
+    <ol id="steps" aria-label="设置进度" hidden>
+      <li aria-current="step"><span>1</span>选赛道</li>
+      <li><span>2</span>导入作品</li>
+      <li><span>3</span>选模式</li>
+    </ol>
+    <div class="tag" id="state" hidden></div>
+    <div class="heading-row">
+      <h1 id="headline" tabindex="-1">你常拍哪类视频？</h1>
+      <button type="button" id="openFeedback" class="ghost" aria-haspopup="dialog" hidden>发后核对</button>
+    </div>
+    <p id="intro"></p>
+    <button class="ghost" id="reviewNow" type="button" hidden>看旧片回放 ↓</button>
+    <div id="carryNote" hidden role="status"><span id="carryText"></span><button type="button" id="carryBack" hidden>回去改类型</button></div>
+    <p class="guideText" id="legacyBank" hidden>这份旧片库沿用原方法。要试用「我的账号」，请另解压一份项目，重新导入旧片，保留原库。</p>
+    <div class="alerts">
+      <div class="hint-stack">
+        <div id="diagBanner" class="warn-box" role="status" hidden></div>
+        <div id="pairActions" hidden>
+          <button type="button" id="pairBtn" aria-expanded="false" aria-controls="pairView">对照我的两条旧片</button>
+          <details id="diagReason"><summary>为什么建议对照</summary><p id="rawDiag"></p></details>
+        </div>
+      </div>
+      <div id="shiftBanner" class="warn-box amber" role="status" hidden></div>
+    </div>
+    <div id="pairView" hidden>
+      <h2 id="pairHeading"></h2>
+      <p id="pairCaption" role="status"></p>
+      <div id="pairItems"></div>
+      <p id="pairGuide"></p>
+    </div>
+  </section>
+  <section id="setup" hidden>
+    <div id="choosePane">
+      <div class="comparison">
+        <span><i aria-hidden="true"></i>5 条建参照</span>
+        <svg viewBox="0 0 32 16" width="26" height="16" aria-hidden="true"><path d="M2 8h27m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span><i aria-hidden="true"></i>7 条就能回放 2 次</span>
+      </div>
+      <div class="track-grid" id="wizTrackGrid" role="group" aria-label="选择内容赛道"></div>
+      <p id="sampleScope">还没攒够 5 条？先<a href="/">试一条</a>，记下每条的 2 秒跳出率。<br>「已回放」仅指旧片回测，口播 2 个账号、代码动画 1 个账号。</p>
+      <div class="next">
+        <div><strong>准备 5–120 条同类旧片和跳出率表</strong><p id="wizTrackNote"></p></div>
+        <button class="go" id="toImport" type="button">导入旧片与表格 <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M2 10h15m-6-6 6 6-6 6"/></svg></button>
+      </div>
+    </div>
+    <div id="uploadPane" hidden>
+      <div class="flex import-status">
+        <button type="button" id="backToTracks" class="ghost">← 重选赛道</button>
+        <span id="importTrack"></span>
+      </div>
+      <div class="grid-2">
+        <div class="import-file">
+        <label class="pick-box" id="wizFolderBox">
+          <svg viewBox="0 0 40 40" width="42" height="42" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 12V9q0-3 3-3h10l5 6h11q3 0 3 3v15q0 3-3 3H7q-3 0-3-3zM4 15h32"/><path d="m17 20 7 4-7 4z" fill="currentColor"/></svg>
+          <strong id="wizFolderName">拖入或选择视频文件夹</strong>
+          <small>同类型的有声视频，5–120 条</small>
+          <input id="wizFolderInput" class="sr" type="file" webkitdirectory directory multiple>
+        </label>
+        <button type="button" class="fileAction" id="pickClips">或直接多选视频</button>
+        <input id="clipsInput" type="file" accept=".mp4,.mov,.webm,.mkv" multiple hidden>
+        </div>
+        <div class="import-file">
+        <label class="pick-box" id="wizTableBox">
+          <svg viewBox="0 0 40 40" width="42" height="42" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 4h13l9 9v20q0 3-3 3H10q-3 0-3-3V7q0-3 3-3ZM23 4v9h9M12 18h15v12H12zM12 24h15m-9-6v12"/></svg>
+          <strong id="wizTableName">拖入或选择数据表</strong>
+          <small>CSV 或 XLSX，含后台 2 秒跳出率</small>
+          <input id="wizTableInput" class="sr" type="file" accept=".csv,.xlsx">
+        </label>
+        <button type="button" class="fileAction" id="getCsv">下载空白表格</button>
+        </div>
+      </div>
+      <details id="tableHelp">
+        <summary>表格怎么填？看一行示例</summary>
+        <div class="sheetSample">
+          <div><small>文件名</small><b>开场.mp4</b></div>
+          <div><small>发布时间</small><b>2026-06-08 19:30</b></div>
+          <div><small>2秒跳出率</small><b>31.2%</b></div>
+        </div>
+        <p>每条作品一行。文件名要和视频一致，保留后缀。先选视频，模板就能帮你填好片名。</p>
+        <p>在创作者后台找每条作品的「2 秒跳出率」，同一列统一带 %。没有发布时间就删掉整列，按发布先后排好再确认。保存为 CSV 或 XLSX，表格上限 10 MB。</p>
+        <p>只填同一账号的旧片，待测新片别写进表格。</p>
+      </details>
+      <details id="usePath">
+        <summary>文件很大？改用文件夹路径</summary>
+        <p>粘贴包含视频和表格的文件夹路径，只在本机扫描。表格放在该目录或下一层。</p>
+        <div class="actions">
+          <input id="wizLocalPath" type="text" placeholder="文件夹完整路径" aria-label="本机归档文件夹路径">
+          <button type="button" id="wizScanLocalBtn">扫描文件夹</button>
+        </div>
+      </details>
+      <p id="wizMsg" role="status"></p>
+      <button type="button" class="ghost" id="retryPlan" hidden>重新核对</button>
+      <div id="wizPreview" class="sub-card" hidden>
+        <div class="flex">
+          <h3 id="checkTitle" tabindex="-1">核对作品和跳出率</h3>
+          <div class="choice">
+            <select id="wizTableSel" aria-label="切换归档内表格" hidden></select>
+            <select id="wizSheet" aria-label="切换工作表" hidden></select>
+            <select id="wizUnit" aria-label="跳出率单位">
+              <option value="auto">单位：自动识别</option>
+              <option value="percent">单位：百分数（31.2 = 31.2%）</option>
+              <option value="decimal">单位：比例小数（0.312 = 31.2%）</option>
+            </select>
+          </div>
+        </div>
+        <div class="preview-summary">
+          <span id="fileSummary" role="status"></span>
+          <button type="button" id="filterIssues" class="ghost" aria-pressed="false" hidden>只看待处理</button>
+        </div>
+        <details id="detection"><summary>核对表头、单位和排序</summary><div class="meta-pills" id="wizMetaPills"></div></details>
+        <div style="margin-top:8px;display:grid;gap:6px">
+          <label class="chk-line" id="wizConfirmOrderWrap" hidden><input type="checkbox" id="wizConfirmOrder"><span>未检测到发布时间列：我确认表格当前行序已按发布时间从早到晚排列</span></label>
+          <label class="chk-line" id="wizAllowSameTsWrap" hidden><input type="checkbox" id="wizAllowSameTs"><span>我已核对并允许不同作品拥有完全相同的发布时间</span></label>
+          <label class="chk-line" id="wizSkipMissingWrap" hidden><input type="checkbox" id="wizSkipMissing"><span id="wizSkipMissingLbl">跳过缺少视频的作品</span></label>
+          <label class="chk-line" id="wizSkipZeroWrap" hidden><input type="checkbox" id="wizSkipZero"><span id="wizSkipZeroLbl">核对后跳过跳出率为零的作品</span></label>
+        </div>
+        <div id="wizBlockers" class="warn-box" hidden></div>
+        <div class="tbl-wrap" tabindex="0" aria-label="作品配对结果">
+          <table>
+            <thead>
+              <tr><th>纳入</th><th>序</th><th>视频 / 条目</th><th>配对依据</th><th>原值 → 跳出率</th><th>发布时间</th><th>状态</th></tr>
+            </thead>
+            <tbody id="wizTbody"></tbody>
+          </table>
+        </div>
+        <p id="wizUnmatched" style="margin-top:8px;font-size:12.5px" hidden></p>
+
+        <div class="sub-card" id="wizBuildBox" style="background:#141617">
+          <h3>选择试映方式</h3>
+          <p class="guideText" id="modeGuide"></p>
+          <div class="flex" style="margin-top:12px">
+            <select id="wizMode" aria-label="建库模式">
+              <option value="M4e">本机免费版</option>
+              <option value="noQ">本机声音增强版</option>
+              <option value="F1y">AI 深度版</option>
+              <option value="HX-M5">本机免费版 · 画面</option>
+              <option value="HX-F1">AI 深度版 · 戏曲</option>
+            </select>
+            <input id="wizWindow" maxlength="120" type="text" value="" placeholder="如发布后 24 小时（选填）" aria-label="实测取数窗口">
+            <label id="wizMaxReqWrap" hidden><small>本轮请求上限</small> <input id="wizMaxReq" required type="number" min="0" max="120" value="120" aria-label="最大外部请求数"> <small>条</small></label>
+          </div>
+          <p id="wizModeWhy" style="margin-top:8px;font-size:12.5px;color:#ffd5a2"></p>
+          <div id="soundHelp" class="sub-card" hidden>
+            <strong>先在本机试一遍？</strong>
+            <p class="guideText">基础版能用这份表和视频建库，不用下载声音包。想改用声音增强版时，请另解压一份再建库。</p>
+            <button id="useBasic" type="button" class="ghost">换成本机免费版</button>
+            <details style="margin-top:12px"><summary>我想准备声音增强版</summary>
+              <ol class="guideText" style="padding-inline-start:20px;overflow-wrap:anywhere">
+                <li>在解压目录运行 install-audio-pack.cmd。只用本机声音时，第一项选 Y，云端组件选 N。安装依赖需要联网。</li>
+                <li>按安装窗口给出的来源核对并下载 yamnet.onnx，把它放进解压目录下的 personal-data 文件夹。没有该文件夹就新建一个。</li>
+                <li>重启个人放映厅，检查「本机准备情况」后重新导入。选择声音增强版，试映过程保留在本机。</li>
+              </ol>
+            </details>
+          </div>
+          <div id="wizKeyWrap" class="actions" hidden>
+            <input id="wizKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="临时 Gemini Key（仅本次服务）" aria-label="临时 Gemini Key">
+            <button type="button" id="wizKeySaveBtn">临时启用 Key</button>
+            <button type="button" class="ghost" id="wizKeyClearBtn">清除</button>
+          </div>
+          <p id="keyStatus" class="guideText" role="status" hidden></p>
+          <div id="wizConsentWrap" class="consent-box" hidden>
+            <label>
+              <input type="checkbox" id="wizGrant">
+              <span>我确认本轮最多 <b id="wizCapEcho">0</b> 次请求。<span id="grantDetail">未缓存的作品会把前两秒音视频与 3 张关键帧发送至 Google Gemini，不含片名与历史成绩。可能计费，失败不自动重试。</span></span>
+            </label>
+          </div>
+          <p class="guideText">本机会保存首帧的 8 × 8 色彩和边缘摘要（不含原图）。使用声音组件时还会记录开头两个时段的人声线索。使用「我的账号」时，核对过的新片会自动加入同库、同方式的后续参照，合计最多 120 条。要换账号或补导旧片，请另解压一份项目再建库。</p>
+          <div class="actions">
+            <button type="button" class="go" id="wizStartBtn" disabled>确认并建立参照库</button>
+            <button type="button" class="danger" id="wizStopBtn" hidden>暂停（保留已缓存）</button>
+            <small id="wizCacheHint"></small>
+          </div>
+          <div class="prog-track" id="wizProgTrack" hidden><div class="prog-fill" id="wizProgFill"></div></div>
+          <p id="buildClock" class="guideText" aria-live="off" hidden></p>
+          <p id="wizProgText" style="margin-top:8px;font-size:13px" role="status"></p>
+        </div>
+      </div>
+
+
+    </div>
+  </section>
+
+  <!-- Main Screening Desk -->
+  <section class="grid" id="desk" hidden>
+    <article>
+      <label class="drop" id="drop">
+        <svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="6" width="26" height="20" rx="4"/><path d="m13 11 8 5-8 5z"/></svg>
+        <strong id="name">选一条视频，或拖到这里</strong>
+        <small id="cap">本机处理 · MP4 / MOV / WebM / MKV · 256 MiB 内</small>
+        <input id="file" class="sr" type="file" accept=".mp4,.mov,.webm,.mkv">
+      </label>
+      <div class="flex" id="buttons">
+        <select id="mode" aria-label="试映方式">
+          <option value="F1y">AI 深度版</option>
+          <option value="noQ">本机声音增强版</option>
+          <option value="M4e">本机免费版</option>
+          <option value="HX-F1">AI 深度版 · 戏曲</option>
+          <option value="HX-M5">本机免费版 · 画面</option>
+        </select>
+        <button class="go" id="run" disabled>开始试映</button>
+      </div>
+      <div id="memo"><small id="why"></small></div>
+      <div id="methodEvidence" hidden>
+        <small id="modeStats"></small>
+        <button type="button" id="methodReview" class="ghost">看选片与误差</button>
+      </div>
+      <div id="permit" hidden>
+        <label>
+          <input type="checkbox" id="grant">
+          <span>仅本次同意向 Google Gemini 发送前两秒视频、声音与三张图（不含片名与历史成绩）。使用自己的 Key，可能计费，失败不自动重试。</span>
+        </label>
+      </div>
+      <p id="info" role="status"></p>
+    </article>
+
+    <article id="result" aria-live="polite" tabindex="-1">
+      <div class="tag" id="type">本次试映</div>
+      <div id="screenName" class="estimate-name"></div>
+      <div id="answer">—</div>
+      <strong id="title">这里将显示 2 秒跳出率</strong>
+      <p id="estimateNotice" class="guideText" role="status" hidden></p>
+      <p id="shiftPredLine" style="color:#ffe4b8;font-size:13px;font-weight:600" hidden></p>
+      <p id="facts">数字越低，预估留下的人越多。发前保存估计，明天对照实测。</p>
+      <div id="accountEstimate" hidden>
+        <strong id="accountMethod"></strong>
+        <p id="accountReason"></p>
+        <small id="accountRaw"></small>
+      </div>
+      <p id="calHint" hidden></p>
+      <div id="lockStart" hidden>
+        <p id="lockMessage" role="status"></p>
+        <div class="actions">
+          <button type="button" class="go" id="applyLock">保存发前估计</button>
+          <button type="button" class="ghost" id="goToRecord" aria-haspopup="dialog" hidden>查看并填实测</button>
+        </div>
+        <small id="lockNote"></small>
+      </div>
+      <div class="actions" id="resultActions" hidden>
+        <button type="button" class="ghost" id="addPkBtn">＋ 加入选片</button>
+        <button type="button" class="ghost" id="cardBtn">下载结果卡</button>
+        <button type="button" class="ghost" id="nextClip" hidden>再试一条</button>
+        <a href="#pkSection" class="quickLink" id="jumpToPk" hidden>去比较</a>
+      </div>
+      <details id="signalInfo" hidden><summary>查看画面和声音数据</summary><p id="signalValues"></p></details>
+
+      <!-- R50 P1: Separated exact formula contributions -->
+      <div id="contribBox" class="contrib-wrap" hidden>
+        <div class="flex"><strong>哪些因素影响了估计</strong><small id="contribSum" class="num"></small></div>
+        <div id="contribRows"></div>
+        <p style="margin-top:6px"><small id="contribNote"></small></p>
+      </div>
+
+      <!-- R50 P1: Separated verifiable editing hypotheses -->
+      <div id="hypBox" class="hyp-wrap" hidden>
+        <strong>可以试着调整</strong>
+        <div id="hypRows"></div>
+      </div>
+
+      <details id="neighborsBox" hidden>
+        <summary>它参考了你声学最像的 3 条历史原片</summary>
+        <div class="nb-list" id="neighborsList"></div>
+        <p><small>按当前参照集中心化余弦相似度排序（仅用参照集，不读取本条答案），反映声学接近度，不代表台词或画面一致。</small></p>
+      </details>
+    </article>
+  </section>
+
+  <!-- Dual-Head PK Basket -->
+  <section id="pkSection" hidden>
+    <article>
+      <div class="flex">
+        <div>
+          <h2>对比开头 <small id="pkCount">已选 0 / 8</small></h2>
+          <small>只比较 2–8 条未发布的新片。用同一种方式试映，差距太小就不强选。</small>
+        </div>
+        <div class="choice">
+          <label><small>最小差距</small> <input id="pkMargin" required type="number" min="0" max="50" step="0.5" value="1.5" aria-label="PK 弃权最小差距"> <small>点</small></label>
+          <button type="button" class="ghost" id="clearPkBtn" disabled>清空</button>
+          <button type="button" class="go" id="runPkBtn" disabled>比较候选</button>
+        </div>
+      </div>
+      <div class="pk-list" id="pkList"></div>
+      <p id="pkEmpty"><small>先试一条，点「加入选片」，再试下一条。刷新会清空候选。</small></p>
+      <p id="pkErr" role="status"></p>
+      <div id="pkReview" class="warn-box amber" hidden></div>
+      <div id="pkOut" hidden>
+        <div class="pk-verdict">
+          <div class="pk-card best">
+            <div class="tag" id="pkBestMode">挑优头</div>
+            <div class="pk-pick" id="pkBestPick">—</div>
+            <small id="pkBestSub"></small>
+          </div>
+          <div class="pk-card risk">
+            <div class="tag risk" id="pkRiskMode">排雷头</div>
+            <div class="pk-pick" id="pkRiskPick">—</div>
+            <small id="pkRiskSub"></small>
+          </div>
+        </div>
+        <p style="margin-top:10px;font-size:13px" id="pkNote"></p>
+        <p id="pkShortlist" hidden></p>
+        <p style="margin-top:4px"><small id="pkDisclaimer"></small></p>
+        <div id="pickActions">
+          <button type="button" class="ghost" id="savePickBtn" aria-haspopup="dialog" hidden>保存这次选片，发布后核对</button>
+          <small id="pickHint" role="status"></small>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- R50 P1: Default past-only replay with contemporaneous recent-5 and offline M4e baselines -->
+  <section id="history" hidden>
+    <article>
+      <div class="flex">
+        <div>
+          <h2 id="historyTitle" tabindex="-1">旧片回放</h2>
+          <small id="replayMeta"></small>
+        </div>
+        <div class="choice">
+          <select id="algo" aria-label="回放算法">
+            <option value="F1y">AI 深度版</option>
+            <option value="noQ">本机声音增强版</option>
+            <option value="M4e">本机免费版</option>
+            <option value="HX-F1">AI 深度版 · 戏曲</option>
+            <option value="HX-M5">本机免费版 · 画面</option>
+          </select>
+          <select id="kind" aria-label="检验条件">
+            <option value="past" selected>只用更早的作品（默认）</option>
+            <option value="hold">固定前 16 条</option>
+            <option value="loo">参考其余作品（含后发）</option>
+          </select>
+        </div>
+      </div>
+      <p class="separate">选片和估跳出率是两件事，分开看成绩。</p>
+      <p id="load" role="status" style="margin-top:10px;font-size:13.5px"></p>
+      <p class="guideText" id="comparisonLine"></p>
+      <div id="accountReplay" hidden>
+        <div>
+          <div class="tag" id="accountScope"></div>
+          <h3 id="accountEffect"></h3>
+          <p id="accountClosest"></p>
+          <p id="accountAdvice"></p>
+          <small id="accountHits"></small>
+          <small id="accountFollowup"></small>
+        </div>
+        <div id="accountBars"></div>
+      </div>
+      <details id="methodDuel" hidden>
+        <summary>估数字、挑开头，哪种方式更适合我？</summary>
+        <p>用同一批旧片分别回放。只在本机计算，不发视频，不切换试映方式。</p>
+        <div id="duelBoard" aria-live="polite"></div>
+      </details>
+      <button type="button" id="openReplaySummary" class="ghost" hidden>预览回放成绩单</button>
+      <div id="historyCheck" hidden>
+        <p id="checkSummary"></p>
+        <details id="checkNotes">
+          <summary>看每组怎么选</summary>
+          <p id="checkRule"></p>
+          <ul id="checkRows"></ul>
+        </details>
+      </div>
+      <div class="numbers num">
+        <div class="kpi"><small>平均误差（点）</small><strong id="mae">—</strong><small id="maeSub"></small></div>
+        <div class="kpi"><small>相差不超过 3 点</small><strong id="hits">—</strong><small id="hitsSub"></small></div>
+        <div class="kpi muted-kpi"><small>用最近 5 条均值</small><strong id="r5Mae">—</strong><small id="r5Sub"></small></div>
+        <div class="kpi muted-kpi"><small id="m4eLbl">本机对照</small><strong id="m4eMae">—</strong><small id="m4eSub"></small></div>
+        <div class="kpi muted-kpi"><small>用全部参照的均值</small><strong id="base">—</strong><small id="baseSub"></small></div>
+      </div>
+      <div id="pastReview" hidden style="margin:16px 0;line-height:1.65">
+        <p id="pastInsight" class="guideText"></p>
+        <button type="button" id="inspectMiss"></button>
+        <p id="pastPair" hidden aria-live="polite"></p>
+        <details id="checkOffset" hidden style="margin-top:12px">
+          <summary>用近期偏差调整，下一条会更准吗？</summary>
+          <p class="guideText" id="offsetEvidence"></p>
+        </details>
+      </div>
+      <div id="strip" aria-label="单条绝对误差"></div>
+      <small>误差越小越好。绿色在 3 点内，金色超过 3 点。点柱子查看每条实测。</small>
+      <p id="explain" aria-live="polite"></p>
+    </article>
+  </section>
+  <details id="technical">
+    <summary>技术细节与校验说明</summary>
+    <div class="tech-body">
+      <p>每个账号、每种内容请分别解压到新文件夹。视频和历史数据保留在本机。只有选择 AI 并同意后，才会发送指定的开头素材。</p>
+      <p>「已回放」指真人口播的 2 个账号、代码动画的 1 个账号做过历史回测。每个账号单独建库。历史结果不保证新片表现。戏曲歌唱为单作者实验，生活类仍在探索，其他通用保留原方法。</p>
+      <div id="setupHelp"><h3>本机准备情况</h3><div class="env-grid" id="wizEnvList"></div><p id="buildDetail"></p></div>
+      <p id="modeDetail"></p>
+      <p><strong>我的账号</strong> · 新库使用本机方式试映时，可根据同账号的旧片调整估计。出现「我的账号」时，上方大数字是本次采用的估计，原方法的数字供对照。核对实测后，同库同方式的后续新片会自动参考已核对的作品。导入旧片优先，剩余名额按发布时间取最近的作品，合计最多 120 条。旧片回放和已保存的估计保持原样。</p>
+      <p><strong>本机免费版</strong> · M4e 用首秒响度和首幅对比度；HX-M5 用四项画面特征。两者均需 Python 与 FFmpeg。戏曲歌唱默认使用后者，其他赛道默认使用前者。</p>
+      <p><strong>本机声音增强版</strong> · noQ 增加声音近邻。需 numpy、onnxruntime 和通过校验的 yamnet.onnx。可运行 install-audio-pack.cmd 准备环境。</p>
+      <p><strong>AI 深度版</strong> · F1y 在声音增强版上补充九项观察；HX-F1 加入戏曲量表，不依赖声音包。两者需 google-genai 和 Gemini Key，建库时每条未缓存视频最多请求一次。</p>
+      <p><strong>历史回放</strong> · 默认从第六条起，只用发布更早的作品。固定前 16 条时只评估后续作品。留一回放使用原方法，含晚于待测片的成绩，不使用「我的账号」。三种考法样本重叠，不能相加。</p>
+      <p>历史方向提示用留一回放检验。近 5 条的偏移提示不单独改动新片预估。选片时若有多个共同模式，挑优优先声音增强版，风险优先 AI 深度版，冲突时请人工复看。实际误差请以实发数据为准。</p>
+      <p>使用本机免费版，至少有 13 条旧片时，会检查本号跳出率的中位数。逐条回放和用前面的旧片统一测最后 8 条，中位数的平均误差都低于本机估计和近 5 条均值，才会在未保存的新片旁提示。它不区分开头，不能用来选片。已有发布后校准建议时优先展示该建议。</p>
+      <p>真人口播的本机免费版可用 14 条及以上旧片检验近期偏差。每次用过往作品估计调整量，越近影响越大，每隔 5 条减半。逐条回放和固定早期作品测此前 8 条都优于原估计、近五均值和历史中位数，且三点内条数不低于原估计，才模拟调整。两种回放有重叠，无法保证新片效果。</p>
+      <p>发前保存的估计与旧片回放分开记录。相同开头只保存一次，未发布的标记保留。发布后满 24 小时、未满 25 小时的后台实测可用于核对。平台、作品和时间由你确认，本机无法独立验证。</p>
+      <p>个人参考按同一库、相同试映方式的记录另算，不改发前估计和选片顺序。至少 3 条有效实测后才开始比较，另有 3 条以上可比后续作品、平均误差少至少 0.25 点且过半作品变好才显示。波动过大的估计不参与这项调整。减少误差与否请继续用新片核验。</p>
+      <p id="diagDetail"></p><p id="replayDetail"></p>
+    </div>
+  </details>
+  <footer>
+    <div class="coCreate"><a href="mailto:ts2011nirvana@qq.com">申请共创 · 招募 10 个账号 ↗</a>首封邮件只写赛道、样本数、能否提供前两秒和后台数据。请勿在 Issue 或首封邮件中附私密素材。</div>
+    <span>Shine-audience-lab · <span id="verBadge">v0.9.0</span></span><span>仅估计 2 秒跳出率，不预测播放量</span></footer>
+</main>
+<dialog id="replaySummary" aria-labelledby="reportHeading" aria-describedby="shareNote">
+  <h2 id="reportHeading">我的旧片回放</h2>
+  <p id="shareNote">只含方法和汇总成绩，未放入片名、画面或账号。数字也可能透露业务情况，请确认后再自行分享。</p>
+  <canvas id="scoreCanvas" width="1080" height="1350" role="img" aria-label="旧片回放汇总"></canvas>
+  <div class="reports">
+    <button type="button" class="ghost" id="closeReport">返回</button>
+    <button type="button" class="primary" id="saveReport">保存图片</button>
+  </div>
+  <span role="status" id="shareStatus"></span>
+</dialog>
+<dialog id="quickGuide" aria-labelledby="guideHeadline">
+  <div class="ledger-head">
+    <h2 id="guideHeadline">第一次怎么用？</h2>
+    <button type="button" class="ghost" id="closeGuide">关闭</button>
+  </div>
+  <div class="ledger-body">
+    <ol>
+      <li><h3>选你常拍的视频类型</h3>
+        <p>同一账号的一类视频放在一起。选连续发布的 5 条以上，高低跳出都带上。</p></li>
+      <li><h3>先用本机免费版看旧片</h3>
+        <p>选视频，下载带片名的表格。填发布时间和后台 2 秒跳出率，再导入。</p>
+        <p>第 6 条起看误差，第 7 条起看选片。跳出率低，留下的人多。</p></li>
+      <li><h3>发前存估计，明天核对</h3>
+        <p>试映新片。决定发哪条，就先保存那条的估计，下载带编号的卡片。</p>
+        <p>发布满 24 小时后，1 小时内记下跳出率和取数时间。点「发后核对」填写。</p></li>
+    </ol>
+    <p class="guide-next">还没攒够 5 条？<a href="/">去放映厅单独试一条</a></p>
+    <a href="/personal-guide" target="_blank" rel="noopener noreferrer">查看完整使用说明 ↗</a>
+  </div>
+</dialog>
+<dialog id="pickDialog" aria-labelledby="pickHeading">
+  <div class="ledger-head">
+    <h2 id="pickHeading" tabindex="-1">保存这次选片？</h2>
+    <button class="ghost" type="button" id="dismissPick">关闭</button>
+  </div>
+  <div class="ledger-body">
+    <p id="pickRule"></p>
+    <div id="decisionClips"></div>
+    <p id="pickCaution"></p>
+    <p role="status" id="pickProblem"></p>
+    <div class="actions">
+      <button type="button" class="go" id="confirmPick">两条均未发布，确认保存</button>
+      <button type="button" class="ghost" id="cancelPick">取消</button>
+      <button type="button" class="go" id="retryPick" hidden>重新比较</button>
+      <button type="button" class="go" id="pickRecords" hidden>查看发后记录</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="feedback" aria-labelledby="feedbackTitle">
+  <div class="ledger-head">
+    <h2 id="feedbackTitle" tabindex="-1">发后核对</h2>
+    <button type="button" class="ghost" id="dismissFeedback">关闭</button>
+  </div>
+  <div class="ledger-body">
+    <p id="fbMessage" role="status" tabindex="-1"></p>
+    <button type="button" class="ghost" id="reloadRecords" hidden>重新读本机记录</button>
+    <div id="recordIndex" hidden>
+      <div id="ledgerSummary"></div>
+      <div id="feedbackRows"></div>
+      <details id="recordHelp">
+        <summary>我该用哪个数字？</summary>
+        <p>找准结果卡上的编号。打开创作者后台这条作品的「流量分析」，填写发布满 24 小时、还没到 25 小时时的 2 秒跳出率。没有当时的记录就留空。</p>
+        <p>记录只在这台电脑的当前参照库里。平台发布时间和实测由你填写，本机无法核实是否同一作品。没有片名或原片，你可以下载带编号的结果卡自行对照。</p>
+      </details>
+    </div>
+    <div id="feedbackDetail" hidden>
+      <div class="ledger-caption" id="selectedRecord"></div>
+      <div id="recordEdit" hidden>
+        <p id="clockZone"></p>
+        <label for="publishedAt">实际发布时间</label>
+        <input type="datetime-local" id="publishedAt" step="1" required>
+        <p id="observeSlot" class="window-line" aria-live="polite"></p>
+        <div id="calendarTools" hidden>
+          <button id="calendarFile" class="ghost" type="button">下载取数提醒</button>
+          <small id="calendarNote" role="status"></small>
+        </div>
+        <label for="observedAt">后台取数时间</label>
+        <div class="time-input">
+          <input type="datetime-local" id="observedAt" step="1" required>
+          <button type="button" id="useNow" class="ghost">用现在</button>
+        </div>
+        <small>补填请用当时截图或导出数据的时间。错过且没有留存数据，请留空。</small>
+        <label for="realPct">后台实测的 2 秒跳出率</label>
+        <div class="pct-input"><input type="text" id="realPct" aria-describedby="pctNote" placeholder="例如 31.23" autocomplete="off" inputmode="decimal" maxlength="10" required><span>%</span></div>
+        <small id="pctNote" aria-live="polite">后台是 31.23%，就填 31.23。</small>
+        <p id="editProblem" role="alert"></p>
+      </div>
+      <div id="recordPreview" hidden></div>
+      <div class="actions">
+        <button type="button" id="reviewRecord" class="go">核对这条实测</button>
+        <button type="button" id="confirmRecord" class="go" hidden>确认保存</button>
+        <button type="button" id="returnToForm" class="ghost" hidden>修改</button>
+        <button type="button" id="returnToIndex" class="ghost">返回记录</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+<template id="art-code_animation">
+  <svg viewBox="0 0 80 72" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M52 13H16a6 6 0 0 0-6 6v34a6 6 0 0 0 6 6h47a6 6 0 0 0 6-6V30" fill="currentColor" fill-opacity=".09"/>
+    <path d="m29 28-9 9 9 9m19-18 9 9-9 9m-6-22-7 26"/>
+    <path d="m64 4 2.6 8.4L75 15l-8.4 2.6L64 26l-2.6-8.4L53 15l8.4-2.6z" fill="currentColor" stroke-width="1"/>
+  </svg>
+</template>
+<template id="art-talk">
+  <svg viewBox="0 0 80 72" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="26" y="7" width="28" height="39" rx="14" fill="currentColor" fill-opacity=".18"/>
+    <path d="M18 32a22 22 0 0 0 44 0M40 54v10m-11 0h22M27 20h7m-7 7h7m-7 7h7M46 20h7m-7 7h7m-7 7h7"/>
+    <path d="M6 25v5m6-11v16m56-16v16m6-10v5" opacity=".6"/>
+  </svg>
+</template>
+<template id="art-huaguxi">
+  <svg viewBox="0 0 80 72" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M26 53V18l36-9v36M26 28l36-9"/>
+    <path d="M26 18l36-9v10l-36 9z" fill="currentColor" fill-opacity=".22"/>
+    <g fill="currentColor" fill-opacity=".23" transform="rotate(-20 40 40)"><ellipse cx="14" cy="49" rx="10" ry="7"/><ellipse cx="50" cy="53" rx="10" ry="7"/></g>
+    <path d="m13 15 1.5 5L20 22l-5.5 2-1.5 5-1.5-5L6 22l5.5-2zM39 41v8m-4-4h8m29-15v6m-3-3h6" stroke-width="1.8" opacity=".8"/>
+  </svg>
+</template>
+<template id="art-lifestyle">
+  <svg viewBox="0 0 80 72" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="9" y="13" width="62" height="47" rx="9" fill="currentColor" fill-opacity=".065"/>
+    <path d="M10 51l15-15q4-4 8 0l12 12m-5-5 9-10q4-4 8 0l14 14"/>
+    <path fill="currentColor" fill-opacity=".15" stroke="none" d="M10 51l15-15q4-4 8 0l7 7 9-10q4-4 8 0l14 14v5q0 8-9 8H18q-8 0-8-9z"/>
+    <circle cx="40" cy="26" r="5" fill="currentColor" fill-opacity=".25"/>
+  </svg>
+</template>
+<template id="art-other">
+  <svg viewBox="0 0 80 72" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m9 42 31 16 31-16m-62-9 31 16 31-16" opacity=".67"/>
+    <path d="m9 24 31-16 31 16-31 16z" fill="currentColor" fill-opacity=".16"/>
+    <path d="m32 24 8-4 8 4-8 4z" fill="currentColor"/>
+  </svg>
+</template>
+<script type="application/json" id="embedded">null</script>
+<script>
+const bridge=typeof shineLibraryBridge==='object'?shineLibraryBridge:null;
+const scope=bridge?.root||document;
+const $=id=>scope.getElementById(id);
+const stepContainer=scope.querySelector('.libraryBody')||document.body;
+function goTop(){if(bridge)bridge.top();else window.scrollTo(0,0)}
+const bank=JSON.parse($('embedded').textContent);
+const token='__TOKEN__';
+let source=null,info={},busy=false,seq=0,lastRes=null,lastLabel='';
+const pkBasket=[];
+const dec=n=>Number(n).toFixed(2);
+const sdec=n=>(Number(n)>=0?'+':'')+Number(n).toFixed(2);
+const pct=n=>dec(n)+'%';
+const str=(id,s)=>{const el=$(id);if(el)el.textContent=s};
+const modeLabel=md=>({M4e:'本机免费版',noQ:'本机声音增强版',F1y:'AI 深度版','HX-M5':'本机免费版 · 画面','HX-F1':'AI 深度版 · 戏曲'})[md]||'本机模式';
+const diagnostics=new Map();
+let activeCategory='';
+const excluded=new Set();
+let keyBusy=false;
+$('guideLink').onclick=e=>{
+  if(e.ctrlKey||e.shiftKey||e.altKey||e.metaKey||e.button!==0)return;
+  e.preventDefault();$('quickGuide').showModal();$('quickGuide').scrollTop=0;
+};
+$('closeGuide').onclick=()=>$('quickGuide').close();
+function modeGuide(md){
+  return ({
+    M4e:'看开场画面对比度和首秒音量。',
+    noQ:'加看声音最像的旧片，需先安装声音组件。',
+    F1y:'结合声音和 AI 对开头的观察。按下方授权发送素材，可能收费。',
+    'HX-M5':'看色调、画面细节和动作，不评价唱功。',
+    'HX-F1':'让 AI 再看开头的表演和声音。按下方授权发送素材，可能收费。'
+  })[md]||'';
+}
+function modeProblem(md){
+  return ({F1y:info.why,noQ:info.why_noq,M4e:info.why_m4e,'HX-M5':info.why_hxm5,'HX-F1':info.why_hxf1})[md]||'';
+}
+function plainProblem(message){
+  if(/Key/.test(message))return '还需要 Gemini Key。请在下方临时启用，或选本机免费版。';
+  if(/校验/.test(message))return '声音组件校验失败。先用本机免费版，或重新安装后再试。';
+  return '还缺少组件。可以先用本机免费版，或查看本机准备情况再安装。';
+}
+function networkHint(msg){
+  return /Failed to fetch|NetworkError|Load failed/i.test(msg)?'连接中断。请检查本机服务是否还在运行。若已请求 AI，请先核对用量。':msg;
+}
+function reviewTips(p){
+  const tips=[],issues=new Set(p.rows.filter(r=>r.status==='blocked').flatMap(r=>r.issues||[]));
+  if(p.unit.needs_confirm)tips.push('核对单位。0.312 表示 31.2% 时，选「比例小数」。同一列不要混用两种写法。');
+  if(p.time_needs_confirm)tips.push('没有发布时间。请按发布时间从早到晚排好表格，再勾选确认。');
+  if(issues.has('missing_video'))tips.push('请核对带后缀的文件名。暂时没有原片时，可勾选跳过。');
+  if(issues.has('suspected_zero_placeholder'))tips.push('请核对后台数据是否出齐。还没出齐的零值可以跳过。');
+  if(issues.has('timestamp_conflict'))tips.push('发布时间有重复。请补上时分秒，或核对后勾选允许相同时间。');
+  if(issues.has('evidence_conflict'))tips.push('同一行里的片名、链接或作品编号彼此对不上。请核对原表。');
+  if(issues.has('mixed_timezone_ambiguous'))tips.push('请把发布时间统一到同一时区，统一日期格式。');
+  if(issues.has('ambiguous_number_format')||issues.has('malformed_row_columns'))tips.push('小数点请用英文句点。片名里有逗号时，可改存为 XLSX。');
+  if(issues.has('ambiguous_path'))tips.push('有文件只差字母大小写。请换成互不重复的文件名。');
+  if([...issues].some(i=>!['missing_video','suspected_zero_placeholder','timestamp_conflict','evidence_conflict','mixed_timezone_ambiguous','ambiguous_number_format','malformed_row_columns','ambiguous_path'].includes(i)))tips.push('查看待处理行的原因。修改原表后重新选择，或删除有问题的行再导入。');
+  if(p.ready_count<5)tips.push('可用 '+p.ready_count+' 条，还缺 '+(5-p.ready_count)+' 条。请补齐视频和对应数据。');
+  if(p.ready_count>120)tips.push('请把原表删减到 120 条以内，再重新选择表格。');
+  return tips;
+}
+$('filterIssues').onclick=()=>{
+  const el=$('filterIssues'),on=el.getAttribute('aria-pressed')!=='true';
+  for(const row of $('wizTbody').children)row.hidden=on&&!row.classList.contains('is-blocked');
+  el.setAttribute('aria-pressed',String(on));
+  el.textContent=on?'显示全部':'只看待处理';
+  $('wizTbody').closest('.tbl-wrap').scrollTop=0;
+};
+$('pickClips').onclick=()=>$('clipsInput').click();
+$('clipsInput').onchange=e=>{
+  if(!e.target.files.length)return;
+  ++dropRev;takeFiles(Array.from(e.target.files,f=>[f.name,f]));e.target.value='';
+};
+$('retryPlan').onclick=()=>runWizPlan();
+// Generate a local, header-only CSV if a selected name is ambiguous or unsafe in a spreadsheet.
+function csvNames(){
+  const names=Array.from(wiz.filesByRel.values(),f=>f.name);
+  if(names.some(name=>/^[\s\u0000-\u001f]*[=+\-@＝＋－＠]|[\u0000-\u001f]/u.test(name)))return [];
+  return new Set(names.map(v=>v.toLowerCase())).size===names.length?names:[];
+}
+function refreshCsvLabel(){
+  str('getCsv',csvNames().length?'下载带片名的表格':'下载空白表格');
+}
+$('getCsv').onclick=()=>{
+  const names=csvNames();
+  const csv=['文件名,发布时间,2秒跳出率',...names.map(name=>'"'+name.replace(/"/g,'""')+'",,')].join('\r\n')+'\r\n';
+  const a=document.createElement('a');
+  a.download='Shine-旧片跳出率.csv';a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  $('tableHelp').open=true;
+  str('wizMsg',names.length?'已填入 '+names.length+' 个片名。补上发布时间和跳出率，删去待测新片后再选表。':wiz.filesByRel.size?'部分片名重复或含特殊字符，已改为空表。请先统一命名。':'请按示例填好旧片数据，保存后再选表。');
+};
+function syncRun(){
+  if(!bank)str('run',lastRes?'已完成试映':'开始试映');
+  $('run').disabled=invalidBank||recordBusy||busy||!source||(!bank&&!!lastRes)||(!bank&&!!modeProblem($('mode').value))||(!$('permit').hidden&&!$('grant').checked);
+}
+function showStep(step){
+  stepContainer.dataset.step=String(step);
+  str('home',bridge?'返回试映':step===1?'不足 5 条？先试一条 ↗':'回放映厅 ↗');
+  $('steps').hidden=false;
+  Array.from($('steps').children).forEach((li,i)=>{
+    if(i===step-1)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');
+  });
+  $('choosePane').hidden=step!==1;
+  $('uploadPane').hidden=step===1;
+  str('headline',step===1?'你想用哪类旧片做参照？':step===2?'导入旧片和跳出率表':'核对作品和跳出率');
+  str('intro',step===1?'选同号同类的旧片，不用等新片发布。':step===2?'选同一账号的同类旧片。前 5 条作参照，有 7 条就能回放 2 次。高、低跳出都带上。':'先看每条作品是否配对正确，确认前不会发给 AI。');
+  str('importTrack',trackById(wiz.track).name+(wiz.track===animationCard.id?' · '+animationHint:''));
+}
+$('toImport').onclick=()=>{
+  showStep(planApproved(wiz.plan)?3:2);
+  if(!wiz.plan&&(wiz.localFolder||wiz.tableFile&&wiz.filesByRel.size))runWizPlan();
+  $('headline').focus({preventScroll:true});goTop();
+};
+$('backToTracks').onclick=()=>{
+  if(wiz.running)return;
+  invalidatePlan();$('wizKeyInput').value='';syncWizBuildControls();showStep(1);
+  $('headline').focus({preventScroll:true});goTop();
+};
+
+
+async function call(name,query={},body='',ct=''){
+  const headers={'X-Room':token,'X-Fields':new URLSearchParams(query).toString()};
+  if(ct)headers['Content-Type']=ct;
+  const r=await fetch('/personal/'+name,{method:'POST',headers,body});
+  const z=await r.json();
+  if(!r.ok)throw Object.assign(Error(z.error||'没有完成本次操作'),{code:z.code,status:r.status});
+  return z;
+}
+
+function requireReplayScope(meta){
+  requireCurrentBank(meta.bank_sha);
+  if(['window','track','bank_mode'].some(key=>meta[key]!==info[key])){
+    stopOldBank();throw Object.assign(Error('取数方式或参照库已变更，请刷新页面。'),{code:'stale_bank'});
+  }
+}
+async function fetchReplay(kind,mode){
+  const data=await call('replay',{kind,mode,bank_sha:info.bank_sha});
+  if(info.feedback_enabled===true||data.bank_sha!=null)requireCurrentBank(data.bank_sha);
+  if(info.window&&data.window!==info.window){
+    stopOldBank();throw Object.assign(Error('取数窗口已变更，请刷新页面。'),{code:'stale_bank'});
+  }
+  if(data.kind!==kind||data.mode!==mode)throw Error('回放方式不匹配，请重选。');
+  return data;
+}
+async function callRoot(path,bodyObj){
+  const r=await fetch(path,{method:'POST',headers:{'X-Room':token,'Content-Type':'application/json'},body:JSON.stringify(bodyObj)});
+  const z=await r.json();
+  if(!r.ok)throw Error(z.error||'请求失败');
+  return z;
+}
+
+function renderContributions(z){
+  const box=$('contribBox'),wrap=$('contribRows');
+  wrap.replaceChildren();
+  const list=Array.isArray(z.contributions)?z.contributions:[];
+  if(!list.length){box.hidden=true;return}
+  const mx=Math.max(1,...list.map(c=>Math.abs(c.delta_pp)),Math.abs(z.clamp_delta_pp||0));
+  for(const c of list){
+    const row=document.createElement('div');row.className='contrib-row num';
+    const lbl=document.createElement('span');
+    lbl.textContent=c.label+(c.active?'':'（常数未启用）');
+    const bg=document.createElement('div');bg.className='bar-bg';
+    const mid=document.createElement('div');mid.className='bar-mid';
+    const seg=document.createElement('div');seg.className='bar-seg '+(c.delta_pp>=0?'pos':'neg');
+    seg.style.width=Math.min(50,Math.abs(c.delta_pp)/mx*50).toFixed(1)+'%';
+    bg.append(mid,seg);
+    const val=document.createElement('strong');
+    val.style.color=c.delta_pp>0.005?'var(--risk)':(c.delta_pp<-0.005?'var(--green)':'var(--m)');
+    val.textContent=sdec(c.delta_pp)+' 点';
+    row.append(lbl,bg,val);
+    wrap.append(row);
+  }
+  if(Math.abs(z.clamp_delta_pp||0)>1e-6){
+    const row=document.createElement('div');row.className='contrib-row num';
+    const lbl=document.createElement('span');lbl.textContent='[0, 100] 边界截断项';
+    const bg=document.createElement('div');bg.className='bar-bg';
+    const val=document.createElement('strong');val.textContent=sdec(z.clamp_delta_pp)+' 点';
+    row.append(lbl,bg,val);wrap.append(row);
+  }
+  str('contribSum','合计 '+sdec(z.pred-z.avg)+' 点（相对均值 '+pct(z.avg)+'）');
+  str('contribNote','这里只解释怎么算分，无法证明观众为何离开。');
+  box.hidden=false;
+}
+
+function isCloudMode(md){return md==='F1y'||md==='HX-F1'}
+
+// Reuse the current mode's chronological replay. This view never scores or writes a ticket.
+const earlierOnly=new Map();
+let pairRev=0;
+function closeExamples(){
+  ++pairRev;
+  $('pairView').hidden=true;
+  $('pairItems').replaceChildren();str('pairGuide','');
+  $('pairBtn').setAttribute('aria-expanded','false');
+  str('pairBtn','对照我的两条旧片');
+}
+function safeText(tag,content){
+  const node=document.createElement(tag);node.textContent=content;return node;
+}
+async function focusReplay(mode,idx){
+  if(mode!==$('mode').value||$('pairView').hidden)return;
+  $('kind').value='past';$('algo').value=mode;
+  await replay();
+  if(mode!==$('mode').value||$('kind').value!=='past'||$('algo').value!==mode)return;
+  const bar=Array.from($('strip').children).find(btn=>Number(btn.dataset.index)===idx);
+  if(!bar){str('pairCaption','本次回放没有找到这条作品，请核对历史库。');return}
+  bar.click();bar.focus({preventScroll:true});bar.scrollIntoView({block:'center',inline:'center'});
+}
+function pairEntry(label,v,mode){
+  const card=document.createElement('button');
+  card.type='button';
+  card.className='pair-entry';
+  card.append(safeText('span',label+' · 第 '+v.idx+' 条'),safeText('strong',pct(v.y)),
+    safeText('span','回放估计 '+pct(v.pred)),safeText('span','相差 '+dec(Math.abs(v.pred-v.y))+' 点'),
+    safeText('small','看这条的估计详情 ↓'));
+  card.onclick=()=>focusReplay(mode,v.idx);
+  return card;
+}
+$('pairBtn').onclick=async()=>{
+  if(!$('pairView').hidden){closeExamples();return}
+  const rev=++pairRev,mode=$('mode').value;
+  $('pairBtn').setAttribute('aria-expanded','true');
+  str('pairBtn','收起旧片对照');
+  str('pairHeading','对照旧片 · '+modeLabel(mode));
+  str('pairCaption','正在查找历史回放…');
+  $('pairView').hidden=false;
+  try{
+    const data=earlierOnly.get(mode)||(bank?bank[mode]?.past:await fetchReplay('past',mode));
+    if(rev!==pairRev||mode!==$('mode').value)return;
+    if(!data||data.mode!==mode||data.kind!=='past')throw Error('回放方式不匹配');
+    const rows=data.rows.filter(r=>Number.isFinite(r.y)&&Number.isFinite(r.pred)&&Number.isInteger(r.idx));
+    rows.sort((a,b)=>a.y-b.y||a.idx-b.idx);
+    const lo=rows[0],hi=rows[rows.length-1];
+    if(rows.length>=2&&pct(lo.y)===pct(hi.y)){
+      str('pairCaption','从第 6 条起，有回放结果的旧片实测没有明显高低差，先看原片。');
+      return;
+    }
+    if(rows.length<2||lo.idx===hi.idx){
+      str('pairCaption','再准备几条旧片。用同一账号连续 7 条以上作品另建一组，带上跳出率高和低的片子做对照。');
+      return;
+    }
+    $('pairItems').replaceChildren(pairEntry('实际跳出低',lo,mode),pairEntry('实际跳出高',hi,mode));
+    str('pairCaption','从第 6 条起有回放结果的旧片里，选实测最高和最低各一条。跳出越低，留下越多。对照不改估计。');
+    str('pairGuide','把两条原片都放到第 2 秒。哪条更早看清主角、听懂第一句话？选一处差别，试着改进新片。');
+    $('pairView').scrollIntoView({block:'nearest'});
+  }catch(e){
+    if(!isBankError(e)&&rev===pairRev)str('pairCaption','暂时读不到旧片数据。请在下方旧片回放中选择「只用更早的作品」，核对后重试。');
+  }
+};
+function renderBanners(diag,shift){
+  const db=$('diagBanner'),sb=$('shiftBanner');
+  const alert=(box,title,msg,cls)=>{
+    const head=document.createElement('strong'),body=document.createElement('span');
+    head.textContent=title;body.textContent=msg;box.replaceChildren(head,body);box.className='warn-box '+cls;box.hidden=false;
+  };
+  db.hidden=true;sb.hidden=true;str('diagDetail','');
+  const mismatch=diag?.status==='mismatch'&&diag.mode===$('mode').value;
+  const canCompare=!!diag&&diag.mode===$('mode').value&&info.n>=7;
+  $('pairActions').hidden=!canCompare;
+  $('diagReason').hidden=!mismatch;
+  if(!canCompare)closeExamples();
+  if(diag&&diag.message&&info.n>=5&&diag.mode===$('mode').value){
+    const current=modeLabel(diag.mode);
+    if(diag.status==='mismatch'){
+      alert(db,'哪种开头更留人？',diag.rho<-.1?'对比跳出率一高一低的两条旧片，帮你选新片的开头。挑片时优先看实测。':'用两条旧片对照开头。挑新片时，优先参考你过去的平均跳出率。','compare-hint');
+      str('rawDiag',diag.message+' 这是历史检查，不能证明某个开头让人划走。');
+    }else if(diag.status==='unidentifiable'){
+      alert(db,'这些开头太相似','旧片之间的差别太小，暂时看不出排序是否可靠。选片请看原片。','amber');
+    }else if(diag.ill_conditioned){
+      alert(db,'小变化可能让估计差很多','优先对照旧片实测，别凭小分差决定发哪条。','amber');
+    }else if(diag.status==='ok'){
+      alert(db,'旧片排序方向一致',current+'通过了旧片检查。新片还要用真实结果核对。','ok');
+    }else if(diag.status==='too_small'){
+      alert(db,'已能用旧片试映','满 8 条后，还能检查整体排序方向。','small-sample');
+    }else{
+      alert(db,'先结合自己的判断',current+'在这些旧片上的表现没有明显优势。','amber');
+    }
+    if(diag.rho!=null)str('diagDetail',current+' · 留一方向自检，排序相关 '+sdec(diag.rho)+'，平均绝对误差 '+dec(diag.mae)+' 点，均值对照 '+dec(diag.baseline_mae)+' 点。'+(diag.recommended_mode?'同库可再对照 '+modeLabel(diag.recommended_mode)+'。':''));
+  }
+  if(shift?.shifted&&info.n>=5){
+    alert(sb,'最近 5 条的跳出率'+(shift.delta_pp>0?'升高':'下降')+'了 '+dec(Math.abs(shift.delta_pp))+' 点','从 '+pct(shift.earlier_mean)+' 变到 '+pct(shift.recent5_mean)+'。仅作趋势提醒，未调整估计。','amber');
+  }
+}
+function rememberDiagnostic(z){
+  if(z?.kind==='past'&&z.mode&&Array.isArray(z.rows))earlierOnly.set(z.mode,z);
+  methodEvidence();
+  const d=z.fit_diagnostic;
+  if(d?.mode)diagnostics.set(d.mode,d);
+  renderBanners(diagnostics.get($('mode').value),info.level_shift||z.level_shift);
+}
+async function updateDiagnostic(){
+  const mode=$('mode').value;
+  renderBanners(diagnostics.get(mode),info.level_shift);
+  if(!bank&&info.n>=6&&(!diagnostics.has(mode)||!earlierOnly.has(mode))){
+    try{
+      const data=await fetchReplay('past',mode);
+      rememberDiagnostic(data);
+    }catch(e){
+      if(!isBankError(e)&&mode===$('mode').value)str('info','暂时无法检查这种方式，请先核对历史结果。');
+    }
+  }
+}
+function renderHypotheses(z){
+  const box=$('hypBox'),wrap=$('hypRows');
+  wrap.replaceChildren();
+  const hyps=Array.isArray(z.hypotheses)?z.hypotheses:[];
+  if(!isCloudMode(z.mode)){
+    const p=document.createElement('p');
+    p.textContent=({'HX-M5':'先对比主体动作和背景的变化，看看第一眼能否找到主角。',M4e:'用平常的音量，听第一句话是否清楚。',noQ:'对照声音相似的旧片，听听第一句话有没有被音乐盖住。'})[z.mode]||'建议重看开头两秒。';
+    wrap.append(p);box.hidden=false;return;
+  }
+  if(!hyps.length){
+    const p=document.createElement('p');
+    p.textContent='相对当折低跳出组，观察项中未发现明显落差。仍需以真实 2 秒跳出率核验。';
+    wrap.append(p);box.hidden=false;return;
+  }
+  for(const h of hyps){
+    const d=document.createElement('div');d.className='hyp-item';
+    const head=document.createElement('div');head.className='flex';
+    const b=document.createElement('strong');b.textContent=h.label+' · 本条 '+dec(h.score)+' / 低跳出组 '+dec(h.low_jump_mean);
+    const tg=document.createElement('span');tg.className='badge';tg.textContent=h.evidence_window||'0.00–2.00s（无帧级定位）';
+    head.append(b,tg);
+    const q=document.createElement('p');q.style.marginTop='5px';q.textContent=h.question;
+    d.append(head,q);wrap.append(d);
+  }
+  if(z.mode==='HX-F1'){
+    const note=document.createElement('small');note.style.display='block';note.style.marginTop='6px';
+    note.textContent='说明：戏服与日常装在单作者历史中常与背景、景别、动作幅度混杂，因此公式主票不直接对穿着扣分，建议用同背景对照实验核验。';
+    wrap.append(note);
+  }
+  box.hidden=false;
+}
+
+function renderNeighbors(list){
+  const box=$('neighborsBox'),wrap=$('neighborsList');
+  wrap.replaceChildren();
+  if(!Array.isArray(list)||!list.length){box.hidden=true;box.open=false;return}
+  for(const nb of list){
+    const row=document.createElement('div');row.className='nb-item num';
+    const left=document.createElement('span');
+    left.textContent='历史第 '+String(nb.idx).padStart(2,'0')+' 条 · 相似度 '+Number(nb.sim).toFixed(3);
+    const right=document.createElement('strong');
+    right.textContent='实测 '+pct(nb.y)+' · '+Number(nb.a).toFixed(1)+' dBFS';
+    row.append(left,right);wrap.append(row);
+  }
+  box.hidden=false;
+}
+
+// Do not infer a correction from pred - raw, or expose feature payloads on cards.
+const validRate=v=>Number.isFinite(v)&&v>=0&&v<=100;
+function accountFollowup(mode){
+  if(bank||info.account_loop!=='r80'||info.track==='other'||!['M4e','noQ','HX-M5'].includes(mode))return '';
+  return info.n>=120?'导入的旧片已满 120 条，新实测只作核对，不加入参照。':
+    '同库同方式试映新片时，会自动参考已核对的新片，连同旧片最多 120 条。';
+}
+function accountMethod(z){
+  const a=z?.account_loop;
+  if(a?.recipe!=='r80'||!Number.isInteger(a.n)||a.n<5||!validRate(a.raw)||!validRate(z.pred))return null;
+  if(![a.name,a.reason].every(t=>typeof t==='string'&&t.trim()&&t.length<=160&&!/[<>\\/\r\n]/.test(t)))return null;
+  return a;
+}
+function renderAccountEstimate(z){
+  const a=accountMethod(z);
+  $('accountEstimate').hidden=!a;
+  if(!a)return;
+  str('accountMethod','我的账号 · '+a.name);
+  str('accountReason',a.reason);
+  str('accountRaw','原方法估计 '+pct(a.raw)+' · 本次采用 '+pct(z.pred));
+}
+
+function renderAccountReplay(z){
+  const a=z?.account_loop,box=$('accountReplay'),bars=$('accountBars');
+  box.hidden=true;bars.replaceChildren();
+  if(z?.kind!=='past'||a?.recipe!=='r80'||!Number.isInteger(a.n)||a.n<1||a.n!==z.n||
+     ![a.mae,a.raw_mae,a.frozen_mae,a.mean_mae,a.recent5_mae].every(validRate)||dec(a.mae)!==dec(z.mae))return;
+  // Compare at the same precision the creator can see. Do not break displayed ties.
+  const rows=[['我的账号',a.mae],['原方法',a.raw_mae],['只用最初 5 条',a.frozen_mae],
+              ['此前全部均值',a.mean_mae],['最近 5 条均值',a.recent5_mae]];
+  const values=rows.map(([,v])=>Math.round(Number(dec(v))*100));
+  const best=Math.min(...values),max=Math.max(1,...values),gap=values[2]-values[0];
+  const winners=rows.filter((_,i)=>values[i]===best).map(([label])=>label);
+  str('accountScope','我的账号 · 逐条回放 '+a.n+' 条');
+  str('accountFollowup','回放只看导入的旧片。'+accountFollowup(z.mode));
+  str('accountEffect',a.n===1?'只有一条回放，还看不出趋势':
+    '对比固定前 5 条，误差'+(!gap?'持平':(gap>0?'小了 ':'大了 ')+dec(Math.abs(gap)/100)+' 点'));
+  str('accountClosest',a.n===1?'':winners.length===rows.length?'这批旧片上，五种估法的平均误差持平。':
+    '这批旧片里，'+winners.join('、')+(winners.length>1?'并列':'')+'最接近实测。');
+  const caution=values[0]>=Math.min(values[2],values[3]);
+  const advise=caution?(values[3]<=values[2]?'先用以往均值作参考，选片回看原片。':'先别按估计挑片，回看实测高低不同的开头。'):'';
+  str('accountAdvice',advise+(a.n<5?'样本还少，再测几条新片。':''));
+  const peer=z.offline_peer_mode||'M4e';
+  str('accountHits','我的账号有 '+z.within+' / '+a.n+' 条误差在 3 点内。'+
+    (z.mode!==peer&&validRate(z.m4e_mae)?modeLabel(peer)+'平均差 '+dec(z.m4e_mae)+' 点。':''));
+  bars.append(safeText('small','平均误差（百分点） · 越短越接近实测'));
+  rows.forEach(([label,value],i)=>{
+    const row=document.createElement('div'),track=document.createElement('i'),bar=document.createElement('i');
+    row.className='acctRow'+(values[i]===best&&a.n>1?' best':'');
+    track.setAttribute('aria-hidden','true');bar.style.width=values[i]/max*100+'%';track.append(bar);
+    row.append(safeText('span',label),track,safeText('strong',dec(value)));bars.append(row);
+  });
+  box.hidden=false;
+}
+
+function result(z,label){
+  lastRes=z;lastLabel=label||'未命名候选';
+  str('screenName',z.historical?'':'当前作品 · '+lastLabel);
+  updateLockPanel();renderAccountEstimate(z);
+  str('type',(z.historical?'旧片回放 · 不含本条':z.existing?'读取原估计':'新片估计')+' · '+modeLabel(z.mode));
+  str('answer',pct(z.pred));
+  const added=accountMethod(z)?z.n-info.n:0;
+  const refs=added>0?info.n+' 条旧片和 '+added+' 条已核对新片':z.n+' 条';
+  str('title',z.historical?'第 '+z.idx+' 条实测 '+pct(z.y)+'，相差 '+dec(z.error)+' 点':'参考 '+refs+'，历史均值 '+pct(z.avg));
+  const notices=[];
+  const ref=z.history_reference;
+  if(!z.historical&&ref&&Number.isFinite(ref.value)){
+    notices.push('对照旧片中位数 '+pct(ref.value)+'。用更早的片子逐条回放，中位数平均差 '+
+      dec(ref.rolling.median)+' 点，本机估计差 '+dec(ref.rolling.raw)+' 点。固定历史再测最后 8 条，中位数也更接近。只作参照，保存上方估计。');
+  }
+  if(z.locked?.status==='void')notices.push('这条已标为未发布。可以比较开头，不能再保存这次选片。');
+  if(z.ill_conditioned||z.stability_warning)notices.push('微调可能让估计变化很大，请结合原片复看。');
+  if(z.ignored_stale_tickets?.length)notices.push('已忽略其他参照库的结果。');
+  if(z.historical)notices.push(bank?'这条已在历史里，估计可能参考了后发作品。':historyNotice());
+  if(z.locked?.status==='settled')notices.push('这条已填实测。选片请用两条都没发过的新片。');
+  str('estimateNotice',notices.join(' '));$('estimateNotice').hidden=!notices.length;
+  const sp=$('shiftPredLine');
+  if(z.level_shift&&z.level_shift.shifted&&z.recent_anchored_pred!=null){
+    sp.textContent='参考最近 5 条重新估计，结果为 '+pct(z.recent_anchored_pred)+'（近 5 条均值 '+pct(z.level_shift.recent5_mean)+' 较更早偏移 '+sdec(z.level_shift.delta_pp)+' 点，仅作参考）';
+    sp.hidden=false;
+  }else sp.hidden=true;
+  const gap=z.pred-z.avg;
+  str('facts',Math.abs(gap)<.005?'和历史均值持平。':('比历史均值'+(gap<0?'低 ':'高 ')+dec(Math.abs(gap))+' 个百分点。跳出越低，留下越多。'));
+  $('signalInfo').hidden=false;$('signalInfo').open=false;
+  if((z.mode==='HX-M5'||z.mode==='HX-F1')&&z.hx){
+    str('signalValues','暖色调 '+dec(z.hx.warmth)+' · 中心复杂度 '+dec(z.hx.edge_ctr)+' · 首 2 秒动态 '+dec(z.hx.motion_mean)+' · 顶部纹理 '+dec(z.hx.edge_top));
+  }else{
+    str('signalValues','首秒响度 '+dec(z.a)+' dBFS（历史 '+dec(z.am)+'），首幅对比度 '+dec(z.x)+'（历史 '+dec(z.xm)+'）。');
+  }
+  $('nextClip').hidden=!!bank;
+  $('jumpToPk').hidden=pkBasket.length<2;
+  renderContributions(z);
+  renderHypotheses(z);
+  renderNeighbors(z.neighbors);
+  $('resultActions').hidden=false;
+  $('addPkBtn').hidden=!candidateAllowed(z);str('addPkBtn','＋ 加入选片');
+}
+
+$('nextClip').onclick=()=>$('file').click();
+function select(f){
+  if(invalidBank||recordBusy||busy||!f)return;
+  source=null;lastRes=null;$('grant').checked=false;$('run').disabled=true;
+  updateLockPanel();renderAccountEstimate(null);str('screenName','');
+  $('estimateNotice').hidden=true;$('signalInfo').hidden=true;
+  $('resultActions').hidden=true;$('neighborsBox').hidden=true;$('contribBox').hidden=true;$('hypBox').hidden=true;$('shiftPredLine').hidden=true;
+  str('type','本次试映');str('answer','—');str('title','等待试映');
+  str('facts','');str('info','');str('name','选一条视频，或拖到这里');
+  if(!f.size||f.size>256*1024*1024||!/\.(mp4|mov|mkv|webm)$/i.test(f.name)){
+    str('info','文件类型不支持或超过 256 MiB。');return;
+  }
+  source=f;str('name',f.name);str('title','试映后查看 2 秒跳出率');syncRun();
+}
+
+function syncMode(){
+  $('grant').checked=false;
+  const m=$('mode').value;
+  const cloud=isCloudMode(m);
+  const w=modeProblem(m);
+  methodEvidence();
+  $('permit').hidden=!!bank||!cloud||!!w;
+  if(bank)str('why','只在本机查找旧片。单片估计可能参考后发作品。');
+  else if(w)str('why',/Key/.test(w)?'本次还没有 Gemini Key。请在放映厅启用后刷新，或切换到本机免费版。':'这个方式还缺组件，请查看页底的技术细节，或切换到本机免费版。');
+  else str('why',modeGuide(m)+(cloud?' 新片需逐条确认。':' 仅在本机处理。'));
+  str('modeDetail',w);
+  syncRun();
+
+}
+
+$('file').onchange=e=>{select(e.target.files[0]);e.target.value=''};
+$('drop').ondragover=e=>e.preventDefault();
+$('drop').ondrop=e=>{e.preventDefault();select(e.dataTransfer.files[0])};
+$('mode').onchange=()=>{
+  clearVerdict();closeExamples();$('diagReason').open=false;
+  if(source)select(source);else if(lastRes)clearCandidateResult();
+  syncMode();updateDiagnostic();refreshRecords();
+};
+$('grant').onchange=syncRun;
+
+$('run').onclick=async()=>{
+  if(invalidBank||!source||recordBusy||busy||$('run').disabled)return;
+  busy=true;lastRes=null;$('run').disabled=$('mode').disabled=$('file').disabled=$('grant').disabled=true;
+  updateLockPanel();renderAccountEstimate(null);str('screenName','');
+  $('estimateNotice').hidden=true;$('signalInfo').hidden=true;
+  $('resultActions').hidden=true;$('neighborsBox').hidden=true;$('contribBox').hidden=true;$('hypBox').hidden=true;$('shiftPredLine').hidden=true;
+  str('info','正在核对视频和参照库…');str('answer','—');str('title','正在试映');str('facts','');
+  const grant=$('grant').checked;$('grant').checked=false;
+  if(bridge)$('carryNote').hidden=true;
+  try{
+    const alg=$('mode').value;
+    if(bank){
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await source.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+      const i=bank.ids.indexOf(hash);
+      if(i<0)throw Error('没有匹配到历史原件。新片请用完整版 start-personal.cmd。');
+      result({...bank[alg].loo.rows[i],historical:true},source.name);
+    }else{
+      requireCurrentBank((await call('info')).bank_sha);
+      const ans=await call('predict',{mode:alg,bank_sha:info.bank_sha,ext:source.name.split('.').pop(),consent:grant?'one-google-request':''},source);
+      if(ans.mode!==alg||!Number.isFinite(ans.pred))throw Error('试映方式或结果不一致，请刷新后再试。');
+      requireCurrentBank(ans.bank_sha);
+      result(ans,source.name);
+      if(bridge && bridge.current().clip===source && !ans.historical){
+        bridge.markResult({clip:source,track:activeCategory,pred:ans.pred,n:ans.n,label:modeLabel(alg)});
+      }
+      if(matchMedia('(max-width: 760px)').matches)$('result').scrollIntoView({block:'start'});
+    }
+    str('info','');
+  }catch(e){
+    const m=$('mode').value;
+    if(isBankError(e))return;
+    const tip=!isCloudMode(m)||e.code==='stale_bank'?'':' 如已请求 AI，请核对用量再试。';
+    str('info',(/开头与历史片重复/.test(e.message)?'这条的开头和历史片一样，请去下方回放。选片请用两个不同的新开头。':networkHint(e.message))+tip);str('title','请再检查一下视频');str('type','本次试映');
+    if(/首秒缺少有效声音/.test(e.message)){
+      str('info','首秒没有可用的声音。可以换一条有声视频，或返回试映看通用估计。');
+      if(bridge && bridge.current().clip===source){$('carryNote').hidden=false;str('carryText','你选的视频还在，返回即可继续。');str('carryBack','返回试映');$('carryBack').hidden=false}
+    }
+  }finally{
+    busy=false;$('mode').disabled=$('file').disabled=$('grant').disabled=false;$('grant').checked=false;syncRun();
+  }
+};
+
+let pkVersion=0;
+function clearVerdict(){
+  ++pkVersion;resetPick();$('pkShortlist').hidden=true;str('pkShortlist','');
+  $('pkOut').hidden=true;$('pkReview').hidden=true;$('pkReview').replaceChildren();
+  str('pkErr','');
+}
+function showRawScores(res){
+  const review=$('pkReview'),groups=new Map();
+  const collect=(head,role,category='',fallback='')=>{
+    const mode=head?.mode||fallback;
+    if(!mode||!Array.isArray(head?.ranking)||!head.ranking.length)return;
+    if(!groups.has(mode))groups.set(mode,{category});
+    const group=groups.get(mode);
+    group[role]=head.ranking;
+  };
+  for(const [role,head] of [['risk',res.raw_risk_head],['best',res.raw_best_head]]){
+    if(head?.ranking)collect(head,role);
+    else{
+      collect(head?.talk,role,'真人口播');
+      collect(head?.huaguxi,role,'戏曲歌唱');
+    }
+  }
+  for(const [mode,heads] of Object.entries(res.raw_by_mode||{})){
+    if(!groups.has(mode))collect(heads?.best||heads?.risk,'other','',mode);
+  }
+  const mixed=res.conflict_reason==='cross_track_mode_conflict'||[...groups.values()].some(g=>g.category);
+  review.replaceChildren(safeText('strong','判断冲突，暂不推荐'),safeText('p',mixed?
+    '不同赛道的估计不能混排。请用同一赛道的方法再比。':'同一条开头，一种方法排序最高，另一种却最低。请先复看原片。'));
+  const line=(rows,withScore=true)=>rows.map(v=>String(v.id)+(withScore?' '+dec(v.pred_pct)+' 分':'')).join(' → ');
+  for(const [mode,g] of groups){
+    const block=document.createElement('p');
+    block.append(safeText('b',(g.category?g.category+' · ':'')+modeLabel(mode)));
+    const add=(title,values)=>block.append(document.createElement('br'),title,document.createElement('br'),values);
+    if(g.risk)add('风险排序 · 跳出率从高到低',line(g.risk));
+    if(g.best){
+      const shared=g.risk?.length===g.best.length&&g.best.every(v=>g.risk.some(w=>w.id===v.id&&w.pred_pct===v.pred_pct));
+      add('优选排序 · 跳出率从低到高',line(g.best,!shared));
+    }
+    if(g.other)add('其他方法的原始估计',line(g.other));
+    review.append(block);
+  }
+  review.hidden=false;
+}
+function historyNotice(){
+  return (info.n>=6?'这条已在历史里，请到下方回放。':'这条已在历史里，估计可能参考了后发作品。')+'选片请用两条都没发过的新片。';
+}
+function candidateAllowed(r){
+  return !!r?.op&&!bank&&!invalidBank&&r.historical===false&&r.bank_sha===info.bank_sha&&r.same_file!==false&&
+    r.locked?.status!=='settled'&&!recordRows.some(e=>e.status==='settled'&&r.op.startsWith(e.op_short));
+}
+function discardOldCandidates(){
+  if(lastRes&&!candidateAllowed(lastRes))$('addPkBtn').hidden=true;
+  const pending=pkBasket.filter(v=>v.previews?.size&&Array.from(v.previews.values()).every(candidateAllowed));
+  if(pending.length!==pkBasket.length){
+    pkBasket.splice(0,pkBasket.length,...pending);renderPkBasket();
+    str('pkErr','已移出旧片或已有实测的开头。请选两条未发布的新片。');
+  }
+}
+function sameSavedResult(r){
+  const entry=r?.locked;
+  return r?.same_file!==false&&validEntry(entry)&&r.mode===entry.mode&&r.op?.startsWith(entry.op_short)&&Math.abs(r.pred-entry.pred)<.00001;
+}
+function clearCandidateResult(){
+  source=lastRes=null;lastLabel='';$('grant').checked=false;updateLockPanel();renderAccountEstimate(null);
+  str('screenName','');str('type','本次试映');str('answer','—');str('title','试映后查看 2 秒跳出率');
+  str('info','');str('name','选一条视频，或拖到这里');str('facts','');
+  for(const id of ['estimateNotice','signalInfo','resultActions','neighborsBox','contribBox','hypBox','shiftPredLine'])$(id).hidden=true;
+}
+async function inspectCandidate(item){
+  if(!pkBasket.includes(item)||invalidBank||bank||recordBusy||busy)return;
+  const current=$('mode').value;
+  const r=item.previews.get(current)||item.previews.values().next().value;
+  if(!candidateAllowed(r)||r.op!==item.op){discardOldCandidates();return}
+  busy=true;syncRun();$('mode').disabled=$('file').disabled=true;
+  str('pkErr','正在核对候选…');
+  try{
+    requireCurrentBank((await call('info')).bank_sha);
+    if(!pkBasket.includes(item))return;
+    clearCandidateResult();closeExamples();$('mode').value=r.mode;syncMode();
+    result(r,item.id);str('addPkBtn','已加入选片');str('pkErr','');
+    str('info','正在查看候选「'+item.id+'」。换片请重新选文件。');
+    $('result').focus({preventScroll:true});$('result').scrollIntoView({block:'start'});
+    updateDiagnostic();refreshRecords();
+  }catch(e){
+    if(!isBankError(e))str('pkErr','暂时无法核对，请检查本机服务。');
+  }finally{busy=false;$('mode').disabled=$('file').disabled=false;syncRun()}
+}
+function renderPkBasket(){
+  const list=$('pkList');list.replaceChildren();
+  str('pkCount','已选 '+pkBasket.length+' / 8');
+  $('pkEmpty').hidden=pkBasket.length>0;
+  $('clearPkBtn').disabled=pkBasket.length===0;
+  $('runPkBtn').disabled=pkBasket.length<2;
+  clearVerdict();$('jumpToPk').hidden=pkBasket.length<2;if(!pkBasket.some(v=>v.op===lastRes?.op))str('addPkBtn','＋ 加入选片');
+  pkBasket.forEach((item,idx)=>{
+    const row=document.createElement('div');row.className='pk-row';
+    const left=document.createElement('strong');left.textContent=(idx+1)+'. '+item.id+(item.historical?'（旧片）':'');
+    const mid=document.createElement('div');mid.className='pk-pills';
+    for(const mk of ['F1y','noQ','M4e','HX-F1','HX-M5']){
+      if(item.scores[mk]!=null){
+        const sp=document.createElement('span');sp.className='pill';
+        sp.textContent=modeLabel(mk)+' '+Number(item.scores[mk]).toFixed(2)+'%';mid.append(sp);
+      }
+    }
+    const rm=document.createElement('button');rm.type='button';rm.className='ghost';rm.textContent='移除';
+    rm.onclick=()=>{pkBasket.splice(idx,1);renderPkBasket()};
+    const buttons=document.createElement('div');buttons.className='choice';
+    if(!item.historical&&item.previews?.size){
+      const open=safeText('button','查看这条');open.className='ghost pk-open';open.type='button';
+      open.onclick=()=>inspectCandidate(item);buttons.append(open);
+    }
+    buttons.append(rm);row.append(left,mid,buttons);list.append(row);
+  });
+}
+
+$('addPkBtn').onclick=()=>{
+  if(!lastRes||!lastRes.op||bank||busy||recordBusy||invalidBank)return;
+  if(!candidateAllowed(lastRes)||lastRes.mode!==$('mode').value){
+    str('info',lastRes.historical?historyNotice():'请用当前方式试映一条未发布的新片。');return;
+  }
+  const existing=pkBasket.find(x=>x.op===lastRes.op);
+  if(existing){existing.previews.set(lastRes.mode,lastRes);existing.scores[lastRes.mode]=lastRes.pred;existing.unstable[lastRes.mode]=!!lastRes.ill_conditioned||lastRes.combined_sd===0;renderPkBasket();str('info','已合并这条作品的不同试映结果。');return}
+  if(pkBasket.length>=8){str('pkErr','最多比较 8 条作品，请先移除一条。');return}
+  let baseName=String(lastLabel||'候选').replace(/\.[^.]+$/,'').slice(0,36);
+  if(pkBasket.some(x=>x.id===baseName))baseName+=' ('+lastRes.op.slice(0,6)+')';
+  pkBasket.push({id:baseName,previews:new Map([[lastRes.mode,lastRes]]),op:lastRes.op,bank_sha:info.bank_sha,historical:!!lastRes.historical,scores:{[lastRes.mode]:lastRes.pred},unstable:{[lastRes.mode]:!!lastRes.ill_conditioned||lastRes.combined_sd===0}});
+  renderPkBasket();str('info',pkBasket.length===1?'已加入第一条。点「再试一条」，试映后也加入选片。':'已加入 '+pkBasket.length+' 条，点「去比较」看差距。');
+  str('addPkBtn','已加入选片');
+};
+
+$('clearPkBtn').onclick=()=>{pkBasket.length=0;renderPkBasket()};
+$('pkMargin').oninput=clearVerdict;
+
+$('runPkBtn').onclick=async()=>{
+  if(invalidBank||bank||recordBusy)return;
+  discardOldCandidates();
+  if(pkBasket.length<2)return;
+  clearVerdict();
+  const version=pkVersion,mg=Number($('pkMargin').value);
+  if(!$('pkMargin').checkValidity()||!Number.isFinite(mg)){str('pkErr','请填 0 至 50 之间的差距，每次调整 0.5 点。');return}
+  const modes=Object.keys(pkBasket[0].scores).filter(m=>pkBasket.every(c=>c.scores[m]!=null));
+  if(!modes.includes($('mode').value)){
+    str('pkErr','这几条还没都用当前方式试映。请切回共同的方式，或补测后再加入。');return;
+  }
+  str('pkErr','正在比较…');
+  try{
+    requireCurrentBank((await call('info')).bank_sha);
+    if(version!==pkVersion)return;
+    for(const candidate of pkBasket)requireCurrentBank(candidate.bank_sha);
+    const res=await postJson('pk',{
+      bank_sha:info.bank_sha,track:info.track,
+      candidates:pkBasket.map(x=>({id:x.id,op:x.op,bank_sha:x.bank_sha,track:info.track,scores:x.scores})),
+      risk_margin_pp:mg,best_margin_pp:mg
+    });
+    if(version!==pkVersion)return;
+    requireCurrentBank(res.bank_sha);
+    str('pkErr','');
+    if(res.conflict===true||res.verdict==='conflict_abstain'){
+      showRawScores(res);return;
+    }
+    const bh=res.best_head,rh=res.risk_head;
+    if((bh.pick&&bh.pick===rh.pick)||(modes.some(m=>m.startsWith('HX-'))&&modes.some(m=>!m.startsWith('HX-')))){
+      showRawScores(res);return;
+    }
+    if([bh.mode,rh.mode].some(m=>pkBasket.some(row=>row.unstable[m])||diagnostics.get(m)?.ill_conditioned||diagnostics.get(m)?.status==='unidentifiable')){
+      str('pkErr','这些分数不够稳定，暂不推荐。先复看两条的开头。');return;
+    }
+    if([bh.mode,rh.mode].some(m=>diagnostics.get(m)?.status==='mismatch')){
+      str('pkErr','这种方法曾把留人和易划走的开头排反。先对照旧片实测，再看候选。');return;
+    }
+    str('pkBestMode','优先考虑 · '+modeLabel(bh.mode));
+    str('pkBestPick',bh.abstain?('暂不强选 · '+(bh.abstain_reason==='bottom_tie'?'最低分并列':'差距不足 '+bh.margin_pp+' 点')):(bh.pick+' · '+dec(bh.score_pct)+' 分'));
+    str('pkBestSub','最低分候选：'+bh.tied_ids.join('、')+' · 距次低 '+dec(bh.gap_pp)+' 点');
+    str('pkRiskMode','建议复看 · '+modeLabel(rh.mode));
+    str('pkRiskPick',rh.abstain?('暂不强选 · '+(rh.abstain_reason==='top_tie'?'最高分并列':'差距不足 '+rh.margin_pp+' 点')):(rh.pick+' · '+dec(rh.score_pct)+' 分'));
+    str('pkRiskSub','最高分候选：'+rh.tied_ids.join('、')+' · 距次高 '+dec(rh.gap_pp)+' 点');
+    str('pkNote',res.ranking_basis==='raw'?'选片看开头之间的差距，分数越低越看好。单片的跳出率另用同号历史校准。':'这次只对照输入的分数。');str('pkDisclaimer','只比较当前作品，无法证明修改后会留住更多人。');
+    $('pkOut').hidden=false;str('pkErr','');
+    offerPick(version,modes,bh,rh,mg,res.pk_token);
+    showShortlist(bh,mg);
+  }catch(e){
+    if(version!==pkVersion)return;
+    if(isBankError(e))return;
+    if(['historical_candidate','opening_required'].includes(e.code)){
+      pkBasket.length=0;renderPkBasket();
+      str('pkErr',e.code==='historical_candidate'?'有候选已发布或在历史库里，已清空。请用新片重新选。':'有开头无法核对，已清空。请重新试映新片。');return;
+    }
+    str('pkErr',networkHint(e.message||'暂时无法比较。'));
+  }
+};
+
+$('cardBtn').onclick=()=>{
+  if(!lastRes)return;
+  const z=lastRes;
+  const cv=document.createElement('canvas');cv.width=720;cv.height=1280;
+  const ctx=cv.getContext('2d');if(!ctx)return;
+  ctx.fillStyle='#0c0e0f';ctx.fillRect(0,0,720,1280);
+  const g=ctx.createRadialGradient(360,240,40,360,240,460);
+  g.addColorStop(0,'rgba(118,223,190,0.2)');g.addColorStop(1,'rgba(12,14,15,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,720,820);
+  ctx.strokeStyle='rgba(245,241,234,0.16)';ctx.lineWidth=2;ctx.strokeRect(40,40,640,1200);
+  ctx.fillStyle='#f6c67c';ctx.font='700 22px system-ui,"Microsoft YaHei",sans-serif';
+  ctx.fillText('SHINE-AUDIENCE-LAB · 个人赛道校准台',76,108);
+  ctx.fillStyle='#f5f1ea';ctx.font='700 40px system-ui,"Microsoft YaHei",sans-serif';
+  ctx.fillText(z.historical?'历史回放对照卡':'2 秒跳出率估计卡',76,176);
+  ctx.fillStyle='#a6aeac';ctx.font='20px system-ui,"Microsoft YaHei",sans-serif';
+  ctx.fillText(modeLabel(z.mode)+' · 参照同号历史 '+z.n+' 条（不含本条答案）',76,222,565);
+  ctx.fillStyle='#16191a';ctx.fillRect(76,288,568,310);
+  ctx.strokeStyle='rgba(118,223,190,0.38)';ctx.strokeRect(76,288,568,310);
+  ctx.fillStyle='#a6aeac';ctx.font='22px system-ui,"Microsoft YaHei",sans-serif';
+  ctx.fillText('预估 2 秒跳出率（越低留下越多）',112,350);
+  ctx.fillStyle='#76dfbe';ctx.font='700 108px system-ui,"Microsoft YaHei",sans-serif';
+  ctx.fillText(dec(z.pred)+'%',112,486);
+  ctx.fillStyle='#f6c67c';ctx.font='21px system-ui,"Microsoft YaHei",sans-serif';
+  ctx.fillText('旧片均值 '+pct(z.avg)+'（'+(Math.abs(z.pred-z.avg)<.005?'与均值持平':(z.pred<z.avg?'低于均值 ':'高于均值 ')+dec(Math.abs(z.pred-z.avg))+' 点')+'）',112,550,495);
+  ctx.fillStyle='#141718';ctx.fillRect(76,636,568,260);
+  ctx.strokeStyle='rgba(245,241,234,0.12)';ctx.strokeRect(76,636,568,260);
+  if(z.historical){
+    ctx.fillStyle='#a6aeac';ctx.font='22px system-ui,"Microsoft YaHei",sans-serif';
+    ctx.fillText('历史实测 2 秒跳出率（第 '+z.idx+' 条）',112,698);
+    ctx.fillStyle='#f5f1ea';ctx.font='700 66px system-ui,"Microsoft YaHei",sans-serif';
+    ctx.fillText(dec(z.y)+'%',112,782);
+    ctx.fillStyle=z.error<=3?'#76dfbe':'#f6c67c';ctx.font='600 24px system-ui,"Microsoft YaHei",sans-serif';
+    ctx.fillText('绝对误差 '+dec(z.error)+' 个百分点',112,844);
+  }else{
+    ctx.fillStyle='#f5f1ea';ctx.font='600 26px system-ui,"Microsoft YaHei",sans-serif';
+    const linked=sameSavedResult(z);
+    ctx.fillText(linked?'发前编号 '+z.locked.id:'试映结果 · 未绑定发前编号',112,718);
+    ctx.fillStyle='#a6aeac';ctx.font='21px system-ui,"Microsoft YaHei",sans-serif';
+    ctx.fillText(linked?'保存时间 '+localTime(z.locked.locked_at,true):'试映数据已保留在本机',112,776,495);
+    ctx.fillText(linked?(z.locked.status==='void'?'已标记未发布':z.locked.status==='settled'?'已填实测，原估计不变':'发布满 24 小时、未满 25 小时时记下跳出率'):'仅供参考，请在发布前另存发前估计',112,828,495);
+  }
+  ctx.fillStyle='#78807e';ctx.font='17px system-ui,"Microsoft YaHei",sans-serif';
+  ctx.fillText('本卡由本机浏览器生成，不含片名、账号、原片、路径或向量。',76,1134);
+  ctx.fillText('仅作同账号研究参考，不构成跨作者准确率承诺或第三方时间证明。',76,1166);
+  cv.toBlob(blob=>{
+    if(!blob)return;
+    const a=document.createElement('a'),u=URL.createObjectURL(blob);
+    a.href=u;a.download='shine-personal-'+(z.historical?('hist-'+z.idx):sameSavedResult(z)?z.locked.id:'preview')+'-'+z.mode+'.png';
+    a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+    str('info','已下载 9:16 脱敏卡片（不含片名与路径）。');
+  },'image/png');
+};
+
+// Only aggregate counts, aggregate errors and a fixed label enter the canvas.
+// A clip name, date, thumbnail, free text or individual answer must never enter it.
+let replayStats=null,duelBasis=null,duelSeq=0;
+function setMethodDuel(z){
+  const panel=$('methodDuel'),board=$('duelBoard');
+  ++duelSeq;duelBasis=null;panel.open=false;panel.hidden=true;board.replaceChildren();
+  if(!z||invalidBank||bank||!z.bank_sha||!info.bank_sha||info.bank_sha!==z.bank_sha||
+     z.kind!=='past'||!Array.isArray(z.selection?.rows)||z.n<2)return;
+  const modes=Array.from($('algo').options).filter(o=>!o.disabled&&!o.hidden).map(o=>o.value);
+  if(modes.length<2||!modes.includes(z.mode))return;
+  duelBasis={z,modes};panel.hidden=false;
+}
+$('methodDuel').ontoggle=async()=>{
+  const d=duelBasis,panel=$('methodDuel'),board=$('duelBoard'),rev=++duelSeq;
+  if(!d||!panel.open||invalidBank)return;
+  const alive=()=>panel.open&&!invalidBank&&d===duelBasis&&rev===duelSeq&&$('kind').value==='past'&&$('algo').value===d.z.mode;
+  board.replaceChildren(safeText('p','正在本机逐组核对…'));
+  try{
+    requireReplayScope(await call('info'));
+    if(!alive())return;
+    const results=[],base=d.z.selection.rows;
+    for(const m of d.modes){
+      const z=m===d.z.mode?d.z:await fetchReplay('past',m);
+      if(!alive())return;
+      const q=z.selection;
+      if(z.bank_sha!==d.z.bank_sha||z.kind!=='past'||z.mode!==m||z.n!==d.z.n||!Number.isFinite(z.mae)||
+         !Array.isArray(q?.rows)||q.margin_pp!==1.5||q.pairs!==base.length||q.rows.length!==base.length||
+         q.rows.some((v,i)=>v.left!==base[i].left||v.right!==base[i].right||v.ref_n!==base[i].ref_n||v.actual_best!==base[i].actual_best)||
+         q.wins!==q.rows.filter(v=>v.correct===true).length||q.losses!==q.rows.filter(v=>v.correct===false).length||
+         q.pairs!==q.wins+q.losses+q.ties+q.abstained)throw Error();
+      results.push(z);
+    }
+    if(!alive())return;
+    const common=base.map((_,i)=>i).filter(i=>results.every(z=>typeof z.selection.rows[i].correct==='boolean'));
+    const grid=document.createElement('div');grid.className='mdRows';
+    for(const z of results){
+      const q=z.selection,cell=document.createElement('div');cell.className='mdCell';
+      cell.append(safeText('strong',modeLabel(z.mode)),safeText('span','平均差 '+dec(z.mae)+' 点'),
+        safeText('span','选对 '+q.wins+' 组，选错 '+q.losses+' 组'),
+        safeText('small','没选 '+q.abstained+' 组'+(q.ties?'，实测同分 '+q.ties+' 组':'')));
+      grid.append(cell);
+    }
+    const matched=common.length?'共同选了且有输赢的 '+common.length+' 组里，'+results.map(z=>modeLabel(z.mode)+'选对 '+common.filter(i=>z.selection.rows[i].correct).length+' 组').join('，')+'。':'还没有共同选出且分出输赢的组。';
+    const line=safeText('p',matched);line.className='samePairs';
+    board.replaceChildren(safeText('p','估了 '+d.z.n+' 条，分 '+base.length+' 组比开头。平均差越小，估数越接近。'),grid,line,
+        safeText('p','每组两条，估计相差不到 1.5 点或信号不稳就不选。旧片成绩只作参考，新片要另核对。'));
+  }catch(e){
+    if(isBankError(e))return;
+    if(alive())board.replaceChildren(safeText('p','这次没能对齐同一批旧片。收起后再展开试试，原来的成绩仍可查看。'));
+  }
+};
+function offerReplaySummary(z){
+  const opener=$('openReplaySummary'),panel=$('replaySummary');
+  opener.hidden=true;replayStats=null;setMethodDuel(null);
+  if(panel.open)panel.close();
+  if(!z||bank||invalidBank||z.kind!=='past'||z.mode!==$('algo').value||
+      !['M4e','noQ','F1y','HX-M5','HX-F1'].includes(z.mode)||z.n<2||!z.selection)return;
+  const {n,mae,recent5_mae:r5,within}=z;
+  const {pairs,wins,losses,ties,abstained}=z.selection;
+  if(![n,within,pairs,wins,losses,ties,abstained].every(v=>Number.isInteger(v)&&v>=0&&v<=120)||
+     ![mae,r5].every(v=>Number.isFinite(v)&&v>=0&&v<=100)||within>n||pairs!==Math.floor(n/2)||
+     pairs!==wins+losses+ties+abstained||z.selection.margin_pp!==1.5)return;
+  replayStats={name:modeLabel(z.mode),n,mae,r5,within,pairs,wins,losses,ties,abstained};
+  opener.hidden=false;setMethodDuel(z);
+}
+function paintSummary(data){
+  const {name,n,mae,r5,within,pairs,wins,losses,ties,abstained}=data;
+  const c=$('scoreCanvas'),g=c.getContext('2d'),ink='#f7f5ee',sub='#c4c4cd',gold='#f7c370',mint='#62d8ba';
+  const text=(s,x,y,size,weight=500,color=ink,width=920)=>{
+    g.fillStyle=color;g.font=weight+' '+size+'px "Microsoft YaHei","PingFang SC",sans-serif';
+    g.fillText(s,x,y,width);
+  };
+  const box=(x,y,w,h,r,color)=>{
+    g.fillStyle=color;g.beginPath();
+    if(typeof g.roundRect==='function')g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);
+    g.fill();
+  };
+  const line=y=>box(72,y,936,2,1,'#303239');
+  box(0,0,1080,1350,0,'#101115');
+  // Hourglass, drawn locally. No font or image requests.
+  g.fillStyle=gold;
+  for(const [y1,y2] of [[61,83],[105,83]]){
+    g.beginPath();g.moveTo(73,y1);g.lineTo(119,y1);g.lineTo(96,y2);g.fill();
+  }
+  text('Shine',137,100,48,700);
+  text('AI 观众放映厅',295,99,31,500,sub);
+  text('旧片回放',856,98,34,600,gold);
+  line(141);
+  text('我的前 2 秒',72,246,86,750);
+  text(name+'    /    前 5 条作起点，再按顺序估 '+n+' 条',76,318,36,500,sub);
+  text('平均误差',72,433,46,700);
+  text('单位为百分点，越小越好',326,432,33,500,sub);
+  const bar=(label,v,y,color)=>{
+    const w=934*v/Math.max(.01,mae,r5);
+    text(label,74,y,37,500);
+    text(dec(v),792,y,52,700,color,207);
+    box(74,y+26,934,23,11,'#30323a');
+    if(w>0)box(74,y+26,w,23,11,color);
+  };
+  bar('用这次的试映方法',mae,533,gold);
+  bar('直接取最近 5 条的均值',r5,664,mint);
+  text('试映估计与实测相差不超过 3 点的有 '+within+' / '+n+' 条。',73,801,36,500);
+  line(855);
+  text('排对了几组？',72,946,49,700);
+  text('共 '+pairs+' 组',796,942,34,550,sub,208);
+  const kpi=(x,v,k)=>{text(String(v),x,1040,65,700,ink);text(k,x,1090,32,500,sub)};
+  kpi(75,wins,'顺序一致');kpi(328,losses,'顺序相反');kpi(580,abstained,'没把握');kpi(836,ties,'实测同分');
+  line(1147);
+  text('同组用相同旧片作参照。差距不到 1.5 点或信号不稳就不选。',73,1224,31,450,sub);
+  text('仅代表这批旧片。没有比较同一条片的两种剪法。',73,1281,31,450,sub);
+  c.setAttribute('aria-label',name+'旧片回放 '+n+' 条，平均差 '+dec(mae)+' 点，最近五条均值差 '+dec(r5)+' 点。两两比较 '+pairs+' 组，顺序一致 '+wins+'，相反 '+losses+'，没把握 '+abstained+'，实测同分 '+ties+'。');
+}
+async function verifySummary(source,button,where){
+  if(button.disabled||!source||invalidBank||$('kind').value!=='past')return false;
+  button.disabled=true;
+  try{
+    const meta=await call('info');
+    requireReplayScope(meta);
+    return replayStats===source;
+  }catch(e){
+    if(!isBankError(e)&&replayStats===source)str(where,'暂时核对不了当前参照库。请检查本机服务后再试。');
+    return false;
+  }finally{button.disabled=false}
+}
+$('openReplaySummary').onclick=async()=>{
+  const snapshot=replayStats;
+  if(!await verifySummary(snapshot,$('openReplaySummary'),'load')||snapshot!==replayStats)return;
+  paintSummary(snapshot);str('shareStatus','');$('replaySummary').showModal();
+};
+$('closeReport').onclick=()=>$('replaySummary').close();
+$('saveReport').onclick=async()=>{
+  const sourceStats=replayStats;
+  if(!$('replaySummary').open||!await verifySummary(sourceStats,$('saveReport'),'shareStatus')||!$('replaySummary').open||sourceStats!==replayStats)return;
+  $('scoreCanvas').toBlob(blob=>{
+    if(replayStats!==sourceStats||!$('replaySummary').open)return;
+    if(!blob){str('shareStatus','保存没有成功，可以直接截取这张图。');return}
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='Shine-replay.png';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    str('shareStatus','已请求浏览器保存图片。');
+  },'image/png');
+};
+function renderPastReview(a){
+  $('pastReview').hidden=!a;
+  $('inspectMiss').onclick=null;$('pastPair').hidden=true;
+  $('checkOffset').hidden=true;
+  if(!a)return;
+  str('pastInsight',(a.outside?'有 '+a.outside+' 条跳出率超出了此前的高低范围。':'这批跳出率都在此前的高低范围内。')+
+    '每次只取此前跳出率的中位数，平均差 '+dec(a.median_mae)+' 点。');
+  const list=a.extremes||[];
+  let pos=0;
+  $('inspectMiss').hidden=!list.length;
+  str('inspectMiss','找出超出历史范围的作品');
+  $('inspectMiss').onclick=()=>{
+    const v=list[pos];
+    if(!v)return;
+    const b=$('strip').querySelector('[data-index="'+v.idx+'"]');
+    if(b){
+      b.click();
+      b.scrollIntoView({block:'nearest',inline:'center'});
+      $('pastPair').hidden=false;
+      str('pastPair','第 '+v.idx+' 条比此前'+(v.change>0?'最高':'最低')+'的第 '+v.ref_idx+' 条'+
+        (v.change>0?'高 ':'低 ')+dec(Math.abs(v.change))+' 点。对看这两条的前 2 秒，第一眼能看懂的事有什么不同？');
+      pos=(pos+1)%list.length;
+      str('inspectMiss',list.length===1?'定位第 '+v.idx+' 条':'下一条 · '+(pos+1)+' / '+list.length);
+    }
+  };
+  const v=a.trial;
+  if(!v)return;
+  $('checkOffset').hidden=false;$('checkOffset').open=false;
+  str('offsetEvidence','从第 14 条起逐条回放。每次先用更早的作品检查，满足条件才调整。'+
+    v.n+' 条里会调整 '+v.adjusted_count+' 条，其中 '+v.wins+' 条更准。'+
+    '全部 '+v.n+' 条平均误差，原估计 '+dec(v.raw)+' 点，按条件调整 '+dec(v.policy)+' 点。'+
+    '仅供复盘，试映和选片仍用原估计。');
+}
+async function replay(){
+  renderPastReview(null);renderAccountReplay(null);
+  offerReplaySummary(null);
+  const k=$('kind').value,m=$('algo').value,rev=++seq;
+  $('strip').replaceChildren();renderSelection();
+  for(const id of ['mae','base','hits','r5Mae','m4eMae','maeSub','hitsSub','r5Sub','m4eSub','baseSub','explain'])str(id,'—');
+  str('comparisonLine','');str('replayMeta','');str('load','正在逐条回放…');
+  try{
+    const z=bank?bank[m][k]:await fetchReplay(k,m);
+    if(rev!==seq)return;
+    const rng=z.ref_n_range?(z.ref_n_range[0]===z.ref_n_range[1]?z.ref_n_range[0]+' 条':z.ref_n_range[0]+'–'+z.ref_n_range[1]+' 条'):(info.n+' 条库');
+    str('replayMeta',(activeCategory===animationCard.id?'代码动画 · ':'')+'可回看 '+z.n+' 条 · 每次参考 '+rng);str('replayDetail','统计窗口 · '+(z.window||info.window||'未标注'));
+    str('load',{
+      past:'从第 6 条起，只看发布得更早的作品。历史数据可能晚于当时更新。',
+      hold:'只用最早 16 条作参照，统一预测后面的作品。',
+      loo:'研究复现：每次拿掉正在测的那条，用其余 '+(info.n-1)+' 条估计（会借到晚于待测片发布的作品）。'
+    }[k]);
+    str('mae',dec(z.mae));str('maeSub',k==='loo'?'包括后发旧片':z.n===1?'仅有 1 条可回放':'同批 '+z.n+' 条均值');
+    str('hits',z.within+' / '+z.n);str('hitsSub','误差在 3 点内的作品');
+    if(z.recent5_mae!=null){
+      str('r5Mae',dec(z.recent5_mae));
+      str('r5Sub','本方法更近 '+(z.win_vs_recent5??0)+' / '+z.n+' 条');
+    }else str('r5Sub','旧报告未含此列');
+    if(z.n===1&&k==='past')str('comparisonLine','只有 1 条可回放，暂时看不出哪种方法更准。');
+    if(z.n>1&&z.recent5_mae!=null&&k==='past'){
+      const delta=z.recent5_mae-z.mae;
+      str('comparisonLine','在这 '+z.n+' 条旧片上，'+(Math.abs(delta)<.005?'平均误差与近 5 条均值相同。':('平均误差比直接用近 5 条均值'+(delta>0?'少 ':'多 ')+dec(Math.abs(delta))+' 个百分点。'))+'这只代表这批旧片。');
+    }
+    const peerMode=z.offline_peer_mode||'M4e';
+    $('m4eMae').closest('.kpi').hidden=m===peerMode;
+    str('m4eLbl',modeLabel(peerMode)+'对照');
+    if(z.m4e_mae!=null){
+      str('m4eMae',dec(z.m4e_mae));
+      str('m4eSub',m===peerMode?'与当前方式相同':('3 点内 '+(z.m4e_within??0)+'/'+z.n+' · 当前胜 '+(z.win_vs_m4e??0)+'/'+z.n));
+    }else str('m4eSub','旧报告未含此列');
+    rememberDiagnostic(z);renderAccountReplay(z);
+    if(k==='past'){renderSelection(z.selection);offerReplaySummary(z);renderPastReview(z.replay_audit)}
+    str('base',dec(z.baseline));str('baseSub','不区分视频内容');
+    const mx=Math.max(1,...z.rows.map(v=>v.error));
+    for(const v of z.rows){
+      const b=document.createElement('button'),bar=document.createElement('span');
+      bar.style.height=(5+82*v.error/mx)+'px';
+      b.dataset.index=String(v.idx);b.append(bar,String(v.idx).padStart(2,'0'));
+      if(v.error<=3)b.dataset.good='';
+      b.title='第 '+v.idx+' 条，误差 '+dec(v.error)+' 点';
+      b.setAttribute('aria-label',b.title);b.onclick=()=>{
+        for(const ob of $('strip').children)ob.removeAttribute('aria-current');
+        b.setAttribute('aria-current','true');
+        const nb=(v.neighbors&&v.neighbors[0])?(' 最像历史第 '+String(v.neighbors[0].idx).padStart(2,'0')+' 条（相似度 '+Number(v.neighbors[0].sim).toFixed(2)+'，实测 '+pct(v.neighbors[0].y)+'）。'):'';
+        const peerName=z.offline_peer_mode||(String($('algo').value||'').startsWith('HX-')?'HX-M5':'M4e');
+        const peer=v.recent5_pred!=null?'（同期近 5 条均值 '+pct(v.recent5_pred)+(m!==peerName&&v.m4e_pred!=null?'，'+modeLabel(peerName)+' '+pct(v.m4e_pred):'')+'）。':'。';
+        const hyp=(v.hypotheses&&v.hypotheses[0])?(' '+v.hypotheses[0].question):(v.hints&&v.hints[0]?' '+v.hints[0]:'');
+        const delta=v.gain_vs_recent5_pp;
+        const gain=Number.isFinite(delta)?(Math.abs(delta)<.005?' 与最近 5 条的均值误差相同。':' 比用最近 5 条均值'+(delta>0?'少错 ':'多错 ')+dec(Math.abs(delta))+' 点。'):'';
+        const method=k==='past'?accountMethod(v):null;
+        const why=method?' 我的账号 · '+method.name+'，原方法估计 '+pct(method.raw)+'。'+method.reason:'';
+        str('explain','第 '+v.idx+' 条 · 参考 '+v.n+' 条，估计 '+pct(v.pred)+'，实测 '+pct(v.y)+'，相差 '+dec(v.error)+' 点'+peer+why+gain+hyp+nb);
+      };
+      $('strip').append(b);
+    }
+    const worst=z.rows.findIndex(v=>v.error===Math.max(...z.rows.map(x=>x.error)));
+    if(worst>=0){
+      const selected=$('strip').children[worst];selected.click();
+      const box=$('strip');
+      box.scrollTop=Math.max(0,selected.getBoundingClientRect().bottom-box.getBoundingClientRect().bottom+box.scrollTop+6);
+    }
+  }catch(e){
+    if(!isBankError(e)&&rev===seq)str('load',e.message);
+  }
+}
+
+$('kind').onchange=$('algo').onchange=replay;
+
+// === Track-first Onboarding & Resumable Build Wizard ===
+// Keep the room's genre ID at the UI boundary. The server stores animation separately.
+const animationCard={id:'code_animation',name:'代码动画',desc:'用代码做动画短片',default_mode:'M4e',modes:['M4e']};
+const animationHint='用你以前的动画作参照，看看开头能留住多少人。';
+function backendTrack(id){return id===animationCard.id?'animation':id}
+const DEFAULT_TRACKS=[
+  {id:'talk',name:'真人口播',badge:'已回放',status:'tested',modes:['F1y','noQ','M4e'],default_mode:'M4e',desc:'对镜讲述'},
+  animationCard,
+  {id:'huaguxi',name:'戏曲歌唱',badge:'实验版',status:'experimental_single',modes:['HX-F1','HX-M5'],default_mode:'HX-M5',desc:'演唱与表演'},
+  {id:'lifestyle',name:'生活',badge:'探索中',status:'exploring',modes:['noQ','M4e'],default_mode:'M4e',desc:'记录日常点滴'},
+  {id:'other',name:'其他通用',badge:'保守基线',status:'exploring',modes:['M4e'],default_mode:'M4e',desc:'各类题材'}
+];
+const wiz={track:'talk',filesByRel:new Map(),tableFile:null,localFolder:'',plan:null,running:false,abort:false,};
+
+function getTracks(){
+  if(!Array.isArray(info.tracks)||!info.tracks.length)return DEFAULT_TRACKS;
+  return DEFAULT_TRACKS.flatMap(label=>{
+    const server=info.tracks.find(v=>v.id===backendTrack(label.id));
+    if(!server)return [];
+    return [{...label,...server,id:label.id,name:label.name,desc:label.desc,modes:label.modes.filter(md=>server.modes.includes(md))}];
+  });
+}
+
+function trackById(tid){return getTracks().find(x=>x.id===tid)||getTracks()[0]}
+
+const badgeText={code_animation:'已回放',talk:'已回放',huaguxi:'实验版',lifestyle:'探索中',other:'保守基线'};
+function renderWizTracks(){
+  const grid=$('wizTrackGrid');
+  grid.replaceChildren();
+  for(const tr of getTracks()){
+    const btn=document.createElement('button');btn.type='button';btn.className='track-card';
+    btn.dataset.track=tr.id;
+    btn.setAttribute('aria-pressed',String(tr.id===wiz.track));
+    const tick=document.createElement('span');tick.className='tick';tick.setAttribute('aria-hidden','true');
+    const bd=document.createElement('span');bd.className='badge'+(['talk','code_animation'].includes(tr.id)?' ok':'');bd.textContent=badgeText[tr.id];
+    const nm=document.createElement('strong');nm.textContent=tr.name;
+    const ds=document.createElement('small');ds.textContent=tr.desc;
+    const art=$('art-'+tr.id).content.cloneNode(true);
+    btn.append(tick,bd,art,nm,ds);
+    btn.onclick=()=>{
+      if(wiz.running)return;
+      wiz.track=tr.id;
+      for(const el of grid.children)el.setAttribute('aria-pressed',String(el.dataset.track===tr.id));
+      applyTrackToWizModes(tr);
+    };
+    grid.append(btn);
+  }
+  applyTrackToWizModes(trackById(wiz.track));
+}
+function applyTrackToWizModes(tr){
+  const sel=$('wizMode');
+  const allowed=new Set(tr.modes||['M4e']);
+  for(const opt of sel.options){
+    opt.disabled=opt.hidden=!allowed.has(opt.value);
+    opt.textContent=opt.value===tr.default_mode?'本机免费版（默认）':modeLabel(opt.value);
+  }
+  sel.value=tr.default_mode||'M4e';
+  resetGrant();
+  str('wizTrackNote',({
+    code_animation:animationHint,
+    talk:'用你讲过的内容，看看什么开头更留人。',
+    huaguxi:'先看画面和动作，用旧片核对。',
+    lifestyle:'生活类还在探索，请先用旧片检查误差。',
+    other:'先做通用估计，看看误差有多大。'
+  })[tr.id]);
+  syncWizBuildControls();
+}
+function bufToB64(buf){
+  const u=new Uint8Array(buf);let bin='';
+  for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode(...u.subarray(i,i+0x8000));
+  return btoa(bin);
+}
+
+function renderWizEnv(){
+  const wrap=$('wizEnvList');wrap.replaceChildren();
+  const rows=[
+    ['Python / FFmpeg','已就绪',true],
+    ['numpy',info.numpy?'已安装':'未安装（noQ/F1y 需要）',!!info.numpy],
+    ['onnxruntime',info.ort?'已安装':'未安装（noQ/F1y 需要）',!!info.ort],
+    ['yamnet.onnx',info.yamnet?(info.yamnet_sha_ok?'已校验通过':'SHA-256 不匹配'):'未放入（noQ/F1y 需要）',!!info.yamnet_sha_ok],
+    ['google-genai',info.genai?'已安装':'未安装（F1y/HX-F1 需要）',!!info.genai],
+    ['Gemini Key',info.has_key?'当前可用':'未配置（F1y/HX-F1 需要）',!!info.has_key],
+  ];
+  for(const [k,v,ok] of rows){
+    const d=document.createElement('div');d.className='env-item';
+    const s=document.createElement('span');s.textContent=k;
+    const b=document.createElement('span');b.className='badge '+(ok?'ok':'bad');b.textContent=v;
+    d.append(s,b);wrap.append(d);
+  }
+  const ci=info.cached_imports||{};
+  const parts=[];
+  for(const mk of ['M4e','noQ','F1y','HX-M5','HX-F1'])if(ci[mk])parts.push(mk+' '+ci[mk]);
+  str('wizCacheHint',parts.length?'可继续使用之前已完成的结果。':'');
+}
+
+function selectedPlanRows(){
+  if(!wiz.plan)return[];
+  return wiz.plan.rows.filter(r=>r.include&&r.status==='ok'&&r.video_rel);
+}
+
+function syncWizBuildControls(){
+  const md=$('wizMode').value;
+  const cloud=isCloudMode(md);
+  const sel=selectedPlanRows();
+  $('wizMaxReqWrap').hidden=!cloud;
+  $('wizKeyWrap').hidden=!cloud;
+  $('wizConsentWrap').hidden=!cloud;
+  const whyMap={F1y:info.build_why_f1y,noQ:info.build_why_noq,M4e:'','HX-M5':'','HX-F1':info.build_why_hxf1};
+  const why=whyMap[md]||'';
+  str('buildDetail',why);
+  $('soundHelp').hidden=!(['noQ','F1y'].includes(md)&&info.build_why_noq&&trackById(wiz.track)?.modes.includes('M4e'));
+  $('useBasic').disabled=!!(wiz.running||keyBusy);
+
+  const capVal=requestCap(sel.length);
+  str('wizCapEcho',Number.isInteger(capVal)?String(capVal):'待确认');
+  str('grantDetail',capVal===0?'只用本机已有结果，不外发素材。':'未缓存的作品会把前两秒音视频与 3 张关键帧发送至 Google Gemini，不含片名与历史成绩。可能计费，失败不自动重试。');
+  const okOrder=!wiz.plan?.time_needs_confirm||$('wizConfirmOrder').checked;
+  const okUnit=!wiz.plan?.unit?.needs_confirm;
+  const okCount=sel.length>=5&&sel.length<=120;
+
+  const okConsent=!cloud||($('wizGrant').checked&&capVal!==null);
+  const hasBlocked=!wiz.plan||wiz.plan.blocking_count>0||wiz.plan.rows.some(r=>r.include&&r.status!=='ok');
+  str('modeGuide',modeGuide(md));
+  $('keyStatus').hidden=!cloud;
+  if(wiz.plan){
+    str('fileSummary','已选 '+sel.length+' 条 · 表中 '+wiz.plan.total_table_rows+' 条'+(wiz.plan.blocking_count?' · 待处理 '+wiz.plan.blocking_count+' 条':''));
+    const reason=hasBlocked?'请先处理上方提示，再建立参照库。':!okUnit?'请先确认跳出率的单位。':!okOrder?'请先确认作品已从早到晚排列。':!okCount?'请勾选 5–120 条有效作品。':why?plainProblem(why):cloud&&capVal===null?'请求上限需填 0 至 '+sel.length+' 之间的整数。':cloud&&capVal===0?'本轮只复用已保存的结果，缺少时将暂停。':cloud&&!okConsent?'请核对请求次数并勾选下方授权。':'已选 '+sel.length+' 条。'+(cloud?'本轮最多请求 '+capVal+' 次。':'所有处理都在本机完成。');
+    str('wizModeWhy',reason);
+  }
+  $('wizStartBtn').disabled=wiz.running||keyBusy||!planApproved(wiz.plan)||!!why||!okOrder||!okUnit||!okCount||!okConsent||hasBlocked||!trackById(wiz.track).modes.includes(md);
+}
+
+function renderPlan(p){
+  const rate=String(p.detected_columns?.rate_col||'').normalize('NFKC');
+  const seconds=rate.match(/(\d+(?:[.]\d+)?)\s*(?:秒|s)/i);
+  if(seconds&&Number(seconds[1])!==2)throw Error('表格中的跳出率时长不对。请改用后台的 2 秒跳出率列。');
+  for(const row of p.rows)if(excluded.has(row.client_rel||row.video_rel))row.include=false;
+  p.validUntil=Date.now()+Math.max(0,Number(p.plan_expires_in_s||0)-2)*1000;
+  wiz.plan=p;$('wizPreview').hidden=false;
+  $('filterIssues').hidden=!p.blocking_count;
+  $('filterIssues').setAttribute('aria-pressed','false');
+  $('filterIssues').textContent='只看待处理';
+  $('detection').open=!!p.unit?.needs_confirm;
+  if(!$('uploadPane').hidden)showStep(planApproved(p)?3:2);
+  const pills=$('wizMetaPills');pills.replaceChildren();
+  const addPill=t=>{const s=document.createElement('span');s.className='pill';s.textContent=t;pills.append(s)};
+  addPill('表行数 '+p.total_table_rows);
+  addPill('发现视频 '+p.total_videos_found);
+  addPill('有效匹配 '+p.ready_count);
+  if(p.blocking_count)addPill('需要核对 '+p.blocking_count+' 条');
+  if(p.excluded_row_count)addPill('已跳过 '+p.excluded_row_count+' 条');
+  for(const v of p.rate_samples||[])if(v.actual_pct!=null)addPill('第 '+v.row_num+' 行 '+v.raw_rate+' → '+pct(v.actual_pct));
+  addPill('跳出率列：'+(p.detected_columns.rate_col||'未识别'));
+  addPill('时间列：'+(p.detected_columns.time_col||'无'));
+  addPill('单位：'+p.unit.label);
+  addPill(p.order_basis+(p.reordered_by_time?'（已按时间重排）':''));
+
+  if(Array.isArray(p.available_tables)&&p.available_tables.length>1){
+    const sel=$('wizTableSel');sel.replaceChildren();
+    for(const tn of p.available_tables){const o=document.createElement('option');o.value=tn;o.textContent='表：'+tn;if(tn===p.selected_table)o.selected=true;sel.append(o)}
+    sel.hidden=false;
+  }else $('wizTableSel').hidden=true;
+
+  if(Array.isArray(p.sheets)&&p.sheets.length>1){
+    const sel=$('wizSheet');sel.replaceChildren();
+    for(const sn of p.sheets){const o=document.createElement('option');o.value=sn;o.textContent='工作表：'+sn;if(sn===p.selected_sheet)o.selected=true;sel.append(o)}
+    sel.hidden=false;
+  }else $('wizSheet').hidden=true;
+
+  $('wizConfirmOrderWrap').hidden=!p.time_needs_confirm&&!$('wizConfirmOrder').checked;
+  const hasTsConflict=p.rows.some(r=>(r.issues||[]).includes('timestamp_conflict'));
+  $('wizAllowSameTsWrap').hidden=!hasTsConflict&&!$('wizAllowSameTs').checked;
+  const missN=p.missing_video_count||0;
+  $('wizSkipMissingWrap').hidden=!missN&&!$('wizSkipMissing').checked;
+  if(missN)str('wizSkipMissingLbl','有 '+missN+' 条找不到视频，先跳过这些作品');
+  const zeroN=p.zero_placeholder_count||0;
+  $('wizSkipZeroWrap').hidden=!zeroN&&!$('wizSkipZero').checked;
+  if(zeroN)str('wizSkipZeroLbl','有 '+zeroN+' 条跳出率为零，核对后先跳过这些作品');
+
+  const blk=$('wizBlockers');blk.replaceChildren();
+  const tips=reviewTips(p);
+  if(!planApproved(p)&&!tips.length){tips.push('没能确认这次导入。请重新核对或使用配套版本重启本机服务。');$('retryPlan').hidden=false;}
+  blk.hidden=!tips.length;
+  if(tips.length)for(const line of tips)blk.append(safeText('p',line));
+  
+  const tb=$('wizTbody');tb.replaceChildren();
+  for(const row of p.rows){
+    const tr=document.createElement('tr');
+    if(row.status==='blocked')tr.className='is-blocked';
+    else if(row.status==='excluded')tr.className='is-excluded';
+    const tdChk=document.createElement('td');
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!row.include;cb.disabled=row.status!=='ok';
+    cb.setAttribute('aria-label','纳入第 '+row.order+' 条');
+    cb.onchange=()=>{
+      row.include=cb.checked;
+      const key=row.client_rel||row.video_rel;
+      if(cb.checked)excluded.delete(key);else excluded.add(key);
+      lowerCap();resetGrant();syncWizBuildControls();
+    };
+    tdChk.append(cb);
+    const tdOrd=document.createElement('td');tdOrd.textContent=String(row.order);tdOrd.title='原表第 '+row.row_num+' 行';
+    const tdNam=document.createElement('td');tdNam.textContent=row.video_name;
+    const tdBy=document.createElement('td');tdBy.textContent=({filename:'文件名',file_rel:'文件名',subdir_index:'文件夹编号',dir_path:'子目录',none:'未匹配',aweme_id:'作品编号',rel_path:'相对路径',rel:'相对路径',sha256:'文件摘要',index:'序号'})[row.match_by]||row.match_by;
+    const tdRate=document.createElement('td');tdRate.className='num';
+    tdRate.textContent=(row.raw_rate||'—')+' → '+(row.actual_pct!=null?dec(row.actual_pct)+'%':'—');
+    const tdTime=document.createElement('td');tdTime.textContent=row.parsed_time||'—';
+    const tdSt=document.createElement('td');
+    const bd=document.createElement('span');
+    bd.className='badge '+(row.status==='ok'?'ok':(row.status==='excluded'?'':'bad'));
+    bd.textContent=row.status==='ok'?'就绪':(row.status==='excluded'?'已忽略：'+row.issue_labels.join('；'):row.issue_labels.join('；'));
+    tdSt.append(bd);if(row.status==='blocked')tdSt.append(safeText('small',' 原表第 '+row.row_num+' 行'));
+    tr.append(tdChk,tdOrd,tdNam,tdBy,tdRate,tdTime,tdSt);
+    tb.append(tr);
+  }
+  if(p.unmatched_videos&&p.unmatched_videos.length){
+    str('wizUnmatched','已自动排除未在表中的 '+p.unmatched_videos.length+' 个视频（可能是待测新片）：'+p.unmatched_videos.slice(0,5).map(v=>v.name).join('、')+(p.unmatched_videos.length>5?' 等':''));
+    $('wizUnmatched').hidden=false;
+  }else $('wizUnmatched').hidden=true;
+
+  lowerCap();resetGrant();
+  renderWizEnv();
+  syncWizBuildControls();
+}
+
+async function runWizPlan(){
+  if(wiz.running)return;
+  const rev=invalidatePlan();
+  str('wizMsg','正在本机核对视频和表格…');
+  try{
+    const opts={
+      sheet:$('wizSheet').hidden?'':$('wizSheet').value,
+      unit_mode:$('wizUnit').value,
+      confirm_order:$('wizConfirmOrder').checked,
+      allow_same_timestamp:$('wizAllowSameTs').checked,
+      skip_missing_video:$('wizSkipMissing').checked,
+      skip_zero_placeholder:$('wizSkipZero').checked,
+    };
+    if(wiz.localFolder&&!wiz.filesByRel.size){
+      if(!$('wizTableSel').hidden)opts.table_rel=$('wizTableSel').value;
+      if(wiz.tableFile){opts.table_name=wiz.tableFile.name;opts.table_b64=bufToB64(await wiz.tableFile.arrayBuffer())}
+      const p=await sendPlan('intake/scan-local',{folder:wiz.localFolder,...opts},rev);
+      if(rev!==planRev)return;renderPlan(p);str('wizMsg','');
+      return;
+    }
+    if(!wiz.tableFile){str('wizMsg','已选择 '+wiz.filesByRel.size+' 个视频，请继续导入平台表（CSV / XLSX）。');return}
+    const vids=[];
+    for(const [rel,f] of wiz.filesByRel.entries())vids.push({rel,name:f.name,size:f.size});
+    const payload={table_name:wiz.tableFile.name,table_b64:bufToB64(await wiz.tableFile.arrayBuffer()),videos:vids,...opts};
+    const p=await sendPlan('intake/plan',payload,rev);
+    if(rev!==planRev)return;renderPlan(p);str('wizMsg','');
+  }catch(e){
+    if(rev!==planRev)return;
+    const msg=e.message||'暂时无法核对';
+    if(/跳出率.*列|表格为空|表格.*有效|工作表/.test(msg)){
+      $('tableHelp').open=true;
+      str('wizMsg','表头或格式未识别。请按示例整理一张表，保留表头并重新选择。');
+    }else str('wizMsg',networkHint(msg));
+    $('retryPlan').hidden=false;
+  }
+}
+
+let planRev=0,dropRev=0;
+let intakeQueue=Promise.resolve();
+function queueIntake(fn){
+  const current=intakeQueue.then(fn);
+  intakeQueue=current.catch(()=>{});
+  return current;
+}
+function sendPlan(route,payload,revision){
+  return queueIntake(async()=>{
+    if(revision!==planRev)return;
+    const data=await postJson(route,payload);
+    if(revision!==planRev&&data.plan_id&&(await call('info')).active_plan_id===data.plan_id)await call('intake/cancel');
+    return data;
+  });
+}
+function resetGrant(){$('wizGrant').checked=false}
+function requestCap(count){
+  const field=$('wizMaxReq');
+  if(!/^[0-9]+$/.test(field.value)||!field.checkValidity())return null;
+  const value=Number(field.value);
+  return Number.isSafeInteger(value)&&value>=0&&value<=count?value:null;
+}
+function lowerCap(){
+  const cap=$('wizMaxReq');
+  const n=selectedPlanRows().length;
+  cap.max=String(n);
+  cap.value=String(/^[0-9]+$/.test(cap.value)?Math.min(n,Number(cap.value)):0);
+}
+function lockInputs(on){
+  for(const el of $('setup').querySelectorAll('input, select, button')){
+    if(el.id==='wizStopBtn'||el.id==='wizStartBtn')continue;
+    if(on){el.dataset.lock=el.disabled?'1':'0';el.disabled=true}
+    else if(el.dataset.lock!==undefined){el.disabled=el.dataset.lock==='1';delete el.dataset.lock}
+  }
+}
+function invalidatePlan(reset=false){
+  const previous=wiz.plan?.plan_id;
+  if(previous&&!wiz.running)queueIntake(async()=>{
+    if((await call('info')).active_plan_id===previous)await call('intake/cancel');
+  });
+  ++planRev;wiz.plan=null;resetGrant();$('retryPlan').hidden=true;
+  $('wizPreview').hidden=true;$('wizStartBtn').disabled=true;
+  $('wizTbody').replaceChildren();str('wizMsg','');str('wizProgText','');
+  $('wizProgTrack').hidden=true;$('wizProgFill').style.width='0%';
+  str('wizStartBtn','确认并建立参照库');
+  if(reset){
+    excluded.clear();
+    $('wizSheet').hidden=true;$('wizUnit').value='auto';
+    for(const id of ['wizConfirmOrder','wizAllowSameTs','wizSkipMissing','wizSkipZero'])$(id).checked=false;
+  }
+  if(!$('uploadPane').hidden)showStep(2);
+  return planRev;
+}
+function takeFiles(entries){
+  if(wiz.running)return;
+  invalidatePlan(true);wiz.filesByRel.clear();wiz.localFolder='';refreshCsvLabel();
+  $('wizLocalPath').value='';$('wizTableSel').hidden=true;
+  for(const [rel,f] of entries){
+    if(!/\.(mp4|mov|mkv|webm)$/i.test(f.name))continue;
+    if(wiz.filesByRel.has(rel)){
+      wiz.filesByRel.clear();str('wizFolderName','请重选视频文件夹');str('wizMsg','有重复文件名，请分到不同文件夹后再试。');return;
+    }
+    wiz.filesByRel.set(rel,f);
+  }
+  refreshCsvLabel();
+  str('wizFolderName','已选 '+wiz.filesByRel.size+' 条视频');
+  if(!wiz.filesByRel.size){str('wizMsg','这里没有可用视频，请检查文件夹。');return}
+  if(wiz.tableFile)runWizPlan();
+  else str('wizMsg',wiz.filesByRel.size<5?'还差 '+(5-wiz.filesByRel.size)+' 条同类旧片。攒够后一起选择，或先回放映厅试一条。':'请再选择数据表。');
+}
+function takeTable(f){
+  if(wiz.running)return;
+  invalidatePlan(true);wiz.tableFile=null;$('wizTableSel').hidden=true;
+  if(!f||!/\.(csv|xlsx)$/i.test(f.name)){
+    str('wizTableName','请重新选择数据表');str('wizMsg','请只放入一份 CSV 或 XLSX 表格。');return;
+  }
+  if(!f.size||f.size>10*1024*1024){
+    str('wizTableName','请重新选择数据表');str('wizMsg','表格为空或超过 10 MB。只保留作品信息和 2 秒跳出率后重选。');return;
+  }
+  wiz.tableFile=f;str('wizTableName',f.name);
+  if(wiz.filesByRel.size||wiz.localFolder)runWizPlan();else str('wizMsg','请再选择视频文件夹。');
+}
+$('wizFolderInput').onchange=e=>{
+  if(!e.target.files.length)return;
+  ++dropRev;takeFiles(Array.from(e.target.files,f=>[(f.webkitRelativePath||f.name).replace(/\\/g,'/'),f]));
+  e.target.value='';
+};
+$('wizTableInput').onchange=e=>{if(e.target.files.length)takeTable(e.target.files[0]);e.target.value=''};
+async function readTree(entry,prefix,files){
+  if(entry.isFile){
+    const file=await new Promise((ok,fail)=>entry.file(ok,fail));
+    files.push([prefix+file.name,file]);return;
+  }
+  if(!entry.isDirectory)throw Error('请改用点击选择文件夹。');
+  const reader=entry.createReader();
+  for(;;){
+    const group=await new Promise((ok,fail)=>reader.readEntries(ok,fail));
+    if(!group.length)break;
+    for(const child of group)await readTree(child,prefix+entry.name+'/',files);
+  }
+}
+for(const id of ['wizFolderBox','wizTableBox']){
+  const el=$(id);
+  el.ondragover=e=>{e.preventDefault();if(!wiz.running)el.classList.add('is-drag')};
+  el.ondragleave=()=>el.classList.remove('is-drag');
+  el.ondrop=async e=>{
+    e.preventDefault();el.classList.remove('is-drag');if(wiz.running)return;
+    const dt=e.dataTransfer;
+    if(id==='wizTableBox'){takeTable(dt.files.length===1?dt.files[0]:null);return}
+    ++dropRev;const rev=dropRev;invalidatePlan(true);
+    wiz.filesByRel.clear();wiz.localFolder='';refreshCsvLabel();$('wizLocalPath').value='';
+    str('wizFolderName','正在读取视频清单');
+    const entries=Array.from(dt.items,it=>it.webkitGetAsEntry?.()).filter(Boolean);
+    const files=[];
+    try{
+      if(!entries.length)for(const f of dt.files)files.push([f.webkitRelativePath||f.name,f]);
+      for(const entry of entries)await readTree(entry,'',files);
+      if(dropRev===rev)takeFiles(files);
+    }catch{
+      if(dropRev===rev){str('wizFolderName','请改用点击选择文件夹');str('wizMsg','无法读取拖入的文件夹。')}
+    }
+  };
+}
+$('wizLocalPath').oninput=()=>{
+  if(wiz.running)return;
+  ++dropRev;invalidatePlan(true);wiz.localFolder='';wiz.filesByRel.clear();refreshCsvLabel();
+  str('wizFolderName','拖入或选择视频文件夹');
+};
+$('wizScanLocalBtn').onclick=()=>{
+  if(wiz.running)return;
+  ++dropRev;invalidatePlan(true);
+  const p=$('wizLocalPath').value.trim();if(!p){str('wizMsg','请先粘贴本机归档文件夹路径。');return}
+  wiz.localFolder=p;wiz.filesByRel.clear();refreshCsvLabel();wiz.tableFile=null;
+  str('wizFolderName','已选本机文件夹');str('wizTableName','从文件夹查找表格');
+  $('wizTableSel').hidden=true;
+  runWizPlan();
+};
+$('wizTableSel').onchange=()=>{invalidatePlan(true);runWizPlan()};
+$('wizSheet').onchange=()=>{
+  excluded.clear();
+  for(const id of ['wizConfirmOrder','wizAllowSameTs','wizSkipMissing','wizSkipZero'])$(id).checked=false;
+  $('wizUnit').value='auto';runWizPlan();
+};
+$('wizUnit').onchange=$('wizConfirmOrder').onchange=$('wizAllowSameTs').onchange=$('wizSkipMissing').onchange=$('wizSkipZero').onchange=runWizPlan;
+$('wizGrant').onchange=syncWizBuildControls;
+$('wizMode').onchange=()=>{resetGrant();syncWizBuildControls()};
+$('useBasic').onclick=()=>{
+  if(wiz.running||keyBusy||$('soundHelp').hidden||!trackById(wiz.track)?.modes.includes('M4e'))return;
+  $('wizMode').value='M4e';resetGrant();syncWizBuildControls();$('wizMode').focus();
+};
+$('wizWindow').oninput=$('wizMaxReq').oninput=()=>{resetGrant();syncWizBuildControls()};
+async function useSessionKey(clear){
+  if(keyBusy||wiz.running)return;
+  const input=$('wizKeyInput'),key=input.value.trim();
+  if(!clear&&!key){str('keyStatus','请先填写 Gemini Key。');input.focus();return}
+  keyBusy=true;resetGrant();syncWizBuildControls();
+  $('wizKeySaveBtn').disabled=$('wizKeyClearBtn').disabled=input.disabled=true;
+  try{
+    await callRoot('/session-key',clear?{provider:'gemini',clear:true}:{provider:'gemini',key});
+    input.value='';
+    info=await call('info');renderWizEnv();
+    str('keyStatus',clear?(info.has_key?'临时 Key 已清除。环境里仍有可用的 Key。':'已清除临时 Key。'):'临时 Key 已启用。退出本机服务后失效。');
+  }catch(e){str('keyStatus',networkHint(e.message))}
+  finally{
+    keyBusy=false;resetGrant();
+    $('wizKeySaveBtn').disabled=$('wizKeyClearBtn').disabled=input.disabled=false;
+    syncWizBuildControls();
+  }
+}
+$('wizKeySaveBtn').onclick=()=>useSessionKey(false);
+$('wizKeyClearBtn').onclick=()=>useSessionKey(true);
+function planApproved(p){
+  return p?.ok_to_build===true&&!!p.plan_id&&!!p.plan_sha&&Date.now()<p.validUntil;
+}
+function postJson(route,data){return call(route,{},JSON.stringify(data),'application/json')}
+function assertBatch(ok){
+  if(!ok)throw Object.assign(Error('本次核对已失效，请重新核对。'),{code:'plan_invalidated'});
+}
+function requireCurrentBank(value){
+  if(invalidBank||!info.bank_sha||value!==info.bank_sha){
+    stopOldBank();throw Object.assign(Error('参照库已变更。旧结果已隐藏，请刷新后再试。'),{code:'stale_bank'});
+  }
+}
+// The server owns the saved estimate. The browser submits only the single-use token.
+// No filenames, account names, dates inferred from files, or edited forecasts go into this ledger.
+let invalidBank=false,recordBusy=false,recordRev=0,recordRows=[],selectedRecord=null,commitData=null;
+const bankCodes=new Set(['stale_bank','bank_mismatch','bank_changed','bank_sha_mismatch','stale_bank_sha']);
+function stopOldBank(){
+  if(invalidBank)return;
+  invalidBank=true;++recordRev;++seq;offerReplaySummary(null);
+  closeExamples();
+  pkBasket.length=recordRows.length=0;renderPkBasket();
+  selectedRecord=commitData=lastRes=source=null;
+  diagnostics.clear();earlierOnly.clear();
+  $('grant').checked=false;
+  if($('feedback').open)$('feedback').close();
+  if($('pickDialog').open)$('pickDialog').close();
+  for(const id of ['welcome','desk','pkSection','history','technical'])$(id).hidden=true;
+  $('safetyStop').hidden=false;$('refreshBank').focus();
+}
+$('refreshBank').onclick=()=>bridge?bridge.rebuild():location.reload();
+function isBankError(e){
+  if(bankCodes.has(e.code))stopOldBank();
+  return invalidBank;
+}
+function localTime(t,seconds=false){
+  const d=new Date(t);
+  if(!t||!Number.isFinite(+d))return '时间待核对';
+  const two=n=>String(n).padStart(2,'0');
+  return [d.getFullYear(),two(d.getMonth()+1),two(d.getDate())].join('-')+' '+two(d.getHours())+':'+two(d.getMinutes())+(seconds?':'+two(d.getSeconds()):'');
+}
+function feedbackMessage(e){
+  return ({
+    already_paired:'其中一条已有选片记录，请查看原建议。',
+    pick_mismatch:'对比条件已变，请重新比较。',
+    selection_unsafe:'这对开头暂时无法留作选片建议，可单独保存发前估计。',
+    pk_expired:'这次比较已过期。请重新点击「比较候选」。',
+    history_changed:'发后记录暂不可核对。请先检查本机记录，原试映估计保留。',
+    prediction_expired:'这次试映已过期。请重新试映再保存，若用 AI 请先核对用量。',
+    already_locked:'同一个开头已保存过。请到「发后核对」查看原记录。',
+    already_settled:'这条记录已处理，请重新查看记录。',
+    already_void:'这条记录已标为未发布。'
+  })[e.code]||(e.status===409?'记录已变化。请重新读取，确认后再操作。':
+    e.status===400?e.message:'未确认本机保存状态。请先重新读取记录，不要重复提交。');
+}
+function validEntry(v){
+  return !!v&&typeof v.id==='string'&&!!v.id&&typeof v.mode==='string'&&
+    typeof v.op_short==='string'&&v.op_short.length>0&&Number.isFinite(Date.parse(v.locked_at))&&
+    Number.isFinite(v.pred)&&v.pred>=0&&v.pred<=100&&['pending','settled','void'].includes(v.status)&&
+    (v.status!=='settled'||(Number.isFinite(v.actual_pct)&&Number.isFinite(v.error_pp)));
+}
+function formatMiss(entry){
+  const how=entry.pred-entry.actual_pct;
+  return Math.abs(how)<.005?'与实测一致':(how<0?'估低了 ':'估高了 ')+dec(entry.error_pp)+' 点';
+}
+function recordCaption(entry){
+  const cap=document.createElement('div');cap.className='ledger-caption';
+  cap.append(safeText('strong','编号 '+entry.id+' · '+modeLabel(entry.mode)),
+    safeText('span',localTime(entry.locked_at,true)+' 保存 · 开头 '+entry.op_short));
+  return cap;
+}
+function resultCells(pred,actual){
+  const diff=pred-actual;
+  const grid=document.createElement('div');grid.className='record-result';
+  for(const [name,value] of [['发前估计',pct(pred)],['后台实测',tinyPct(actual)?actual+'%':pct(actual)],
+    [Math.abs(diff)<.005?'相差':diff>0?'估高了':'估低了',dec(Math.abs(diff))+' 点']]){
+    const item=document.createElement('div');item.append(safeText('small',name),safeText('strong',value));grid.append(item);
+  }
+  return grid;
+}
+function nextAdvice(shadow){
+  if(!shadow||!Number.isInteger(shadow.n))return '后续只对照同一方式的实测，不会改写已存的估计。';
+  if(shadow.n<3)return '同一方式还需 '+(3-shadow.n)+' 条有效实测，才能开始检验偏差。';
+  if(shadow.ready===true)return '同一方式再试新片时，可另看一份按过往误差调整的估计。原估计保留。';
+  if(shadow.reason==='testing'||shadow.tested<3)return '已开始对照。还要看后续新片的误差有没有变小，再决定是否展示调整值。';
+  if(shadow.reason==='unstable')return '近期结果有波动，先不调整。下条请保持相同试映方式和取数时间。';
+  return '调整值暂未胜过原估计。下条继续用原估计核对。';
+}
+
+// A real two-cut decision is a separate event from the automatic chronological comparison.
+// Snapshot the displayed response. No local filenames or client-supplied scores in save-pick.
+let pickDraft=null;
+const savedPickIds=new Set();
+function resetPick(){
+  pickDraft=null;
+  $('savePickBtn').hidden=true;str('pickHint','');
+  if($('pickDialog').open&&!recordBusy)$('pickDialog').close();
+}
+function pkIssue(mode){
+  const diag=diagnostics.get(mode);
+  return diag?.ill_conditioned||['unidentifiable','mismatch'].includes(diag?.status);
+}
+function usablePreview(item,mode){
+  const r=item?.previews?.get(mode);
+  if(!candidateAllowed(r)||r.op!==item.op||r.mode!==mode||r.pred!==item.scores[mode]||
+    r.ill_conditioned||r.combined_sd===0||r.degenerate_zero_signal||r.feedback_error||r.lockError)return false;
+  return r.locked?sameSavedResult(r)&&r.locked.status==='pending'&&!r.locked.unstable&&!savedPickIds.has(r.locked.id):
+    typeof r.lock_token==='string'&&r.lock_token.length>0;
+}
+function currentPick(d){
+  if(!d||invalidBank||bank||d.version!==pkVersion||d.bank!==info.bank_sha||$('pkOut').hidden||
+    pkBasket.length!==2||pkIssue(d.mode)||d.mode!==$('mode').value||!$('pkMargin').checkValidity()||
+    Number($('pkMargin').value)!==d.margin||info.saved_picks_enabled!==true||!d.pk_token)return false;
+  return d.items.every((item,i)=>pkBasket[i]===item&&usablePreview(item,d.mode)&&
+    item.op===d.ops[i]&&item.bank_sha===d.bank&&item.previews.get(d.mode)===d.results[i]);
+}
+function showShortlist(best,margin){
+  if(info.track!=='talk'||pkBasket.length<4||best.abstain||!best.pick||!Array.isArray(best.ranking))return;
+  const [a,b,c]=best.ranking;
+  if(!a||a.id!==best.pick||![a,b,c].every(r=>r&&Number.isFinite(r.pred_pct)&&pkBasket.some(v=>v.id.trim()===r.id)))return;
+  const gap=c.pred_pct-b.pred_pct;
+  const msg=gap<=0||gap<margin-1e-9?
+    '先看「'+a.id+'」。第二、三名「'+b.id+'」「'+c.id+'」很接近，建议一起复看。':
+    '建议先复看这两条开头「'+a.id+'」「'+b.id+'」。';
+  str('pkShortlist',msg);$('pkShortlist').hidden=false;
+}
+function offerPick(version,modes,best,risk,margin,pk_token){
+  if(typeof pk_token!=='string'||!pk_token)return;
+  if(pkBasket.length!==2||modes.length!==1||best.mode!==modes[0]||risk.mode!==best.mode||
+    best.margin_pp!==margin||risk.margin_pp!==margin||best.abstain!==risk.abstain)return;
+  const mode=best.mode;
+  const pick=best.abstain?null:pkBasket.find(item=>item.id.trim()===best.pick);
+  if(!best.abstain&&(!pick||!pkBasket.some(c=>c.id.trim()===risk.pick&&c!==pick)))return;
+  if(best.abstain&&(!['bottom_tie','below_margin'].includes(best.abstain_reason)||best.pick!=null||risk.pick!=null))return;
+  const items=Array.from(pkBasket),results=items.map(item=>item.previews.get(mode));
+  const draft={version,mode,margin,pk_token,bank:info.bank_sha,items,results,ops:items.map(c=>c.op),pick:pick?.op??null};
+  if(!currentPick(draft))return;
+  pickDraft=draft;
+  $('savePickBtn').hidden=false;
+}
+function showPickRows(d,rows=null){
+  const list=$('decisionClips');list.replaceChildren();
+  d.items.forEach((item,i)=>{
+    const row=document.createElement('div');
+    row.append(safeText('strong',item.id),safeText('span',pct(d.results[i].pred)));
+    row.append(safeText('small',(d.pick===item.op?'当时优先 · ':'')+
+      (rows?'编号 '+rows[i].id:d.results[i].locked?'沿用编号 '+d.results[i].locked.id:'新增一条待填记录')));
+    list.append(row);
+  });
+}
+function closePick(){
+  if(!recordBusy)$('pickDialog').close();
+}
+$('cancelPick').onclick=$('dismissPick').onclick=closePick;
+$('pickDialog').oncancel=e=>{if(recordBusy)e.preventDefault()};
+$('savePickBtn').onclick=()=>{
+  if(recordBusy||busy||!currentPick(pickDraft)){resetPick();return}
+  const d=pickDraft;
+  str('pickHeading','保存这次选片？');
+  str('pickRule',modeLabel(d.mode)+' · 最小差距 '+d.margin+' 点'+(d.pick?'':' · 这次暂不选'));
+  showPickRows(d);
+  str('pickCaution','两条都会列为待填。保存后不能改，核对时看同版的实测。若只发一条，另一条可标记未发布，这组不计成绩。');
+  str('pickProblem','');
+  $('confirmPick').hidden=$('cancelPick').hidden=false;$('pickRecords').hidden=$('retryPick').hidden=true;
+  $('pickDialog').showModal();$('pickDialog').scrollTop=0;$('pickHeading').focus();
+};
+$('retryPick').onclick=()=>{
+  if(recordBusy||invalidBank)return;
+  closePick();
+  $('runPkBtn').focus();$('runPkBtn').click();
+};
+$('pickRecords').onclick=async()=>{
+  if(recordBusy)return;
+  closePick();await refreshRecords(true);
+  if($('feedback').open&&$('savedPicks'))$('savedPicks').open=true;
+};
+function validPickRow(p){
+  return p&&[p.left,p.right].every(x=>typeof x==='string'&&/^[A-Za-z0-9]{12}$/.test(x))&&
+    p.left!==p.right&&(p.pick===null||p.pick===p.left||p.pick===p.right)&&
+    Number.isFinite(p.margin_pp)&&p.margin_pp>=0&&p.margin_pp<=50;
+}
+function confirmPairPayload(d,data){
+  requireCurrentBank(data?.bank_sha);
+  const {entries,pair}=data;
+  if(!currentPick(d)||!validPickRow(pair)||pair.status!=='pending'||pair.margin_pp!==d.margin||
+    !Array.isArray(entries)||entries.length!==2||
+    !entries.every((row,i)=>validEntry(row)&&row.mode===d.mode&&row.status==='pending'&&
+      row.id===(i?pair.right:pair.left)&&d.ops[i].startsWith(row.op_short)&&
+      Math.abs(row.pred-d.results[i].pred)<.00001&&(!d.results[i].locked||row.id===d.results[i].locked.id))||
+    pair.pick!==(d.pick===null?null:entries[d.ops.indexOf(d.pick)].id))throw Error('请核对保存记录。');
+}
+$('confirmPick').onclick=async()=>{
+  const d=pickDraft;
+  if(recordBusy||busy||!$('pickDialog').open)return;
+  if(!currentPick(d)){clearVerdict();return}
+  recordBusy=true;++recordRev;
+  const controls=['dismissPick','confirmPick','cancelPick','openFeedback','mode','pkMargin','runPkBtn','applyLock'];
+  for(const id of controls)$(id).disabled=true;
+  str('pickProblem','正在本机核对两条记录…');
+  try{
+    const data=await postJson('save-pick',{bank_sha:d.bank,pk_token:d.pk_token,mode:d.mode,ops:d.ops,
+      tokens:d.results.map(r=>r.locked?null:r.lock_token),margin_pp:d.margin,pick:d.pick});
+    confirmPairPayload(d,data);
+    const rows=data.entries;
+    rows.forEach((row,i)=>{
+      const r=d.results[i];
+      r.locked=row;r.lock_token=null;savedPickIds.add(row.id);
+      recordRows=recordRows.filter(e=>e.id!==row.id);recordRows.unshift(row);
+      if(lastRes?.op===r.op&&lastRes.mode===d.mode){lastRes.locked=row;lastRes.lock_token=null}
+    });
+    updateRecordBadge();updateLockPanel();
+    str('pickHeading','已保存选片建议');str('pickProblem','');
+    showPickRows(d,rows);
+    str('pickCaution','请记下作品对应的编号。发布满 24 小时后，1 小时内分别记下跳出率。发后记录只存编号和数据，不存片名。');
+    str('pickHint','已保存这次建议。发布后去「发后核对」填两条实测。');
+  }catch(e){
+    if(isBankError(e))return;
+    const expired=e.code==='pk_expired'||e.code==='pick_mismatch';
+    const conflict=e.status===409&&!expired;
+    if(conflict){
+      pkBasket.length=0;renderPkBasket();
+      str('pkErr','候选记录已变化，已清空选片。请核对发后记录。');
+    }
+    if(expired){clearVerdict();str('pkErr',feedbackMessage(e));$('retryPick').hidden=false}
+    str('pickHeading',expired?'请重新比较':'先核对本机记录');
+    str('pickProblem',feedbackMessage(e));
+    str('pickCaution',expired?'两条候选已保留。重新比较无需再次试映。':'未确认保存成功。先看「发后核对」，不要重复提交。');
+  }finally{
+    recordBusy=false;
+    for(const id of controls)$(id).disabled=false;
+    $('runPkBtn').disabled=pkBasket.length<2;
+    $('confirmPick').hidden=$('cancelPick').hidden=$('savePickBtn').hidden=true;
+    $('pickRecords').hidden=!$('retryPick').hidden;pickDraft=null;
+    if(invalidBank){if($('pickDialog').open)$('pickDialog').close()}
+    else{
+      $('pickDialog').scrollTop=0;$('pickHeading').focus();refreshRecords();
+    }
+  }
+};
+function appendSavedPicks(box,data){
+  const rows=Array.isArray(data.saved_picks)?data.saved_picks.filter(validPickRow):[];
+  if(!rows.length)return;
+  const panel=document.createElement('details');
+  const acts=new Map(data.entries.filter(r=>r.status==='settled').map(r=>[r.id,r.actual_pct]));
+  panel.id='savedPicks';
+  const labels={pending:'实测未齐',unpublished:'有片未发，不计',late_pair:'未在发布前存齐，不计',
+    unsure:'差距不足',tie:'实测同分',win:'选对',loss:'选反'};
+  panel.append(safeText('summary','我保存的选片建议 · '+rows.length+' 组'),
+    safeText('p','用当时保存的建议和最小差距核对。两条都按时填实测，跳出更低的一条更留人。'));
+  for(const item of rows){
+    const row=document.createElement('div');row.className='pair-row';
+    const state=Object.hasOwn(labels,item.status)?labels[item.status]:'待核对';
+    const decision=item.pick?'当时选 '+item.pick:'当时未选';
+    row.append(safeText('span',state+' · '+decision));
+    for(const id of [item.left,item.right]){
+      const act=acts.get(id);
+      row.append(safeText('small',id+(Number.isFinite(act)?' · 实测 '+(tinyPct(act)?act+'%':pct(act)):'')));
+    }
+    row.append(safeText('small','当时最小差距 '+item.margin_pp+' 点'));
+    panel.append(row);
+  }
+  box.append(panel);
+}
+
+
+// Fixed consecutive pairs. A missed entry does not change the next pairing.
+function appendLivePairs(box,pairs){
+  const fields=['total','pending','skipped','eligible','abstained','ties','wins','losses','unpaired'];
+  if(!pairs||!fields.every(k=>Number.isInteger(pairs[k])&&pairs[k]>=0))return;
+  const {total,pending,skipped,eligible,abstained,ties,wins,losses,unpaired,rows}=pairs;
+  const decided=wins+losses+ties;
+  if(total!==pending+skipped+eligible||decided+abstained!==eligible||unpaired>1)return;
+  const panel=document.createElement('details');
+  panel.id='livePairs';
+  panel.append(safeText('summary','固定规则回放'+(Number.isFinite(pairs.margin_pp)?' · 固定 '+pairs.margin_pp+' 点':'')));
+  if(eligible){
+    const score=safeText('p','已核 '+eligible+' 组，给出方向 '+decided+' 组。原估计顺序与实测一致 '+wins+' 组，相反 '+losses+' 组，实测同分 '+ties+' 组。'+
+      (abstained?'另有 '+abstained+' 组没选。':''));
+    score.className='score';panel.append(score);
+  }else panel.append(safeText('p','想验证原估计的排序？先存好两条待发片的估计，发布后分别按时填实测。'));
+  const more=[];
+  if(pending)more.push(pending+' 组待核对');
+  if(skipped)more.push(skipped+' 组未计入');
+  if(unpaired)more.push('还有 1 条等下一条配对');
+  if(more.length)panel.append(safeText('p',more.join('，')+'。'));
+  panel.append(safeText('p','本库同一方式按保存顺序，前两条一组，接着第 3、4 条一组，缺了不补位。两条都在首条发布前保存、都按时取数才计。'));
+  const margin=Number.isFinite(pairs.margin_pp)?'同一批参照的排序分差至少 '+pairs.margin_pp+' 点且分数稳定才计方向，不受选片篮设置影响。':'';
+  panel.append(safeText('p',margin+'回放可能与已保存的选片建议重复，成绩分开看。不同作品的对照不能当作同一稿的 A/B 实验。'));
+  const titles={reference_mismatch:'使用的旧片不同，未比较',pending:'待核对',unpublished:'有作品未发布',late_pair:'未在发布前存齐',unsure:'未选',tie:'实测同分',win:'顺序一致',loss:'顺序相反'};
+  if(Array.isArray(rows))for(const pair of rows){
+    if(!pair||!Object.hasOwn(titles,pair.status)||![pair.left,pair.right].every(s=>typeof s==='string'&&/^[a-zA-Z0-9]{12}$/.test(s)))continue;
+    const row=document.createElement('div');row.className='pair-row';
+    const pick=pair.pick===pair.left||pair.pick===pair.right?pair.pick:'';
+    row.append(safeText('span',titles[pair.status]+(pick?' · 选片更看好 '+pick:'')),safeText('small',pair.left+' 与 '+pair.right));
+    panel.append(row);
+  }
+  box.append(panel);
+}
+function renderLedgerSummary(data){
+  const box=$('ledgerSummary'),entries=data.entries.filter(v=>v.status==='settled');
+  const method=modeLabel(data.mode);
+  box.replaceChildren();
+  if(entries.length){
+    const avg=entries.reduce((sum,v)=>sum+v.error_pp,0)/entries.length;
+    box.append(safeText('strong',method+' · 已核对 '+entries.length+' 条，平均差 '+dec(avg)+' 点'));
+    const trial=data.account_trials?.after_update;
+    if(trial?.n>0 && trial.initial && trial.recent5){
+      box.append(safeText('p','加入实测后又核对了 '+trial.n+' 条。平均相差 '+dec(trial.mae)+' 点，只用最初的旧片差 '+dec(trial.initial.mae)+' 点，只猜近五条平均差 '+dec(trial.recent5.mae)+' 点。越小越好。'));
+    }
+    const valid=data.shadow?.n;
+    if(Number.isInteger(valid)&&valid<entries.length)box.append(safeText('p','其中 '+(entries.length-valid)+' 条估计波动大，计入成绩，不参与额外的偏差调整。'));
+    box.append(safeText('p',nextAdvice(data.shadow)));
+    const s=data.shadow;
+    if(s&&s.tested>0&&Number.isFinite(s.raw_mae)&&Number.isFinite(s.mae)){
+      const detail=document.createElement('details');
+      detail.append(safeText('summary','怎么看出调整有没有用？'),
+        safeText('p','只比较发前已同时留有两份估计的 '+s.tested+' 条。原估计平均误差 '+dec(s.raw_mae)+' 点，调整后 '+dec(s.mae)+' 点。误差越小越好，少量记录不代表以后也能做到。'));
+      box.append(detail);
+    }
+  }else{
+    box.append(safeText('strong',method+' · 还没有实测'),
+      safeText('p',recordRows.length?'记录按试映方式分开核对。请用卡片编号找到同一条作品。':
+        '新片试映后，发布前点「保存发前估计」。发布满 24 小时，回到这里填实测，看估高或估低了多少。'));
+  }
+  const followup=accountFollowup(data.mode);
+  if(followup)box.append(safeText('p',followup+'旧片回放和已保存的估计不变。'));
+  appendSavedPicks(box,data);
+  appendLivePairs(box,data.live_pairs);
+}
+function addSavedReference(box,entry){
+  if(!Number.isFinite(entry.shadow_pred)||entry.shadow_pred<0||entry.shadow_pred>100||!Number.isFinite(entry.actual_pct))return;
+  const error=dec(Math.abs(entry.shadow_pred-entry.actual_pct));
+  box.append(safeText('p','当时个人参考 '+pct(entry.shadow_pred)+'，差 '+error+' 点。'));
+}
+function showLedgerRows(){
+  const list=$('feedbackRows');list.replaceChildren();
+  for(const [status,title] of [['pending','待核对'],['settled','已核对'],['void','未发布']]){
+    const group=recordRows.filter(v=>v.status===status);if(!group.length)continue;
+    const mixed=recordRows.some(e=>e.mode!==$('mode').value);
+    const h=safeText('h3',title+' · '+group.length+' 条'+(mixed?'（全部方式）':''));h.className='group-heading';list.append(h);
+    for(const e of group){
+      const row=document.createElement('article');row.dataset.status=e.status;
+      row.append(recordCaption(e));
+      if(status==='settled'){
+        row.append(resultCells(e.pred,e.actual_pct));addSavedReference(row,e);
+        const det=document.createElement('details');det.append(safeText('summary','查看取数时间'),
+          safeText('p','发布 '+localTime(e.published_at,true)+' · 取数 '+localTime(e.observed_at,true)));row.append(det);
+      }else if(status==='pending'){
+        const line=safeText('p','发前估计 '+pct(e.pred));line.className='record-status';row.append(line);
+        const actions=document.createElement('div');actions.className='actions';
+        const fill=safeText('button',Date.now()-Date.parse(e.locked_at)<24*hour?'填实测或设提醒':'填实测');fill.type='button';fill.className='go';fill.onclick=()=>openEntry(e);
+        const skip=safeText('button','这条没发');skip.type='button';skip.className='void-action';skip.onclick=()=>openEntry(e,true);
+        actions.append(fill,skip);row.append(actions);
+      }else row.append(safeText('small','原估计 '+pct(e.pred)+' · 保留记录，不计入成绩'));
+      list.append(row);
+    }
+  }
+}
+function updateLockPanel(){
+  const r=lastRes,wrap=$('lockStart');
+  wrap.hidden=true;$('calHint').hidden=true;
+  if(!r||r.historical||bank||invalidBank)return;
+  const entry=validEntry(r.locked)?r.locked:null;
+  const shadow=r.shadow;
+  if(shadow?.ready===true&&Number.isFinite(shadow.pred)){
+    str('calHint','另看个人参考 '+pct(shadow.pred)+'。按以往偏差另算，不改原估计和选片顺序。');
+    $('calHint').hidden=false;
+  }
+  if(!entry&&!r.lock_token&&!r.feedback_error&&!r.lockError)return;
+  wrap.hidden=false;wrap.classList.toggle('saved',!!entry);
+  $('applyLock').hidden=!!entry||!r.lock_token||!!r.lockError||!!r.feedback_error;
+  $('goToRecord').hidden=!entry&&!(r.lockError||r.feedback_error);
+  str('goToRecord',sameSavedResult(r)&&entry?.status==='pending'?'填实测或设提醒':'查看发后记录');
+  if(entry){
+    const same=sameSavedResult(r);
+    str('lockMessage',(same?'已保存':'相同或相似开头已用'+modeLabel(entry.mode)+'保存')+' · 编号 '+entry.id+' · 发前估计 '+pct(entry.pred)+
+      (entry.status==='pending'?'。':entry.status==='void'?'，已标记未发布。':'，实测 '+pct(entry.actual_pct)+'，'+formatMiss(entry)+'。'));
+    str('lockNote',!same?'请找原记录的结果卡核对，切勿把不同版本的实测填到一起。':entry.status==='pending'?'下载结果卡记住编号。发布满 24 小时后，1 小时内记下跳出率。':'同一开头只保留一条实测记录。');
+  }else if(r.feedback_error||r.lockError){
+    str('lockMessage',r.lockError||'已完成试映，暂时无法保存发前记录。请检查本机服务。');
+    str('lockNote','原估计仍可查看。');
+  }else{
+    str('lockMessage','准备发这条？先保存，明天核对。');
+    str('lockNote','只存未发布的作品。每个开头只存一次，不能改。');
+  }
+}
+function updateRecordBadge(){
+  const n=recordRows.filter(e=>e.status==='pending').length;
+  $('openFeedback').classList.toggle('has-next',n>0);
+  str('openFeedback','发后核对'+(n?' · '+n+' 条待填':''));
+}
+function resetLedgerView(){
+  $('recordIndex').hidden=$('feedbackDetail').hidden=$('reloadRecords').hidden=true;
+  selectedRecord=commitData=null;str('fbMessage','');
+  for(const id of ['publishedAt','observedAt','realPct'])$(id).value='';
+  updatePctHint();
+}
+function focusLedger(){
+  $('feedback').scrollTop=0;$('feedbackTitle').focus({preventScroll:true});
+}
+async function refreshRecords(open=false,targetId='',note=''){
+  if(bank||invalidBank||info.n<5||info.feedback_enabled!==true||recordBusy)return;
+  const rev=++recordRev,mode=$('mode').value;
+  if(open){
+    resetLedgerView();
+    str('feedbackTitle','发后核对');str('fbMessage','正在读本机记录…');
+    if(!$('feedback').open)$('feedback').showModal();
+    focusLedger();
+  }
+  try{
+    const d=await postJson('results',{bank_sha:info.bank_sha,mode});
+    if(rev!==recordRev||mode!==$('mode').value||invalidBank)return;
+    requireCurrentBank(d.bank_sha);
+    const all=d.all_entries??d.entries;
+    if(d.mode!==mode||!Array.isArray(all)||!Array.isArray(d.entries)||!all.every(validEntry)||
+      !d.entries.every(e=>validEntry(e)&&e.mode===mode))throw Error('结果与当前方式不符');
+    if(Array.isArray(d.saved_picks)){
+      for(const pair of d.saved_picks.filter(validPickRow)){
+        savedPickIds.add(pair.left);savedPickIds.add(pair.right);
+      }
+    }
+    recordRows=all;
+    discardOldCandidates();updateRecordBadge();
+    if(lastRes?.locked?.id){
+      lastRes.locked=all.find(e=>e.id===lastRes.locked.id)||lastRes.locked;updateLockPanel();
+    }
+    if(!open||!$('feedback').open)return;
+    renderLedgerSummary(d);showLedgerRows();str('fbMessage',note);
+    $('recordIndex').hidden=false;
+    const selected=targetId&&all.find(e=>e.id===targetId);
+    if(selected?.status==='pending')openEntry(selected);
+    else if(selected?.status==='settled')showReceipt(selected,selected.mode===d.mode?d.shadow:null,false);
+    else if(targetId&&!selected)str('fbMessage','当前库没有这条记录，请先核对卡片编号。');
+  }catch(e){
+    if(isBankError(e)||rev!==recordRev)return;
+    str('openFeedback','查看发后记录');
+    if(open){str('fbMessage','暂时读不到本机记录。请确认打开的是保存估计的那一份放映厅。');$('reloadRecords').hidden=false}
+  }
+}
+$('openFeedback').onclick=$('reloadRecords').onclick=$('returnToIndex').onclick=()=>refreshRecords(true);
+$('goToRecord').onclick=()=>refreshRecords(true,sameSavedResult(lastRes)?lastRes.locked.id:'');
+$('dismissFeedback').onclick=()=>{if(!recordBusy)$('feedback').close()};
+$('feedback').oncancel=e=>{if(recordBusy)e.preventDefault()};
+$('feedback').onclose=()=>{++recordRev;resetLedgerView()};
+$('applyLock').onclick=async()=>{
+  const r=lastRes;
+  if(invalidBank||recordBusy||busy||!r||r.historical||!r.lock_token||r.locked||r.feedback_error||r.lockError||r.mode!==$('mode').value||bank)return;
+  recordBusy=true;++recordRev;
+  $('applyLock').disabled=$('openFeedback').disabled=$('grant').disabled=$('mode').disabled=$('file').disabled=$('run').disabled=$('cardBtn').disabled=true;
+  str('lockMessage','正在本机保存，请稍候…');
+  try{
+    requireCurrentBank(r.bank_sha);
+    const d=await postJson('lock',{bank_sha:r.bank_sha,lock_token:r.lock_token});
+    requireCurrentBank(d.bank_sha);
+    if(r!==lastRes||!validEntry(d.entry)||d.entry.mode!==r.mode||d.entry.status!=='pending'||
+      Math.abs(d.entry.pred-r.pred)>.00001||!r.op?.startsWith(d.entry.op_short))throw Error('记录不匹配');
+    r.locked=d.entry;
+    recordRows.unshift(d.entry);updateRecordBadge();
+  }catch(e){
+    if(!isBankError(e)&&r===lastRes)r.lockError=feedbackMessage(e);
+  }finally{
+    r.lock_token=null;recordBusy=false;
+    $('applyLock').disabled=$('openFeedback').disabled=$('grant').disabled=$('mode').disabled=$('file').disabled=$('cardBtn').disabled=false;
+    syncRun();updateLockPanel();
+    if(!invalidBank&&!$('goToRecord').hidden)$('goToRecord').focus({preventScroll:true});
+  }
+};
+function entryScreen(entry,title){
+  resetLedgerView();
+  selectedRecord=entry;
+  str('feedbackTitle',title);$('feedbackDetail').hidden=false;
+  $('selectedRecord').replaceChildren(recordCaption(entry));
+  for(const id of ['recordEdit','recordPreview','reviewRecord','confirmRecord','returnToForm'])$(id).hidden=true;
+  $('returnToIndex').hidden=false;
+  str('editProblem','');str('observeSlot','');$('calendarTools').hidden=true;$('confirmRecord').disabled=false;
+  focusLedger();
+}
+function openEntry(entry,cancel=false){
+  if(recordBusy||invalidBank||entry.status!=='pending'||!recordRows.includes(entry))return;
+  entryScreen(entry,cancel?'标为未发布':Date.now()-Date.parse(entry.locked_at)<24*hour?'填发布时间，安排取数':'填这条的实测');
+  if(cancel){
+    commitData={route:'void',payload:{bank_sha:info.bank_sha,id:entry.id}};
+    $('recordPreview').hidden=$('confirmRecord').hidden=false;
+    const note=safeText('p','只在确定没有发布时使用。记录会保留，不计入成绩，标记后不能再填实测或重新保存同一开头。');
+    note.className='last-check';
+    $('recordPreview').replaceChildren(safeText('p','发前估计 '+pct(entry.pred)),note);
+    str('confirmRecord','确认未发布');
+    return;
+  }
+  $('recordEdit').hidden=$('reviewRecord').hidden=false;
+  const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  str('clockZone','发前估计 '+pct(entry.pred)+' · 按'+(zone==='Asia/Shanghai'?'北京时间':'本机时区')+'填写');
+}
+function readClock(id){
+  const val=$(id).value;
+  return val&&$(id).checkValidity()?new Date(val).getTime():NaN;
+}
+const hour=3600000;
+// Optional local calendar file. Only the random record number and the chosen time leave this page.
+function reminderTimes(){
+  const pub=readClock('publishedAt');
+  if(selectedRecord?.status!=='pending'||!Number.isFinite(pub)||pub>Date.now()||
+    pub<Date.parse(selectedRecord.locked_at)||Date.now()>=pub+24*hour)return null;
+  return [pub+24*hour,pub+25*hour];
+}
+function offerReminder(){
+  const t=readClock('publishedAt');
+  const start=t+24*hour,end=start+hour;
+  const startText=localTime(start,true),endText=localTime(end,true);
+  const shortEnd=startText.slice(0,10)===endText.slice(0,10)?endText.slice(11):endText;
+  str('observeSlot',!Number.isFinite(t)?'':t<Date.parse(selectedRecord?.locked_at)?'时间早于保存。若在同一分钟发布，请核对实际秒数。':
+    '取数时段　'+startText+' 至 '+shortEnd+' 前');
+  $('calendarTools').hidden=!reminderTimes();
+  str('calendarNote','下载后请自行导入日历。文件只含提醒时间和编号，不保存发布时间。');
+}
+$('recordEdit').oninput=()=>str('editProblem','');
+$('publishedAt').oninput=offerReminder;
+$('calendarFile').onclick=()=>{
+  const times=reminderTimes();
+  if(!times||invalidBank||recordBusy)return;
+  const id=selectedRecord.id;if(!/^[a-zA-Z0-9]{12}$/.test(id))return;
+  const utc=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Shine//Personal Review//ZH','CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT','UID:shine-review-'+id+'@localhost','DTSTAMP:'+utc(Date.now()),'DTSTART:'+utc(times[0]),'DTEND:'+utc(times[1]),
+    'SUMMARY:记下 2 秒跳出率和取数时间','DESCRIPTION:打开个人放映厅核对编号 '+id,'BEGIN:VALARM','ACTION:DISPLAY',
+    'DESCRIPTION:请记下后台实测和时间','TRIGGER:PT0S','END:VALARM','END:VEVENT','END:VCALENDAR',''];
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}));
+  a.download='shine-'+id+'.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  str('calendarNote','已生成日历文件。请打开文件并确认导入，提醒由设备日历提供。');
+};
+function methodEvidence(){
+  const row=$('methodEvidence'),mode=$('mode').value;
+  const current=earlierOnly.get(mode);
+  row.hidden=true;
+  if(!current||!Number.isFinite(current.mae)||!Number.isFinite(current.recent5_mae)||current.n<2||bank||invalidBank)return;
+  const delta=current.recent5_mae-current.mae;
+  const verdict=Math.abs(delta)<.005?'误差和近 5 条均值相同':'比近 5 条均值'+(delta<0?'多错 ':'少错 ')+dec(Math.abs(delta))+' 点';
+  $('modeStats').replaceChildren(safeText('span',current.n+' 条旧片平均差 '+dec(current.mae)+' 点。'),safeText('span',verdict+'。'));
+  row.hidden=false;
+}
+$('reviewNow').onclick=$('methodReview').onclick=async()=>{
+  const mode=$('mode').value;
+  $('algo').value=mode;$('kind').value='past';
+  await replay();
+  if(invalidBank||mode!==$('algo').value||$('kind').value!=='past')return;
+  $('historyTitle').focus({preventScroll:true});$('history').scrollIntoView({block:'start'});
+};
+
+$('useNow').onclick=()=>{$('observedAt').value=localTime(Date.now(),true).replace(' ','T');str('editProblem','')};
+function enteredPct(){
+  const raw=$('realPct').value.trim().replace(/[％%]$/,'').trim();
+  return /^[0-9]{1,3}(?:\.[0-9]{1,4})?$/.test(raw)&&Number(raw)<=100?Number(raw):NaN;
+}
+function tinyPct(n){return n>0&&n<1}
+function updatePctHint(){
+  const n=enteredPct(),small=tinyPct(n);
+  $('pctNote').classList.toggle('attention',small);
+  str('pctNote',(small?'你填的是 '+n+'%，低于 1%，不会自动乘以 100。':'')+'后台是 31.23%，就填 31.23。');
+}
+$('realPct').oninput=updatePctHint;
+function verifyFeedback(){
+  const entry=selectedRecord,pub=readClock('publishedAt'),obs=readClock('observedAt');
+  const fail=(id,message)=>{str('editProblem',message);$(id).focus();return null};
+  if(!entry||entry.status!=='pending'||invalidBank||recordBusy)return null;
+  if(!Number.isFinite(pub))return fail('publishedAt','请按后台填写完整的实际发布时间。');
+  if(pub<Date.parse(entry.locked_at))return fail('publishedAt','发布时间早于保存估计。请核对作品和时间，这条需在发布前保存。');
+  if(pub>Date.now())return fail('publishedAt','发布时间晚于现在，请核对日期和时区。');
+  if(!Number.isFinite(obs))return fail('observedAt','请填写看到这条后台数据的时间。');
+  if(obs>Date.now())return fail('observedAt','取数时间晚于现在，请核对日期和时区。');
+  if(obs-pub<24*hour||obs-pub>=25*hour)return fail('observedAt','只收发布满 24 小时且未满 25 小时的实测。请核对时间，没有这段记录就先留空。');
+  const raw=enteredPct();
+  if(!Number.isFinite(raw))return fail('realPct','请填 0 到 100 之间的百分数。如后台为 31.23%，就填 31.23。');
+  return {bank_sha:info.bank_sha,id:entry.id,published_at:new Date(pub).toISOString(),observed_at:new Date(obs).toISOString(),actual_pct:Number(raw)};
+}
+$('reviewRecord').onclick=()=>{
+  const data=verifyFeedback();if(!data)return;
+  commitData={route:'settle',payload:data};
+  $('recordEdit').hidden=$('reviewRecord').hidden=true;
+  $('recordPreview').hidden=$('confirmRecord').hidden=$('returnToForm').hidden=false;
+  str('feedbackTitle','确认同一条作品');str('confirmRecord','确认保存实测');
+  const warning=safeText('p','保存后不能改。请确认 '+data.actual_pct+'% 是同一版本的 2 秒跳出率。');
+  warning.className='last-check';
+  $('recordPreview').replaceChildren(resultCells(selectedRecord.pred,data.actual_pct),
+    safeText('p','发布时间　'+localTime(data.published_at,true)),safeText('p','取数时间　'+localTime(data.observed_at,true)),warning);
+  const followup=accountFollowup(selectedRecord.mode);
+  if(followup)$('recordPreview').append(safeText('small',followup));
+  $('confirmRecord').disabled=tinyPct(data.actual_pct);
+  if(tinyPct(data.actual_pct)){
+    const label=document.createElement('label'),ack=document.createElement('input');
+    label.id='extraCheck';ack.type='checkbox';ack.id='acceptSmallPct';
+    ack.onchange=()=>{$('confirmRecord').disabled=recordBusy||!ack.checked};
+    label.append(ack,safeText('span','我已核对后台，跳出率确实是 '+data.actual_pct+'%，低于 1%。'));
+    $('recordPreview').append(label);
+  }
+  focusLedger();
+};
+$('returnToForm').onclick=()=>{
+  if(recordBusy)return;
+  commitData=null;
+  str('feedbackTitle','填这条的实测');str('editProblem','');str('fbMessage','');
+  $('recordEdit').hidden=$('reviewRecord').hidden=false;
+  $('recordPreview').hidden=$('confirmRecord').hidden=$('returnToForm').hidden=true;
+  focusLedger();
+};
+function showReceipt(entry,shadow,newlySaved=true){
+  entryScreen(entry,entry.status==='settled'?'已核对这条作品':'已标为未发布');
+  const panel=$('recordPreview');panel.replaceChildren();panel.hidden=false;
+  if(entry.status==='settled'){
+    const direction=safeText('p',entry.error_pp<.005?'实测与估计接近。':entry.pred>entry.actual_pct?'实测跳出更低，留下的人比预估多。':'实测跳出更高，划走的人比预估多。');
+    direction.className='confirmed';
+    panel.append(resultCells(entry.pred,entry.actual_pct));addSavedReference(panel,entry);
+    panel.append(direction,
+      safeText('p','发布 '+localTime(entry.published_at,true)+' · 取数 '+localTime(entry.observed_at,true)),
+      safeText('p',(entry.unstable===true?'这条估计波动大，计入成绩，不参与额外的偏差调整。':'')+(shadow?nextAdvice(shadow):'用相同方式继续核对。请在发后记录里看这个方式的汇总。')));
+  }else{
+    panel.append(safeText('p','记录保留，不计成绩。'));
+  }
+  const followup=entry.status==='settled'?accountFollowup(entry.mode):'';
+  if(newlySaved)panel.append(safeText('small',followup+'旧片回放和发前估计保持原样。'));
+}
+$('confirmRecord').onclick=async()=>{
+  const action=commitData,entry=selectedRecord;
+  if(!entry||entry.status!=='pending'||!action||action.payload.id!==entry.id||invalidBank||recordBusy||bank)return;
+  if(action.route==='settle'&&tinyPct(action.payload.actual_pct)&&!$('acceptSmallPct')?.checked)return;
+  recordBusy=true;
+  const controls=['confirmRecord','returnToForm','returnToIndex','dismissFeedback'];
+  if($('acceptSmallPct'))controls.push('acceptSmallPct');
+  for(const id of controls)$(id).disabled=true;
+  str('fbMessage','正在本机保存…');focusLedger();
+  try{
+    requireCurrentBank(action.payload.bank_sha);
+    const d=await postJson(action.route,action.payload);
+    requireCurrentBank(d.bank_sha);
+    const saved=d.entry;
+    if(!validEntry(saved)||saved.id!==entry.id||saved.mode!==entry.mode||saved.op_short!==entry.op_short||saved.pred!==entry.pred||
+      (action.route==='settle'?(saved.status!=='settled'||Math.abs(saved.actual_pct-action.payload.actual_pct)>.0001):saved.status!=='void'))throw Error('记录不一致');
+    recordRows=recordRows.map(r=>r.id===entry.id?saved:r);discardOldCandidates();updateRecordBadge();
+    if(lastRes?.locked?.id===saved.id){lastRes.locked=saved;updateLockPanel()}
+    showReceipt(saved,d.shadow);
+    if(saved.status==='settled'&&!d.shadow){
+      const rev=++recordRev;
+      void postJson('results',{bank_sha:info.bank_sha,mode:saved.mode}).then(summary=>{
+        requireCurrentBank(summary.bank_sha);
+        if(rev===recordRev&&$('feedback').open&&selectedRecord?.id===saved.id&&summary.mode===saved.mode)showReceipt(saved,summary.shadow);
+      }).catch(e=>{isBankError(e)});
+    }
+  }catch(e){
+    if(isBankError(e))return;
+    if(e.status===400&&action.route==='settle'){
+      str('fbMessage',e.message||'请核对数值和时间。');$('confirmRecord').hidden=true;
+    }else{
+      resetLedgerView();str('feedbackTitle','请先核对本机记录');
+      str('fbMessage',feedbackMessage(e));$('reloadRecords').hidden=false;
+    }
+    focusLedger();
+  }finally{
+    commitData=null;recordBusy=false;
+    for(const id of controls)$(id).disabled=false;
+  }
+};
+function renderSelection(check){
+  const box=$('historyCheck'),list=$('checkRows');
+  list.replaceChildren();box.hidden=true;$('checkNotes').open=false;
+  if(!check||!Array.isArray(check.rows)||!Number.isInteger(check.pairs))return;
+  box.hidden=false;
+  $('checkNotes').hidden=check.pairs===0;
+  str('checkSummary',check.pairs===0?'满 7 条旧片才有第一组选片记录。':!check.decided?'这 '+check.pairs+' 组旧片都没选出一条，暂无选片成绩。':
+    '旧片两两比较 '+check.pairs+' 组，给出选择 '+check.decided+' 组。选对 '+check.wins+' 组，选错 '+check.losses+' 组'+
+    (check.ties?'，实测持平 '+check.ties+' 组':'')+'，未选 '+check.abstained+' 组。');
+  if(!check.pairs)return;
+  str('checkRule','按旧片顺序，两条共用同一批更早的作品作参考。落单的不比。排序分差不到 '+check.margin_pp+' 点或分数不稳时不选。选对指实际跳出更低。这里只是旧片回放。');
+  for(const pair of check.rows){
+    const li=document.createElement('li');
+    const picked=pair.pick==null?(pair.abstain_reason==='unstable'?'分数不稳，未选':'差距太小，未选'):'选第 '+pair.pick+' 条';
+    const actual=pair.actual_best==null?'实测持平':'实测第 '+pair.actual_best+' 条更低';
+    li.append(safeText('strong','第 '+pair.left+'、'+pair.right+' 条 · '+picked+' · '+actual),
+      safeText('span','共用前 '+pair.ref_n+' 条，排序分差 '+dec(pair.gap_pp)+' 点'));
+    list.append(li);
+  }
+}
+
+function validationError(e){
+  if(e.code==='duplicate_opening')return '有两条视频相同或开头重复。请只选其中一条，再重新确认。';
+  if(e.code==='consent_revoked')return '上次授权已失效。请核对选择和次数，再重新确认。';
+  if(e.code==='budget_exhausted'||e.code==='network_disabled')return '已到本轮请求上限。要继续，请重新设置次数并勾选授权。已有结果会优先复用。';
+  return networkHint(e.message||'核对失败，请检查表格和视频。');
+}
+$('wizStopBtn').onclick=()=>{
+  wiz.abort=true;$('wizStopBtn').disabled=true;
+  str('wizProgText','正在完成当前检查，之后暂停。已保存的结果可在下轮复用。');
+};
+$('wizStartBtn').onclick=async()=>{
+  const rows=selectedPlanRows(),plan=wiz.plan,revision=planRev;
+  if(wiz.running||!rows.length)return;
+  if(!planApproved(plan)){
+    invalidatePlan();str('wizMsg','这次核对已过期，请重新核对后再确认。');$('retryPlan').hidden=false;return;
+  }
+  syncWizBuildControls();
+  if($('wizStartBtn').disabled)return;
+  const mode=$('wizMode').value,cloud=isCloudMode(mode),cap=cloud?requestCap(rows.length):0;
+  const displayTrack=wiz.track,track=backendTrack(displayTrack);
+  const plan_id=plan.plan_id,total=rows.length,windowLabel=$('wizWindow').value.trim().slice(0,120);
+  const selected_rels=rows.map(r=>r.client_rel||r.video_rel);
+  if(cloud&&(!$('wizGrant').checked||!Number.isInteger(cap)||cap<0||cap>total))return;
+  let done=0,used=0,expired=false,stage='authorize',saved=false,uncertain=false;
+  wiz.running=true;wiz.abort=false;lockInputs(true);
+  $('wizStopBtn').hidden=false;$('wizStopBtn').disabled=false;
+  $('wizProgTrack').hidden=false;$('wizProgFill').style.width='0%';
+  $('wizStartBtn').disabled=true;
+  str('wizProgText','正在确认作品、顺序和本次权限…');
+  const started=performance.now(), clock=$('buildClock');
+  let stepStart=0,finished=0;
+  function formatWait(s){
+    const n=Math.max(0,Math.round(s));
+    return n<60?n+' 秒':Math.floor(n/60)+' 分 '+(n%60)+' 秒';
+  }
+  function updateWait(){
+    const now=performance.now();
+    const elapsed=(now-started)/1000;
+    const per=done&&finished>stepStart?(finished-stepStart)/(done*1000):0;
+    const remain=per*(total-done)-(now-finished)/1000;
+    const timing=!cloud&&stage==='step'&&done>=3&&per>=.5&&remain>=10?'按当前速度，约剩 '+formatWait(Math.ceil(remain/10)*10)+'。':'';
+    str('buildClock','已用 '+formatWait(elapsed)+'。'+(wiz.abort?'完成当前步骤后暂停。':timing+'请保留这个页面。'));
+  }
+  clock.hidden=false;updateWait();
+  const tick=setInterval(updateWait,1000);
+  try{
+    if(!plan.scan_token)for(const [i,rel] of selected_rels.entries()){
+      const f=wiz.filesByRel.get(rel);
+      if(!f?.size)throw Error('第 '+(i+1)+' 条文件不可用，请重选视频。');
+      if(f.size>256*1024*1024)throw Error('第 '+(i+1)+' 条超过 256 MiB，请改用上方的文件夹路径。');
+    }
+    const auth=await postJson('build/authorize',{plan_id,track,mode,window:windowLabel,selected_rels,
+      ...(cloud?{consent:'build-google-batch',max_requests:cap}:{})});
+    const batch_id=auth.batch_id,ids={plan_id,batch_id};
+    assertBatch(revision===planRev&&auth.ok===true&&auth.plan_id===plan_id&&auth.plan_sha===plan.plan_sha&&!!batch_id&&
+      auth.track===track&&auth.mode===mode&&auth.total===total&&auth.budget_total===cap&&auth.budget_used===0&&
+      auth.rows?.length===total&&auth.rows.every((r,i)=>r.client_rel===selected_rels[i]&&r.rel===rows[i].video_rel&&r.actual_pct===rows[i].actual_pct));
+    if(plan.scan_token&&!wiz.abort){
+      stage='preflight';str('wizProgText','正在本机检查 '+total+' 条视频能否读取、开头是否重复。此步不外发。');
+      const check=await postJson('build/preflight-local',{...ids,scan_token:plan.scan_token});
+      assertBatch(check.ok===true&&check.plan_id===plan_id&&check.batch_id===batch_id&&check.checked===total);
+    }
+    stepStart=performance.now();
+    for(const [i,r] of auth.rows.entries()){
+      if(wiz.abort)break;
+      stage='step';
+      str('wizProgText','正在处理第 '+(i+1)+' / '+total+' 条 · '+rows[i].video_name+(cloud?' · 本轮已请求 '+used+' 次':''));
+      const allow=cloud&&used<cap;
+      const payload={...ids,rel:r.rel,mode};
+      const f=wiz.filesByRel.get(r.client_rel);
+      const z=plan.scan_token?await postJson('build/step-local',{...payload,scan_token:plan.scan_token,allow_network:allow}):
+        await call('build/step',{...payload,ext:f.name.split('.').pop(),allow_network:allow?'1':'0'},f);
+      assertBatch(revision===planRev&&z.plan_id===plan_id&&z.batch_id===batch_id&&z.rel===r.rel&&
+        z.total_count===total&&z.completed_count===i+1&&z.budget_total===cap&&Number.isInteger(z.budget_used)&&
+        z.budget_used>=used&&z.budget_used<=cap&&z.budget_remaining===cap-z.budget_used);
+      used=z.budget_used;done=z.completed_count;finished=performance.now();updateWait();
+      $('wizProgFill').style.width=(done/total*100).toFixed(1)+'%';
+    }
+    if(wiz.abort){str('wizProgText','已暂停，完成 '+done+' / '+total+' 条。'+(cloud?'本轮已请求 '+used+' 次。继续时请重新确认权限。':'继续时会复用已保存结果。'));return}
+    assertBatch(done===total&&revision===planRev);
+    stage='finalize';$('wizStopBtn').hidden=true;
+    str('wizProgText','已处理 '+total+' 条，正在本机保存…');
+    const result=await postJson('build/finalize',{...ids,mode,track,window:windowLabel});
+    assertBatch(result.plan_id===plan_id&&result.batch_id===batch_id);
+    saved=true;
+    str('wizProgText','参照库已建好，正在打开试映台。');
+    if(bridge){bridge.rebuild(displayTrack);return}
+    location.reload();
+  }catch(e){
+    if(revision!==planRev)return;
+    if(e.code==='plan_invalidated'||e.code==='bank_exists'||(e.status===409&&!e.code)){
+      expired=true;invalidatePlan();$('retryPlan').hidden=false;
+      str('wizMsg',e.code==='bank_exists'?'这份项目已有旧片库。请刷新打开现有库，或另解压一份再导入。':'作品清单已过期，或另一页换了表格。请重新核对，再确认导入。');$('retryPlan').hidden=e.code==='bank_exists';if(!$('retryPlan').hidden)$('retryPlan').focus();
+    }else{
+      uncertain=cloud&&stage==='step'&&e.status!==409&&used<cap;
+      const charged=uncertain;
+      const progress=cloud?(charged?'本条可能已计费，本次用量待核实。续跑上限已重置为 0，请先核对用量。':'本轮已确认请求 '+used+' 次。'):'';
+      const where=stage==='step'?'第 '+(done+1)+' 条 · ':'';
+      str('wizProgText','已暂停，完成 '+done+' / '+total+' 条。'+progress+where+validationError(e));
+    }
+  }finally{
+    clearInterval(tick);clock.hidden=true;str('buildClock','');
+    if(!saved){
+      wiz.running=false;lockInputs(false);resetGrant();$('wizStopBtn').hidden=true;
+      if(!expired&&revision===planRev){
+        if(cloud)$('wizMaxReq').value=uncertain?'0':String(Math.max(0,cap-used));
+        str('wizStartBtn','重新确认并继续');syncWizBuildControls();
+      }
+    }
+  }
+};
+
+(async()=>{
+  try{
+    info=bank?{n:bank.ids.length,full:!!bank.F1y,has_emb:!!bank.noQ,numpy:true}:await call('info');
+    if(!bank&&(!Object.hasOwn(info,'active_plan_id')||!Object.hasOwn(info,'bank_sha'))){
+      $('state').hidden=false;str('state','需要更新本机服务');
+      str('headline','请先使用配套版本');
+      str('intro','关闭旧版本的本机服务，重新解压完整项目，再运行 start-personal.cmd。当前页面不会导入或外发。');
+      return;
+    }
+    if(info.version)str('verBadge',info.version.replace(/^personal-/,''));
+    if(bank){
+      $('home').hidden=true;$('guideLink').hidden=true;
+      str('facts','只识别参与建库的原文件。你也可以直接点下方的柱子查看每条结果。');
+      str('headline','把自己的开头，再看一次。');
+      str('intro','这是你一个人的历史回放。默认只用更早的作品，也可切换到固定前 16 条或研究复现留一。新片请用完整版。');
+      str('run','查找旧片');str('cap','只读本机原件 · 不上传 · 不发送请求');
+    }
+    const trMeta=trackById(info.track==='animation'?animationCard.id:info.track||'talk');
+    activeCategory=trMeta.id;
+    $('legacyBank').hidden=!!bank||info.account_loop!=='legacy';
+    if(info.n>=5&&!bank){
+      str('headline','和旧片比，这条能留住人吗？');
+      const times=info.n-5;
+      const intro=times?'从第 6 条起，可直接回放 '+times+' 次。':'5 条都作参照，第 6 条起可回放。';
+      str('intro',trMeta.name+' · 已有 '+info.n+' 条旧片。'+intro+'新片发前保存估计，发布后再对照实测。');
+      if(times){
+        $('reviewNow').hidden=false;
+        str('reviewNow','看 '+times+' 次旧片回放 ↓');
+      }
+    }
+    str('state',bank?'本机历史报告':'我的旧片');
+    renderBanners(info.fit_diagnostic,info.level_shift);
+    $('desk').hidden=info.n<5;
+    $('pkSection').hidden=!!bank||info.n<5;
+    $('history').hidden=info.n<6;
+    $('setup').hidden=info.n>=5;
+    if(info.n<5){renderWizTracks();renderWizEnv();showStep(1)}else{$('setupHelp').hidden=true;$('steps').hidden=true;$('state').hidden=false;}
+    $('kind').querySelector('[value=hold]').disabled=info.n<=16;
+    const avail={
+      F1y:!!info.full&&!!info.numpy,
+      noQ:!!info.has_emb&&!!info.numpy,
+      M4e:info.n>=5,
+      'HX-F1':!!info.has_hx_full,
+      'HX-M5':!!info.has_hx,
+    };
+    const isHxBank=(info.bank_mode==='HX-F1'||info.bank_mode==='HX-M5'||info.track==='huaguxi')&&avail['HX-M5'];
+    for(const id of ['algo','mode']){
+      const sel=$(id);
+      for(const opt of sel.options){
+        const mv=opt.value;
+        const ok=!!avail[mv]&&(!!bank||trMeta.modes.includes(mv));
+        opt.disabled=!ok;
+        if((mv==='HX-F1'||mv==='HX-M5')&&!ok&&!isHxBank)opt.hidden=true;
+        else opt.hidden=false;
+      }
+      const pref=isHxBank?['HX-F1','HX-M5','M4e']:['F1y','noQ','M4e'];
+      const chosen=pref.find(mv=>avail[mv]&&(!!bank||trMeta.modes.includes(mv)))||'M4e';
+      sel.value=chosen;
+    }
+    syncMode();
+    if(!bank&&info.n>=5&&info.feedback_enabled===true){
+      $('openFeedback').hidden=false;refreshRecords();
+    }
+    if(bridge){
+      // Keep the original File object in this tab only. Never auto-run a prediction,
+      // open a cloud consent, or attach a clip to another category on a guess.
+      str('home','返回试映');
+      const title=scope.querySelector('header .brand');
+      title.textContent='我的旧片';
+      for(const a of scope.querySelectorAll('a[href="/"]')){
+        a.onclick=e=>{e.preventDefault();$('quickGuide').close();bridge.close()};
+      }
+      $('jumpToPk').onclick=e=>{e.preventDefault();$('pkSection').scrollIntoView({block:'start'})};
+      $('carryBack').onclick=bridge.close;
+      const carry=(text,back=false)=>{
+        str('carryText',text);$('carryNote').hidden=!text;$('carryBack').hidden=!back;
+      };
+      const handoff=(direct=false)=>{
+        const {clip,track,silent}=bridge.current();
+        if(!info.n||info.n<5){
+          if(track && getTracks().some(v=>v.id===track)){
+            wiz.track=track;
+            renderWizTracks();showStep(2);
+          }else showStep(1);
+          carry(clip?'新片留在这里，导完旧片就能接着试。':'');
+        }else{
+          const mismatch=track&&activeCategory!==track;
+          if(mismatch){
+            str('carryBack','回去改类型');
+            carry('当前旧片是「'+trMeta.name+'」，和你选的「'+trackById(track).name+'」不同。新片没有带入。',true);
+            if(source){clearCandidateResult();bridge.markResult(null);str('name','选择相同类型的视频');syncRun()}
+          }else if(clip&&silent&&activeCategory!=='huaguxi'){
+            clearCandidateResult();syncRun();
+            carry('这条片子首秒没有声音。返回试映可以直接看通用估计。',true);
+            str('carryBack','返回试映');
+          }else if(clip&&source!==clip){
+            select(clip);
+            carry('新片已带入。点「开始试映」，看看它和这 '+info.n+' 条旧片比怎么样。');
+          }else if(!clip)carry('');
+          if(direct && !mismatch && clip && source===clip && !lastRes && !busy){
+            const local=activeCategory==='huaguxi'?'HX-M5':'M4e';
+            const option=Array.from($('mode').options).find(o=>o.value===local);
+            if(option && !option.disabled){
+              if($('mode').value!==local){$('mode').value=local;$('mode').dispatchEvent(new Event('change'))}
+              if(!$('run').disabled && $('mode').value===local){
+                carry('已带入这条新片，用 '+info.n+' 条同类旧片试映。');
+                $('run').click();
+              }
+            }
+          }
+        }
+      };
+      bridge.ready({
+        track:info.n>=5?activeCategory:'',n:info.n,
+        open:handoff,
+        leave(){
+          if(wiz.running||busy||recordBusy||keyBusy){return false}
+          if(invalidBank)bridge.markResult(null);
+          if(info.n<5){
+            if(!invalidBank)invalidatePlan();
+            if(stepContainer.dataset.step!=='1')bridge.choose(wiz.track);
+          }
+          $('wizKeyInput').value='';resetGrant();$('grant').checked=false;syncRun();return true;
+        }
+      });
+    }
+    if(info.n>=6){rememberDiagnostic(info);await replay();updateDiagnostic()}
+  }catch(e){
+    $('state').hidden=false;str('state','无法连接本机服务');
+    str('headline','请先启动放映厅');
+    str('intro',bridge?'请返回试映后，再打开我的旧片。':'请运行 start-personal.cmd 或 start-windows.cmd，打开启动后提供的本机链接。');
+    $('desk').hidden=true;$('history').hidden=true;$('pkSection').hidden=true;$('setup').hidden=true;
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,777 @@
+{
+  "schema": "public-metrics-v3",
+  "version": "0.8.9",
+  "evaluated_at_utc": "2026-12-18T08:02:00Z",
+  "benchmark_code_tree_sha256_prefix": "f2a8820a81e61166ae14",
+  "shipped_scripts_tree_sha256_prefix": "a2131f707b0400ef0fed",
+  "code_tree_digest_scope": "仅覆盖 skills/opening-2s/scripts/ 顶层 *.py 文件名与 LF 规整后字节，不含 UI、weights.json、文档、基准脚本与第三方依赖，不等于发布 ZIP 哈希。",
+  "post_benchmark_note": "4 条生成式路线 142/142 条成功框架记录的静态提示词摘要与包内重建完全一致（默认 10 题不变）。gemini-decision-1 居中 13 题主集首测+重测 36/36 实跑（摘要 52b11f2240a00abc 默认 / 9bb7989571529314 紧凑）保留在主榜第 5 路（限定自有历史开发集）。v0.8.6 起已在全部入口暂停联网双标尺外发与混分（第 39 轮审计显示相对盲中点无稳定增益且拉低排序相关，原双标尺回放保留在 v085_experiments 归档并按成品两步舍入修正 B 组为 3.144）。v0.8.7 仅在未改变上述 18 片主榜历史记录的前提下，修复 VFR 视频近 2.000s 帧被编码时基向上舍入的边界拒收、将 cut_overload 升级为相对中位数尖峰检测（delta >= max(30, 2.5*中位数) 且 >=4 次，避免手持口播误罚；score_atomic_signals 罚分权重与弱音阈值及保守门控 EB κ=3 均保持不变）、保留席位空回答为 None（不改写成「没记住」），并新增 evidence.py（证据编号绑定、四态防编造与三表本地存储）、rank4.py（四选一挑风险离线诊断）、curve.py 原生/曲线两列分离与渐进式延迟反馈回放函数。v0.8.7.1 在不改动上述 18 片主榜历史记录与预测公式的前提下，关闭第 43 轮复签四项 P0 阻断及关键 P1：强制证据表跨系列归属与有效 clip_record_id 校验（拒绝孤立/占位写入与跨片串卡）；在 compare_openings_ab_ba 调密钥前拦截实质相同与纯音量缩放切片（0 次外部请求），并区分音轨内容变化（audio_changed）；对比与 rank-4 改用请求代际号防迟到响应覆写并支持完整 64 位指纹与前缀冲突拒收；本机 Tab 3 预览改为经 /clip 物理裁切 [0, 2.000s)；静止/纯黑/极低运动片段不再误报明显画面变化；修复 CSV 小数留存自动换算与含「秒」字表头误匹配；渐进式延迟反馈回放拒收自身倒置时间戳与混合时钟域。v0.8.8 在保持上述 18 片主榜历史记录与通用预测公式不变的前提下，关闭 R49 复签两项缺陷（同系列不同作品挂错 post_check / friend_session 时按 64 位 clip_opening 拒绝 400；先载小片再换超限/非法文件时前置清空旧名旧分与保存入口），并将快捷直觉值标为「参考快捷值」、新增 9:16 脱敏发前押注卡；同时并入可选、独立账本、零创作者数据的 personal/ 口播个人试映扩展（支持 M4e 纯离线、noQ 离线声学近邻 0 云端请求、F1y 四项合评、双头选片 PK、最像 3 条历史原片展示与 batch.py compare 配对主验收门），并按 R50 零缓存实测要求新增空库 CSV/XLSX 三步导入向导（personal/intake.py 与 batch.py import，遇缺口/重复/同名不同片/日期冲突/单位不明即停且确认前 0 次外发）、统一环境核验/请求上限/中断续跑缓存、默认 past-only 回放与同期最近 5 条/M4e 对照、以及公式贡献精确拆分与可验证编辑假说分离，修复延迟音轨截断、TARGET_RMS 缺失、单 script 标签与进程内存 Gemini Key 共享，通用入口与免安装 HTML 保持零三方依赖且不加载个人库。v0.8.9 在保持上述 18 片主榜历史记录、通用预测公式及口播 F1y/noQ/M4e 算法逐项不变的前提下，将个人扩展升级为「个人赛道校准台」：在首页与向导显著引导用户先选内容赛道并投喂 5 条以上同号历史视频与后台指标（不同题材的前两秒信号方向可能相反）；新增 4 个显式赛道（真人口播/Vlog、戏曲/歌唱表演实验包、生活记录探索中、其他通用保守），并在个人扩展中新增零依赖离线戏曲视觉模式 HX-M5 与可选 13 题+21 档 HX-F1（personal/rubric_huaguxi.json，仅需 google-genai、无需 YAMNet，零内置创作者数据）；intake.py 修复「作品名称」误匹配为链接列，新增 --skip-missing-video 与 --skip-zero-placeholder 显式排除（透明记数），本机扫描支持两层子目录并跳过临时表与非汇总表；track.py 新增两项不改写主票的透明护栏——fit_diagnostic（留一秩相关与误差方向自检，n>=10 明显反号时亮红牌并推荐离线备选模式）与 regime_shift_check（教科书双样本 |t|>=2.0 近期水位突变预警，附不覆写主票的近期锚定参考值）。",
+  "scope": "同一团队自营抖音「情感/关系向轻动画」赛道 13 条 + 5 条跨题材/长片对照（共 18 条，实测 24.07%–48.05%，部分历史记录含 T+18h/T+20h 快照）。",
+  "note": "单工作室内测 dev 集（18 条已实发抖音样本），同日直连官方 API、零自动重试、随机交错顺序（288 次逻辑请求，284 次成功，0 次超时；原始母片与逐片真值未公开）。本表仅作同口径历史开发集归因，不构成跨作者前瞻证明。冷启主票公式 round(clip(35 + 0.5*(A - 35), 30, 40), 1)，5 席原声主票权重 0%。",
+  "n_total": 18,
+  "n_core": 13,
+  "n_cross": 5,
+  "n_actual_outside_30_40": 6,
+  "actual_range_pct": [
+    24.07,
+    48.05
+  ],
+  "actual_mean_pct": {
+    "all_18": 34.61,
+    "core_13": 32.72,
+    "cross_5": 39.54
+  },
+  "bootstrap_config": {
+    "draws": 20000,
+    "seed": 34018
+  },
+  "submitted_gate_criteria": {
+    "note": "按提交门槛复算（阈值未附外部可验证预注册时间戳）。",
+    "first_and_retest_mae_le": 4.8,
+    "first_and_retest_abs_bias_le": 2.0,
+    "first_and_retest_ok_ge": 17,
+    "first_parse_rejects": 0,
+    "retest_pearson_r_ge": 0.7,
+    "beat_strongest_no_history_base_pp_ge": 0.3,
+    "delete1_drop_best_gt": 0.0
+  },
+  "baselines": [
+    {
+      "id": "const_35",
+      "label": "固定常数 35.0%（零输入）",
+      "mae_18": 5.034,
+      "bias_18": 0.387,
+      "rho_18": null,
+      "rho_note": "常数无秩方差，Spearman 秩相关无定义",
+      "mae_core_13": 4.645,
+      "mae_cross_5": 6.046,
+      "hit_5": "12/18",
+      "hit_8": "14/18"
+    },
+    {
+      "id": "local_physical_raw",
+      "label": "本机声画基线（local-v1，未收缩）",
+      "mae_18": 5.402,
+      "bias_18": -1.085,
+      "rho_18": 0.016,
+      "mae_core_13": 4.431,
+      "mae_cross_5": 7.926,
+      "hit_5": "11/18",
+      "hit_8": "13/18"
+    },
+    {
+      "id": "local_physical_shrunk",
+      "label": "本机声画基线（local-v1，同收缩）",
+      "mae_18": 5.153,
+      "bias_18": -0.349,
+      "rho_18": 0.016,
+      "mae_core_13": 4.448,
+      "mae_cross_5": 6.986,
+      "hit_5": "12/18",
+      "hit_8": "13/18"
+    },
+    {
+      "id": "recent5_core_last8",
+      "label": "同系列最近 5 条均值（核心 13 条给定顺序后 8 条，先留两位）",
+      "mae_core_last8": 4.805
+    }
+  ],
+  "models": [
+    {
+      "id": "doubao_seed_2_2_turbo_high",
+      "short_label": "doubao-2.2-turbo (high)",
+      "bucket_zh": "成品主榜（基准档）",
+      "bucket_en": "Shipped (bench tier)",
+      "family": "豆包（火山方舟）",
+      "provider": "doubao",
+      "requested_model": "doubao-seed-2-2-turbo-261215",
+      "model_version": "doubao-seed-2-2-turbo-261215",
+      "effort_zh": "`high`（基准档；网页默认 `low`）",
+      "effort_en": "`high` (bench; UI default `low`)",
+      "temperature": 0.1,
+      "can_hear_audio": false,
+      "ok_total": "54/54",
+      "med_latency_s_fw": 88.01,
+      "bare_raw_mae_18": 5.735,
+      "bare_raw_rho_18": 0.177,
+      "bare_raw_rho_note": "精确值 0.17748084，统一输出舍入为 0.177",
+      "bare_shrunk_mae_18": 4.787,
+      "fw_first_mae_18": 4.337,
+      "fw_first_bias_18": -0.42,
+      "fw_first_rho_18": 0.528,
+      "fw_retest_mae_18": 4.428,
+      "retest_pearson_r": 0.9781,
+      "retest_mad_pp": 0.449,
+      "fw_first_mae_core_13": 3.801,
+      "fw_first_mae_cross_5": 5.732,
+      "best_base_zh": "同收缩裸",
+      "best_base_en": "shrunk bare",
+      "gain_vs_best_base_pp": 0.449,
+      "gain_vs_bare_raw_pp": 1.398,
+      "ci95_vs_bare_raw_pp": [
+        -0.012,
+        2.916
+      ],
+      "gain_vs_bare_shrunk_pp": 0.449,
+      "ci95_vs_bare_shrunk_pp": [
+        -0.635,
+        1.588
+      ],
+      "log_2dp_vs_best_base_ci95": [
+        -0.635,
+        1.588
+      ],
+      "ticket_1dp_replay": {
+        "first_mae": 4.3372,
+        "retest_mae": 4.4294,
+        "rho": 0.5284,
+        "rolling8_mae": 3.6712,
+        "vs_recent5_gain_pp": 1.134,
+        "vs_recent5_ci95": [
+          0.245,
+          2.051
+        ],
+        "vs_recent5_wlt": "5-3-0",
+        "vs_best_base_gain_pp": 0.449,
+        "vs_equal_shrink_rounded_gain_pp": 0.447,
+        "vs_equal_shrink_rounded_ci95": [
+          -0.642,
+          1.588
+        ],
+        "vs_equal_shrink_rounded_wlt": "11-7-0",
+        "clamps_first": 1
+      },
+      "pairwise_core_gap5": {
+        "total_pairs": 44,
+        "comparable_pairs": 44,
+        "missing_pairs": 0,
+        "fw_win": 31,
+        "fw_loss": 10,
+        "fw_tie": 3,
+        "bare_win": 20,
+        "bare_loss": 21,
+        "bare_tie": 3
+      },
+      "loop_chrono_t4plus_1dp": {
+        "trials": 10,
+        "gates_opened": 0,
+        "off_mae": 3.623,
+        "on_mae": 3.623
+      },
+      "gate_passed": 10,
+      "gate_total": 10,
+      "gate_label_zh": "10/10（通过）",
+      "gate_label_en": "10/10 (pass)"
+    },
+    {
+      "id": "gemini_4_hydrogen",
+      "short_label": "gemini-4-hydrogen",
+      "bucket_zh": "成品主榜（默认）",
+      "bucket_en": "Shipped (default)",
+      "family": "Google Gemini",
+      "provider": "gemini",
+      "requested_model": "gemini-4-hydrogen",
+      "model_version": "gemini-4-hydrogen",
+      "effort_zh": "默认 `high`",
+      "effort_en": "default `high`",
+      "temperature": null,
+      "can_hear_audio": true,
+      "ok_total": "54/54",
+      "med_latency_s_fw": 26.58,
+      "bare_raw_mae_18": 7.048,
+      "bare_raw_rho_18": -0.139,
+      "bare_shrunk_mae_18": 5.623,
+      "fw_first_mae_18": 4.556,
+      "fw_first_bias_18": -1.23,
+      "fw_first_rho_18": 0.507,
+      "fw_retest_mae_18": 4.501,
+      "retest_pearson_r": 0.9644,
+      "retest_mad_pp": 0.488,
+      "fw_first_mae_core_13": 4.217,
+      "fw_first_mae_cross_5": 5.438,
+      "best_base_zh": "常数 35",
+      "best_base_en": "const 35",
+      "gain_vs_best_base_pp": 0.478,
+      "gain_vs_bare_raw_pp": 2.492,
+      "ci95_vs_bare_raw_pp": [
+        -0.136,
+        5.213
+      ],
+      "gain_vs_bare_shrunk_pp": 1.067,
+      "ci95_vs_bare_shrunk_pp": [
+        -0.782,
+        2.896
+      ],
+      "log_2dp_vs_best_base_ci95": [
+        -0.909,
+        1.844
+      ],
+      "ticket_1dp_replay": {
+        "first_mae": 4.555,
+        "retest_mae": 4.4939,
+        "rho": 0.5072,
+        "rolling8_mae": 3.8362,
+        "vs_recent5_gain_pp": 0.969,
+        "vs_recent5_ci95": [
+          -0.383,
+          2.415
+        ],
+        "vs_recent5_wlt": "4-4-0",
+        "vs_best_base_gain_pp": 0.479,
+        "vs_equal_shrink_rounded_gain_pp": 1.06,
+        "vs_equal_shrink_rounded_ci95": [
+          -0.787,
+          2.891
+        ],
+        "vs_equal_shrink_rounded_wlt": "9-9-0",
+        "clamps_first": 2
+      },
+      "pairwise_core_gap5": {
+        "total_pairs": 44,
+        "comparable_pairs": 44,
+        "missing_pairs": 0,
+        "fw_win": 31,
+        "fw_loss": 12,
+        "fw_tie": 1,
+        "bare_win": 21,
+        "bare_loss": 20,
+        "bare_tie": 3
+      },
+      "loop_chrono_t4plus_1dp": {
+        "trials": 10,
+        "gates_opened": 0,
+        "off_mae": 4.195,
+        "on_mae": 4.195
+      },
+      "gate_passed": 10,
+      "gate_total": 10,
+      "gate_label_zh": "10/10（通过）",
+      "gate_label_en": "10/10 (pass)"
+    },
+    {
+      "id": "gemini_4_neon",
+      "short_label": "gemini-4-neon",
+      "bucket_zh": "成品兼容",
+      "bucket_en": "Shipped (compat)",
+      "family": "Google Gemini",
+      "provider": "gemini",
+      "requested_model": "gemini-4-neon",
+      "model_version": "gemini-4-neon",
+      "effort_zh": "默认 `high`",
+      "effort_en": "default `high`",
+      "temperature": null,
+      "can_hear_audio": true,
+      "ok_total": "54/54",
+      "med_latency_s_fw": 61.59,
+      "bare_raw_mae_18": 8.011,
+      "bare_raw_rho_18": -0.177,
+      "bare_shrunk_mae_18": 5.933,
+      "fw_first_mae_18": 4.746,
+      "fw_first_bias_18": -1.16,
+      "fw_first_rho_18": 0.484,
+      "fw_retest_mae_18": 4.713,
+      "retest_pearson_r": 0.981,
+      "retest_mad_pp": 0.266,
+      "fw_first_mae_core_13": 4.241,
+      "fw_first_mae_cross_5": 6.06,
+      "best_base_zh": "常数 35",
+      "best_base_en": "const 35",
+      "gain_vs_best_base_pp": 0.288,
+      "gain_vs_bare_raw_pp": 3.264,
+      "ci95_vs_bare_raw_pp": [
+        1.076,
+        5.511
+      ],
+      "gain_vs_bare_shrunk_pp": 1.187,
+      "ci95_vs_bare_shrunk_pp": [
+        -0.521,
+        2.878
+      ],
+      "log_2dp_vs_best_base_ci95": [
+        -0.999,
+        1.584
+      ],
+      "ticket_1dp_replay": {
+        "first_mae": 4.7606,
+        "retest_mae": 4.7161,
+        "rho": 0.4837,
+        "rolling8_mae": 3.7612,
+        "vs_recent5_gain_pp": 1.044,
+        "vs_recent5_ci95": [
+          -0.116,
+          2.286
+        ],
+        "vs_recent5_wlt": "4-4-0",
+        "vs_best_base_gain_pp": 0.273,
+        "vs_equal_shrink_rounded_gain_pp": 1.172,
+        "vs_equal_shrink_rounded_ci95": [
+          -0.532,
+          2.87
+        ],
+        "vs_equal_shrink_rounded_wlt": "11-7-0",
+        "clamps_first": 2
+      },
+      "pairwise_core_gap5": {
+        "total_pairs": 44,
+        "comparable_pairs": 44,
+        "missing_pairs": 0,
+        "fw_win": 32,
+        "fw_loss": 10,
+        "fw_tie": 2,
+        "bare_win": 24,
+        "bare_loss": 17,
+        "bare_tie": 3
+      },
+      "loop_chrono_t4plus_1dp": {
+        "trials": 10,
+        "gates_opened": 0,
+        "off_mae": 4.015,
+        "on_mae": 4.015
+      },
+      "gate_passed": 9,
+      "gate_total": 10,
+      "gate_label_zh": "9/10（未过）",
+      "gate_label_en": "9/10 (fail)"
+    },
+    {
+      "id": "deepseek_flash",
+      "short_label": "deepseek-flash",
+      "bucket_zh": "成品兼容",
+      "bucket_en": "Shipped (compat)",
+      "family": "DeepSeek",
+      "provider": "deepseek",
+      "requested_model": "deepseek-flash",
+      "model_version": "deepseek-flash",
+      "effort_zh": "默认",
+      "effort_en": "default",
+      "temperature": 0.1,
+      "can_hear_audio": false,
+      "ok_total": "52/54",
+      "med_latency_s_fw": 25.83,
+      "bare_raw_mae_18": 10.422,
+      "bare_raw_rho_18": 0.126,
+      "bare_shrunk_mae_18": 5.471,
+      "fw_first_mae_18": 4.997,
+      "fw_first_mae_pure_ok": 4.991,
+      "fw_first_bias_18": -1.06,
+      "fw_first_rho_18": 0.32,
+      "fw_retest_mae_18": 4.568,
+      "retest_pearson_r": 0.9598,
+      "retest_mad_pp": 0.688,
+      "fw_first_mae_core_13": 4.594,
+      "fw_first_mae_cross_5": 6.044,
+      "best_base_zh": "常数 35",
+      "best_base_en": "const 35",
+      "gain_vs_best_base_pp": 0.037,
+      "gain_vs_bare_raw_pp": 5.425,
+      "ci95_vs_bare_raw_pp": [
+        1.436,
+        9.686
+      ],
+      "gain_vs_bare_shrunk_pp": 0.474,
+      "ci95_vs_bare_shrunk_pp": [
+        -1.323,
+        2.337
+      ],
+      "log_2dp_vs_best_base_ci95": [
+        -1.262,
+        1.345
+      ],
+      "ticket_1dp_replay": {
+        "first_mae": 4.9972,
+        "retest_mae": 4.5661,
+        "rho": 0.332,
+        "rolling8_mae": 4.1862,
+        "vs_recent5_gain_pp": 0.619,
+        "vs_recent5_ci95": [
+          -0.599,
+          1.879
+        ],
+        "vs_recent5_wlt": "3-5-0",
+        "vs_best_base_gain_pp": 0.037,
+        "vs_equal_shrink_rounded_gain_pp": 0.471,
+        "vs_equal_shrink_rounded_ci95": [
+          -1.324,
+          2.329
+        ],
+        "vs_equal_shrink_rounded_wlt": "9-9-0",
+        "clamps_first": 1
+      },
+      "pairwise_core_gap5": {
+        "total_pairs": 44,
+        "comparable_pairs": 37,
+        "missing_pairs": 7,
+        "fw_win": 22,
+        "fw_loss": 12,
+        "fw_tie": 3,
+        "bare_win": 20,
+        "bare_loss": 15,
+        "bare_tie": 2
+      },
+      "loop_chrono_t4plus_1dp": {
+        "trials": 10,
+        "gates_opened": 0,
+        "off_mae": 4.575,
+        "on_mae": 4.575
+      },
+      "gate_passed": 6,
+      "gate_total": 10,
+      "gate_label_zh": "6/10（未过）",
+      "gate_label_en": "6/10 (fail)"
+    },
+    {
+      "id": "gemini_decision_1_v085_13q",
+      "short_label": "gemini-decision-1 (v0.8.5 13q)",
+      "bucket_zh": "成品主榜（校准打分）",
+      "bucket_en": "Shipped (calibrated scorer)",
+      "family": "Google Gemini",
+      "provider": "gemini",
+      "requested_model": "gemini-decision-1",
+      "model_version": "gemini-decision-1",
+      "api_version": "v1beta",
+      "questions_count": 13,
+      "questions_sha256_default": "52b11f2240a00abc",
+      "questions_sha256_compact": "9bb7989571529314",
+      "effort_zh": "`v1beta`（0 输出 token，13 题）",
+      "effort_en": "`v1beta` (0 out tok, 13q)",
+      "temperature": null,
+      "can_hear_audio": true,
+      "ok_total": "36/36 (fw); 18/18 (bare*)",
+      "bare_reuse_note": "fw_first/fw_retest 为 v0.8.5 2026-12-18 新增 36/36 实跑；bare_same_day 复用同日 v0.8.3 21 档裸估（18/18）。",
+      "med_latency_s_fw": 2.01,
+      "med_latency_s_fw_note": "首测 18 次请求中位数 2.012s（重测 18 次 2.295s，合并 36 次 2.160s；非双路端到端耗时）。",
+      "bare_raw_mae_18": 11.639,
+      "bare_raw_rho_18": 0.418,
+      "bare_shrunk_mae_18": 5.748,
+      "fw_raw_mae_18": 4.378,
+      "fw_raw_mae_core_13": 3.445,
+      "fw_first_mae_18": 4.029,
+      "fw_first_bias_18": 0.855,
+      "fw_first_rho_18": 0.671,
+      "fw_retest_mae_18": 4.03,
+      "retest_pearson_r": 0.999,
+      "retest_mad_pp": 0.0528,
+      "fw_first_mae_core_13": 3.527,
+      "fw_first_mae_cross_5": 5.336,
+      "best_base_zh": "常数 35",
+      "best_base_en": "const 35",
+      "gain_vs_best_base_pp": 1.004,
+      "del1_vs_best_base_pp": 0.769,
+      "gain_vs_bare_raw_pp": 7.609,
+      "ci95_vs_bare_raw_pp": [
+        4.834,
+        10.405
+      ],
+      "gain_vs_bare_shrunk_pp": 1.719,
+      "ci95_vs_bare_shrunk_pp": [
+        0.436,
+        3.077
+      ],
+      "log_2dp_vs_best_base_ci95": [
+        -0.137,
+        2.071
+      ],
+      "ticket_1dp_replay": {
+        "first_mae": 4.0283,
+        "retest_mae": 4.0339,
+        "rho": 0.6777,
+        "rolling8_mae": 3.6013,
+        "vs_recent5_gain_pp": 1.204,
+        "vs_recent5_ci95": [
+          0.411,
+          1.996
+        ],
+        "vs_recent5_wlt": "6-2-0",
+        "vs_best_base_gain_pp": 1.006,
+        "vs_equal_shrink_rounded_gain_pp": 1.727,
+        "vs_equal_shrink_rounded_ci95": [
+          0.448,
+          3.083
+        ],
+        "vs_equal_shrink_rounded_wlt": "11-4-3",
+        "clamps_first": 3
+      },
+      "pairwise_core_gap5": {
+        "total_pairs": 44,
+        "comparable_pairs": 44,
+        "missing_pairs": 0,
+        "fw_win": 39,
+        "fw_loss": 5,
+        "fw_tie": 0,
+        "bare_win": 35,
+        "bare_loss": 9,
+        "bare_tie": 0
+      },
+      "loop_chrono_t4plus_1dp": {
+        "trials": 10,
+        "gates_opened": 0,
+        "off_mae": 3.327,
+        "on_mae": 3.327
+      },
+      "gate_passed": 10,
+      "gate_total": 10,
+      "gate_label_zh": "10/10（通过）",
+      "gate_label_en": "10/10 (pass)"
+    }
+  ],
+  "historical_research_experiments": [
+    {
+      "id": "gemini_decision_1_research_13q",
+      "short_label": "gemini-decision-1 (13q 研究)",
+      "bucket_zh": "历史研究（非成品榜）",
+      "bucket_en": "Research (not shipped)",
+      "family": "Google Gemini",
+      "provider": "gemini",
+      "requested_model": "gemini-decision-1",
+      "model_version": "gemini-decision-1",
+      "api_version": "v1beta",
+      "questions_count": 13,
+      "prompt_sha256": "f01a4250a747f0fa",
+      "product_questions_count": 10,
+      "product_questions_sha256": "f53db31785749c4c",
+      "can_hear_audio": true,
+      "ok_total": "70/72",
+      "med_latency_s_fw": 8.53,
+      "bare_raw_mae_18": 11.639,
+      "bare_raw_rho_18": 0.418,
+      "bare_shrunk_mae_18": 5.748,
+      "fw_first_mae_18": 4.244,
+      "fw_first_bias_18": 1.13,
+      "fw_first_rho_18": 0.679,
+      "fw_raw_mae_18": 4.393,
+      "fw_raw_mae_core_13": 3.692,
+      "fw_retest_mae_18": 4.216,
+      "retest_pearson_r": 0.9999,
+      "retest_mad_pp": 0.009,
+      "fw_first_mae_core_13": 3.865,
+      "fw_first_mae_cross_5": 5.23,
+      "best_base_zh": "常数 35",
+      "best_base_en": "const 35",
+      "gain_vs_best_base_pp": 0.79,
+      "gain_vs_bare_raw_pp": 7.395,
+      "ci95_vs_bare_raw_pp": [
+        4.61,
+        10.243
+      ],
+      "gain_vs_bare_shrunk_pp": 1.504,
+      "ci95_vs_bare_shrunk_pp": [
+        0.347,
+        2.717
+      ],
+      "log_2dp_vs_best_base_ci95": [
+        -0.26,
+        1.772
+      ],
+      "ticket_1dp_replay": {
+        "first_mae": 4.2394,
+        "retest_mae": 4.2128,
+        "rho": 0.6767,
+        "rolling8_mae": 4.0637,
+        "vs_recent5_gain_pp": 0.741,
+        "vs_recent5_ci95": [
+          -0.263,
+          1.785
+        ],
+        "vs_recent5_wlt": "5-3-0",
+        "vs_best_base_gain_pp": 0.794,
+        "vs_equal_shrink_rounded_gain_pp": 1.516,
+        "vs_equal_shrink_rounded_ci95": [
+          0.361,
+          2.722
+        ],
+        "vs_equal_shrink_rounded_wlt": "10-5-3",
+        "clamps_first": 3
+      },
+      "pairwise_core_gap5": {
+        "total_pairs": 44,
+        "comparable_pairs": 44,
+        "missing_pairs": 0,
+        "fw_win": 38,
+        "fw_loss": 6,
+        "fw_tie": 0,
+        "bare_win": 35,
+        "bare_loss": 9,
+        "bare_tie": 0
+      },
+      "loop_chrono_t4plus_1dp": {
+        "trials": 10,
+        "gates_opened": 0,
+        "off_mae": 3.717,
+        "on_mae": 3.717
+      },
+      "gate_passed": 10,
+      "gate_total": 10,
+      "gate_label_zh": "10/10（仅 13 题研究）",
+      "gate_label_en": "10/10 (13q research only)",
+      "product_smoke_note": "【v0.8.3–0.8.4 历史归档】旧版成品 10 题与并行双调用仅在 1 条示例片 examples/rain.mp4 上实测冒烟（独立 9.37s / 并行 24.89s 均为 36.6 / 38.2）；v0.8.5 已将成品升级为居中 13 题并完成主集 36/36 实跑（见 models[4]）。"
+    }
+  ],
+  "loop_replay_core13_100perm_t5plus": {
+    "kind": "synthetic_label_shift_stress_test",
+    "note": "在核心 13 条上做 100 次随机发布序置换（t >= 5，历史两位汇总），对标签施加人为平移（+6/+15/-12 pp）的压力测试。非真实高跳出/低跳出账号，也不代表推流学习；零平移下五路门控平均均略变差（+0.067 至 +0.206 点）。置换脚本与顺序摘要未随本公开包发布。",
+    "gemini_decision_1_research_13q": {
+      "shift_0": {
+        "no_loop": 3.857,
+        "eb_k3_gated": 4.063
+      },
+      "shift_p6": {
+        "no_loop": 4.913,
+        "eb_k3_gated": 4.158
+      },
+      "shift_p15": {
+        "no_loop": 12.79,
+        "eb_k3_gated": 4.942
+      },
+      "shift_m12": {
+        "no_loop": 14.43,
+        "eb_k3_gated": 4.831
+      }
+    },
+    "doubao_seed_2_2_turbo_high": {
+      "shift_0": {
+        "no_loop": 3.839,
+        "eb_k3_gated": 3.906
+      },
+      "shift_p6": {
+        "no_loop": 5.948,
+        "eb_k3_gated": 4.622
+      },
+      "shift_p15": {
+        "no_loop": 14.286,
+        "eb_k3_gated": 5.343
+      },
+      "shift_m12": {
+        "no_loop": 12.645,
+        "eb_k3_gated": 4.658
+      }
+    },
+    "gemini_4_hydrogen": {
+      "shift_0": {
+        "no_loop": 4.249,
+        "eb_k3_gated": 4.395
+      },
+      "shift_p6": {
+        "no_loop": 6.68,
+        "eb_k3_gated": 4.772
+      },
+      "shift_p15": {
+        "no_loop": 15.35,
+        "eb_k3_gated": 5.496
+      },
+      "shift_m12": {
+        "no_loop": 11.77,
+        "eb_k3_gated": 5.171
+      }
+    },
+    "gemini_4_neon": {
+      "shift_0": {
+        "no_loop": 4.196,
+        "eb_k3_gated": 4.289
+      },
+      "shift_p6": {
+        "no_loop": 6.407,
+        "eb_k3_gated": 4.849
+      },
+      "shift_p15": {
+        "no_loop": 14.902,
+        "eb_k3_gated": 5.363
+      },
+      "shift_m12": {
+        "no_loop": 11.935,
+        "eb_k3_gated": 5.128
+      }
+    },
+    "deepseek_flash": {
+      "shift_0": {
+        "no_loop": 4.564,
+        "eb_k3_gated": 4.666
+      },
+      "shift_p6": {
+        "no_loop": 6.502,
+        "eb_k3_gated": 5.28
+      },
+      "shift_p15": {
+        "no_loop": 14.973,
+        "eb_k3_gated": 5.815
+      },
+      "shift_m12": {
+        "no_loop": 11.747,
+        "eb_k3_gated": 5.097
+      }
+    }
+  },
+  "identifiability_example_30pct": {
+    "case_a": {
+      "familiar_w": 0.8,
+      "familiar_r": 20.0,
+      "cold_w": 0.2,
+      "cold_r": 70.0,
+      "total": 30.0
+    },
+    "case_b": {
+      "familiar_w": 0.5,
+      "familiar_r": 20.0,
+      "cold_w": 0.5,
+      "cold_r": 40.0,
+      "total": 30.0
+    },
+    "shifted_cold_70_a": 55.0,
+    "shifted_cold_70_b": 34.0
+  },
+  "decision_13q_digests": {
+    "default": "52b11f2240a00abc",
+    "compact": "9bb7989571529314",
+    "default_spec": "json.dumps(obj, sort_keys=True, ensure_ascii=False)",
+    "compact_spec": "json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':'))"
+  },
+  "v085_experiments": {
+    "dual_anchor_l2o_11": {
+      "status": "archived_research_paused_in_v086",
+      "rounding_note": "按成品 _apply_decision_dual_anchor 两步舍入（融合点先留 2 位再取 1 位）+ 关门控复算；旧调用新公式回放（基于 scores_anchor，非原日志五档 anchor_pred_pct）。v0.8.6 已暂停联网双标尺外发与混分。",
+      "pairA_no_anchor_mae": 3.195,
+      "pairA_blind_mid_mae": 3.242,
+      "pairA_blend_mae": 2.955,
+      "pairA_pw_mae": 2.865,
+      "pairA_rho_before_after": [
+        0.682,
+        0.591
+      ],
+      "pairA_lookahead_n": 4,
+      "pairB_no_anchor_mae": 3.165,
+      "pairB_blind_mid_mae": 3.176,
+      "pairB_blend_mae": 3.144,
+      "pairB_pw_mae": 3.331,
+      "pairB_rho_before_after": [
+        0.655,
+        0.473
+      ],
+      "pairB_lookahead_n": 10,
+      "swap_mad_pp": 0.801,
+      "swap_mean_diff_pp": 0.74,
+      "swap_2dp_mapped_mad_pp": 0.8,
+      "swap_2dp_mapped_max_pp": 2.03,
+      "swap_1dp_blend_mad_pp": 0.433,
+      "swap_n": 6
+    },
+    "ab_ba_shadow_15": {
+      "total_pairs": 15,
+      "total_calls": 30,
+      "ok_calls": 30,
+      "unique_clips_15": 12,
+      "unique_clips_8": 8,
+      "direct_d3_1dp_ok": 13,
+      "direct_d3_on_agreed8_ok": 8,
+      "forced_ok": 12,
+      "margin": 0.1,
+      "agreed_ok": 8,
+      "agreed_cov": 8,
+      "both_abs_ok": 5,
+      "both_abs_cov": 5,
+      "abstain": 7,
+      "abstain_disagree": 5,
+      "abstain_tie": 2,
+      "position_bias_mean": -0.079,
+      "position_bias_mad": 0.097
+    }
+  }
+}

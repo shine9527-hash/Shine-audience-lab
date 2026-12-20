@@ -1,0 +1,36 @@
+name: 合成案例反馈
+description: 只分享可公开复现的步骤。请勿上传真实母片、账号、后台截图或数据库。
+title: "[复现] "
+body:
+  - type: markdown
+    attributes:
+      value: "这是公开页面。隐私问题请用仓库已启用的私密报告渠道，避免公开敏感内容。"
+  - type: input
+    id: platform
+    attributes:
+      label: 版本与系统
+      placeholder: "RC6 · Windows · Python 3.12 · FFmpeg 8"
+    validations:
+      required: true
+  - type: dropdown
+    id: step
+    attributes:
+      label: 哪一步
+      options:
+        - 离线试玩
+        - 本机打开
+        - 预览或锁卡
+        - 取数或回填
+        - 误差与对照
+        - 可选外部意见
+        - 核对表与练习数据
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 用仓库示例如何复现，预期与实际有什么不同
+      description: 删掉用户名、路径、作品号、密钥和个人数据。请不要附真实素材。
+    validations:
+      required: true

@@ -1,0 +1,2198 @@
+"""Mounted behind the parent app's loopback, Host, Origin, CSRF and size checks."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import tempfile
+import threading
+import time
+
+from . import batch as b
+from . import intake
+from . import feedback, calibrate
+from . import track as t
+from . import mm_engine
+from . import loop_memory
+
+lock = threading.Lock()
+_MAX_JSON_PLAN = 16 * 1024 * 1024  # 16 MiB (handles base64 XLSX/CSV cleanly)
+_PLAN_TTL_S = 7200.0
+_DETAIL_TABLE_RE = re.compile(r"^内容吸引力数据(?:\s*\(\d+\))?\.xlsx$", re.I)
+
+
+class _HttpError(Exception):
+    def __init__(self, code: int, message: str, *, err_code: str = "", extra: dict | None = None):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.err_code = err_code
+        self.extra = extra or {}
+
+
+def _has_mod(name: str) -> bool:
+    try:
+        return bool(importlib.util.find_spec(name))
+    except (ImportError, ValueError):
+        return False
+
+
+def _session_gemini_key(h) -> str | None:
+    """Read Gemini key from parent Room HTTPServer's RAM-only key store without touching os.environ."""
+    srv = getattr(h, "server", None)
+    store = getattr(srv, "_session_keys", None)
+    klock = getattr(srv, "_key_lock", None)
+    if not isinstance(store, dict):
+        return None
+    if klock is not None:
+        with klock:
+            val = store.get("gemini")
+    else:
+        val = store.get("gemini")
+    return val if isinstance(val, str) and val.strip() else None
+
+
+def _state(h) -> dict:
+    srv = getattr(h, "server", None)
+    st = getattr(srv, "_personal_state", None)
+    if st is None:
+        st = {
+            "scan_roots": {},
+            "plans": {},
+            "active_plan_id": None,
+            "batches": {},
+        }
+        srv._personal_state = st
+    return st
+
+
+def _register_scan_root(h, root: Path) -> str:
+    roots = _state(h)["scan_roots"]
+    tok = secrets.token_hex(16)
+    roots[tok] = root
+    while len(roots) > 8:
+        roots.pop(next(iter(roots)))
+    return tok
+
+
+def _invalidate_active_state(st: dict, reason: str) -> bool:
+    """Immediately invalidate active plan(s) and revoke active batch consent(s) on server (52-C/52-D)."""
+    # Also invalidate requests still parsing a table outside the lock.
+    st["revision"] = st.get("revision", 0) + 1
+    changed = False
+    if st.get("active_plan_id") is not None:
+        st["active_plan_id"] = None
+        changed = True
+    for p in st["plans"].values():
+        if p.get("status") == "active":
+            p["status"] = "invalidated"
+            p["invalidated_reason"] = reason
+            changed = True
+    for bt in st["batches"].values():
+        if bt.get("status") == "active":
+            bt["status"] = "revoked"
+            bt["revoked_reason"] = reason
+            changed = True
+    return changed
+
+
+def _begin_plan(h, reason: str) -> int:
+    st = _state(h)
+    _invalidate_active_state(st, reason)
+    return st["revision"]
+
+
+def _current_plan_request(h, revision: int) -> None:
+    if _state(h).get("revision") != revision:
+        raise _HttpError(409, "表格或目录已切换，旧预检结果已忽略", err_code="plan_invalidated")
+
+
+def _prune_old(mapping: dict, limit: int = 16) -> None:
+    while len(mapping) > limit:
+        mapping.pop(next(iter(mapping)))
+
+
+def _register_plan(
+    h,
+    plan: dict,
+    *,
+    source: str,
+    table_name: str,
+    table_sha: str,
+    scan_token: str | None = None,
+    root_dir: Path | None = None,
+) -> tuple[str | None, str | None, bool]:
+    """Store server-side plan only when ok_to_build is True; always invalidates prior plans/batches first."""
+    st = _state(h)
+    prev_invalidated = _invalidate_active_state(st, "superseded_by_new_plan")
+    if not plan.get("ok_to_build"):
+        return None, None, prev_invalidated
+
+    ok_rows = [
+        {
+            "order_index": idx,
+            "rel": str(r["video_rel"]),
+            "client_rel": str(r.get("client_rel") or r["video_rel"]),
+            "actual_pct": float(r["actual_pct"]),
+            "expected_sha256": r.get("expected_sha256"),
+        }
+        for idx, r in enumerate(plan.get("rows") or [])
+        if r.get("status") == "ok" and r.get("include")
+    ]
+    if not (5 <= len(ok_rows) <= 120):
+        return None, None, prev_invalidated
+
+    digest_payload = {
+        "source": source,
+        "table_sha": table_sha,
+        "excluded_rows": plan.get("excluded_rows", []),
+        "unit": plan.get("unit"),
+        "table_name": table_name,
+        "selected_sheet": plan.get("selected_sheet"),
+        "rows": ok_rows,
+    }
+    plan_sha = hashlib.sha256(
+        json.dumps(digest_payload, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf8")
+    ).hexdigest()
+    plan_id = secrets.token_hex(16)
+    now = time.time()
+    st["plans"][plan_id] = {
+        "plan_id": plan_id,
+        "plan_sha": plan_sha,
+        "source": source,
+        "scan_token": scan_token,
+        "root_dir": root_dir,
+        "table_name": table_name,
+        "selected_sheet": plan.get("selected_sheet"),
+        "rows": ok_rows,
+        "by_rel": {r["rel"]: r for r in ok_rows},
+        "by_client_rel": {r["client_rel"]: r for r in ok_rows},
+        "status": "active",
+        "created_at": now,
+        "expires_at": now + _PLAN_TTL_S,
+    }
+    st["active_plan_id"] = plan_id
+    _prune_old(st["plans"], 16)
+    return plan_id, plan_sha, prev_invalidated
+
+
+def _require_active_plan(st: dict, plan_id: str) -> dict:
+    if not plan_id:
+        raise ValueError("缺少导入计划编号，请先完成表格与视频预检")
+    plan_obj = st["plans"].get(plan_id)
+    now = time.time()
+    if (
+        plan_obj is None
+        or st.get("active_plan_id") != plan_id
+        or plan_obj.get("status") != "active"
+        or now > float(plan_obj.get("expires_at", 0.0))
+    ):
+        raise _HttpError(409, "当前导入计划已失效或已被新预检覆盖，请重新预检", err_code="plan_invalidated")
+    return plan_obj
+
+
+def _require_active_batch(st: dict, plan_id: str, batch_id: str) -> tuple[dict, dict]:
+    if not plan_id or not batch_id:
+        raise ValueError("缺少导入计划或建库授权编号，请先完成预检与授权")
+    plan_obj = _require_active_plan(st, plan_id)
+    batch_obj = st["batches"].get(batch_id)
+    now = time.time()
+    if (
+        batch_obj is None
+        or batch_obj.get("plan_id") != plan_id
+        or batch_obj.get("status") != "active"
+        or now > float(batch_obj.get("expires_at", 0.0))
+    ):
+        raise _HttpError(409, "当前建库授权已失效或已被撤销，请重新确认授权", err_code="consent_revoked")
+    return plan_obj, batch_obj
+
+
+def _resolve_batch_row(batch_obj: dict, raw_rel: str) -> dict:
+    rel = str(raw_rel or "").strip().replace("\\", "/")
+    t.require(bool(rel), "缺少视频相对路径")
+    row = batch_obj["by_rel"].get(rel) or batch_obj["by_client_rel"].get(rel)
+    if row is None:
+        raise ValueError("该视频不在本次已授权的导入计划清单中")
+    return row
+
+
+def _strict_bool(body: dict, key: str, default: bool = False) -> bool:
+    if key not in body or body[key] is None:
+        return default
+    val = body[key]
+    if type(val) is not bool:
+        raise ValueError(f"布尔参数 {key} 仅接受 true 或 false")
+    return val
+
+
+def _strict_int(body: dict, key: str, default: int | None = None) -> int | None:
+    if key not in body or body[key] is None:
+        return default
+    val = body[key]
+    if type(val) is not int:
+        raise ValueError(f"整数参数 {key} 仅接受整数")
+    return val
+
+
+def _pick_default_table(tables: list[str]) -> str:
+    def rank(name: str) -> tuple[int, str]:
+        low = name.lower()
+        base = Path(name).name.lower()
+        if "视频指标汇总" in name or "指标汇总" in name:
+            return (0 if low.endswith(".csv") else 1, low)
+        if "映射" in name or "总表" in name:
+            return (2 if low.endswith(".csv") else 3, low)
+        if "history" in base:
+            return (4, low)
+        if "指标" in name or "原始" in name:
+            return (5, low)
+        if "样本索引" in name:
+            return (8, low)
+        return (6, low)
+    return sorted(tables, key=rank)[0]
+
+
+def _scan_tables_depth2(root: Path) -> list[str]:
+    """Bounded depth<=2 table scan via os.scandir (skips symlinks, ~$* temp files, and per-clip detail Excels)."""
+    root_res = root.resolve()
+    found: list[str] = []
+
+    def _maybe_add_file(path_str: str) -> None:
+        p = Path(path_str)
+        if p.suffix.lower() not in (".csv", ".xlsx"):
+            return
+        if p.name.startswith("~$") or _DETAIL_TABLE_RE.match(p.name):
+            return
+        try:
+            rp = p.resolve(strict=True)
+        except OSError:
+            return
+        if not rp.is_relative_to(root_res):
+            return
+        rel = rp.relative_to(root_res)
+        if len(rel.parts) <= 2:
+            found.append(rel.as_posix())
+
+    try:
+        with os.scandir(root_res) as it1:
+            for e1 in it1:
+                try:
+                    if e1.is_symlink():
+                        continue
+                    if e1.is_file(follow_symlinks=False):
+                        _maybe_add_file(e1.path)
+                    elif e1.is_dir(follow_symlinks=False):
+                        d1 = Path(e1.path).resolve()
+                        if not d1.is_relative_to(root_res):
+                            continue
+                        with os.scandir(d1) as it2:
+                            for e2 in it2:
+                                try:
+                                    if e2.is_symlink():
+                                        continue
+                                    if e2.is_file(follow_symlinks=False):
+                                        _maybe_add_file(e2.path)
+                                except OSError:
+                                    continue
+                except OSError:
+                    continue
+    except OSError:
+        return []
+    return sorted(found)
+
+
+def _read_json(h, n: int, limit: int = 262144) -> dict:
+    t.require(0 < n <= limit, "请求体大小无效")
+    raw = h._read_body(n)
+    body = json.loads(raw.decode("utf8"))
+    t.require(isinstance(body, dict), "请求体须为 JSON 对象")
+    return body
+
+
+def _execute_authorized_step(
+    h,
+    plan_id: str,
+    batch_id: str,
+    row_rel: str,
+    mode: str,
+    video_path: Path,
+    *,
+    api_key: str | None,
+    allow_net_flag: bool,
+) -> dict:
+    """Server-enforced per-clip build step: SHA/dedup preflight + atomic cloud budget reservation (52-C/52-D)."""
+    st = _state(h)
+    with lock:
+        _plan_obj, batch_obj = _require_active_batch(st, plan_id, batch_id)
+        t.require(mode == batch_obj["mode"], "当前步骤模式与已授权建库模式不一致")
+        row_info = _resolve_batch_row(batch_obj, row_rel)
+        canonical_rel = row_info["rel"]
+        expected_sha = batch_obj.get("checked_sources", {}).get(canonical_rel) or row_info.get("expected_sha256")
+
+    # 1) Local [0, 2.000s) decoding & SHA verification BEFORE touching cloud budget
+    with tempfile.TemporaryDirectory() as td_pre:
+        loc = t.m.extract_local_2s(video_path, Path(td_pre))
+        f_local = t.describe_hx(video_path, loc) if mode in t.HX_MODES else t.describe(loc)
+    if expected_sha:
+        t.require(f_local["src"] == str(expected_sha).strip().lower(), "视频文件 SHA-256 与导入表记录不一致，已拦截")
+
+    cache_path = b.import_cache_path(f_local["src"], mode)
+    is_cloud = mode in t.CLOUD_MODES
+    reserved = False
+
+    with lock:
+        _plan_obj, batch_obj = _require_active_batch(st, plan_id, batch_id)
+        # Cross-row duplicate opening / source guard before spending any cloud credit
+        for key_name, seen_key in (("src", "seen_src"), ("op", "seen_op"), ("vis", "seen_vis")):
+            owner = batch_obj[seen_key].get(f_local[key_name])
+            if owner is not None and owner != canonical_rel:
+                raise _HttpError(
+                    409,
+                    "检测到重复原片或相同开头画面，已停止（0 次新增外部请求）",
+                    err_code="duplicate_opening",
+                )
+        previous = batch_obj["completed"].get(canonical_rel)
+        if previous and any(previous[k] != f_local[k] for k in ("src", "op", "vis")):
+            raise _HttpError(409, "同一条记录的原片已变化，请重新预检", err_code="plan_invalidated")
+        if batch_obj["budget_reserved"]:
+            raise _HttpError(409, "上一条尚未处理完，请等它完成", err_code="step_in_progress")
+        cache_hit = cache_path.exists()
+        if is_cloud and not cache_hit:
+            if not batch_obj.get("grant"):
+                raise _HttpError(409, "当前批次未获云端逐片授权，已停止（0 次外部请求）", err_code="consent_revoked")
+            if not allow_net_flag:
+                raise _HttpError(409, "当前请求禁止联网，已停止（0 次外部请求）", err_code="network_disabled")
+            if batch_obj["budget_used"] + batch_obj["budget_reserved"] >= batch_obj["budget_total"]:
+                raise _HttpError(
+                    409,
+                    "已达到本次授权的外部请求上限，已完成条目已缓存，确认续跑不会重发",
+                    err_code="budget_exhausted",
+                    extra={
+                        "budget_total": batch_obj["budget_total"],
+                        "budget_used": batch_obj["budget_used"],
+                        "budget_remaining": 0,
+                    },
+                )
+            batch_obj["budget_reserved"] += 1
+            reserved = True
+
+    res: dict | None = None
+    succeeded = False
+    try:
+        res = b.cache_one_video(
+            video_path,
+            mode,
+            grant=bool(reserved),
+            api_key=api_key,
+            allow_network=bool(reserved),
+            expected_sha256=f_local["src"],
+        )
+        succeeded = True
+    finally:
+        if reserved:
+            with lock:
+                batch_obj["budget_reserved"] = max(0, batch_obj["budget_reserved"] - 1)
+                # Keep credit consumed on any attempted cloud call (including failures / unknown billing).
+                # Refund only if cache_one_video provably succeeded without calling API (e.g. concurrent cache hit).
+                if not (succeeded and res is not None and res.get("called_api") is False and res.get("cached") is True):
+                    batch_obj["budget_used"] += 1
+
+    with lock:
+        # Ensure batch wasn't revoked mid-flight before advancing batch state
+        _plan_obj, batch_obj = _require_active_batch(st, plan_id, batch_id)
+        previous = batch_obj["completed"].get(canonical_rel)
+        if previous and any(previous[k] != res[k] for k in ("src", "op", "vis")):
+            raise _HttpError(409, "同一条记录的原片已变化，请重新预检", err_code="plan_invalidated")
+        for key_name, seen_key in (("src", "seen_src"), ("op", "seen_op"), ("vis", "seen_vis")):
+            owner = batch_obj[seen_key].get(res[key_name])
+            if owner is not None and owner != canonical_rel:
+                raise _HttpError(
+                    409,
+                    "检测到重复原片或相同开头画面，已停止",
+                    err_code="duplicate_opening",
+                )
+        batch_obj["completed"][canonical_rel] = {"src": res["src"], "op": res["op"], "vis": res["vis"]}
+        batch_obj["seen_src"][res["src"]] = canonical_rel
+        batch_obj["seen_op"][res["op"]] = canonical_rel
+        batch_obj["seen_vis"][res["vis"]] = canonical_rel
+        if res.get("cached"):
+            batch_obj["cached_reused"] += 1
+        remaining = max(0, batch_obj["budget_total"] - batch_obj["budget_used"] - batch_obj["budget_reserved"])
+        return dict(
+            res,
+            rel=canonical_rel,
+            plan_id=plan_id,
+            batch_id=batch_id,
+            budget_total=batch_obj["budget_total"],
+            budget_used=batch_obj["budget_used"],
+            budget_remaining=remaining,
+            completed_count=len(batch_obj["completed"]),
+            total_count=len(batch_obj["rows"]),
+        )
+
+
+def _import_staged(h, body, scope, trk, tier, target_model, api_key):
+    """One historical opening per consent. No forecast, ticket or error is generated."""
+    sid = body["stage_id"]
+    actual, pub = body.get("actual_pct"), body.get("published_at_epoch")
+    t.require(isinstance(sid, str) and not any(k in body for k in
+              ("items", "vec", "bank_sha", "model_id", "modality", "source_has_audio")), "请重新选择旧片。")
+    t.require(type(actual) in (int, float) and 0 <= actual <= 100, "请填 0 到 100 的跳出率。")
+    if "confirmed_24h" in body:
+        t.require(body["confirmed_24h"] is True and "published_at_epoch" not in body,
+                  "请确认这批旧片均已发布满 24 小时。")
+        timing = {"confirmed_24h": True}
+    else:
+        t.require(type(pub) in (int, float) and 0 < pub <= time.time() - 86400, "请选择已发布满 24 小时的旧片。")
+        timing = {"published_at_epoch": pub}
+    local = tier == "tier1_local"
+    native = tier == "tier3_flagship"
+    with lock:
+        st = _state(h)
+        staged = st.get("pk_staged", {})
+        row = staged.get(sid)
+        if not row or row["account_scope"] != scope or row["expires_at"] <= time.time():
+            raise _HttpError(410, "旧片预览已失效，请重新选择。", err_code="preview_expired")
+        src_has_aud, op = row["has_audio"], row["opening_sha16"]
+        shape = ("local_strict_2s_slice" if local else
+                 ("native_video_audio_2s" if src_has_aud else "native_video_silent_2s")
+                 if native else "vision_6frame_strip_no_audio")
+        cfg = dict(account_scope=scope, track=trk, tier=tier, model_id=target_model,
+                   modality=shape, source_has_audio=src_has_aud, bank_sha=None)
+        key = (*cfg.values(), op)
+        signature = (key, sid, actual, tuple(timing.items()))
+        previews = st.setdefault("reference_previews", {})
+        inflight = st.setdefault("reference_inflight", set())
+        if key in inflight:
+            raise _HttpError(409, "这条旧片正在导入。", err_code="request_in_flight")
+        for old in loop_memory.load_ledger(t.DATA).get("imported_references", []):
+            if (old.get("withdrawn_at") and old.get("opening_sha16") == op
+                    and all(old.get(k) == v for k, v in cfg.items())):
+                raise _HttpError(409, "该旧片已撤回。在我的观众里打开「已撤回的旧片」即可恢复，不用重新上传。", err_code="withdrawn")
+        hist = loop_memory.load_settled_mm_history(t.DATA, **cfg, dim=0)
+        if any(v["op16"] == op for v in hist):
+            return h.send(dict(imported_count=0, skipped_duplicate_count=1, opening_sha16=op,
+                               max_requests=0, outbound_calls=0))
+        if body.get("dry_run") is True:
+            tok = secrets.token_hex(20)
+            previews[tok] = (signature, time.time() + 600)
+            _prune_old(previews, 32)
+            return h.send(dict(dry_run=True, preview_token=tok, opening_sha16=op,
+                               max_requests=int(not local), outbound_calls=0, **cfg))
+        tok = body.get("preview_token")
+        record = previews.get(tok) if isinstance(tok, str) else None
+        if not record or record[0] != signature or record[1] <= time.time() or body.get("consent") != "import-old-opening":
+            raise _HttpError(409, "信息变了，请重新检查旧片并确认。", err_code="consent_required")
+        gkey = api_key or os.environ.get("GEMINI_API_KEY", "").strip()
+        ark = os.environ.get("ARK_API_KEY", "").strip() or os.environ.get("DOUBAO_API_KEY", "").strip()
+        t.require(local or bool(gkey if native else ark), "还没连接所选 AI，请先设置或改用本机。")
+        previews.pop(tok)
+        inflight.add(key)
+        clip_bytes = row["bytes"]
+    try:
+        vec = None
+        if not local:
+            with tempfile.TemporaryDirectory() as d:
+                clip_dst = Path(d) / "clip.mp4"
+                clip_dst.write_bytes(clip_bytes)
+                if tier == "tier3_flagship":
+                    cloud = mm_engine.call_gemini_neon_native_mp4(gkey, clip_bytes, source_has_audio=src_has_aud)
+                else:
+                    strip_p = Path(d) / "strip.jpg"
+                    mm_engine.subprocess.run([
+                        "ffmpeg", "-v", "error", "-y", "-nostdin", "-i", str(clip_dst),
+                        "-vf", "fps=3,scale=216:384:force_original_aspect_ratio=decrease,pad=216:384:(ow-iw)/2:(oh-ih)/2:black,tile=6x1",
+                        "-frames:v", "1", "-q:v", "3", str(strip_p),
+                    ], check=True, timeout=30)
+                    cloud = mm_engine.call_openai_compat_18d(
+                        ark, "https://ark.cn-beijing.volces.com/api/v3",
+                        target_model, strip_p.read_bytes(), source_has_audio=src_has_aud,
+                    )
+                t.require(cloud["model"] == target_model and cloud["modality"] == shape
+                          and cloud["source_has_audio"] is src_has_aud, "返回的参考方式不匹配，未导入。")
+                vec = cloud["vec"]
+        with lock:
+            res = loop_memory.import_history_references(t.DATA, **cfg, items=[
+                dict(opening_sha16=op, actual_pct=actual, vec=vec, **timing)])
+            staged.pop(sid, None)
+        return h.send(dict(res, opening_sha16=op, outbound_calls=int(not local)))
+    finally:
+        with lock:
+            inflight.discard(key)
+
+
+def handle(h, route: str, n: int, get):
+    try:
+        api_key = _session_gemini_key(h)
+        if route == "/personal/info":
+            meta = t.bank_meta()
+            rows = meta["rows"]
+            yam_ex, yam_ok = t.yamnet_status()
+            st_p = t.DATA / "build_state.json"
+            build_state = None
+            if st_p.is_file():
+                try:
+                    build_state = json.loads(st_p.read_text(encoding="utf8"))
+                except Exception:
+                    build_state = None
+            bank_track = meta["track"]
+            bank_mode = meta["mode"]
+            bank_sha = t.m.canonical_sha256(rows) if rows else None
+            diag = t.fit_diagnostic(rows, bank_mode, track=bank_track) if (len(rows) >= 5 and bank_mode in t.MODES) else None
+            shift = t.regime_shift_check([r["y"] for r in rows]) if len(rows) >= 5 else None
+            with lock:
+                srv_st = _state(h)
+                active_pid = srv_st.get("active_plan_id")
+                if active_pid:
+                    ap = srv_st["plans"].get(active_pid)
+                    if not ap or ap.get("status") != "active" or time.time() > float(ap.get("expires_at", 0.0)):
+                        active_pid = None
+            return h.send(
+                dict(
+                    version=t.VERSION,
+                    account_loop=("r80" if t.account.available(rows, meta["mode"])
+                                  and meta["track"] != "other" else "legacy") if rows else None,
+                    feedback_enabled=True,
+                    saved_picks_enabled=True,
+                    n=len(rows),
+                    bank_sha=bank_sha,
+                    window=meta["window"],
+                    bank_mode=bank_mode,
+                    track=bank_track,
+                    tracks=t.public_tracks(),
+                    active_plan_id=active_pid,
+                    full=t.full(rows),
+                    has_emb=t.has_embeddings(rows),
+                    has_hx=t.has_hx(rows),
+                    has_hx_full=t.has_hx_full(rows),
+                    numpy=_has_mod("numpy"),
+                    ort=_has_mod("onnxruntime"),
+                    genai=_has_mod("google.genai"),
+                    yamnet=yam_ex,
+                    yamnet_sha_ok=yam_ok,
+                    has_key=bool(t._resolve_key(api_key)),
+                    why=t.ready(rows, "F1y", api_key=api_key),
+                    why_noq=t.ready(rows, "noQ"),
+                    why_m4e=t.ready(rows, "M4e"),
+                    why_hxm5=t.ready(rows, "HX-M5"),
+                    why_hxf1=t.ready(rows, "HX-F1", api_key=api_key),
+                    build_why_f1y=t.ready(rows, "F1y", api_key=api_key, for_build=True),
+                    build_why_noq=t.ready(rows, "noQ", for_build=True),
+                    build_why_m4e="",
+                    build_why_hxm5="",
+                    build_why_hxf1=t.ready(rows, "HX-F1", api_key=api_key, for_build=True),
+                    cached_imports=b.cached_import_counts(),
+                    build_state=build_state,
+                    fit_diagnostic=diag,
+                    level_shift=shift,
+                    yamnet_expected_sha256=t.MODEL,
+                )
+            )
+        if route == "/personal/replay":
+            meta = t.bank_meta()
+            kind = (get("kind") or "past").strip()
+            return h.send(feedback.replay(meta, get("mode"), kind, int(get("split") or "16"), get("bank_sha")))
+        if route in ("/personal/lock", "/personal/results", "/personal/settle", "/personal/void", "/personal/save-pick"):
+            body = _read_json(h, n, limit=4096)
+            with lock:
+                tokens = _state(h).setdefault("lock_tokens", {})
+                pk_tokens = _state(h).setdefault("pk_tokens", {})
+                out = feedback.request(t.bank_meta(), route.rsplit("/", 1)[-1], body, tokens, pk_tokens)
+            return h.send(out)
+        if route == "/personal/intake/cancel":
+            with lock:
+                inv = _invalidate_active_state(_state(h), "user_cancelled")
+            return h.send({"ok": True, "invalidated": inv})
+        if route == "/personal/intake/plan":
+            # Invalidate even when another request is still parsing its input.
+            with lock:
+                revision = _begin_plan(h, "new_intake_plan_started")
+            body = _read_json(h, n, limit=_MAX_JSON_PLAN)
+            tname = str(body.get("table_name") or "").strip()
+            tb64 = str(body.get("table_b64") or "")
+            t.require(bool(tname) and bool(tb64), "请先选择平台表（CSV 或 XLSX）")
+            try:
+                tbytes = base64.b64decode(tb64, validate=True)
+            except Exception:
+                raise ValueError("表格内容解码失败") from None
+            t.require(len(tbytes) <= 10 * 1024 * 1024, "表格文件超过 10 MiB 上限")
+            vids = body.get("videos")
+            t.require(isinstance(vids, list), "请先选择视频文件夹")
+            confirm_order = _strict_bool(body, "confirm_order", False)
+            allow_same_ts = _strict_bool(body, "allow_same_timestamp", False)
+            skip_missing = _strict_bool(body, "skip_missing_video", False)
+            skip_zero = _strict_bool(body, "skip_zero_placeholder", False)
+            plan = intake.plan_intake(
+                tbytes,
+                tname,
+                vids,
+                sheet=body.get("sheet") or None,
+                unit_mode=str(body.get("unit_mode") or "auto"),
+                confirm_order=confirm_order,
+                allow_same_timestamp=allow_same_ts,
+                skip_missing_video=skip_missing,
+                skip_zero_placeholder=skip_zero,
+                overrides=body.get("overrides") if isinstance(body.get("overrides"), dict) else None,
+            )
+            with lock:
+                _current_plan_request(h, revision)
+                pid, psha, _prev = _register_plan(h, plan, source="upload", table_name=tname, table_sha=hashlib.sha256(tbytes).hexdigest())
+            plan["plan_id"] = pid
+            plan["plan_sha"] = psha
+            plan["plan_expires_in_s"] = int(_PLAN_TTL_S) if pid else 0
+            return h.send(plan)
+        if route == "/personal/intake/scan-local":
+            # Invalidate any prior active plan & batch consent immediately on ANY new scan attempt (52-C/52-D).
+            with lock:
+                revision = _begin_plan(h, "new_local_scan_started")
+            body = _read_json(h, n, limit=_MAX_JSON_PLAN)
+            raw_dir = str(body.get("folder") or "").strip().strip('"').strip("'")
+            t.require(bool(raw_dir), "请输入本机归档文件夹路径")
+            try:
+                root = Path(raw_dir).expanduser().resolve(strict=True)
+            except OSError:
+                raise ValueError("未找到该本机文件夹，请核对路径") from None
+            t.require(root.is_dir() and not root.is_symlink(), "路径不是有效文件夹")
+            tables = _scan_tables_depth2(root)
+            if body.get("table_b64") and body.get("table_name"):
+                tname = str(body["table_name"])
+                try:
+                    tbytes = base64.b64decode(str(body["table_b64"]), validate=True)
+                except Exception:
+                    raise ValueError("表格内容解码失败") from None
+                t.require(len(tbytes) <= 10 * 1024 * 1024, "表格文件超过 10 MiB 上限")
+                sel_table = tname
+            else:
+                t.require(bool(tables), "该文件夹内未找到 CSV 或 XLSX 平台表，请在上方手动选择表格")
+                req_t = str(body.get("table_rel") or "").strip().replace("\\", "/")
+                if req_t:
+                    t.require(req_t in tables, "所选平台表不在当前目录扫描结果中，请重新选择")
+                    sel_table = req_t
+                else:
+                    sel_table = _pick_default_table(tables)
+                tp = (root / sel_table).resolve()
+                t.require(tp.is_file() and tp.is_relative_to(root) and tp.stat().st_size <= 10 * 1024 * 1024, "所选表格无效或超过 10 MiB")
+                tbytes = tp.read_bytes()
+                tname = sel_table
+            confirm_order = _strict_bool(body, "confirm_order", False)
+            allow_same_ts = _strict_bool(body, "allow_same_timestamp", False)
+            skip_missing = _strict_bool(body, "skip_missing_video", False)
+            skip_zero = _strict_bool(body, "skip_zero_placeholder", False)
+            vids = intake.scan_video_dir(root)
+            plan = intake.plan_intake(
+                tbytes,
+                tname,
+                vids,
+                sheet=body.get("sheet") or None,
+                unit_mode=str(body.get("unit_mode") or "auto"),
+                confirm_order=confirm_order,
+                allow_same_timestamp=allow_same_ts,
+                skip_missing_video=skip_missing,
+                skip_zero_placeholder=skip_zero,
+                overrides=body.get("overrides") if isinstance(body.get("overrides"), dict) else None,
+                root_dir=root,
+            )
+            with lock:
+                _current_plan_request(h, revision)
+                tok = _register_scan_root(h, root)
+                pid, psha, _prev = _register_plan(h, plan, source="local", table_name=tname, table_sha=hashlib.sha256(tbytes).hexdigest(), scan_token=tok, root_dir=root)
+            plan["scan_token"] = tok
+            plan["available_tables"] = tables
+            plan["selected_table"] = sel_table
+            plan["plan_id"] = pid
+            plan["plan_sha"] = psha
+            plan["plan_expires_in_s"] = int(_PLAN_TTL_S) if pid else 0
+            return h.send(plan)
+        if route == "/personal/build/authorize":
+            body = _read_json(h, n, limit=262144)
+            plan_id = str(body.get("plan_id") or "").strip()
+            clean_track, mode = t.validate_track_mode(str(body.get("track") or "talk"), str(body.get("mode") or ""))
+            window = str(body.get("window") or "").strip()
+            t.require(len(window) <= 120, "请将统计时间说明缩短到 120 个字内")
+            consent_str = str(body.get("consent") or "")
+            grant = consent_str == "build-google-batch"
+            req_max = _strict_int(body, "max_requests", default=None)
+            sel_rels = body.get("selected_rels")
+            if sel_rels is not None:
+                t.require(isinstance(sel_rels, list) and all(isinstance(x, str) for x in sel_rels), "selected_rels 须为字符串列表")
+
+            with lock:
+                st = _state(h)
+                plan_obj = _require_active_plan(st, plan_id)
+                if (t.DATA / "history.json").exists():
+                    raise _HttpError(409, "已有旧片库，请换一个新目录建库", err_code="bank_exists")
+                if sel_rels is None:
+                    selected_rows = list(plan_obj["rows"])
+                else:
+                    selected_rows = []
+                    seen_sel: set[str] = set()
+                    last_idx = -1
+                    for raw_rel in sel_rels:
+                        norm_r = raw_rel.strip().replace("\\", "/")
+                        r_obj = plan_obj["by_rel"].get(norm_r) or plan_obj["by_client_rel"].get(norm_r)
+                        t.require(r_obj is not None, "所选条目不在已通过预检的计划中")
+                        t.require(r_obj["rel"] not in seen_sel, "所选条目存在重复")
+                        t.require(r_obj["order_index"] > last_idx, "所选条目顺序与预检时间顺序不一致")
+                        seen_sel.add(r_obj["rel"])
+                        last_idx = r_obj["order_index"]
+                        selected_rows.append(r_obj)
+                t.require(5 <= len(selected_rows) <= 120, "支持 5 至 120 条参照")
+
+                if mode in ("noQ", "F1y", "HX-F1"):
+                    msg = t.ready([], mode, api_key=api_key, for_build=True)
+                    t.require(not msg, msg)
+                if mode in t.CLOUD_MODES:
+                    t.require(grant is True, "云端建库须明确勾选本次逐片授权")
+                    t.require(req_max is not None and 0 <= req_max <= len(selected_rows), "云端建库须明确设置 0 至条数范围内的外部请求上限")
+                    budget_total = int(req_max)
+                else:
+                    budget_total = 0
+
+                # Revoke any earlier active batch so only one authorized batch can consume budget at a time
+                for prev_b in st["batches"].values():
+                    if prev_b.get("status") == "active":
+                        prev_b["status"] = "revoked"
+                        prev_b["revoked_reason"] = "superseded_by_new_batch"
+
+                batch_id = secrets.token_hex(16)
+                now = time.time()
+                st["batches"][batch_id] = {
+                    "batch_id": batch_id,
+                    "plan_id": plan_id,
+                    "plan_sha": plan_obj["plan_sha"],
+                    "source": plan_obj["source"],
+                    "scan_token": plan_obj["scan_token"],
+                    "root_dir": plan_obj["root_dir"],
+                    "track": clean_track,
+                    "mode": mode,
+                    "window": window,
+                    "rows": selected_rows,
+                    "by_rel": {r["rel"]: r for r in selected_rows},
+                    "by_client_rel": {r["client_rel"]: r for r in selected_rows},
+                    "grant": grant,
+                    "budget_total": budget_total,
+                    "budget_used": 0,
+                    "budget_reserved": 0,
+                    "cached_reused": 0,
+                    "completed": {},
+                    "seen_src": {},
+                    "seen_op": {},
+                    "seen_vis": {},
+                    "status": "active",
+                    "created_at": now,
+                    "expires_at": plan_obj["expires_at"],
+                }
+                _prune_old(st["batches"], 16)
+
+            return h.send(
+                dict(
+                    ok=True,
+                    batch_id=batch_id,
+                    plan_id=plan_id,
+                    plan_sha=plan_obj["plan_sha"],
+                    track=clean_track,
+                    mode=mode,
+                    window=window,
+                    total=len(selected_rows),
+                    budget_total=budget_total,
+                    budget_used=0,
+                    budget_remaining=budget_total,
+                    rows=[
+                        {
+                            "order_index": r["order_index"],
+                            "rel": r["rel"],
+                            "client_rel": r["client_rel"],
+                            "actual_pct": r["actual_pct"],
+                        }
+                        for r in selected_rows
+                    ],
+                )
+            )
+        if route == "/personal/build/preflight-local":
+            body = _read_json(h, n, limit=16384)
+            plan_id = str(body.get("plan_id") or "").strip()
+            batch_id = str(body.get("batch_id") or "").strip()
+            tok = str(body.get("scan_token") or "").strip()
+            with lock:
+                st = _state(h)
+                _p, batch_obj = _require_active_batch(st, plan_id, batch_id)
+                t.require(batch_obj["source"] == "local" and tok == batch_obj.get("scan_token"), "目录扫描会话已失效，请重新扫描")
+                root = batch_obj["root_dir"]
+                mode = batch_obj["mode"]
+                rows_snap = list(batch_obj["rows"])
+            seen_s: set[str] = set()
+            seen_o: set[str] = set()
+            seen_v: set[str] = set()
+            checked = {}
+            for r in rows_snap:
+                try:
+                    vp = (root / r["rel"]).resolve(strict=True)
+                except OSError:
+                    raise ValueError("未找到对应视频文件") from None
+                t.require(vp.is_file() and not vp.is_symlink() and vp.is_relative_to(root), "视频路径越界或为符号链接")
+                with tempfile.TemporaryDirectory() as td_p:
+                    loc = t.m.extract_local_2s(vp, Path(td_p))
+                    f0 = t.describe_hx(vp, loc) if mode in t.HX_MODES else t.describe(loc)
+                if r.get("expected_sha256"):
+                    t.require(f0["src"] == str(r["expected_sha256"]).strip().lower(), "视频文件 SHA-256 与导入表记录不一致，已停止（0 次外部请求）")
+                if f0["src"] in seen_s or f0["op"] in seen_o or f0["vis"] in seen_v:
+                    raise _HttpError(409, "库中存在重复文件或相同开头画面，请分组后保留一条（0 次外部请求）", err_code="duplicate_opening")
+                seen_s.add(f0["src"])
+                seen_o.add(f0["op"])
+                seen_v.add(f0["vis"])
+                checked[r["rel"]] = f0["src"]
+            with lock:
+                _p, batch_obj = _require_active_batch(st, plan_id, batch_id)
+                prior = batch_obj.get("checked_sources")
+                if prior is not None and prior != checked:
+                    raise _HttpError(409, "预检时原片已变化，请重新选择目录", err_code="plan_invalidated")
+                batch_obj["checked_sources"] = checked
+            return h.send({"ok": True, "checked": len(rows_snap), "plan_id": plan_id, "batch_id": batch_id})
+        if route == "/personal/build/step":
+            ext = get("ext").lower()
+            t.require(ext in ("mp4", "mov", "mkv", "webm") and n > 0, "请选择有效视频")
+            plan_id = get("plan_id").strip()
+            batch_id = get("batch_id").strip()
+            row_rel = (get("rel") or get("row_rel")).strip().replace("\\", "/")
+            mode = get("mode").strip()
+            net_value = get("allow_network")
+            t.require(net_value in ("", "0", "1", "true", "false"), "请确认是否允许本次联网")
+            allow_net_flag = net_value not in ("0", "false")
+            with lock:
+                _p, batch_obj = _require_active_batch(_state(h), plan_id, batch_id)
+                t.require(batch_obj["source"] == "upload", "当前计划为本机路径模式，请使用本机步骤接口")
+                t.require(mode == batch_obj["mode"], "当前步骤模式与已授权建库模式不一致")
+                _resolve_batch_row(batch_obj, row_rel)
+            with tempfile.TemporaryDirectory() as d:
+                video = Path(d) / ("item." + ext)
+                with video.open("xb") as fp:
+                    remaining = n
+                    while remaining:
+                        part = h._read_body(min(remaining, 1024 * 1024))
+                        t.require(len(part) > 0, "文件读取不完整")
+                        fp.write(part)
+                        remaining -= len(part)
+                res = _execute_authorized_step(
+                    h, plan_id, batch_id, row_rel, mode, video,
+                    api_key=api_key, allow_net_flag=allow_net_flag,
+                )
+                return h.send(res)
+        if route == "/personal/build/step-local":
+            body = _read_json(h, n, limit=16384)
+            plan_id = str(body.get("plan_id") or "").strip()
+            batch_id = str(body.get("batch_id") or "").strip()
+            tok = str(body.get("scan_token") or "").strip()
+            row_rel = str(body.get("rel") or body.get("row_rel") or "").strip().replace("\\", "/")
+            mode = str(body.get("mode") or "").strip()
+            allow_net_flag = _strict_bool(body, "allow_network", True)
+            with lock:
+                st = _state(h)
+                _p, batch_obj = _require_active_batch(st, plan_id, batch_id)
+                t.require(batch_obj["source"] == "local", "当前计划非本机路径模式")
+                t.require(tok == batch_obj.get("scan_token"), "目录扫描会话已失效，请重新扫描")
+                root = st["scan_roots"].get(tok)
+                t.require(root is not None, "目录扫描会话已失效，请重新扫描")
+                row_info = _resolve_batch_row(batch_obj, row_rel)
+                canonical_rel = row_info["rel"]
+            t.require(bool(canonical_rel) and ".." not in Path(canonical_rel).parts, "视频相对路径无效")
+            try:
+                vp = (root / canonical_rel).resolve(strict=True)
+            except OSError:
+                raise ValueError("未找到对应视频文件") from None
+            t.require(vp.is_file() and not vp.is_symlink() and vp.is_relative_to(root), "视频路径越界或为符号链接")
+            res = _execute_authorized_step(
+                h, plan_id, batch_id, canonical_rel, mode, vp,
+                api_key=api_key, allow_net_flag=allow_net_flag,
+            )
+            return h.send(res)
+        if route == "/personal/build/finalize":
+            body = _read_json(h, n, limit=262144)
+            plan_id = str(body.get("plan_id") or "").strip()
+            batch_id = str(body.get("batch_id") or "").strip()
+            with lock:
+                st = _state(h)
+                plan_obj, batch_obj = _require_active_batch(st, plan_id, batch_id)
+                req_mode = str(body.get("mode") or batch_obj["mode"]).strip()
+                req_track = str(body.get("track") or batch_obj["track"]).strip()
+                t.require(req_mode == batch_obj["mode"], "封存模式与已授权建库模式不一致")
+                t.require(req_track == batch_obj["track"], "封存赛道与已授权建库赛道不一致")
+                t.require(
+                    len(batch_obj["completed"]) == len(batch_obj["rows"]),
+                    "尚有条目未完成预处理缓存，无法封存历史库",
+                )
+                server_items = [
+                    {
+                        "src": batch_obj["completed"][r["rel"]]["src"],
+                        "actual_pct": float(r["actual_pct"]),
+                    }
+                    for r in batch_obj["rows"]
+                ]
+                client_items = body.get("items")
+                if client_items is not None:
+                    t.require(
+                        isinstance(client_items, list) and len(client_items) == len(server_items),
+                        "提交条目与已授权导入计划不一致，请重新预检",
+                    )
+                    for ci, si in zip(client_items, server_items):
+                        t.require(isinstance(ci, dict), "建库条目格式无效")
+                        c_src = str(ci.get("src") or "").strip().lower()
+                        c_y = t.value(ci.get("actual_pct"), 0, 100)
+                        t.require(
+                            c_src == si["src"] and abs(c_y - si["actual_pct"]) <= 1e-6,
+                            "提交条目与已授权导入计划不一致，请重新预检",
+                        )
+                win = batch_obj["window"]
+                if "window" in body and str(body["window"] or "").strip() != win:
+                    raise _HttpError(409, "统计时间已变化，请重新确认建库", err_code="plan_invalidated")
+                res = b.finalize_bank(
+                    server_items,
+                    batch_obj["mode"],
+                    window=win,
+                    track=batch_obj["track"],
+                )
+                batch_obj["status"] = "completed"
+                plan_obj["status"] = "completed"
+                st["active_plan_id"] = None
+            res["plan_id"] = plan_id
+            res["batch_id"] = batch_id
+            return h.send(res)
+        if route == "/personal/pk":
+            body = _read_json(h, n, limit=65536)
+            t.require("candidates" in body, "PK 请求须为含 candidates 的 JSON 对象")
+            candidates = body["candidates"]
+            t.require(isinstance(candidates, list) and all(isinstance(x, dict) for x in candidates), "请先选择要对照的开头")
+            with lock:
+                meta = t.bank_meta()
+                rows = meta["rows"]
+                bank_sha = t.m.canonical_sha256(rows) if rows else None
+                known = {str(r["op"]).lower() for r in rows}
+                if rows:
+                    known.update(feedback.settled_openings(meta, bank_sha))
+                # Never echo a caller-supplied ID as the current bank. Preserve unscoped
+                # manual comparisons with no local bank, without inventing provenance.
+                for item in (body, *candidates):
+                    if "bank_sha" in item and (not bank_sha or item["bank_sha"] != bank_sha):
+                        raise _HttpError(409, "旧片库已变化，请用当前库重新试映候选片", err_code="bank_mismatch")
+                    if rows and item.get("track") is not None and item["track"] != meta["track"]:
+                        raise _HttpError(409, "候选片赛道与旧片库不一致，请用同一赛道重新试映", err_code="bank_mismatch")
+                if rows:
+                    # Historic previews were computed with a different training set per item.
+                    # Never compare them as unseen cuts scored against one shared bank.
+                    # Data read under the same lock as settlement and replacement.
+                    for candidate in candidates:
+                        ids = {str(candidate[k]).strip().lower() for k in ("op", "opening") if candidate.get(k)}
+                        if candidate.get("historical") or any(
+                            op == prev or (8 <= len(op) < len(prev) and prev.startswith(op))
+                            for op in ids for prev in known
+                        ):
+                            raise _HttpError(409, "这条已在历史里。请用历史回放核对，选片时请放入新片。",
+                                             err_code="historical_candidate")
+                        if len(ids) != 1 or not next(iter(ids)):
+                            raise _HttpError(409, "开头信息缺失或不一致，请重新试映后再选片。",
+                                             err_code="opening_required")
+                scope = meta["track"] if rows else body.get("track")
+                if scope is not None and body.get("primary_mode") is not None:
+                    t.validate_track_mode(scope, body["primary_mode"])
+                verdict = t.dual_head_pk(
+                    body["candidates"],
+                    risk_margin_pp=body.get("risk_margin_pp", 1.5),
+                    best_margin_pp=body.get("best_margin_pp", 1.5),
+                    track=body.get("track"),
+                    primary_mode=body.get("primary_mode"),
+                    bank_sha=bank_sha,
+                )
+                feedback.issue_pk(meta, body, verdict, _state(h).setdefault("pk_tokens", {}))
+            return h.send(verdict)
+        if route == "/personal/tiers":
+            return h.send({
+                "version": mm_engine.VERSION,
+                "tiers": mm_engine.public_tiers(),
+                "gemini_key_loaded": bool(api_key or os.environ.get("GEMINI_API_KEY")),
+                "ark_key_loaded": bool(os.environ.get("ARK_API_KEY") or os.environ.get("DOUBAO_API_KEY")),
+                "deepseek_key_loaded": bool(os.environ.get("DEEPSEEK_API_KEY")),
+            })
+        if route in ("/personal/loop/move-reference","/personal/loop/trial-status"):
+            body = _read_json(h, n, limit=16384)
+            move = route.endswith("move-reference")
+            keys = {"account_scope", "track"} | ({"dest", "kind", "revisions"} if move else {"id","op","shelve"})
+            t.require(set(body) == keys and all(isinstance(body[k],str) and body[k].strip()
+                      for k in keys - {"shelve","revisions"}), "请确认要操作的记录。")
+            with lock:
+                if move:
+                    t.require(body["kind"] in ("other","lifestyle","animation","talk","shop","huaguxi"),"请选择目标类型。")
+                    changed = loop_memory.move_reference(t.DATA,body["account_scope"],body["track"],
+                                                       body["revisions"],body["dest"],body["kind"])
+                else:
+                    t.require(type(body["shelve"]) is bool,"请确认是否已发布。")
+                    changed = loop_memory.trial_status(t.DATA,body["account_scope"],body["track"],
+                                                     body["id"],body["op"],body["shelve"])
+                if not changed:
+                    raise _HttpError(409,"记录已变化，请刷新后重试。",err_code="entry_changed")
+            return h.send({"updated":True,"outbound_calls":0})
+        if route == "/personal/pk/follow":
+            body = _read_json(h, n, limit=8192)
+            with lock:
+                row = loop_memory.follow_pk(t.DATA, body)
+                if row is None:
+                    raise _HttpError(409, "选片记录已变化或已核对，请重新打开我的观众。", err_code="pk_changed")
+            return h.send({"plan": row, "outbound_calls": 0})
+        if route == "/personal/loop/reference-status":
+            body = _read_json(h, n, limit=16384)
+            t.require(set(body) == {"account_scope", "track", "revisions", "action"}
+                      and body["action"] in ("withdraw", "restore")
+                      and all(isinstance(body[k], str) and body[k].strip() for k in ("account_scope", "track")),
+                      "请从旧片档案确认本次操作。")
+            with lock:
+                if not loop_memory.reference_status(t.DATA, body["account_scope"], body["track"],
+                                                    body["revisions"], withdraw=body["action"] == "withdraw"):
+                    raise _HttpError(409, "档案已变化，请刷新后重新确认。", err_code="reference_changed")
+            return h.send({"updated": True, "outbound_calls": 0})
+        if route == "/personal/loop/correct-reference":
+            body = _read_json(h, n, limit=8192)
+            t.require(set(body) == {"account_scope", "track", "revision", "actual_pct", "consent"}
+                      and body["consent"] == "correct-reference"
+                      and all(isinstance(body[k], str) and body[k].strip() for k in ("account_scope", "track")),
+                      "请在旧片档案中确认修改。")
+            with lock:
+                changed = loop_memory.correct_reference(
+                    t.DATA, account_scope=body["account_scope"], track=body["track"],
+                    revision=body["revision"], actual_pct=body["actual_pct"])
+                if changed is None:
+                    raise _HttpError(409, "档案已变化，请刷新后重新确认。", err_code="reference_changed")
+            return h.send({"updated": changed, "outbound_calls": 0})
+        if route == "/personal/loop/dashboard":
+            body = _read_json(h, n, limit=8192) if n > 0 else {}
+            scope = str(body.get("account_scope") or "default").strip()
+            trk = body.get("track")
+            with lock:
+                dash = loop_memory.get_loop_dashboard(t.DATA, account_scope=scope, track=str(trk) if trk else None)
+                if body.get("include_references") is True:
+                    t.require(isinstance(trk, str) and trk.strip() and isinstance(body.get("account_scope"), str)
+                              and body["account_scope"].strip(), "请指定账号和内容类型。")
+                    dash["references"] = loop_memory.reference_archive(t.DATA, scope, trk)
+                    dash["withdrawn"] = loop_memory.reference_archive(t.DATA, scope, trk, withdrawn=True)
+                    dash["pk_plans"] = loop_memory.pk_plans(t.DATA, scope, trk)
+                    if body.get("include_trials") is True:
+                        dash["trials"] = loop_memory.trial_list(t.DATA,scope,trk)
+            return h.send(dash)
+        if route == "/personal/loop/record":
+            # Direct caller-supplied record is strictly tagged `manual_replay_unverified`
+            # and excluded from official 24h Loop metrics & hypothesis promotion (P0-4!).
+            body = _read_json(h, n, limit=65536)
+            with lock:
+                res = loop_memory.record_prepublish(
+                    t.DATA,
+                    opening_sha16=str(body.get("opening_sha16") or ""),
+                    tier=str(body.get("tier") or "tier2_multimodal"),
+                    predicted_pct=body.get("predicted_pct"),
+                    account_scope=str(body.get("account_scope") or "default"),
+                    track=str(body.get("track") or "other"),
+                    model_id=str(body.get("model_id") or "manual_replay"),
+                    provenance="manual_replay_unverified",
+                    anchor_pct=body.get("anchor_pct"),
+                    controls=body.get("controls"),
+                    top_neighbors=body.get("top_neighbors"),
+                    edit_advice=str(body.get("edit_advice") or ""),
+                    vec=body.get("vec"),
+                    bank_sha=body.get("bank_sha"),
+                )
+            return h.send(res)
+        if route == "/personal/loop/settle":
+            body = _read_json(h, n, limit=16384)
+            tid = str(body.get("ticket_id") or "").strip()
+            scope = str(body.get("account_scope") or "").strip()
+            op16 = str(body.get("opening_sha16") or "").strip()
+            t.require(bool(tid and scope and len(op16) >= 8), "正式结账必须同时提供 ticket_id、account_scope 与 opening_sha16。")
+            with lock:
+                res = loop_memory.settle_actual(
+                    t.DATA,
+                    opening_sha16=op16,
+                    actual_pct=body.get("actual_pct"),
+                    ticket_id=tid,
+                    account_scope=scope,
+                    published_at_epoch=body.get("published_at_epoch"),
+                    observed_at_epoch=body.get("observed_at_epoch"),
+                    require_ticket_id=True,
+                )
+            return h.send(res)
+        if route == "/personal/loop/reflect":
+            body = _read_json(h, n, limit=32768)
+            tid = str(body.get("ticket_id") or "").strip()
+            scope = str(body.get("account_scope") or "").strip()
+            op16 = str(body.get("opening_sha16") or "").strip()
+            t.require(bool(tid and scope and len(op16) >= 8), "沉淀经验必须同时提供 ticket_id、account_scope 与 opening_sha16。")
+            with lock:
+                res = loop_memory.commit_reflection(
+                    t.DATA,
+                    opening_sha16=op16,
+                    lesson_text=str(body.get("lesson_text") or ""),
+                    falsifiable_check=str(body.get("falsifiable_check") or ""),
+                    ticket_id=tid,
+                    account_scope=scope,
+                    support_openings=body.get("support_openings"),
+                    require_ticket_id=True,
+                )
+            return h.send(res)
+        if route == "/personal/loop/evaluate":
+            # Codex R96 P0-5: Promotion disabled until real server-bound paired treatment exists!
+            body = _read_json(h, n, limit=16384)
+            if "out_of_sample_gain_pp" in body:
+                raise ValueError("增益必须由服务端计算，拒绝客户端自报。")
+            scope = str(body.get("account_scope") or "").strip()
+            hid = str(body.get("hypothesis_id") or "").strip()
+            t.require(bool(scope and hid), "请提供 account_scope 与 hypothesis_id。")
+            with lock:
+                res = loop_memory.evaluate_hypothesis_server(
+                    t.DATA,
+                    hypothesis_id=hid,
+                    account_scope=scope,
+                )
+            return h.send(res)
+        if route == "/personal/mm/predict":
+            # Strictly a client-supplied sandbox calculation route (Codex R94 P0-3 & P0-4):
+            # - Requires explicit `scale` ("raw_0_10" or "norm_0_1"), NEVER infers from field shape!
+            # - When `seal_to_loop=True`, ALWAYS tags provenance="client_sandbox_unverified" (NEVER `server_sealed`!).
+            body = _read_json(h, n, limit=262144)
+            q_scale = str(body.get("scale") or "").strip()
+            t.require(q_scale in ("raw_0_10", "norm_0_1"), "必须显式声明 scale（raw_0_10 或 norm_0_1），拒绝自动猜测量纲。")
+            q_raw = body.get("query_vec") if "query_vec" in body else body.get("query_18d")
+            t.require(q_raw is not None, "缺少待测片多模态特征向量")
+            q_vec = mm_engine.vector_from_18d(q_raw, scale=q_scale) if isinstance(q_raw, dict) else mm_engine.validate_vector(q_raw, scale=q_scale)
+            hist = body.get("history_rows")
+            if hist is None:
+                hist = []
+            t.require(isinstance(hist, list), "历史样本列表格式无效")
+            clean_hist = []
+            for item in hist:
+                t.require(isinstance(item, dict) and "actual_pct" in item, "历史条目缺少 actual_pct")
+                h_scale = str(item.get("scale") or "").strip()
+                t.require(h_scale in ("raw_0_10", "norm_0_1"), "每条历史样本均必须显式声明 scale（raw_0_10 或 norm_0_1）。")
+                v_raw = item.get("vec") if "vec" in item else item.get("raw_18d")
+                t.require(v_raw is not None, "历史条目缺少特征向量")
+                v = mm_engine.vector_from_18d(v_raw, scale=h_scale) if isinstance(v_raw, dict) else mm_engine.validate_vector(v_raw, scale=h_scale)
+                clean_hist.append({
+                    "op16": str(item.get("op16") or item.get("opening_sha16") or ""),
+                    "actual_pct": mm_engine._check_finite_number(item["actual_pct"], "actual_pct", 0.0, 100.0),
+                    "base_pred": item.get("base_pred"),
+                    "vec": v,
+                })
+            seal_flag = _strict_bool(body, "seal_to_loop", False)
+            trk = str(body.get("track") or "other").strip()
+            q_op = str(body.get("opening_sha16") or "").strip().lower() or None
+            res = mm_engine.mm_rap_predict(
+                clean_hist,
+                q_vec,
+                track=trk,
+                base_pred=body.get("base_pred"),
+                temp=body.get("temp", 0.40),
+                shrink_alpha=body.get("shrink_alpha", 0.45),
+                query_op16=q_op,
+            )
+            res["provenance"] = "client_sandbox_unverified"
+            if seal_flag:
+                t.require(bool(q_op) and len(q_op) >= 8, "封存票据必须提供有效 opening_sha16")
+                with lock:
+                    sealed = loop_memory.record_prepublish(
+                        t.DATA,
+                        opening_sha16=q_op,
+                        tier=str(body.get("tier") or "tier2_multimodal"),
+                        predicted_pct=float(res["predicted_pct"]),
+                        account_scope=str(body.get("account_scope") or "default"),
+                        track=trk,
+                        model_id=str(body.get("model_id") or res["mode"]),
+                        provenance="client_sandbox_unverified",
+                        base_pred=body.get("base_pred"),
+                        anchor_pct=res.get("anchor_pct"),
+                        controls=res.get("controls"),
+                        top_neighbors=res.get("top_neighbors"),
+                        edit_advice=str(body.get("edit_advice") or ""),
+                        vec=q_vec,
+                        bank_sha=body.get("bank_sha"),
+                    )
+                res["loop_sealed"] = True
+                res["ticket_id"] = sealed["record"]["ticket_id"]
+                res["ledger_sha"] = sealed["ledger_sha"]
+                res["reused"] = sealed["reused"]
+            return h.send(res)
+        if route == "/personal/flagship/preview":
+            # End-to-end real video upload route (Codex R94 P0-2, P0-4, P0-5, P0-6, P0-7 FIXED!):
+            # - Strict <2.000s boundary-invariant slice (shared display origin, zero metadata)
+            # - Loads REAL same-account, same-track, server-sealed, 24h-settled history from ledger!
+            # - Single-use preview_token bound to (account_scope, track, tier, model_id, opening_sha16, payload_sha, bank_sha, expiry, max_requests=1)
+            # - Atomically consumes token & deduplicates in-flight/repeat requests -> EXACTLY 1 provider call!
+            # - NEVER injects advisory/experience text into external scoring prompt (`history_text_sent: False`)!
+            ext = get("ext").lower()
+            t.require(ext in ("mp4", "mov", "mkv", "webm") and n > 0, "请选择有效视频")
+            tier = get("tier") or "tier1_local"
+            t.require(tier in ("tier1_local", "tier2_multimodal", "tier3_flagship"), "档位仅支持 tier1_local、tier2_multimodal 或 tier3_flagship")
+            trk = (get("track") or "other").strip()
+            scope = (get("account_scope") or "default").strip() or "default"
+            consent = get("consent") or ""
+            ptok = (get("preview_token") or "").strip()
+            bank_sha = (get("bank_sha") or "").strip() or None
+            applied_hyp = (get("applied_hypothesis_id") or "").strip() or None
+            if applied_hyp:
+                raise ValueError("当前版本未开启服务端干预对照试验，暂不接受客户端自报 applied_hypothesis_id。")
+
+            with tempfile.TemporaryDirectory() as d:
+                video = Path(d) / ("upload." + ext)
+                with video.open("xb") as fp:
+                    remaining = n
+                    while remaining:
+                        part = h._read_body(min(remaining, 1024 * 1024))
+                        t.require(len(part) > 0, "文件读取不完整")
+                        fp.write(part)
+                        remaining -= len(part)
+                clip_dst = Path(d) / "strict_2s.mp4"
+                sliced = mm_engine.slice_strict_2s_mp4(video, clip_dst)
+                payload_sha = sliced["sha256"]
+                op16 = payload_sha[:16]
+                clip_bytes = clip_dst.read_bytes()
+                src_has_aud = bool(sliced["has_audio"])
+
+                if tier == "tier1_local":
+                    t1_mod = "local_strict_2s_slice"
+                    t1_model = "tier1_local_baseline"
+                    t1_card = mm_engine.build_local_tier1_audience_card()
+                    with lock:
+                        existing_t1 = loop_memory.find_existing_ticket(
+                            t.DATA,
+                            account_scope=scope, track=trk, tier=tier, model_id=t1_model,
+                            bank_sha=bank_sha, opening_sha16=op16, provenance="server_sealed",
+                        )
+                        if existing_t1 is not None and existing_t1.get("source_has_audio") is not src_has_aud:
+                            raise _HttpError(409, "这条旧记录的声音标注与本次不一致。原记录已保留，本次没有发送。", err_code="legacy_audio_mismatch")
+                        if existing_t1 is not None:
+                            snap = dict(existing_t1.get("prediction_snapshot") or {})
+                            ctl = existing_t1.get("controls") or {}
+                            return h.send({
+                                "dry_run": False,
+                                "reused": True,
+                                "account_scope": scope,
+                                "tier": tier,
+                                "track": trk,
+                                "opening_sha16": op16,
+                                "payload_sha": payload_sha,
+                                "outbound_calls": 0,
+                                "algorithm_version": existing_t1.get("algorithm_version") or mm_engine.VERSION,
+                                "modality": existing_t1.get("modality") or t1_mod,
+                                "source_has_audio": bool(existing_t1.get("source_has_audio")),
+                                "sent_audio_to_cloud": False,
+                                "silence_padded": bool(existing_t1.get("silence_padded")),
+                                "includes_audio": False,
+                                "includes_audio_to_cloud": False,
+                                "history_text_sent": False,
+                                "settled_history_count": ctl.get("n_settled", 0),
+                                "imported_reference_count": ctl.get("n_imported_ref", 0),
+                                "settled_prepublish_count": ctl.get("n_prepublish_settled", ctl.get("n_settled", 0)),
+                                "effective_reference_count": ctl.get("n_settled", 0),
+                                "prior_applied": False,
+                                "prior_version": None,
+                                "prediction": snap,
+                                "audience_card": existing_t1.get("audience_card") or t1_card,
+                                "sliced_bytes": sliced["bytes"],
+                                "has_audio": src_has_aud,
+                                "audio_offset_s": sliced["audio_offset_s"],
+                                "ticket_id": existing_t1["ticket_id"],
+                                "ledger_sha": loop_memory._canonical_sha(loop_memory.load_ledger(t.DATA)),
+                            })
+                        hist_t1 = loop_memory.load_settled_mm_history(
+                            t.DATA, account_scope=scope, track=trk, tier=tier, model_id=t1_model,
+                            modality=t1_mod, bank_sha=bank_sha, source_has_audio=src_has_aud, dim=0, exclude_opening=op16,
+                            include_imported_refs=True,
+                        )
+                        ys = [r["actual_pct"] for r in hist_t1]
+                        n_s = len(ys)
+                        n_imp_t1 = sum(1 for r in hist_t1 if r.get("source_kind") == "imported_history_reference")
+                        n_pre_t1 = n_s - n_imp_t1
+                        fs_t1 = mm_engine.fixed_share_level_base_stdlib(ys)
+                        pred_val = round(float(fs_t1["base_pred"]), 1) if n_s >= 5 else 35.0
+                        est_t1 = {
+                            "ready": (n_s >= 5),
+                            "mode": "tier1_local_history_mean" if n_s >= 5 else "tier1_cold_start_constant35",
+                            "loop_learning_state": "activated_warming" if n_s >= 5 else "cold_start",
+                            "algorithm_version": mm_engine.VERSION,
+                            "track_class": mm_engine.TRACK_CLASS.get(trk, "unknown"),
+                            "prior_applied": False,
+                            "prior_version": None,
+                            "predicted_pct": pred_val,
+                            "raw_pred": round(float(pred_val), 4),
+                            "base_pred": pred_val,
+                            "anchor_pct": round(sum(ys) / n_s, 2) if n_s else None,
+                            "delta_pp": 0.0,
+                            "level_base_info": fs_t1,
+                            "top_neighbors": [],
+                            "controls": {
+                                "n_settled": n_s,
+                                "n_imported_ref": n_imp_t1,
+                                "n_prepublish_settled": n_pre_t1,
+                                "mean": round(sum(ys) / n_s, 2) if n_s else None,
+                                "recent5": round(sum(ys[-5:]) / 5.0, 2) if n_s >= 5 else None,
+                            },
+                        }
+                        loop_memory.freeze_sources(t.DATA,est_t1,hist_t1,scope,trk,op16)
+                        sealed_t1 = loop_memory.record_prepublish(
+                            t.DATA,
+                            opening_sha16=op16, tier=tier, predicted_pct=float(est_t1["predicted_pct"]),
+                            account_scope=scope, track=trk, model_id=t1_model,
+                            algorithm_version=mm_engine.VERSION, provenance="server_sealed",
+                            base_pred=est_t1["base_pred"], anchor_pct=est_t1["anchor_pct"],
+                            controls=est_t1["controls"], prediction_snapshot=est_t1,
+                            audience_card=t1_card,
+                            modality=t1_mod, source_has_audio=src_has_aud, sent_audio_to_cloud=False,
+                            silence_padded=(not src_has_aud), includes_audio=False,
+                            prior_applied=False, prior_version=None, bank_sha=bank_sha,
+                        )
+                    return h.send({
+                        "dry_run": False,
+                        "reused": False,
+                        "account_scope": scope,
+                        "tier": tier,
+                        "track": trk,
+                        "opening_sha16": op16,
+                        "payload_sha": payload_sha,
+                        "outbound_calls": 0,
+                        "algorithm_version": mm_engine.VERSION,
+                        "modality": t1_mod,
+                        "source_has_audio": src_has_aud,
+                        "sent_audio_to_cloud": False,
+                        "silence_padded": (not src_has_aud),
+                        "includes_audio": False,
+                        "includes_audio_to_cloud": False,
+                        "history_text_sent": False,
+                        "settled_history_count": n_s,
+                        "imported_reference_count": n_imp_t1,
+                        "settled_prepublish_count": n_pre_t1,
+                        "effective_reference_count": n_s,
+                        "prior_applied": False,
+                        "prior_version": None,
+                        "prediction": est_t1,
+                        "audience_card": t1_card,
+                        "sliced_bytes": sliced["bytes"],
+                        "has_audio": src_has_aud,
+                        "audio_offset_s": sliced["audio_offset_s"],
+                        "ticket_id": sealed_t1["record"]["ticket_id"],
+                        "ledger_sha": sealed_t1["ledger_sha"],
+                    })
+
+                need_consent = "flagship-one-clip" if tier == "tier3_flagship" else "tier2-one-clip"
+                target_model = "gemini-4-neon" if tier == "tier3_flagship" else "doubao-seed-2-2-turbo-261215"
+                provider_target = "google_gemini_api" if tier == "tier3_flagship" else "volcengine_ark_api"
+                will_audio = bool(tier == "tier3_flagship" and src_has_aud)
+                will_modality = (
+                    ("native_video_audio_2s" if src_has_aud else "native_video_silent_2s")
+                    if tier == "tier3_flagship"
+                    else "vision_6frame_strip_no_audio"
+                )
+                will_silence_pad = bool(tier == "tier3_flagship" and not src_has_aud)
+
+                # Dry-run preview (missing consent -> 0 outbound calls, mints bound preview_token!)
+                if consent != need_consent:
+                    with lock:
+                        hist = loop_memory.load_settled_mm_history(
+                            t.DATA, account_scope=scope, track=trk, tier=tier,
+                            model_id=target_model, modality=will_modality, bank_sha=bank_sha,
+                            source_has_audio=src_has_aud,
+                            dim=18, exclude_opening=op16, include_imported_refs=True,
+                        )
+                        n_imp_dry = sum(1 for r in hist if r.get("source_kind") == "imported_history_reference")
+                        n_pre_dry = len(hist) - n_imp_dry
+                        previews = _state(h).setdefault("flagship_previews", {})
+                        tok_id = secrets.token_hex(16)
+                        previews[tok_id] = {
+                            "account_scope": scope,
+                            "track": trk,
+                            "tier": tier,
+                            "model_id": target_model,
+                            "opening_sha16": op16,
+                            "payload_sha": payload_sha,
+                            "bank_sha": bank_sha,
+                            "max_requests": 1,
+                            "used": False,
+                            "expires_at": time.time() + 600.0,
+                        }
+                        _prune_old(previews, 32)
+                    return h.send({
+                        "dry_run": True,
+                        "preview_token": tok_id,
+                        "consent_required": need_consent,
+                        "account_scope": scope,
+                        "tier": tier,
+                        "track": trk,
+                        "opening_sha16": op16,
+                        "payload_sha": payload_sha,
+                        "settled_history_count": len(hist),
+                        "imported_reference_count": n_imp_dry,
+                        "settled_prepublish_count": n_pre_dry,
+                        "effective_reference_count": len(hist),
+                        "outbound_calls": 0,
+                        "algorithm_version": mm_engine.VERSION,
+                        "provider_target": provider_target,
+                        "model_id": target_model,
+                        "will_send_modality": will_modality,
+                        "source_has_audio": src_has_aud,
+                        "sent_audio_to_cloud": will_audio,
+                        "silence_padded": will_silence_pad,
+                        "includes_audio_to_cloud": will_audio,
+                        "history_text_sent": False,
+                        "max_requests": 1,
+                        "expires_in_s": 600,
+                        "sliced_bytes": sliced["bytes"],
+                        "metadata_stripped": True,
+                        "note": "尚未收到明确外发授权，已完成本地严格前 2 秒裁剪预检（0 次云端请求）。确认后请携带 consent 与 preview_token 重试。",
+                    })
+
+                inflight_key = (scope, trk, tier, target_model, bank_sha or "", op16)
+                with lock:
+                    existing = loop_memory.find_existing_ticket(
+                        t.DATA,
+                        account_scope=scope,
+                        track=trk,
+                        tier=tier,
+                        model_id=target_model,
+                        bank_sha=bank_sha,
+                        opening_sha16=op16,
+                        provenance="server_sealed",
+                    )
+                    if existing is not None and existing.get("source_has_audio") is not src_has_aud:
+                        raise _HttpError(409, "这条旧记录的声音标注与本次不一致。原记录已保留，本次没有发送。", err_code="legacy_audio_mismatch")
+                    if existing is not None:
+                        if ptok:
+                            previews = _state(h).setdefault("flagship_previews", {})
+                            rec_tok = previews.get(ptok)
+                            if rec_tok is not None and (
+                                rec_tok["account_scope"] != scope
+                                or rec_tok["track"] != trk
+                                or rec_tok["tier"] != tier
+                                or rec_tok["payload_sha"] != payload_sha
+                                or rec_tok["bank_sha"] != bank_sha
+                            ):
+                                raise _HttpError(409, "预览令牌与当前账号、赛道或视频内容不匹配，请重新预检。", err_code="preview_token_mismatch")
+                        snap = dict(existing.get("prediction_snapshot") or {
+                            "ready": ((existing.get("controls") or {}).get("n_settled", 0) >= 5),
+                            "predicted_pct": existing["predicted_pct"],
+                            "base_pred": existing.get("base_pred"),
+                            "anchor_pct": existing.get("anchor_pct"),
+                            "controls": existing.get("controls") or {},
+                            "top_neighbors": existing.get("top_neighbors") or [],
+                        })
+                        return h.send({
+                            "dry_run": False,
+                            "reused": True,
+                            "account_scope": scope,
+                            "tier": tier,
+                            "track": trk,
+                            "opening_sha16": op16,
+                            "payload_sha": payload_sha,
+                            "outbound_calls": 0,
+                            "algorithm_version": existing.get("algorithm_version") or mm_engine.VERSION,
+                            "modality": existing.get("modality") or will_modality,
+                            "source_has_audio": bool(existing.get("source_has_audio")),
+                            "sent_audio_to_cloud": bool(existing.get("sent_audio_to_cloud")),
+                            "silence_padded": bool(existing.get("silence_padded")),
+                            "includes_audio": bool(existing.get("includes_audio")),
+                            "history_text_sent": False,
+                            "settled_history_count": (existing.get("controls") or {}).get("n_settled", 0),
+                            "imported_reference_count": (existing.get("controls") or {}).get("n_imported_ref", 0),
+                            "settled_prepublish_count": (existing.get("controls") or {}).get("n_prepublish_settled", (existing.get("controls") or {}).get("n_settled", 0)),
+                            "effective_reference_count": (existing.get("controls") or {}).get("n_settled", 0),
+                            "prior_applied": bool(existing.get("prior_applied")),
+                            "prior_version": existing.get("prior_version"),
+                            "prediction": snap,
+                            "seen_0_1s": existing.get("seen_0_1s", ""),
+                            "seen_1_2s": existing.get("seen_1_2s", ""),
+                            "one_line_edit_tip": existing.get("edit_advice", ""),
+                            "edit_advice_present": bool(existing.get("edit_advice_present")),
+                            "audience_card": existing.get("audience_card"),
+                            "ticket_id": existing["ticket_id"],
+                            "ledger_sha": loop_memory._canonical_sha(loop_memory.load_ledger(t.DATA)),
+                        })
+
+                    previews = _state(h).setdefault("flagship_previews", {})
+                    rec_tok = previews.get(ptok) if ptok else None
+                    if rec_tok is None:
+                        raise _HttpError(409, "外发云端模型前必须先完成预检并携带有效 preview_token。", err_code="preview_token_required")
+                    if (
+                        rec_tok["account_scope"] != scope
+                        or rec_tok["track"] != trk
+                        or rec_tok["tier"] != tier
+                        or rec_tok["model_id"] != target_model
+                        or rec_tok["opening_sha16"] != op16
+                        or rec_tok["payload_sha"] != payload_sha
+                        or rec_tok["bank_sha"] != bank_sha
+                    ):
+                        raise _HttpError(409, "账号、赛道或视频已变动，原预览令牌已失效，请重新预检。", err_code="preview_token_mismatch")
+                    if rec_tok.get("used"):
+                        raise _HttpError(409, "该预览令牌已使用，请重新预检后再发起新请求。", err_code="preview_token_used")
+                    if time.time() > float(rec_tok.get("expires_at") or 0.0):
+                        raise _HttpError(409, "预览令牌已过期，请重新预检。", err_code="preview_token_expired")
+
+                    inflight = _state(h).setdefault("flagship_inflight", set())
+                    if inflight_key in inflight:
+                        raise _HttpError(409, "同一开头的云端试映请求正在执行中，请勿重复提交。", err_code="request_in_flight")
+
+                    if tier == "tier3_flagship":
+                        gkey = api_key or os.environ.get("GEMINI_API_KEY", "").strip()
+                        t.require(bool(gkey), "未配置 Gemini 密钥，进阶旗舰版拒绝静默降级。")
+                    else:
+                        ark = os.environ.get("ARK_API_KEY", "").strip() or os.environ.get("DOUBAO_API_KEY", "").strip()
+                        t.require(bool(ark), "未配置主力版多模态密钥，拒绝静默降级。")
+
+                    rec_tok["used"] = True
+                    inflight.add(inflight_key)
+
+                try:
+                    if tier == "tier3_flagship":
+                        cloud = mm_engine.call_gemini_neon_native_mp4(gkey, clip_bytes, source_has_audio=src_has_aud)
+                    else:
+                        strip_p = Path(d) / "strip.jpg"
+                        mm_engine.subprocess.run([
+                            "ffmpeg", "-v", "error", "-y", "-nostdin", "-i", str(clip_dst),
+                            "-vf", "fps=3,scale=216:384:force_original_aspect_ratio=decrease,pad=216:384:(ow-iw)/2:(oh-ih)/2:black,tile=6x1",
+                            "-frames:v", "1", "-q:v", "3", str(strip_p),
+                        ], check=True, timeout=30)
+                        cloud = mm_engine.call_openai_compat_18d(
+                            ark, "https://ark.cn-beijing.volces.com/api/v3",
+                            target_model, strip_p.read_bytes(), source_has_audio=src_has_aud,
+                        )
+                    with lock:
+                        # Codex R98 P0 + R102 history-reference bridge:
+                        # Strictly same-config (account, track, tier, model, modality, audio, exact bank_sha)!
+                        hist = loop_memory.load_settled_mm_history(
+                            t.DATA, account_scope=scope, track=trk, tier=tier,
+                            model_id=cloud["model"], modality=cloud["modality"], bank_sha=bank_sha,
+                            source_has_audio=bool(cloud["source_has_audio"]),
+                            dim=18, exclude_opening=op16, include_imported_refs=True,
+                        )
+                        n_imp = sum(1 for r in hist if r.get("source_kind") == "imported_history_reference")
+                        n_pre = len(hist) - n_imp
+                        est = mm_engine.predict_complete_stdlib(
+                            hist, cloud["vec"], track=trk, query_op16=op16, use_fixed_share_base=True,
+                        )
+                        expert_raw_18 = est.pop("expert_raw_18_internal", None)
+                        est.setdefault("controls", {})
+                        est["controls"]["n_imported_ref"] = n_imp
+                        est["controls"]["n_prepublish_settled"] = n_pre
+                        est["controls"]["n_settled"] = len(hist)
+                        loop_memory.freeze_sources(t.DATA,est,hist,scope,trk,op16)
+                        sealed = loop_memory.record_prepublish(
+                            t.DATA,
+                            opening_sha16=op16,
+                            tier=tier,
+                            predicted_pct=float(est["predicted_pct"]),
+                            account_scope=scope,
+                            track=trk,
+                            model_id=cloud["model"],
+                            algorithm_version=mm_engine.VERSION,
+                            provenance="server_sealed",
+                            base_pred=est.get("base_pred"),
+                            anchor_pct=est.get("anchor_pct"),
+                            controls=est.get("controls"),
+                            top_neighbors=est.get("top_neighbors"),
+                            prediction_snapshot=est,
+                            audience_card=cloud.get("audience_card"),
+                            expert_raw_18=expert_raw_18,
+                            prior_applied=bool(est["prior_applied"]),
+                            prior_version=est["prior_version"],
+                            edit_advice=cloud.get("one_line_edit_tip", ""),
+                            edit_advice_present=bool(cloud.get("edit_advice_present")),
+                            seen_0_1s=cloud.get("seen_0_1s", ""),
+                            seen_1_2s=cloud.get("seen_1_2s", ""),
+                            modality=cloud["modality"],
+                            source_has_audio=bool(cloud["source_has_audio"]),
+                            sent_audio_to_cloud=bool(cloud["sent_audio_to_cloud"]),
+                            silence_padded=bool(cloud["silence_padded"]),
+                            includes_audio=bool(cloud["includes_audio"]),
+                            vec=cloud["vec"],
+                            bank_sha=bank_sha,
+                        )
+                finally:
+                    with lock:
+                        _state(h).setdefault("flagship_inflight", set()).discard(inflight_key)
+
+                return h.send({
+                    "dry_run": False,
+                    "reused": False,
+                    "account_scope": scope,
+                    "tier": tier,
+                    "track": trk,
+                    "opening_sha16": op16,
+                    "payload_sha": payload_sha,
+                    "outbound_calls": 1,
+                    "algorithm_version": mm_engine.VERSION,
+                    "modality": cloud["modality"],
+                    "source_has_audio": bool(cloud["source_has_audio"]),
+                    "sent_audio_to_cloud": bool(cloud["sent_audio_to_cloud"]),
+                    "silence_padded": bool(cloud["silence_padded"]),
+                    "includes_audio": bool(cloud["includes_audio"]),
+                    "history_text_sent": False,
+                    "settled_history_count": len(hist),
+                    "imported_reference_count": n_imp,
+                    "settled_prepublish_count": n_pre,
+                    "effective_reference_count": len(hist),
+                    "prior_applied": bool(est["prior_applied"]),
+                    "prior_version": est["prior_version"],
+                    "prediction": est,
+                    "seen_0_1s": cloud["seen_0_1s"],
+                    "seen_1_2s": cloud["seen_1_2s"],
+                    "one_line_edit_tip": cloud["one_line_edit_tip"],
+                    "edit_advice_present": bool(cloud["edit_advice_present"]),
+                    "audience_card": cloud.get("audience_card"),
+                    "ticket_id": sealed["record"]["ticket_id"],
+                    "ledger_sha": sealed["ledger_sha"],
+                })
+        if route == "/personal/pk/stage":
+            # Hero Pillar 1 (step 0): Stream raw candidate video -> strict <2.000s local slice (0 cloud calls!)
+            ext = get("ext").lower()
+            t.require(ext in ("mp4", "mov", "mkv", "webm") and n > 0, "请选择有效候选视频")
+            scope = (get("account_scope") or "default").strip() or "default"
+            with tempfile.TemporaryDirectory() as d:
+                video = Path(d) / ("cand." + ext)
+                with video.open("xb") as fp:
+                    remaining = n
+                    while remaining:
+                        part = h._read_body(min(remaining, 1024 * 1024))
+                        t.require(len(part) > 0, "文件读取不完整")
+                        fp.write(part)
+                        remaining -= len(part)
+                clip_dst = Path(d) / "strict_2s.mp4"
+                sliced = mm_engine.slice_strict_2s_mp4(video, clip_dst)
+                clip_bytes = clip_dst.read_bytes()
+            sid = secrets.token_hex(12)
+            with lock:
+                staged = _state(h).setdefault("pk_staged", {})
+                staged[sid] = {
+                    "account_scope": scope,
+                    "opening_sha16": sliced["sha256"][:16],
+                    "payload_sha": sliced["sha256"],
+                    "has_audio": bool(sliced["has_audio"]),
+                    "bytes": clip_bytes,
+                    "expires_at": time.time() + 1800.0,
+                }
+                _prune_old(staged, 16)
+            return h.send({
+                "stage_id": sid,
+                "account_scope": scope,
+                "opening_sha16": sliced["sha256"][:16],
+                "payload_sha": sliced["sha256"],
+                "source_has_audio": bool(sliced["has_audio"]),
+                "sliced_bytes": len(clip_bytes),
+                "metadata_stripped": True,
+                "outbound_calls": 0,
+            })
+        if route == "/personal/pk/compare":
+            # Hero Pillar 1 (Codex R100 P0-A/P0-B/P0-C/P1 Hardened:
+            #  - Server-fixed min_margin in [0.03, 0.45] validated BEFORE preview or spend!
+            #  - Staged clip expiry enforced BEFORE preview or spend!
+            #  - preview_token binds exact rules_digest + exact rule texts + min_margin + audio + model!
+            #  - Full-scope pk_id isolation (account, track, model, protocol, exact bank_sha, rules_digest, openings)!
+            #  - Per-pk_id in-flight lock/Event deduplication prevents concurrent double-billing & opposite winners!)
+            body = _read_json(h, n, limit=32768)
+            scope = str(body.get("account_scope") or "default").strip() or "default"
+            trk = str(body.get("track") or "other").strip()
+            bank_sha = str(body.get("bank_sha") or "").strip() or None
+            sa_id = str(body.get("stage_a") or "").strip()
+            sb_id = str(body.get("stage_b") or "").strip()
+            consent = str(body.get("consent") or "").strip()
+            ptok = str(body.get("preview_token") or "").strip()
+            raw_margin = body.get("min_margin", mm_engine.OFFICIAL_PK_MIN_MARGIN)
+            try:
+                margin_val = round(
+                    mm_engine._check_finite_number(
+                        raw_margin, "min_margin", mm_engine.OFFICIAL_PK_MIN_MARGIN, mm_engine.OFFICIAL_PK_MAX_MARGIN
+                    ),
+                    4,
+                )
+            except ValueError:
+                raise _HttpError(
+                    400,
+                    f"正式选片最小置信边际 min_margin 由服务端锁定在 [{mm_engine.OFFICIAL_PK_MIN_MARGIN}, {mm_engine.OFFICIAL_PK_MAX_MARGIN}]，拒绝降阈或越界参数。",
+                    err_code="invalid_min_margin",
+                ) from None
+            t.require(bool(sa_id and sb_id and sa_id != sb_id), "请先上传两条不同的候选视频（stage_a 与 stage_b）。")
+            target_model = "gemini-4-neon"
+            pver = mm_engine.PK_PROTOCOL_VERSION
+
+            with lock:
+                now_ts = time.time()
+                staged = _state(h).setdefault("pk_staged", {})
+                ca = staged.get(sa_id)
+                cb = staged.get(sb_id)
+                t.require(ca is not None and cb is not None, "候选切片已过期或不存在，请重新上传两条视频。")
+                if now_ts > float(ca.get("expires_at") or 0.0) or now_ts > float(cb.get("expires_at") or 0.0):
+                    if now_ts > float(ca.get("expires_at") or 0.0):
+                        staged.pop(sa_id, None)
+                    if now_ts > float(cb.get("expires_at") or 0.0):
+                        staged.pop(sb_id, None)
+                    raise _HttpError(410, "候选视频切片已过期，请重新上传并裁剪前 2 秒。", err_code="staged_clip_expired")
+                t.require(ca["account_scope"] == scope and cb["account_scope"] == scope, "两条候选视频必须属于当前同一账号。")
+                t.require(ca["opening_sha16"] != cb["opening_sha16"], "两条视频的前 2 秒开头指纹完全相同，无需 PK。")
+                op_a, op_b = ca["opening_sha16"], cb["opening_sha16"]
+                gepa_prof = loop_memory.load_gepa_profile(t.DATA, account_scope=scope, track=trk, bank_sha=bank_sha)
+                gepa_qs = mm_engine.normalize_gepa_criteria(
+                    [q.get("instructions", "") for q in (gepa_prof or {}).get("accepted_questions", [])]
+                )
+                rules_digest = loop_memory.gepa_rules_digest(gepa_qs)
+
+                def _apply_margin_to_pk_record(ev_rec: dict, *, req_margin: float, reused_flag: bool, out_calls: int) -> dict:
+                    """Re-evaluate verdict strictly against THIS request's confirmed min_margin using stored unrounded votes (Codex R101 P0-1)."""
+                    out = dict(ev_rec["payload"])
+                    raw_pa = out.get("raw_p_a_when_first")
+                    raw_pb = out.get("raw_p_b_when_first")
+                    if raw_pa is not None and raw_pb is not None:
+                        recomb = mm_engine.combine_swapped_pk(
+                            float(raw_pa),
+                            float(raw_pb),
+                            id_a="A",
+                            id_b="B",
+                            opening_a=out.get("opening_a"),
+                            opening_b=out.get("opening_b"),
+                            min_margin=req_margin,
+                        )
+                        out.update(recomb)
+                        out["official_recommendation"] = (recomb["verdict"] == "decided")
+                        out["min_margin"] = req_margin
+                        out["decision_recomputed_for_margin"] = True
+                    elif round(float(out.get("min_margin", mm_engine.OFFICIAL_PK_MIN_MARGIN)), 4) != req_margin:
+                        raise _HttpError(
+                            409,
+                            "旧版账本记录未保留未舍入原始两票，更改门槛时无法安全重算，请重新确认比对。",
+                            err_code="legacy_pk_reconfirm_required",
+                        )
+                    out["reused"] = bool(reused_flag)
+                    out["outbound_calls"] = int(out_calls)
+                    out["pk_id"] = ev_rec["pk_id"]
+                    return out
+
+                if consent != "pk-two-clips":
+                    pk_previews = _state(h).setdefault("pk_previews", {})
+                    tok_id = secrets.token_hex(16)
+                    pk_previews[tok_id] = {
+                        "account_scope": scope,
+                        "track": trk,
+                        "bank_sha": bank_sha,
+                        "model_id": target_model,
+                        "protocol_version": pver,
+                        "opening_a": op_a,
+                        "opening_b": op_b,
+                        "payload_sha_a": ca["payload_sha"],
+                        "payload_sha_b": cb["payload_sha"],
+                        "source_has_audio_a": bool(ca["has_audio"]),
+                        "source_has_audio_b": bool(cb["has_audio"]),
+                        "rules_digest": rules_digest,
+                        "gepa_criteria_preview": list(gepa_qs),
+                        "min_margin": margin_val,
+                        "max_requests": 2,
+                        "used": False,
+                        "expires_at": now_ts + 600.0,
+                    }
+                    _prune_old(pk_previews, 32)
+                    return h.send({
+                        "dry_run": True,
+                        "preview_token": tok_id,
+                        "consent_required": "pk-two-clips",
+                        "account_scope": scope,
+                        "track": trk,
+                        "bank_sha": bank_sha,
+                        "opening_a": op_a,
+                        "opening_b": op_b,
+                        "source_has_audio_a": ca["has_audio"],
+                        "source_has_audio_b": cb["has_audio"],
+                        "includes_audio_to_cloud": bool(ca["has_audio"] or cb["has_audio"]),
+                        "gepa_criteria_count": len(gepa_qs),
+                        "gepa_criteria_preview": list(gepa_qs),
+                        "gepa_rules_digest": rules_digest,
+                        "min_margin": margin_val,
+                        "provider_target": "google_gemini_api",
+                        "model_id": target_model,
+                        "protocol_version": pver,
+                        "max_requests": 2,
+                        "outbound_calls": 0,
+                        "note": "已完成两条视频严格前 2 秒裁剪预检（0 次云端调用）。确认后将执行正反两次双向互换盲比（最多 2 次请求）。",
+                    })
+
+                # Validate preview token & config/rules binding BEFORE checking cache or spending!
+                pk_previews = _state(h).setdefault("pk_previews", {})
+                rt = pk_previews.get(ptok) if ptok else None
+                if rt is None:
+                    raise _HttpError(409, "发起双向选片 PK 前必须先预检并携带 preview_token。", err_code="preview_token_required")
+                if (
+                    rt["account_scope"] != scope
+                    or rt["track"] != trk
+                    or rt["bank_sha"] != bank_sha
+                    or rt["model_id"] != target_model
+                    or rt["protocol_version"] != pver
+                    or rt["payload_sha_a"] != ca["payload_sha"]
+                    or rt["payload_sha_b"] != cb["payload_sha"]
+                    or rt["source_has_audio_a"] != bool(ca["has_audio"])
+                    or rt["source_has_audio_b"] != bool(cb["has_audio"])
+                    or rt["min_margin"] != margin_val
+                ):
+                    raise _HttpError(409, "候选视频、账号、赛道、历史库或阈值已变动，原 PK 预览令牌已失效，请重新预检。", err_code="preview_token_mismatch")
+                if rt["rules_digest"] != rules_digest:
+                    raise _HttpError(409, "本号专属留人规律在预检后已更新，为防止未披露文本外发，请重新预检确认。", err_code="preview_token_rules_changed")
+                if now_ts > float(rt.get("expires_at") or 0.0):
+                    raise _HttpError(409, "PK 预览令牌已过期，请重新预检。", err_code="preview_token_expired")
+
+                existing_pk = loop_memory.get_pk_evidence(
+                    t.DATA,
+                    account_scope=scope,
+                    opening_a=op_a,
+                    opening_b=op_b,
+                    track=trk,
+                    model_id=target_model,
+                    protocol_version=pver,
+                    bank_sha=bank_sha,
+                    rules_digest=rules_digest,
+                )
+                if existing_pk is not None:
+                    return h.send(_apply_margin_to_pk_record(existing_pk, req_margin=margin_val, reused_flag=True, out_calls=0))
+
+                if rt.get("used"):
+                    raise _HttpError(409, "该 PK 预览令牌已使用，请重新预检。", err_code="preview_token_used")
+
+                # Canonical order-insensitive & null-safe inflight key per full config & pair (Codex R101 P0-2)!
+                pair_canon = tuple(sorted((op_a, op_b)))
+                bank_key = tuple(loop_memory._encode_opt_bank(bank_sha))
+                inflight_key = (scope, trk, target_model, pver, bank_key, rules_digest, pair_canon[0], pair_canon[1])
+                pk_inflight = _state(h).setdefault("pk_inflight", {})
+                wait_ev = pk_inflight.get(inflight_key)
+                if wait_ev is None:
+                    gkey = api_key or os.environ.get("GEMINI_API_KEY", "").strip()
+                    t.require(bool(gkey), "未配置 Gemini 密钥，无法执行双向有声选片 PK。")
+                    rt["used"] = True
+                    my_ev = threading.Event()
+                    pk_inflight[inflight_key] = my_ev
+                    bytes_a, bytes_b, aud_a, aud_b = ca["bytes"], cb["bytes"], ca["has_audio"], cb["has_audio"]
+                else:
+                    my_ev = None
+
+            if wait_ev is not None:
+                wait_ev.wait(timeout=120.0)
+                with lock:
+                    existing_after = loop_memory.get_pk_evidence(
+                        t.DATA,
+                        account_scope=scope,
+                        opening_a=op_a,
+                        opening_b=op_b,
+                        track=trk,
+                        model_id=target_model,
+                        protocol_version=pver,
+                        bank_sha=bank_sha,
+                        rules_digest=rules_digest,
+                    )
+                if existing_after is not None:
+                    return h.send(_apply_margin_to_pk_record(existing_after, req_margin=margin_val, reused_flag=True, out_calls=0))
+                raise _HttpError(409, "同对视频的并发双向 PK 首轮未成功，请重新预检后重试（本次未新增外发请求）。", err_code="pk_concurrent_failed")
+
+            calls_executed = 0
+            try:
+                raw_pk = mm_engine.call_gemini_pk_swapped_pair(
+                    gkey, bytes_a, bytes_b,
+                    has_audio_a=aud_a, has_audio_b=aud_b, gepa_criteria=gepa_qs, model=target_model,
+                )
+                calls_executed = int(raw_pk.get("outbound_calls", 2))
+                raw_pa = float(raw_pk["p_a_when_first"])
+                raw_pb = float(raw_pk["p_b_when_first"])
+                comb = mm_engine.combine_swapped_pk(
+                    raw_pa, raw_pb,
+                    id_a="A", id_b="B", opening_a=op_a, opening_b=op_b, min_margin=margin_val,
+                )
+                card_a_out = raw_pk.get("card_a")
+                card_b_out = raw_pk.get("card_b")
+                if not isinstance(card_a_out, dict) or "feedback_status" not in card_a_out:
+                    card_a_out = mm_engine._build_audience_card(
+                        card_a_out if isinstance(card_a_out, dict) else {},
+                        audio_observed=aud_a,
+                        audio_note="本条源片无音轨，未听原声（仅看画面）。",
+                    )
+                if not isinstance(card_b_out, dict) or "feedback_status" not in card_b_out:
+                    card_b_out = mm_engine._build_audience_card(
+                        card_b_out if isinstance(card_b_out, dict) else {},
+                        audio_observed=aud_b,
+                        audio_note="本条源片无音轨，未听原声（仅看画面）。",
+                    )
+                payload_out = {
+                    "dry_run": False,
+                    "reused": False,
+                    "outbound_calls": calls_executed,
+                    "provenance": "server_bidirectional_pk",
+                    "official_recommendation": (comb["verdict"] == "decided"),
+                    "account_scope": scope,
+                    "track": trk,
+                    "bank_sha": bank_sha,
+                    "model_id": target_model,
+                    "protocol_version": pver,
+                    "gepa_rules_digest": rules_digest,
+                    "min_margin": margin_val,
+                    "opening_a": op_a,
+                    "opening_b": op_b,
+                    "raw_p_a_when_first": raw_pa,
+                    "raw_p_b_when_first": raw_pb,
+                    **comb,
+                    "diff_reason_ab": raw_pk.get("diff_reason_ab", ""),
+                    "diff_reason_ba": raw_pk.get("diff_reason_ba", ""),
+                    "gepa_criteria_used": raw_pk.get("gepa_criteria_used", list(gepa_qs)),
+                    "side_by_side_cards": {"A": card_a_out, "B": card_b_out},
+                }
+                with lock:
+                    rec_pk = loop_memory.record_pk_evidence(
+                        t.DATA,
+                        account_scope=scope,
+                        track=trk,
+                        model_id=target_model,
+                        protocol_version=pver,
+                        bank_sha=bank_sha,
+                        rules_digest=rules_digest,
+                        opening_a=op_a,
+                        opening_b=op_b,
+                        verdict_payload=payload_out,
+                    )
+                winning = _apply_margin_to_pk_record(
+                    rec_pk["record"],
+                    req_margin=margin_val,
+                    reused_flag=bool(rec_pk.get("reused")),
+                    out_calls=calls_executed,
+                )
+                winning["ledger_sha"] = rec_pk["ledger_sha"]
+                return h.send(winning)
+            except _HttpError:
+                raise
+            except Exception as exc:
+                raise _HttpError(
+                    502,
+                    f"双向选片 PK 云端调用中断（可能已发生 1–2 次请求与对应费用）：{exc}",
+                    err_code="pk_provider_failed",
+                    extra={"attempted_max_outbound_calls": 2},
+                ) from None
+            finally:
+                with lock:
+                    _state(h).setdefault("pk_inflight", {}).pop(inflight_key, None)
+                    my_ev.set()
+        if route == "/personal/loop/import-reference":
+            # Codex R102 next-layer bridge: import historical videos as strictly isolated reference memory!
+            body = _read_json(h, n, limit=1048576)
+            scope = str(body.get("account_scope") or "default").strip() or "default"
+            trk = str(body.get("track") or "other").strip()
+            tier = str(body.get("tier") or "tier1_local").strip()
+            t.require(tier in ("tier1_local", "tier2_multimodal", "tier3_flagship"), "tier 必须为 tier1_local / tier2_multimodal / tier3_flagship。")
+            default_model = (
+                "tier1_local_baseline" if tier == "tier1_local"
+                else ("gemini-4-neon" if tier == "tier3_flagship" else "doubao-seed-2-2-turbo-261215")
+            )
+            if "stage_id" in body:
+                return _import_staged(h, body, scope, trk, tier, default_model, api_key)
+            mod_in = str(body.get("modality") or "").strip()
+            has_aud = body.get("source_has_audio", False)
+            t.require(type(has_aud) is bool, "音轨状态须为布尔值。")
+            if not mod_in:
+                mod_in = (
+                    "local_strict_2s_slice" if tier == "tier1_local"
+                    else (("native_video_audio_2s" if has_aud else "native_video_silent_2s") if tier == "tier3_flagship" else "vision_6frame_strip_no_audio")
+                )
+            model_in = str(body.get("model_id") or default_model).strip()
+            bank_sha = loop_memory._norm_opt_bank(body.get("bank_sha"))
+            items = body.get("items")
+            with lock:
+                res_imp = loop_memory.import_history_references(
+                    t.DATA,
+                    account_scope=scope,
+                    track=trk,
+                    tier=tier,
+                    model_id=model_in,
+                    modality=mod_in,
+                    source_has_audio=has_aud,
+                    bank_sha=bank_sha,
+                    items=items,
+                )
+            return h.send(res_imp)
+        if route == "/personal/gepa/profile":
+            body = _read_json(h, n, limit=8192) if n > 0 else {}
+            scope = str(body.get("account_scope") or "default").strip() or "default"
+            trk = str(body.get("track") or "other").strip()
+            bank_sha = str(body.get("bank_sha") or "").strip() or None
+            with lock:
+                prof = loop_memory.load_gepa_profile(t.DATA, account_scope=scope, track=trk, bank_sha=bank_sha)
+            return h.send({"account_scope": scope, "track": trk, "bank_sha": bank_sha, "profile": prof})
+        if route == "/personal/gepa/validate":
+            # Codex R100 P0-C hardened:
+            #  - Server locks min_gap_hours >= 25.0 (rejects client lowering!).
+            #  - Client-submitted raw `rows` run STRICTLY as `sandbox_dry_run` (NEVER written into formal `gepa_profiles`!).
+            #  - Formal rule promotion requires server-traceable matured tickets (`source="server_ledger_tickets"`).
+            body = _read_json(h, n, limit=524288)
+            scope = str(body.get("account_scope") or "default").strip() or "default"
+            trk = str(body.get("track") or "other").strip()
+            bank_sha = str(body.get("bank_sha") or "").strip() or None
+            rows_in = body.get("rows")
+            cands_in = body.get("candidates")
+            raw_gap = body.get("min_gap_hours", mm_engine.MIN_GEPA_GAP_HOURS)
+            try:
+                gap_req = mm_engine._check_finite_number(raw_gap, "min_gap_hours", mm_engine.MIN_GEPA_GAP_HOURS, 720.0)
+            except ValueError:
+                raise _HttpError(
+                    400,
+                    f"GEPA 验证最小间隔由服务端强制锁定为 ≥{mm_engine.MIN_GEPA_GAP_HOURS:.0f} 小时，禁止客户端下调。",
+                    err_code="invalid_min_gap_hours",
+                ) from None
+            t.require(isinstance(rows_in, list) and isinstance(cands_in, list) and len(cands_in) > 0, "请提供时间递增的历史样本与候选 GEPA 问题列表。")
+            val_res = mm_engine.gepa_validate_candidates_stdlib(
+                rows_in, cands_in,
+                dev_end_idx=int(body.get("dev_end_idx", 0)),
+                val_start_idx=int(body.get("val_start_idx", 0)),
+                min_gap_hours=gap_req,
+            )
+            return h.send({
+                "mode": "sandbox_dry_run",
+                "saved_to_formal_profile": False,
+                "formal_promotion_allowed": False,
+                "notice": "客户端自报样本仅用于离线沙盒试算，不会写入正式本号专属留人规律库或影响正式选片外发；本号专属留人规律须来自服务端封存且满 24h 回流核对的票据。",
+                "validation": val_res,
+                "profile": None,
+            })
+        if route == "/personal/pk/swapped":
+            # Codex R96/R98/R100 P0-B hardened:
+            #  - NEVER trust client-supplied probabilities as official server_tickets_pk!
+            #  - Both tickets must belong to the EXACT same (account_scope, track, bank_sha, model_id)!
+            #  - Only reuses server-sealed bidirectional PK evidence matching full scope + current rules_digest,
+            #    and ALWAYS marks replay `reused=True, outbound_calls=0`!
+            body = _read_json(h, n, limit=32768)
+            scope = str(body.get("account_scope") or "default").strip()
+            ta_id = str(body.get("ticket_a") or "").strip()
+            tb_id = str(body.get("ticket_b") or "").strip()
+            if ta_id or tb_id:
+                t.require(bool(ta_id and tb_id and ta_id != tb_id), "使用票号选片必须同时提供两个不同的服务端封存票号。")
+                with lock:
+                    ra = loop_memory.get_ticket(t.DATA, ta_id)
+                    rb = loop_memory.get_ticket(t.DATA, tb_id)
+                t.require(ra is not None and rb is not None, "未找到对应的服务端封存票据。")
+                t.require(ra.get("provenance") == "server_sealed" and rb.get("provenance") == "server_sealed", "正式选片仅接受服务端真实封存票据。")
+                t.require(ra.get("account_scope") == scope and rb.get("account_scope") == scope, "两张待选票据必须属于当前同一账号。")
+                op_a, op_b = ra["opening_sha16"], rb["opening_sha16"]
+                t.require(op_a != op_b, "两条待比较视频的前 2 秒开头指纹完全相同，无需选片 PK。")
+                trk_a, trk_b = ra.get("track"), rb.get("track")
+                bank_a, bank_b = (ra.get("bank_sha") or None), (rb.get("bank_sha") or None)
+                mod_a, mod_b = ra.get("model_id"), rb.get("model_id")
+                compatible = (trk_a == trk_b and bank_a == bank_b and mod_a == mod_b)
+                ev = None
+                if compatible:
+                    with lock:
+                        gp = loop_memory.load_gepa_profile(t.DATA, account_scope=scope, track=str(trk_a or "other"), bank_sha=bank_a)
+                        rd = loop_memory.gepa_rules_digest([q["instructions"] for q in (gp or {}).get("accepted_questions", [])][:4])
+                        ev = loop_memory.get_pk_evidence(
+                            t.DATA,
+                            account_scope=scope,
+                            opening_a=op_a,
+                            opening_b=op_b,
+                            track=str(trk_a or "other"),
+                            model_id=str(mod_a or ""),
+                            protocol_version=mm_engine.PK_PROTOCOL_VERSION,
+                            bank_sha=bank_a,
+                            rules_digest=rd,
+                        )
+                if ev is not None:
+                    out = dict(ev["payload"])
+                    out["reused"] = True
+                    out["outbound_calls"] = 0
+                    out["decision_display_mode"] = "stored_original_decision"
+                    out["ticket_a"] = ta_id
+                    out["ticket_b"] = tb_id
+                    out["pk_id"] = ev["pk_id"]
+                    return h.send(out)
+                return h.send({
+                    "verdict": "abstain_no_server_evidence",
+                    "winner": None,
+                    "official_recommendation": False,
+                    "confidence_band": "abstain",
+                    "provenance": "server_tickets_no_bidirectional_evidence",
+                    "outbound_calls": 0,
+                    "track": trk_a if trk_a == trk_b else None,
+                    "bank_sha": bank_a if bank_a == bank_b else None,
+                    "opening_a": op_a,
+                    "opening_b": op_b,
+                    "ticket_a": ta_id,
+                    "ticket_b": tb_id,
+                    "reason": "两张票据对应范围内尚未封存服务端真实双向互换（AB/BA）对比证据，已强制弃权；请通过 /personal/pk/compare 执行双向盲比或并排回看。",
+                })
+            op_a = str(body.get("opening_a") or "").strip().lower()
+            op_b = str(body.get("opening_b") or "").strip().lower()
+            t.require(len(op_a) >= 8 and len(op_b) >= 8, "试算选片必须提供两条视频的有效开头指纹 opening_a 与 opening_b。")
+            verdict = mm_engine.combine_swapped_pk(
+                body.get("p_a_when_first"),
+                body.get("p_b_when_first"),
+                id_a=str(body.get("id_a") or ""),
+                id_b=str(body.get("id_b") or ""),
+                opening_a=op_a,
+                opening_b=op_b,
+                min_margin=body.get("min_margin", 0.03),
+            )
+            verdict["provenance"] = "client_sandbox_unverified"
+            verdict["official_recommendation"] = False
+            verdict["opening_a"] = op_a
+            verdict["opening_b"] = op_b
+            return h.send(verdict)
+        if route != "/personal/predict":
+            return h.send({}, code=404)
+        ext = get("ext").lower()
+        t.require(ext in ("mp4", "mov", "mkv", "webm") and n > 0, "请选择有效视频")
+        with tempfile.TemporaryDirectory() as d:
+            video = Path(d) / ("opening." + ext)
+            with video.open("xb") as fp:
+                remaining = n
+                while remaining:
+                    part = h._read_body(min(remaining, 1024 * 1024))
+                    t.require(len(part) > 0, "文件读取不完整")
+                    fp.write(part)
+                    remaining -= len(part)
+            with lock:
+                meta = t.bank_meta()
+                bank = feedback.check_bank(meta, get("bank_sha"), optional=True)
+                feedback.check_mode(meta, get("mode"))
+                rows = meta["rows"]
+                ans = t.submit(
+                    video,
+                    rows,
+                    get("mode"),
+                    get("consent") == "one-google-request",
+                    api_key=api_key,
+                    meta=meta,
+                )
+                # Match the answer to the snapshot that was actually used,
+                # including exact replays that do not create a new ticket.
+                ans = dict(ans, bank_sha=bank)
+                if not ans.get("historical"):
+                    try:
+                        tokens = _state(h).setdefault("lock_tokens", {})
+                        ans.update(feedback.preview(meta, ans, tokens))
+                        if ans.get("lock_token") and not ans["shadow"].get("ready"):
+                            ref = calibrate.reference(rows, ans["mode"])
+                            if ref is not None:
+                                ans["history_reference"] = ref
+                    except (KeyError, ValueError, TypeError, OSError):
+                        # The original ticket exists. Do not retry a potentially billable request.
+                        ans.update(lock_token=None, feedback_error="试映结果已保留，本机记录暂时无法核对。")
+            return h.send(ans)
+    except (feedback.Conflict, loop_memory.TicketConflict) as err:
+        return h.send({"error": str(err), "code": err.code}, code=409)
+    except _HttpError as err:
+        safe = err.message
+        if not re.match(r"^[\u4e00-\u9fff]", safe) or len(safe) > 180 or "\\" in safe or "/" in safe:
+            safe = "当前操作状态已冲突或失效，请重新预检"
+        payload = {"error": safe}
+        if err.err_code:
+            payload["code"] = err.err_code
+        payload.update(err.extra)
+        return h.send(payload, code=err.code)
+    except ValueError as err:
+        safe = str(err)
+        if not re.match(r"^[\u4e00-\u9fff]", safe) or len(safe) > 180 or "\\" in safe or "/" in safe:
+            safe = "输入或历史库不符合要求，请核对文件"
+        return h.send({"error": safe}, code=400)
+    except (ImportError, ModuleNotFoundError):
+        return h.send({"error": "当前模式缺少扩展依赖，请按说明安装后重启。未改用其他公式。"}, code=400)
+    except Exception:
+        return h.send({"error": "本次未出数。请检查历史库、空间及模型依赖。"}, code=400)

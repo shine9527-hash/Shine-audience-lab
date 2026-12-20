@@ -1,0 +1,77 @@
+{
+  "schema": "offline-verify-fixtures-v1",
+  "source": "synthetic_fixture_not_real_creator_data",
+  "note": "100% 合成离线演算夹具（非真实创作者视频与后台）。包含成功、输给前五、门关未启用、门开生效及多项负例校验。",
+  "cases": [
+    {
+      "id": "synthetic_win_gate_off",
+      "kind": "success_beats_baseline",
+      "description": "门关（n=0），合成 AI 估值 28.4% 比前五均值 34.0% 更接近实测 29.0%",
+      "prior_pairs": [],
+      "ai_raw_pct": 28.4,
+      "recent5_mean_pct": 34.0,
+      "actual_pct": 29.0,
+      "expected_gate_active": false,
+      "expected_adopted_pct": 28.4,
+      "expected_actual_delta_pp": 0.0,
+      "expected_error_pp": 0.6,
+      "expected_gain_vs_recent5_pp": 4.4
+    },
+    {
+      "id": "synthetic_loss_vs_recent5",
+      "kind": "failure_loses_to_recent5",
+      "description": "公开失败样例：合成 AI 估值 26.0%，实测 39.5%，输给前五均值 35.0%（误差 13.5 vs 4.5）",
+      "prior_pairs": [],
+      "ai_raw_pct": 26.0,
+      "recent5_mean_pct": 35.0,
+      "actual_pct": 39.5,
+      "expected_gate_active": false,
+      "expected_adopted_pct": 26.0,
+      "expected_actual_delta_pp": 0.0,
+      "expected_error_pp": 13.5,
+      "expected_gain_vs_recent5_pp": -9.0
+    },
+    {
+      "id": "synthetic_gate_off_nonzero_candidate",
+      "kind": "gate_off_with_candidate",
+      "description": "仅 2 条历史，候选试算偏移 +6.0 点，但未满 3 条门关，实际采用偏移必须为 0.0",
+      "prior_pairs": [[20.0, 35.0], [20.0, 35.0]],
+      "ai_raw_pct": 30.0,
+      "recent5_mean_pct": null,
+      "actual_pct": 34.0,
+      "expected_gate_active": false,
+      "expected_adopted_pct": 30.0,
+      "expected_actual_delta_pp": 0.0,
+      "expected_error_pp": 4.0,
+      "expected_gain_vs_recent5_pp": null
+    },
+    {
+      "id": "synthetic_gate_on_after_3_matching",
+      "kind": "gate_on_applied",
+      "description": "3 条同配置历史均低估 10 点，门控开启，实际采用偏移 +5.0 点（30.0 -> 35.0），实测 40.0 误差 5.0 点（原值 10.0）",
+      "prior_pairs": [[30.0, 40.0], [30.0, 40.0], [30.0, 40.0]],
+      "ai_raw_pct": 30.0,
+      "recent5_mean_pct": null,
+      "actual_pct": 40.0,
+      "expected_gate_active": true,
+      "expected_adopted_pct": 35.0,
+      "expected_actual_delta_pp": 5.0,
+      "expected_error_pp": 5.0,
+      "expected_gain_vs_recent5_pp": null
+    },
+    {
+      "id": "synthetic_upper_clamp_delta",
+      "kind": "clamp_boundary",
+      "description": "原值 94.0% + 候选偏移 6.25 点触顶 95.0%，实际采用偏移必须等于 95.0 - 94.0 = +1.0 点",
+      "prior_pairs": [[80.0, 90.0], [80.0, 90.0], [80.0, 90.0], [80.0, 90.0], [80.0, 90.0]],
+      "ai_raw_pct": 94.0,
+      "recent5_mean_pct": null,
+      "actual_pct": 96.0,
+      "expected_gate_active": true,
+      "expected_adopted_pct": 95.0,
+      "expected_actual_delta_pp": 1.0,
+      "expected_error_pp": 1.0,
+      "expected_gain_vs_recent5_pp": null
+    }
+  ]
+}
