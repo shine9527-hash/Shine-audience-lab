@@ -4,7 +4,7 @@
 > **哪怕 0 元纯本地版，2 秒跳出预测误差也比直接问多模态裸模型直接降低 50% 以上（全 7 组历史回放直降 54.0%）；**  
 > **严切前 2 秒原生有声视频 + 双向互换去偏见，跨赛道高置信选片命中率达 85.7%，稳定垂类误差压进 1.6–4.1 个百分点，用自己的 24h 真实数据持续核对进化。**
 
-[简体中文](README.md) · [English](README.en.md) · [30 秒启动与密钥配置](AI_SETUP.md) · [能力边界与口径说明](CAPABILITY_MATRIX.md)
+**[📦 直接下载 v1.0.0 安装包（ZIP）](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)** · [简体中文](README.md) · [English](README.en.md) · [30 秒启动与密钥配置](AI_SETUP.md) · [能力边界与口径说明](CAPABILITY_MATRIX.md)
 
 ![Shine AI 虚拟观众实验室 v1.0 创作者版暗黑放映厅实机界面](examples/v1-creator-home.png)
 
