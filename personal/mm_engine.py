@@ -805,8 +805,13 @@ def normalize_gepa_criteria(criteria: list[str] | None) -> list[str]:
     return out
 
 
+# A visual label alone never licenses the rest of a sentence as a quotation.
 _VISUAL_CAPTION_PHRASE_RE = re.compile(
-    r"(?:字幕|屏显|画面文字|花字|标题栏?|弹窗文字|招牌上?)(?:上|里|中)?(?:写着|写有|写|显示|标注|标着|打着|打出)?(?:[「『“\"《][^」』”\"》]{1,40}[」』”\"》]|[^\s，。！？；：,.;!?]{1,24})"
+    r"(?:(?:字幕|屏显|画面文字|花字|标题栏?|弹窗文字|招牌上?)(?:上|里|中)?"
+    r"(?:(?:写着|写有|写|显示|标注|标着|打着|打出)\s*[：:]?\s*|[：:]\s*|(?=[「『“\x22《]))"
+    r"|\b(?:caption|subtitle|on-screen text)\s+(?:reads|says|shows)\s*[:：]?\s*(?=[“\x22]))"
+    r"(?:[「『“\x22《][^」』”\x22》]{1,40}[」』”\x22》]|(?:原声大碟|背景音乐|原声带)(?=$|[\s，。！？；：,.;!?]))",
+    re.IGNORECASE,
 )
 
 _UNGROUNDED_AUDIO_CLAIM_RE = re.compile(

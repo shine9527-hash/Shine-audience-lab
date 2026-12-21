@@ -256,17 +256,22 @@ class TestV110TruthfulStatusAndShadow(unittest.TestCase):
         self.assertIn("字幕里的半价", c_mix["motive_practical_buyer"])
         self.assertFalse(c_mix["motive_dual_present"])
 
-        # Codex R155 RC2 P1: Chinese/English audio hallucinations stripped while quoted captions stay intact!
+        # Codex R155 RC2/RC3 P1: Chinese/English audio hallucinations stripped while explicit quoted captions stay intact!
         for bad_txt in [
             "鼓点一响，我就想等反转",
             "老板扯着嗓子吆喝，太刺耳了",
             "画外音说只要九块九",
             "The narrator sounds annoyed",
             "字幕写着半价，但听到音乐太吵",
+            "字幕太小但配乐很吵",
+            "字幕一出就听到老板吆喝",
+            "字幕写着半价但背景音乐太吵",
+            "字幕写着“半价”但背景音乐太吵",
+            "Closed caption reads “Live music” but I hear yelling",
         ]:
             cc = mm_engine._build_audience_card({"felt_first_reaction": bad_txt}, audio_observed=False, audio_note="无声")
             self.assertEqual(cc["felt_first_reaction"], "", f"should strip: {bad_txt}")
-        for ok_txt in ["字幕写着半价", "字幕写着原声大碟"]:
+        for ok_txt in ["字幕写着半价", "字幕写着原声大碟", "字幕写着“原声大碟”", "字幕写着：原声大碟", "The caption reads “Live music”", "画面文字很清楚，前台在收银"]:
             cc = mm_engine._build_audience_card({"felt_first_reaction": ok_txt}, audio_observed=False, audio_note="无声")
             self.assertEqual(cc["felt_first_reaction"], ok_txt, f"should keep: {ok_txt}")
 

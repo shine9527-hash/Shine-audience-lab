@@ -616,6 +616,27 @@ def settle_actual(
 
     if led.get("unpublished",{}).get(target.get("ticket_id")) is True:
         raise TicketConflict("该片已标记为没发，请先恢复待核对。", code="trial_shelved")
+    # Codex R155 RC3 P2: Convert any legacy out-of-window settled record BEFORE any early-return write!
+    if (
+        target.get("status") == "settled"
+        and not _explicit_mature(target)
+        and target.get("observation_age_bucket") == "settled_24h_plus"
+        and not target.get("late_archive")
+    ):
+        old_late = {
+            k: target.get(k)
+            for k in (
+                "actual_pct", "observed_at_epoch", "observation_time_source", "hours_since_publish",
+                "settled_at_epoch", "settled_at", "err_pp", "abs_err_pp",
+            )
+        }
+        old_late["source"] = "legacy_settled_24h_plus"
+        target.setdefault("late_archives", []).append(old_late)
+        target["late_archive"] = old_late
+        target["status"] = "pending"
+        for k in ("actual_pct", "err_pp", "abs_err_pp", "settled_at_epoch", "settled_at",
+                  "expert_abs_errors_18", "shadow_challenger_eval"):
+            target[k] = None
     ep = _now_epoch(now_epoch)
     created_ep = float(target.get("created_at_epoch") or ep)
 
@@ -676,27 +697,6 @@ def settle_actual(
     hours_since_pub = delta_ms / 3_600_000.0
     if target["provenance"] == "server_sealed" and MIN_SETTLE_MS <= delta_ms <= MAX_SETTLE_MS:
         check_publication(led, scope, target["track"], op16, pub_ep, obs_ep, act)
-    # Codex R155 RC2 New P0: Preserve any legacy out-of-window settled reading before first RC3 write!
-    if (
-        target.get("status") == "settled"
-        and not _explicit_mature(target)
-        and target.get("observation_age_bucket") == "settled_24h_plus"
-        and not target.get("late_archive")
-    ):
-        old_late = {
-            k: target.get(k)
-            for k in (
-                "actual_pct", "observed_at_epoch", "observation_time_source", "hours_since_publish",
-                "settled_at_epoch", "settled_at", "err_pp", "abs_err_pp",
-            )
-        }
-        old_late["source"] = "legacy_settled_24h_plus"
-        target.setdefault("late_archives", []).append(old_late)
-        target["late_archive"] = old_late
-        target["status"] = "pending"
-        for k in ("actual_pct", "err_pp", "abs_err_pp", "settled_at_epoch", "settled_at",
-                  "expert_abs_errors_18", "shadow_challenger_eval"):
-            target[k] = None
     target["published_at_epoch"] = pub_ep
     target["published_at_locked"] = True
 
@@ -1065,7 +1065,7 @@ def trial_status(data_dir, scope, track, ticket_id, op, shelve):
     led=load_ledger(data_dir)
     row=next((r for r in led["records"] if r.get("account_scope")==scope and r.get("track")==track
             and r.get("ticket_id")==ticket_id and r.get("opening_sha16")==op and r.get("provenance")=="server_sealed"
-            and r.get("status")=="pending" and r.get("maturity") in ("unsettled", "late_archive")),None)
+            and r.get("status")=="pending" and r.get("maturity") in ("unsettled", "late_archive", "early_preview")),None)
     if not row or bool(led.get("unpublished",{}).get(ticket_id))==shelve:
         return False
     led.setdefault("unpublished",{})[ticket_id]=shelve
@@ -1138,15 +1138,17 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
         r for r in scoped
         if r.get("provenance") == "server_sealed"
         and not r.get("is_experimental")
+        and not (r.get("status") == "settled" and r.get("maturity") == "settled_24h" and _explicit_mature(r))
         and (
-            r.get("maturity") == "late_archive"
+            bool(r.get("late_archive") or r.get("late_archives"))
+            or r.get("maturity") == "late_archive"
             or (r.get("status") == "settled" and not _explicit_mature(r) and r.get("observation_age_bucket") == "settled_24h_plus")
         )
     ]
     pending = [
         r for r in scoped
         if r.get("status") == "pending"
-        and r.get("maturity") in ("unsettled", "late_archive")
+        and r.get("maturity") in ("unsettled", "late_archive", "early_preview")
         and not led.get("unpublished", {}).get(r.get("ticket_id"))
     ]
     sandbox_records = [r for r in scoped if r.get("provenance") != "server_sealed"]
