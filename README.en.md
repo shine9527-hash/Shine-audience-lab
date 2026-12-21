@@ -13,6 +13,13 @@ Drop your videos into a local dark-cinema browser room to inspect the first 2 se
 - **macOS / Linux**: Run `python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`, then open `http://127.0.0.1:8800/`.
 - **No clips or API key yet?** Open "单条试映" → "免费看 5 种模拟反应" to inspect the built-in 2-second sample locally for free. The UI is in Simplified Chinese.
 
+### What's New in `v1.1` & Local-Shop Vertical Research Progress (R114–R154)
+
+- **Truthful single-clip status (level reference vs. content adjustment)**: When you have imported historical clips but `0` matured 24h official error steps yet, the server and UI explicitly label the figure as your historical level reference (`content_adjustment_enabled=false`, distinct from `active_zero_delta`) and separate the per-clip audience feedback below from the account-level baseline.
+- **R154 dual-motive viewer feedback**: Reusing the same single multimodal call (zero extra requests), feedback now walks through *what I saw/heard → what I am waiting for* (splitting *practical/buying intent* vs. *casual browser* when a concrete item/place/topic is shown) → *what makes me swipe away → one concrete edit*. Silent and 6-frame vision tiers strictly forbid audio fabrication, and feedback never alters the numeric ticket.
+- **Zero-extra-cost shadow challenger (`causal_joint_ridge_stdlib`) + same-batch 24h reconciliation**: Every Tier 2/3 single-clip preview now logs an independent research-only joint-ridge shadow estimate using all eligible same-account, same-config references (`0` extra API calls; never overwrites official predictions). On 24h settlement, official predictions, historical mean, frozen baseline, and the shadow challenger are reconciled over the exact same settled batch.
+- **Local-shop (`本地探店`) offline research progress (honest boundary)**: On a 97-clip continuous local-shop dataset (end-30 fixed causal replay), bare native-audio estimation averaged `9.39` pp MAE, visible mean `9.25` pp, and public 18d `7.37` pp; our local-shop research line (R117–R118) reached **`4.67–4.93` pp** on 2s swipe rate (**`3.38–3.49` pp** on 5s, **`13/15`** contemporaneous ranking), and R154 found split buyer-vs-browser expectations on **`42/69`** subject-present openings. On import-only cold starts (`0` official errors), the `v1.1` shadow challenger cut end-30 MAE from `9.00` to **`7.39` pp** (`7.72` pp with 10 refs, `7.34` pp with 30 refs). *Boundary:* R117–R118 numeric scoring remains offline single-track research (and R154's numeric offset was rejected after leave-2-out and 5s checks) — it is not claimed as default cross-track web accuracy.
+
 ---
 
 ## Classic Offline Archive & Earlier Research Notes

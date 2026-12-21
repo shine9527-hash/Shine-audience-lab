@@ -7560,14 +7560,26 @@ function mountShineStudio(auth) {
         else{el('returnTitle').scrollIntoView({block:'start'});el('receipts').querySelector('.entry .line')?.focus({preventScroll:true})}
       },'primary'):btn('试映新片',()=>go('solo'),'primary');
       top.append(summary);if(el('importer').hidden)top.append(next);slot.append(top);
-      const g=d.paired_vs_mean_baseline,delta=g?.paired_gain_vs_mean_pp,m=d.recent_error_change;
+      const g=d.paired_vs_mean_baseline,delta=g?.paired_gain_vs_mean_pp,m=d.recent_error_change,sb=d.same_batch_comparison;
       if(!n)return;
       const perf=node('div','','perf');
       perf.append(node('b',Number.isFinite(m?.all_mae)?'预测与实测平均相差 '+m.all_mae+' 个百分点':'预测和实测差多少？'));
-      if(g?.n_paired&&Number.isFinite(delta)){
+      if(sb?.n_compared&&Number.isFinite(sb.official_gain_vs_mean_pp)){
+        const diff=sb.official_gain_vs_mean_pp;
+        const vs=diff>0?'平均少错 '+diff+' 个百分点':diff<0?'平均多错 '+Math.abs(diff)+' 个百分点':'平均误差相同';
+        const extra=Number.isFinite(sb.official_mae)&&Number.isFinite(sb.mean_mae)?'（正式预估 '+sb.official_mae+' 点 vs 旧片平均 '+sb.mean_mae+' 点'+(Number.isFinite(sb.frozen_ref_mae)?' vs 初始冻结参考 '+sb.frozen_ref_mae+' 点':'')+'）':'';
+        perf.append(node('p','同样核对的 '+sb.n_compared+' 条里，比旧片平均更接近实际的有 '+sb.official_wins_vs_mean+' 条，'+vs+extra+'。'));
+      }else if(g?.n_paired&&Number.isFinite(delta)){
         const vs=delta>0?'平均少错 '+delta+' 个百分点':delta<0?'平均多错 '+Math.abs(delta)+' 个百分点':'平均误差相同';
-        perf.append(node('p','对照同一批新片，试映和直接用旧片平均值相比，'+vs+'。'+g.n_paired+' 次对照中，试映有 '+g.wins_vs_mean+' 次更接近实测。'));
+        perf.append(node('p','同样核对的 '+g.n_paired+' 条里，比旧片平均更接近实际的有 '+g.wins_vs_mean+' 条，'+vs+'。'));
       }else perf.append(node('p','先用同一种试映方式导入 5 条同类旧片，再试映并核对一条新片。这里会比较预测和历史均值谁更接近实测。','hint'));
+      if(sb?.shadow_challenger?.n_compared>0&&Number.isFinite(sb.shadow_challenger.challenger_mae)){
+        const sc=sb.shadow_challenger,det=node('details');
+        det.append(node('summary','研究对照 · 联合回归旁路同批对账（'+sc.n_compared+' 条 · 不改正式预估）'));
+        const vsM=Number.isFinite(sc.gain_vs_mean_pp)?(sc.gain_vs_mean_pp>0?'少错 '+sc.gain_vs_mean_pp+' 点':sc.gain_vs_mean_pp<0?'多错 '+Math.abs(sc.gain_vs_mean_pp)+' 点':'误差相同'):'';
+        det.append(node('p','同样核对的 '+sc.n_compared+' 条里，联合回归旁路平均误差 '+sc.challenger_mae+' 点（正式预估 '+sc.official_mae+' 点 · 旧片平均 '+sc.mean_mae+' 点），比旧片平均更接近实际的有 '+sc.wins_vs_mean+' 条（'+vsM+'），比正式预估更接近的有 '+sc.wins_vs_official+' 条。仅作研究对照。','hint'));
+        perf.append(det);
+      }
       if(Number.isFinite(m?.early_half_mae)&&Number.isFinite(m?.late_half_mae)&&groups.length===1)
         perf.append(node('p','前半批平均相差 '+m.early_half_mae+' 个百分点，后半批相差 '+m.late_half_mae+' 个百分点。两批作品不同，不能单凭这点判断原因。','hint'));
       for(const x of groups){
@@ -7954,11 +7966,20 @@ function mountShineStudio(auth) {
       box.append(node('h2',yes?'推荐开头 '+r.winner:r.verdict==='too_close'?'差距太小，暂不推荐':'两次选择不一致，暂不推荐'));
       box.append(node('p',yes?'交换顺序后，两次都选了同一条。':'请并排回看前 2 秒，再分别听听两条的原声。'));
     }else{
-      const p=r.prediction,n=r.effective_reference_count??r.settled_history_count??0,imp=r.imported_reference_count||0,settled=r.settled_prepublish_count??(n-imp),l=p.n_matured_error_steps||0;
+      const p=r.prediction,n=p.reference_count??r.effective_reference_count??r.settled_history_count??0,imp=p.imported_reference_count??r.imported_reference_count??0,settled=p.official_settled_count??r.settled_prepublish_count??(n-imp),l=p.matured_error_steps_used??p.n_matured_error_steps??0;
       const local=tier===0;
-      const stats=node('div','','stats'),value=node('div',local?'2 秒跳出参考值':'预计 2 秒跳出率'),info=node('div');
+      const adjOff=p.content_adjustment_enabled===false,adjOn=p.content_adjustment_enabled===true;
+      const adjStatus=String(p.content_adjustment_status||''),levelKind=String(p.level_reference_kind||'');
+      const adjDelta=Number(p.content_adjustment_pp??p.delta_pp??0);
+      const primaryTitle=local?'2 秒跳出参考值':(!local&&n>=5&&adjOff?(levelKind==='dynamic_fixed_share'?'你这类旧片的近期参考':'你这类旧片，前两秒平均有多少人划走'):'预计 2 秒跳出率');
+      const stats=node('div','','stats'),value=node('div',primaryTitle),info=node('div');
       value.append(node('b',Number(p.predicted_pct).toFixed(1)+'%'));
-      info.append(node('strong',(n>=5?'本次参考 ':'匹配到 ')+n+' 条'),node('div','旧片 '+imp+' 条 · 正式核对 '+settled+' 条'),node('div',local?'仅作历史参照':'已用 '+l+' 次误差校正'));
+      const adjLine=local?'仅作历史参照 · 未启用内容修正':
+        adjOff?'内容修正：尚未启用（已用 0 次误差校正）':
+        adjStatus==='active_zero_delta'?'内容修正：已启用（已用 '+l+' 次误差校正 · 本次修正 0.0 点）':
+        adjOn?'内容修正：已启用（已用 '+l+' 次误差校正 · '+(adjDelta>=0?'+':'')+adjDelta.toFixed(1)+' 点）':
+        '已用 '+l+' 次误差校正';
+      info.append(node('strong',(n>=5?'本次参考 ':'匹配到 ')+n+' 条'),node('div','导入旧片 '+imp+' 条 · 正式核对 '+settled+' 条'),node('div',adjLine));
       const mean=p.controls?.mean;
       stats.append(value);
       if(n>0&&Number.isFinite(mean)){
@@ -7970,8 +7991,16 @@ function mountShineStudio(auth) {
       stats.append(info);
       const text=local?(n<5?'同类记录还不足 5 条，35% 是固定起点。':'按历史跳出率估算，未分析新片内容。'):
         n<5?'这次按新片内容估算。再积累 '+(5-n)+' 条同方式的匹配记录，才会用历史数据调整预测。':
-        l?'已经用过去的预测误差调整估计。':'已开始参考旧片，等下一次核对后再根据误差调整。';
+        adjOff?'当前仅显示旧片水平参考，单条内容修正尚未启用（换不同新片时参考值不变属正常）。发前保存这次判断，发布满 24 小时回来填真实结果，看它有没有猜得更准。':
+        adjStatus==='active_zero_delta'?'已启用内容修正（已用 '+l+' 次正式核对误差），这条新片的内容修正幅度刚好约 0.0 个百分点。':
+        '已结合本号旧片水平与 '+l+' 次正式核对误差，按这条新片内容做了修正。';
       box.append(stats,node('p',text,'hint'));
+      if(!local&&p.shadow_challenger?.status==='ready'&&Number.isFinite(p.shadow_challenger.predicted_pct)){
+        const sc=p.shadow_challenger,sd=Number(sc.delta_from_level_pp||0),det=node('details');
+        det.append(node('summary','研究对照 · 联合回归旁路参考：'+Number(sc.predicted_pct).toFixed(1)+'%（默认不改正式预估）'));
+        det.append(node('p','同批复用 '+sc.reference_count+' 条同配置历史（含导入旧片），不增加任何云端请求。相对旧片水平 '+(sd>=0?'+':'')+sd.toFixed(1)+' 点；发布满 24 小时回填后会在「我的观众」同批对账，当前不影响上方正式预估。','hint'));
+        box.append(det);
+      }
       listSources(box,p.reference_snapshot);
       if(r.reused)box.append(node('p','保留第一次试映结果。后来补充或更正的数据会用于新的开头。','hint'));
       if(p.previously_imported)box.append(node('p','这个开头已导入过，初次重看不加入待核对。','hint'));
@@ -8002,7 +8031,7 @@ function mountShineStudio(auth) {
     }
     const cards=pk?[r.side_by_side_cards?.A,r.side_by_side_cards?.B]:[r.audience_card];
     const local=cards[0]?.feedback_status==='local_level_only'&&!pk;
-    feedback.append(node('h2',local?'本机参考说明':(pk?'两个开头的模拟反馈':'观众反应摘要')),node('p',local?'只用本机记录。':pk?'每列对应一条视频。以下是 AI 对两类反应的推测，非真人投票。':'留下、划走是两种可能的反应。这里展示 AI 推测，非真人访谈。','hint'));
+    feedback.append(node('h2',local?'本机参考说明':(pk?'两个开头的模拟反馈':'这条新片的观众反应')),node('p',local?'只用本机记录。':pk?'每列对应一条视频。以下是 AI 对两类反应的推测，非真人投票。':'这条反馈只针对你刚放进来的前 2 秒内容，不影响上方正式参考值；以下为 AI 推测，非真人访谈。','hint'));
     if(local)feedback.append(node('p','本机只参考历史水平，没有看画面或听原声。想看观众感受，请切换到 AI 试映。','note'));
     else{
       const grid=node('div','','grid'+(pk?'':' one'));
@@ -8011,12 +8040,22 @@ function mountShineStudio(auth) {
         if(!c||c.missing_notice)feedback.append(node('p',(pk?(i?'B · ':'A · '):'')+(c?.missing_notice||'本次没有生成观众反馈，请回看前 2 秒。'),'hint note'));
       }
       if(cards.some(c=>c?.feedback_present)){
-        for(const [key,name,sym] of [
-          ['seen_0_2s','看到什么','eye'],['heard_0_2s','听到什么','sound'],['felt_first_reaction','第一感受','heart'],
-          ['behavior_who_stays','谁会留下','user'],['behavior_who_leaves','谁会划走','arrow'],['one_line_edit_tip','试着这样改','edit']]){
+        const hasWait=!pk&&cards.some(c=>c?.waiting_for);
+        const hasDual=!pk&&cards.some(c=>c?.motive_dual_present&&(c?.motive_practical_buyer||c?.motive_casual_browser));
+        const rows=[['seen_0_2s','看到什么','eye'],['heard_0_2s','听到什么','sound']];
+        if(hasWait)rows.push(['waiting_for','我在等什么','heart']);
+        else rows.push(['felt_first_reaction','第一感受','heart']);
+        if(hasDual){
+          rows.push(['motive_practical_buyer','想实用/消费的人','user'],['motive_casual_browser','看热闹路人','user']);
+        }
+        rows.push(['behavior_who_stays','谁会留下','user'],[hasWait?'leave_trigger':'behavior_who_leaves',hasWait?'什么情况下会划走':'谁会划走','arrow'],['one_line_edit_tip',pk?'试着这样改':'只改一处','edit']);
+        for(const [key,name,sym] of rows){
           const cls=sym==='edit'?' tip':'';
           const lab=node('div',name,'label'+cls);lab.prepend(icon(sym));grid.append(lab);
-          for(const c of cards)grid.append(node('div',String(c?.[key]||'未提供').replace(/^\s*[（(]演示[）)]\s*/,''),cls));
+          for(const c of cards){
+            const rawVal=(key==='leave_trigger'?(c?.leave_trigger||c?.behavior_who_leaves):c?.[key])||'未提供';
+            grid.append(node('div',String(rawVal).replace(/^\s*[（(]演示[）)]\s*/,''),cls));
+          }
         }
         feedback.append(grid);
       }

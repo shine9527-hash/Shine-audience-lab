@@ -29,7 +29,7 @@ import tempfile
 import urllib.error
 import urllib.request
 
-VERSION = "mm-engine-v0.9.5"
+VERSION = "mm-engine-v1.1.0"
 
 UNIVERSAL_18D_KEYS = (
     "q_ad_preach_tone",
@@ -825,9 +825,14 @@ def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str) -
     stays = str(src.get("behavior_who_stays") or "").strip()[:120]
     leaves = str(src.get("behavior_who_leaves") or "").strip()[:120]
     tip = str(src.get("one_line_edit_tip") or "").strip()[:160]
+    waiting_for = str(src.get("waiting_for") or "").strip()[:140]
+    motive_buyer = str(src.get("motive_practical_buyer") or "").strip()[:120]
+    motive_casual = str(src.get("motive_casual_browser") or "").strip()[:120]
+    leave_trigger = str(src.get("leave_trigger") or "").strip()[:140]
     expected_texts = [seen, raw_heard, felt, stays, leaves, tip] if audio_observed else [seen, felt, stays, leaves, tip]
     filled_cnt = sum(1 for x in expected_texts if x)
-    if filled_cnt == 0:
+    extra_cnt = sum(1 for x in (waiting_for, motive_buyer, motive_casual, leave_trigger) if x)
+    if filled_cnt == 0 and extra_cnt == 0:
         status = "missing_feedback"
         missing_notice = "本次没有生成观众反馈（模型仅返回了数值结果，未补写猜想，请并排回看前 2 秒原片）。"
     elif filled_cnt < len(expected_texts):
@@ -838,16 +843,22 @@ def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str) -
         missing_notice = ""
     return {
         "schema": "audience-card-4plus1-v1",
+        "feedback_upgrade": "r154-dual-motive-v1",
         "is_simulated_feedback": True,
         "disclaimer": "以下为 AI 观众模拟视角，非真实真人访谈。",
         "text_sections_count": 6,
         "feedback_status": status,
-        "feedback_present": bool(filled_cnt > 0),
+        "feedback_present": bool(filled_cnt > 0 or extra_cnt > 0),
         "missing_notice": missing_notice,
         "audio_observed": bool(audio_observed),
         "seen_0_2s": seen,
         "heard_0_2s": heard,
         "felt_first_reaction": felt,
+        "waiting_for": waiting_for,
+        "motive_dual_present": bool(motive_buyer or motive_casual),
+        "motive_practical_buyer": motive_buyer,
+        "motive_casual_browser": motive_casual,
+        "leave_trigger": leave_trigger,
         "behavior_who_stays": stays,
         "behavior_who_leaves": leaves,
         "one_line_edit_tip": tip,
@@ -859,6 +870,7 @@ def build_local_tier1_audience_card() -> dict:
     """Honest Audience Card placeholder for Tier 1 local-only baseline (never fabricates visual/audio feedback)."""
     return {
         "schema": "audience-card-4plus1-v1",
+        "feedback_upgrade": "r154-dual-motive-v1",
         "is_simulated_feedback": False,
         "disclaimer": "本机入门档不调用多模态模型，仅基于本号历史水平做参考。",
         "text_sections_count": 6,
@@ -869,6 +881,11 @@ def build_local_tier1_audience_card() -> dict:
         "seen_0_2s": "",
         "heard_0_2s": "本机入门档未调用多模态模型，未看画面也未听原声。",
         "felt_first_reaction": "",
+        "waiting_for": "",
+        "motive_dual_present": False,
+        "motive_practical_buyer": "",
+        "motive_casual_browser": "",
+        "leave_trigger": "",
         "behavior_who_stays": "",
         "behavior_who_leaves": "",
         "one_line_edit_tip": "",
@@ -897,20 +914,26 @@ def call_gemini_neon_native_mp4(
         prompt = (
             "你是抖音手机端真实多模态观众理解器（非影评人）。请认真观看并细听这条严格截断的前 2.0 秒原生有声视频，"
             "严格基于画面、动作、字幕、人声语气与配乐，为 18 项感受逐项打 0 到 10 的整数分（0=完全没有，10=极强），"
-            "并按「看到啥 / 听到啥 / 感受到啥 / 谁会留下 / 谁会划走 + 1 句怎么改」给出结构化观众反馈。严禁编造 2 秒后的内容。\n"
+            "并给出结构化观众反馈：看到啥 / 听到啥 / 感受到啥 / 我在等什么（若有明确商品、优惠或实用对象，分别写出“想消费/想用的人”和“随手看热闹路人”各自在等什么，没有明确对象则留空）/ 什么情况下会划走 / 谁会留谁会划 / 只改一处。"
+            "严禁编造 2 秒后的画面、未说出的对白、未出现的人数或离场秒数；前 2 秒看不到后段，写“还在等…”即可。\n"
             + f'请只输出严格 JSON：{{{keys_json}, "seen_0_1s": "25字内", "seen_1_2s": "25字内", "seen_0_2s": "40字内画面证据", '
             + '"heard_0_2s": "35字内原声证据", "felt_first_reaction": "35字内第一感受", '
-            + '"behavior_who_stays": "30字内谁可能留下", "behavior_who_leaves": "30字内谁容易划走", "one_line_edit_tip": "40字内具体改片动作"}}'
+            + '"waiting_for": "35字内此刻还在等什么", "motive_practical_buyer": "30字内想消费/想用的人在等什么，无明确对象留空", '
+            + '"motive_casual_browser": "30字内看热闹路人在等什么，无明确对象留空", "leave_trigger": "35字内什么情况下会划走", '
+            + '"behavior_who_stays": "30字内谁可能留下", "behavior_who_leaves": "30字内谁容易划走", "one_line_edit_tip": "40字内只改一处的具体动作"}}'
         )
     else:
         prompt = (
             "你是抖音手机端视觉观众理解器（非影评人）。注意：本次片段不含原声（无音轨或开头静音），"
             "严禁编造、臆测或评价任何声音、人声或配乐！请仅基于严格截断的前 2.0 秒可见画面、动作与字幕，"
             "为 18 项感受逐项打 0 到 10 的整数分（0=完全没有，10=极强；纯听觉项无声音依据请按 0 处理），"
-            "并按「看到啥 / 感受到啥 / 谁会留下 / 谁会划走 + 1 句画面怎么改」给出结构化反馈。严禁编造 2 秒后的画面。\n"
+            "并给出结构化反馈：看到啥 / 感受到啥 / 我在等什么（有明确对象时区分想实用的人与看热闹路人，无明确对象留空）/ 什么情况下会划走 / 谁会留谁会划 / 只改一处画面。"
+            "严禁编造 2 秒后的画面、对白、人数或离场秒数；看不到后段写“还在等…”即可。\n"
             + f'请只输出严格 JSON：{{{keys_json}, "seen_0_1s": "25字内", "seen_1_2s": "25字内", "seen_0_2s": "40字内画面证据", '
-            + '"felt_first_reaction": "35字内第一感受", "behavior_who_stays": "30字内谁可能留下", '
-            + '"behavior_who_leaves": "30字内谁容易划走", "one_line_edit_tip": "40字内具体画面改法"}}'
+            + '"felt_first_reaction": "35字内第一感受", "waiting_for": "35字内此刻还在等什么", '
+            + '"motive_practical_buyer": "30字内想实用的人在等什么，无明确对象留空", '
+            + '"motive_casual_browser": "30字内看热闹路人在等什么，无明确对象留空", "leave_trigger": "35字内什么情况下会划走", '
+            + '"behavior_who_stays": "30字内谁可能留下", "behavior_who_leaves": "30字内谁容易划走", "one_line_edit_tip": "40字内只改一处的具体画面动作"}}'
         )
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key.strip()}"
     payload = {
@@ -972,11 +995,13 @@ def call_openai_compat_18d(
         raise ValueError("未提供多模态 API 密钥。")
     keys_json = ", ".join(f'"{k}": 5' for k in UNIVERSAL_18D_KEYS)
     prompt = (
-        "你是抖音手机端视觉观众理解器。请认真查看这张按时间顺序排列的前 2.0 秒 6 格关键帧画面（仅画面与字幕，不含原声，严禁编造声音），"
-        "为 18 项感受打 0 到 10 的整数分，并按「看到啥 / 感受到啥 / 谁会留下 / 谁会划走 + 1 句画面怎么改」给出结构化反馈。\n"
+        "你是抖音手机端视觉观众理解器。请认真查看这张按时间顺序排列的前 2.0 秒 6 格关键帧画面（仅画面与字幕，不含原声，严禁编造声音或对白），"
+        "为 18 项感受打 0 到 10 的整数分，并按「看到啥 / 感受到啥 / 我在等什么（有明确对象时区分想消费/想实用的人与看热闹路人，无明确对象留空）/ 什么情况下会划走 / 谁会留谁会划 / 只改一处画面」给出结构化反馈。严禁编造 2 秒后的画面、人数或离场秒数。\n"
         f'请只输出严格 JSON：{{{keys_json}, "seen_0_1s": "25字内", "seen_1_2s": "25字内", "seen_0_2s": "40字内画面证据", '
-        '"felt_first_reaction": "35字内第一感受", "behavior_who_stays": "30字内谁可能留下", '
-        '"behavior_who_leaves": "30字内谁容易划走", "one_line_edit_tip": "40字内具体画面改法"}'
+        '"felt_first_reaction": "35字内第一感受", "waiting_for": "35字内此刻还在等什么", '
+        '"motive_practical_buyer": "30字内想实用的人在等什么，无明确对象留空", '
+        '"motive_casual_browser": "30字内看热闹路人在等什么，无明确对象留空", "leave_trigger": "35字内什么情况下会划走", '
+        '"behavior_who_stays": "30字内谁可能留下", "behavior_who_leaves": "30字内谁容易划走", "one_line_edit_tip": "40字内只改一处的具体画面动作"}'
     )
     b64 = base64.b64encode(strip_jpg_bytes).decode("ascii")
     payload: dict = {
@@ -1718,6 +1743,124 @@ def find_top_similar_references_stdlib(
     return [item for _, item in scored[:top_k]]
 
 
+def compute_shadow_joint_ridge_stdlib(
+    hist_rows: list[dict],
+    query_vec: list[float],
+    cur_base: float,
+    official_pred: float,
+    *,
+    query_op16: str | None = None,
+    expected_config: dict | None = None,
+    lam: float = 15.0,
+    max_shift_sd: float = 2.0,
+) -> dict:
+    """Codex R154 Item 3: Zero-extra-cost independent shadow challenger using ALL eligible
+    same-account same-config history via default `causal_joint_ridge_stdlib(lam=15, max_shift_sd=2)`.
+    - Strictly research/shadow-only (`replaces_official_prediction=False`); NEVER mutates official `predicted_pct`.
+    - Rejects non-finite, bool, out-of-range, wrong-dim, duplicate `op16`, self `op16`, or config/audio mismatch!
+    """
+    base_stub = {
+        "challenger_id": "joint_ridge_all_eligible_v1",
+        "visibility": "research_shadow_only",
+        "replaces_official_prediction": False,
+        "algorithm_version": "joint-ridge-lam15-sd2-v1",
+        "lam": float(lam),
+        "max_shift_sd": float(max_shift_sd),
+        "reference_count": 0,
+        "imported_reference_count": 0,
+        "official_settled_count": 0,
+        "reference_set_sha16": None,
+        "level_base_pct": None,
+        "raw_pred": None,
+        "predicted_pct": None,
+        "delta_from_level_pp": None,
+        "delta_from_official_pp": None,
+    }
+    try:
+        cb = _check_finite_number(cur_base, "cur_base", 0.0, 100.0)
+        op_pred = _check_finite_number(official_pred, "official_pred", 0.0, 100.0)
+        q_vec = validate_vector(query_vec, scale="norm_0_1")
+    except ValueError as e:
+        return {**base_stub, "status": "invalid_input", "reason": str(e)}
+
+    if len(q_vec) != 18:
+        return {**base_stub, "status": "invalid_input", "reason": "联合回归旁路仅接受标准 18 维特征向量。"}
+
+    q_op = str(query_op16 or "").strip().lower()
+    exp = expected_config if isinstance(expected_config, dict) else {}
+    seen_ops: set[str] = set()
+    X_ok: list[list[float]] = []
+    y_ok: list[float] = []
+    sig_items: list[list] = []
+    n_imp = 0
+    n_off = 0
+
+    for idx, r in enumerate(hist_rows or []):
+        if not isinstance(r, dict):
+            return {**base_stub, "status": "invalid_input", "reason": f"第 {idx + 1} 条参考记录格式非法。"}
+        op = str(r.get("op16") or "").strip().lower()
+        if len(op) < 8:
+            return {**base_stub, "status": "invalid_input", "reason": f"第 {idx + 1} 条参考缺少有效开头指纹。"}
+        if q_op and op == q_op:
+            return {**base_stub, "status": "invalid_input", "reason": "参考集合包含待测开头自身，已拒绝旁路计算。"}
+        if op in seen_ops:
+            return {**base_stub, "status": "invalid_input", "reason": "参考集合存在重复开头指纹，已拒绝旁路计算。"}
+        seen_ops.add(op)
+        # Strict config/audio match whenever metadata is carried on row
+        for ck in ("tier", "model_id", "modality"):
+            if ck in exp and ck in r and r.get(ck) is not None and r.get(ck) != exp[ck]:
+                return {**base_stub, "status": "invalid_input", "reason": f"参考集合存在 {ck} 版本不一致条目，已拒绝旁路计算。"}
+        if "source_has_audio" in exp and "source_has_audio" in r and r.get("source_has_audio") is not None:
+            if bool(r.get("source_has_audio")) != bool(exp["source_has_audio"]):
+                return {**base_stub, "status": "invalid_input", "reason": "参考集合存在有声/无声状态不符条目，已拒绝旁路计算。"}
+        try:
+            rv = validate_vector(r.get("vec"), scale="norm_0_1")
+            if len(rv) != 18:
+                raise ValueError("历史向量维度不为 18。")
+            yv = _check_finite_number(r.get("actual_pct"), f"hist[{idx}].actual_pct", 0.0, 100.0)
+        except ValueError as e:
+            return {**base_stub, "status": "invalid_input", "reason": f"参考输入不合法：{e}"}
+        X_ok.append(rv)
+        y_ok.append(yv)
+        sk = str(r.get("source_kind") or "prepublish_settled_24h")
+        if sk == "imported_history_reference":
+            n_imp += 1
+        else:
+            n_off += 1
+        sig_items.append([op, round(yv, 2), sk])
+
+    if len(X_ok) < 5:
+        return {
+            **base_stub,
+            "status": "insufficient_references",
+            "reason": f"合格同配置参考不足 5 条（当前 {len(X_ok)} 条），暂不运行联合回归旁路。",
+            "reference_count": len(X_ok),
+            "imported_reference_count": n_imp,
+            "official_settled_count": n_off,
+            "level_base_pct": round(cb, 2),
+        }
+
+    ref_sha16 = hashlib.sha256(
+        json.dumps(sorted(sig_items), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()[:16]
+    val = causal_joint_ridge_stdlib(X_ok, y_ok, q_vec, cb, lam=lam, max_shift_sd=max_shift_sd)
+    pred_1dp = round(float(val), 1)
+    return {
+        **base_stub,
+        "status": "ready",
+        "reason": "",
+        "reference_count": len(X_ok),
+        "imported_reference_count": n_imp,
+        "official_settled_count": n_off,
+        "reference_set_sha16": ref_sha16,
+        "level_base_pct": round(cb, 2),
+        "raw_pred": round(float(val), 6),
+        "predicted_pct": pred_1dp,
+        "delta_from_level_pp": round(float(val) - cb, 2),
+        "delta_from_official_pp": round(float(val) - op_pred, 2),
+    }
+
+
 def predict_complete_stdlib(
     hist_rows: list[dict],
     query_vec: list[float],
@@ -1725,21 +1868,40 @@ def predict_complete_stdlib(
     track: str = "other",
     query_op16: str | None = None,
     use_fixed_share_base: bool = True,
+    expected_config: dict | None = None,
 ) -> dict:
-    """Unified Shine v1.0 Complete-Form single-clip predictor (Zero Fork between Research & Product!).
-    - Uses BOTH `imported_history_reference` AND `prepublish_settled_24h` rows for reference memory (neighbors + RankNet),
-      while reading `expert_abs_errors_18` and `abs_err_pp` STRICTLY from genuine `prepublish_settled_24h` tickets!
-    - Automatically activates Fixed-Share online level-drift switching when `len(hist) >= 12` (R101 Leap 2).
-    - Always returns top-2 most similar historical clips & exact perceptual differences (`top_neighbors`).
+    """Unified Shine v1.1 Complete-Form single-clip predictor (Zero Fork between Research & Product!).
+    - Keeps v1.0.1 official formula untouched (`predicted_pct`), while exposing authoritative server-branch
+      truthful status (`content_adjustment_enabled`, `content_adjustment_status`, `level_reference_kind`, etc.).
+    - Computes zero-extra-cost independent `shadow_challenger` (`causal_joint_ridge_stdlib` over all eligible
+      same-scope same-config references) strictly for side-by-side settlement verification!
     """
     ex = str(query_op16 or "").strip().lower()
     clean = [r for r in hist_rows if (not ex or str(r.get("op16") or "").lower() != ex)]
     n = len(clean)
+    n_imp = sum(1 for r in clean if r.get("source_kind") == "imported_history_reference")
+    n_off = n - n_imp
     if n < 5:
         out = mm_rap_predict(clean, query_vec, track=track, query_op16=query_op16)
+        fs_lt5 = fixed_share_level_base_stdlib([r["actual_pct"] for r in clean])
         out["algorithm_version"] = VERSION
         out["top_neighbors"] = find_top_similar_references_stdlib(clean, query_vec, top_k=2)
-        out["level_base_info"] = fixed_share_level_base_stdlib([r["actual_pct"] for r in clean])
+        out["level_base_info"] = fs_lt5
+        lvl_pct = round(float(fs_lt5["base_pred"]), 2) if n > 0 else None
+        out["reference_count"] = n
+        out["imported_reference_count"] = n_imp
+        out["official_settled_count"] = n_off
+        out["matured_error_steps_used"] = 0
+        out["content_adjustment_enabled"] = True
+        out["content_adjustment_status"] = "active_cold_start_content"
+        out["level_reference_pct"] = lvl_pct
+        out["level_reference_kind"] = "account_mean" if n > 0 else "cold_start_fixed_35"
+        out["content_adjustment_pp"] = round(float(out["predicted_pct"]) - (lvl_pct if lvl_pct is not None else 35.0), 2)
+        out["final_predicted_pct"] = round(float(out["predicted_pct"]), 1)
+        out["shadow_challenger"] = compute_shadow_joint_ridge_stdlib(
+            clean, query_vec, float(fs_lt5["base_pred"]), float(out["predicted_pct"]),
+            query_op16=query_op16, expected_config=expected_config,
+        )
         return out
 
     X_h = [r["vec"] for r in clean]
@@ -1799,6 +1961,23 @@ def predict_complete_stdlib(
     ci80 = conformal_interval_stdlib(t_errs, pred_val, alpha=0.20)
     top_nb = find_top_similar_references_stdlib(clean, query_vec, top_k=2)
 
+    # Codex R154 Item 1: Authoritative server-branch truthful status distinguishing "disabled" vs "active but 0.0"!
+    delta_pp = round(float(pred_val) - loc_base, 2)
+    if len(errs_h) == 0:
+        adj_enabled = False
+        adj_status = "disabled_no_matured_errors"
+    elif float(a95["strength"]) <= 0.0:
+        adj_enabled = False
+        adj_status = "disabled_zero_strength"
+    else:
+        adj_enabled = True
+        adj_status = "active_zero_delta" if abs(delta_pp) < 1e-6 else "active_nonzero"
+
+    shadow = compute_shadow_joint_ridge_stdlib(
+        clean, query_vec, loc_base, pred_val,
+        query_op16=query_op16, expected_config=expected_config,
+    )
+
     return {
         "ready": True,
         "mode": "adaptive95_single_stream_loop",
@@ -1809,12 +1988,22 @@ def predict_complete_stdlib(
         "prior_applied": False,
         "prior_version": None,
         "predicted_pct": round(float(pred_val), 1),
+        "final_predicted_pct": round(float(pred_val), 1),
         "raw_pred": round(float(pred_val), 4),
         "pre_recal_pred": round(float(pred_raw), 4),
         "anti_shrink_recal": recal,
         "base_pred": round(loc_base, 2),
+        "level_reference_pct": round(loc_base, 2),
+        "level_reference_kind": "dynamic_fixed_share" if fs["active"] else "account_mean",
         "anchor_pct": round(float(auto_shifted), 2),
-        "delta_pp": round(float(pred_val) - loc_base, 2),
+        "delta_pp": delta_pp,
+        "content_adjustment_enabled": adj_enabled,
+        "content_adjustment_status": adj_status,
+        "content_adjustment_pp": delta_pp if adj_enabled else 0.0,
+        "reference_count": n,
+        "imported_reference_count": n_imp,
+        "official_settled_count": n_off,
+        "matured_error_steps_used": len(errs_h),
         "adaptive_strength": a95["strength"],
         "n_matured_error_steps": len(errs_h),
         "loop_activation_threshold": 5,
@@ -1825,6 +2014,7 @@ def predict_complete_stdlib(
         "level_base_info": fs,
         "conformal_80": ci80,
         "top_neighbors": top_nb,
+        "shadow_challenger": shadow,
         "expert_raw_18_internal": [round(float(v), 6) for v in raw_shifted],
         "controls": {
             "n_settled": n,

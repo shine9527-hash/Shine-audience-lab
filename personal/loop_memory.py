@@ -206,6 +206,10 @@ def load_settled_mm_history(
         out.append({
             "op16": op,
             "source_kind": "prepublish_settled_24h",
+            "tier": r.get("tier"),
+            "model_id": r.get("model_id"),
+            "modality": r.get("modality"),
+            "source_has_audio": r.get("source_has_audio"),
             "published_at_epoch": float(r.get("published_at_epoch") or r.get("created_at_epoch") or 0.0),
             "actual_pct": float(r["actual_pct"]),
             "predicted_pct": float(r["predicted_pct"]) if isinstance(r.get("predicted_pct"), (int, float)) else None,
@@ -243,6 +247,10 @@ def load_settled_mm_history(
             out.append({
                 "op16": op,
                 "source_kind": "imported_history_reference",
+                "tier": ref.get("tier"),
+                "model_id": ref.get("model_id"),
+                "modality": ref.get("modality"),
+                "source_has_audio": bool(ref.get("source_has_audio")),
                 "published_at_epoch": ref.get("published_at_epoch"),
                 "confirmed_24h": ref.get("confirmed_24h") is True,
                 "actual_pct": float(ref["actual_pct"]),
@@ -409,6 +417,8 @@ def record_prepublish(
     expert_raw_18: list[float] | None = None,
     vec: list[float] | None = None,
     bank_sha: str | None = None,
+    shadow_challenger: dict | None = None,
+    is_backfill: bool = False,
     applied_hypothesis_id: str | None = None,
     now_epoch: float | None = None,
 ) -> dict:
@@ -484,6 +494,10 @@ def record_prepublish(
         "includes_audio": bool(includes_audio),
         "applied_hypothesis_id": str(applied_hypothesis_id).strip() if applied_hypothesis_id else None,
         "vec": [round(float(x), 5) for x in vec] if vec else None,
+        "shadow_challenger": dict(shadow_challenger) if isinstance(shadow_challenger, dict) else None,
+        "shadow_challenger_eval": None,
+        "is_backfill": bool(is_backfill),
+        "visible_at_epoch": round(ep, 3),
         "status": "pending",
         "maturity": "unsettled",
         "published_at_epoch": None,
@@ -643,6 +657,19 @@ def settle_actual(
     target["abs_err_pp"] = aerr
     if isinstance(target.get("expert_raw_18"), list) and len(target["expert_raw_18"]) == 18:
         target["expert_abs_errors_18"] = [round(abs(float(v) - act), 4) for v in target["expert_raw_18"]]
+    sc = target.get("shadow_challenger")
+    if isinstance(sc, dict) and sc.get("status") == "ready" and isinstance(sc.get("predicted_pct"), (int, float)) and math.isfinite(float(sc["predicted_pct"])):
+        sc_pred = float(sc["predicted_pct"])
+        sc_err = round(act - sc_pred, 2)
+        target["shadow_challenger_eval"] = {
+            "challenger_id": sc.get("challenger_id") or "joint_ridge_all_eligible_v1",
+            "algorithm_version": sc.get("algorithm_version") or "joint-ridge-lam15-sd2-v1",
+            "reference_set_sha16": sc.get("reference_set_sha16"),
+            "predicted_pct": round(sc_pred, 1),
+            "raw_pred": sc.get("raw_pred"),
+            "err_pp": sc_err,
+            "abs_err_pp": round(abs(sc_err), 2),
+        }
     target["status"] = "settled"
     target["maturity"] = "settled_24h"
     # Codex R98 P1: Strict closed [24.0, 25.0] interval for snapshot_24_25h!
@@ -893,6 +920,9 @@ def trial_list(data_dir,scope,track):
                  tier=row["tier"],pred=row["predicted_pct"],shelved=bool(not done and hidden.get(tid)),
                  refs=(row.get("prediction_snapshot") or {}).get("reference_snapshot"),
                  replay=bool((row.get("prediction_snapshot") or {}).get("previously_imported")),
+                 content_adjustment_enabled=(row.get("prediction_snapshot") or {}).get("content_adjustment_enabled"),
+                 shadow_challenger=row.get("shadow_challenger"),
+                 shadow_challenger_eval=row.get("shadow_challenger_eval"),
                  done=(dict(actual=row["actual_pct"],error=row["abs_err_pp"],
                             late=row.get("observation_age_bucket")=="settled_24h_plus") if done else None)))
     return result
@@ -976,11 +1006,56 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
     paired_gain_vs_mean = None
     paired_wins = 0
     mean_pairs = [r for r in official_settled if isinstance((r.get("controls") or {}).get("mean"), (int, float))]
+    mean_mae_same = official_mae_same = frozen_ref_mae_same = None
     if mean_pairs:
         m_errs = [abs(r["actual_pct"] - float(r["controls"]["mean"])) for r in mean_pairs]
         p_errs = [float(r["abs_err_pp"]) for r in mean_pairs]
+        mean_mae_same = round(statistics.mean(m_errs), 2)
+        official_mae_same = round(statistics.mean(p_errs), 2)
         paired_gain_vs_mean = round(statistics.mean(m_errs) - statistics.mean(p_errs), 2)
         paired_wins = sum(1 for pe, me in zip(p_errs, m_errs) if pe < me - 1e-9)
+        first_frozen_mean = float(mean_pairs[0]["controls"]["mean"])
+        frozen_ref_mae_same = round(statistics.mean(abs(r["actual_pct"] - first_frozen_mean) for r in mean_pairs), 2)
+
+    # Codex R154 Item 4: Fair same-batch shadow challenger reconciliation (strictly same settled subset!)
+    sc_pairs = [
+        r for r in mean_pairs
+        if isinstance(r.get("shadow_challenger_eval"), dict)
+        and isinstance(r["shadow_challenger_eval"].get("abs_err_pp"), (int, float))
+    ]
+    if sc_pairs:
+        sc_errs = [float(r["shadow_challenger_eval"]["abs_err_pp"]) for r in sc_pairs]
+        sc_off_errs = [float(r["abs_err_pp"]) for r in sc_pairs]
+        sc_mean_errs = [abs(r["actual_pct"] - float(r["controls"]["mean"])) for r in sc_pairs]
+        first_sc_frozen = float(sc_pairs[0]["controls"]["mean"])
+        sc_frozen_errs = [abs(r["actual_pct"] - first_sc_frozen) for r in sc_pairs]
+        shadow_same_batch = {
+            "challenger_id": sc_pairs[-1]["shadow_challenger_eval"].get("challenger_id") or "joint_ridge_all_eligible_v1",
+            "visibility": "research_shadow_only",
+            "n_compared": len(sc_pairs),
+            "challenger_mae": round(statistics.mean(sc_errs), 2),
+            "official_mae": round(statistics.mean(sc_off_errs), 2),
+            "mean_mae": round(statistics.mean(sc_mean_errs), 2),
+            "frozen_ref_mae": round(statistics.mean(sc_frozen_errs), 2),
+            "wins_vs_mean": sum(1 for ce, me in zip(sc_errs, sc_mean_errs) if ce < me - 1e-9),
+            "gain_vs_mean_pp": round(statistics.mean(sc_mean_errs) - statistics.mean(sc_errs), 2),
+            "wins_vs_official": sum(1 for ce, oe in zip(sc_errs, sc_off_errs) if ce < oe - 1e-9),
+            "gain_vs_official_pp": round(statistics.mean(sc_off_errs) - statistics.mean(sc_errs), 2),
+        }
+    else:
+        shadow_same_batch = {
+            "challenger_id": "joint_ridge_all_eligible_v1",
+            "visibility": "research_shadow_only",
+            "n_compared": 0,
+            "challenger_mae": None,
+            "official_mae": None,
+            "mean_mae": None,
+            "frozen_ref_mae": None,
+            "wins_vs_mean": 0,
+            "gain_vs_mean_pp": None,
+            "wins_vs_official": 0,
+            "gain_vs_official_pp": None,
+        }
 
     genes = [g for g in led["genes"] if g.get("account_scope") == scope and (track is None or g.get("track") == track)]
     hyps = [h for h in led["hypotheses"] if h.get("account_scope") == scope and (track is None or h.get("track") == track)]
@@ -1040,6 +1115,15 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
             "n_paired": len(mean_pairs),
             "paired_gain_vs_mean_pp": paired_gain_vs_mean,
             "wins_vs_mean": paired_wins,
+        },
+        "same_batch_comparison": {
+            "n_compared": len(mean_pairs),
+            "mean_mae": mean_mae_same,
+            "official_mae": official_mae_same,
+            "frozen_ref_mae": frozen_ref_mae_same,
+            "official_wins_vs_mean": paired_wins,
+            "official_gain_vs_mean_pp": paired_gain_vs_mean,
+            "shadow_challenger": shadow_same_batch,
         },
         "hypothesis_verification": {
             "promotion_enabled": False,

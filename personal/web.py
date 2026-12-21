@@ -1269,6 +1269,8 @@ def handle(h, route: str, n: int, get):
                             raise _HttpError(409, "这条旧记录的声音标注与本次不一致。原记录已保留，本次没有发送。", err_code="legacy_audio_mismatch")
                         if existing_t1 is not None:
                             snap = dict(existing_t1.get("prediction_snapshot") or {})
+                            if existing_t1.get("shadow_challenger") is not None and "shadow_challenger" not in snap:
+                                snap["shadow_challenger"] = existing_t1.get("shadow_challenger")
                             ctl = existing_t1.get("controls") or {}
                             return h.send({
                                 "dry_run": False,
@@ -1321,12 +1323,30 @@ def handle(h, route: str, n: int, get):
                             "prior_applied": False,
                             "prior_version": None,
                             "predicted_pct": pred_val,
+                            "final_predicted_pct": pred_val,
                             "raw_pred": round(float(pred_val), 4),
                             "base_pred": pred_val,
+                            "level_reference_pct": round(float(fs_t1["base_pred"]), 2) if n_s >= 5 else None,
+                            "level_reference_kind": ("dynamic_fixed_share" if fs_t1["active"] else "account_mean") if n_s >= 5 else "cold_start_fixed_35",
                             "anchor_pct": round(sum(ys) / n_s, 2) if n_s else None,
                             "delta_pp": 0.0,
+                            "content_adjustment_enabled": False,
+                            "content_adjustment_status": "disabled_local_tier",
+                            "content_adjustment_pp": 0.0,
+                            "reference_count": n_s,
+                            "imported_reference_count": n_imp_t1,
+                            "official_settled_count": n_pre_t1,
+                            "matured_error_steps_used": 0,
                             "level_base_info": fs_t1,
                             "top_neighbors": [],
+                            "shadow_challenger": {
+                                "challenger_id": "joint_ridge_all_eligible_v1",
+                                "visibility": "research_shadow_only",
+                                "replaces_official_prediction": False,
+                                "status": "disabled_local_tier",
+                                "reason": "本机免费版不提取多模态内容向量，不运行联合回归旁路。",
+                                "predicted_pct": None,
+                            },
                             "controls": {
                                 "n_settled": n_s,
                                 "n_imported_ref": n_imp_t1,
@@ -1481,6 +1501,8 @@ def handle(h, route: str, n: int, get):
                             "controls": existing.get("controls") or {},
                             "top_neighbors": existing.get("top_neighbors") or [],
                         })
+                        if existing.get("shadow_challenger") is not None and "shadow_challenger" not in snap:
+                            snap["shadow_challenger"] = existing.get("shadow_challenger")
                         return h.send({
                             "dry_run": False,
                             "reused": True,
@@ -1572,7 +1594,17 @@ def handle(h, route: str, n: int, get):
                         n_imp = sum(1 for r in hist if r.get("source_kind") == "imported_history_reference")
                         n_pre = len(hist) - n_imp
                         est = mm_engine.predict_complete_stdlib(
-                            hist, cloud["vec"], track=trk, query_op16=op16, use_fixed_share_base=True,
+                            hist,
+                            cloud["vec"],
+                            track=trk,
+                            query_op16=op16,
+                            use_fixed_share_base=True,
+                            expected_config={
+                                "tier": tier,
+                                "model_id": cloud["model"],
+                                "modality": cloud["modality"],
+                                "source_has_audio": bool(cloud["source_has_audio"]),
+                            },
                         )
                         expert_raw_18 = est.pop("expert_raw_18_internal", None)
                         est.setdefault("controls", {})
@@ -1610,6 +1642,7 @@ def handle(h, route: str, n: int, get):
                             includes_audio=bool(cloud["includes_audio"]),
                             vec=cloud["vec"],
                             bank_sha=bank_sha,
+                            shadow_challenger=est.get("shadow_challenger"),
                         )
                 finally:
                     with lock:

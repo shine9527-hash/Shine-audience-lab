@@ -1,0 +1,544 @@
+"""v1.1 regression & contract tests (Codex R154 upgrade verification):
+1. Truthful single-clip status distinguishing level reference (disabled_no_matured_errors)
+   vs active_zero_delta vs active_nonzero_delta, without breaking official formula.
+2. R154 dual-motive audience card with strict silent/vision guards & zero numeric coupling.
+3. Zero-extra-cost shadow challenger (causal_joint_ridge_stdlib) strict input guards &
+   end-to-end HTTP persistence with outbound_calls == 1.
+4. Fair same-batch 24h settlement reconciliation & PK non-interference.
+5. room.html v1.1 UI contract & single-script integrity.
+"""
+from __future__ import annotations
+
+import hashlib
+import http.client
+import json
+import math
+import pathlib
+import random
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+import unittest
+from unittest import mock
+
+from personal import loop_memory, mm_engine, web
+import room as room_mod
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+HAS_FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
+
+
+def _make_clip(path: pathlib.Path, *, freq: int = 440, color: str = "navy", with_audio: bool = True) -> None:
+    cmd = ["ffmpeg", "-v", "error", "-y", "-nostdin", "-f", "lavfi", "-i", f"color=c={color}:s=160x284:d=2.2:r=24"]
+    if with_audio:
+        cmd += ["-f", "lavfi", "-i", f"sine=frequency={freq}:duration=2.2", "-c:a", "aac", "-b:a", "64k"]
+    else:
+        cmd += ["-an"]
+    cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(path)]
+    subprocess.run(cmd, check=True, timeout=30)
+
+
+def _synth_cold_case(n_imp: int, seed: int = 154) -> tuple[list[dict], list[list[float]]]:
+    rng = random.Random(seed + n_imp)
+    hist = []
+    for i in range(n_imp):
+        vec = [round(rng.uniform(0.05, 0.95), 4) for _ in range(18)]
+        y = round(max(5.0, min(95.0, 22.0 + 18.0 * vec[0] - 12.0 * vec[3] + 8.0 * vec[7] + rng.uniform(-1.5, 1.5))), 2)
+        hist.append({
+            "op16": f"{i + 1:016x}",
+            "source_kind": "imported_history_reference",
+            "tier": "tier3_flagship",
+            "model_id": "gemini-4-neon",
+            "modality": "native_video_audio_2s",
+            "source_has_audio": True,
+            "published_at_epoch": None,
+            "actual_pct": y,
+            "base_pred": None,
+            "abs_err_pp": None,
+            "expert_abs_errors_18": None,
+            "vec": vec,
+        })
+    queries = [[round(rng.uniform(0.05, 0.95), 4) for _ in range(18)] for _ in range(4)]
+    return hist, queries
+
+
+class TestV110TruthfulStatusAndShadow(unittest.TestCase):
+    def test_cold_import_truthful_status_and_distinct_shadow_challenger(self):
+        cfg = {
+            "tier": "tier3_flagship",
+            "model_id": "gemini-4-neon",
+            "modality": "native_video_audio_2s",
+            "source_has_audio": True,
+        }
+        for n_imp, expected_kind in [(5, "account_mean"), (12, "dynamic_fixed_share"), (30, "dynamic_fixed_share")]:
+            hist, queries = _synth_cold_case(n_imp)
+            official_preds = []
+            shadow_preds = []
+            for idx, qv in enumerate(queries):
+                est = mm_engine.predict_complete_stdlib(
+                    hist, qv, track="shop", query_op16=f"q{idx:015x}", expected_config=cfg
+                )
+                self.assertTrue(est["ready"])
+                self.assertEqual(est["reference_count"], n_imp)
+                self.assertEqual(est["imported_reference_count"], n_imp)
+                self.assertEqual(est["official_settled_count"], 0)
+                self.assertEqual(est["matured_error_steps_used"], 0)
+                self.assertFalse(est["content_adjustment_enabled"])
+                self.assertEqual(est["content_adjustment_status"], "disabled_no_matured_errors")
+                self.assertEqual(est["level_reference_kind"], expected_kind)
+                self.assertEqual(est["content_adjustment_pp"], 0.0)
+                self.assertEqual(est["final_predicted_pct"], est["predicted_pct"])
+                official_preds.append(est["predicted_pct"])
+
+                sc = est["shadow_challenger"]
+                self.assertEqual(sc["visibility"], "research_shadow_only")
+                self.assertFalse(sc["replaces_official_prediction"])
+                self.assertEqual(sc["status"], "ready")
+                self.assertEqual(sc["reference_count"], n_imp)
+                self.assertEqual(sc["lam"], 15.0)
+                self.assertEqual(sc["max_shift_sd"], 2.0)
+                self.assertTrue(math.isfinite(sc["predicted_pct"]))
+                self.assertEqual(len(sc["reference_set_sha16"]), 16)
+                shadow_preds.append(sc["raw_pred"])
+
+            # Official v1.0.1 formula remains untouched (flat on 0 official error steps)
+            self.assertEqual(len(set(official_preds)), 1, f"n={n_imp}: official should stay flat")
+            # Shadow challenger genuinely differentiates all 4 distinct queries
+            self.assertEqual(len(set(shadow_preds)), 4, f"n={n_imp}: shadow challenger should differentiate")
+
+    def test_distinguish_disabled_vs_active_zero_delta(self):
+        # Construct 6 settled rows with non-uniform expert errors (so adaptive95 activates),
+        # and choose a query vector equal to the historical mean so delta_pp == 0.0!
+        hist = []
+        for i in range(6):
+            v = [0.2 if (i % 2 == 0) else 0.8 for _ in range(18)]
+            y = 25.0 if (i % 2 == 0) else 45.0
+            # Give expert 0 low error and others high error -> adaptive95 activates
+            errs = [0.5] + [12.0] * 17
+            hist.append({
+                "op16": f"a{i + 1:015x}",
+                "source_kind": "prepublish_settled_24h",
+                "tier": "tier3_flagship",
+                "model_id": "gemini-4-neon",
+                "modality": "native_video_audio_2s",
+                "source_has_audio": True,
+                "published_at_epoch": 1700000000.0 + i * 90000.0,
+                "actual_pct": y,
+                "predicted_pct": y + 1.0,
+                "abs_err_pp": 1.0,
+                "expert_abs_errors_18": errs,
+                "vec": v,
+            })
+        q_mid = [0.5] * 18
+        est = mm_engine.predict_complete_stdlib(hist, q_mid, track="talk", query_op16="f" * 16)
+        self.assertTrue(est["content_adjustment_enabled"])
+        self.assertEqual(est["matured_error_steps_used"], 1)
+        self.assertEqual(est["content_adjustment_pp"], 0.0)
+        self.assertEqual(est["content_adjustment_status"], "active_zero_delta")
+
+    def test_shadow_challenger_strict_input_rejections(self):
+        hist, queries = _synth_cold_case(6, seed=99)
+        q = queries[0]
+        cfg = {
+            "tier": "tier3_flagship",
+            "model_id": "gemini-4-neon",
+            "modality": "native_video_audio_2s",
+            "source_has_audio": True,
+        }
+        # Valid baseline passes
+        ok = mm_engine.compute_shadow_joint_ridge_stdlib(hist, q, 30.0, 30.0, query_op16="9" * 16, expected_config=cfg)
+        self.assertEqual(ok["status"], "ready")
+
+        # 1) Query NaN / Inf / bool / wrong dim
+        for bad_q in [
+            [float("nan")] + q[1:],
+            [float("inf")] + q[1:],
+            [True] + q[1:],
+            q[:17],
+            [-0.1] + q[1:],
+        ]:
+            res = mm_engine.compute_shadow_joint_ridge_stdlib(hist, bad_q, 30.0, 30.0, query_op16="9" * 16, expected_config=cfg)
+            self.assertEqual(res["status"], "invalid_input")
+            self.assertIsNone(res["predicted_pct"])
+
+        # 2) Self opening_sha16 leaked into history
+        res_self = mm_engine.compute_shadow_joint_ridge_stdlib(hist, q, 30.0, 30.0, query_op16=hist[0]["op16"], expected_config=cfg)
+        self.assertEqual(res_self["status"], "invalid_input")
+        self.assertIn("自身", res_self["reason"])
+
+        # 3) Duplicate op16 in history
+        dup_hist = list(hist) + [dict(hist[0])]
+        res_dup = mm_engine.compute_shadow_joint_ridge_stdlib(dup_hist, q, 30.0, 30.0, query_op16="9" * 16, expected_config=cfg)
+        self.assertEqual(res_dup["status"], "invalid_input")
+        self.assertIn("重复", res_dup["reason"])
+
+        # 4) Mismatched audio / model / tier / modality
+        for field, bad_val in [
+            ("source_has_audio", False),
+            ("model_id", "doubao-seed-2-2-turbo-261215"),
+            ("tier", "tier2_multimodal"),
+            ("modality", "vision_6frame_strip_no_audio"),
+        ]:
+            bad_hist = [dict(r) for r in hist]
+            bad_hist[2][field] = bad_val
+            res_cfg = mm_engine.compute_shadow_joint_ridge_stdlib(bad_hist, q, 30.0, 30.0, query_op16="9" * 16, expected_config=cfg)
+            self.assertEqual(res_cfg["status"], "invalid_input", f"field={field}")
+
+        # 5) Invalid actual_pct / NaN in history row
+        bad_hist_y = [dict(r) for r in hist]
+        bad_hist_y[1]["actual_pct"] = float("nan")
+        res_y = mm_engine.compute_shadow_joint_ridge_stdlib(bad_hist_y, q, 30.0, 30.0, query_op16="9" * 16, expected_config=cfg)
+        self.assertEqual(res_y["status"], "invalid_input")
+
+    def test_r154_dual_motive_audience_card_and_silent_guards(self):
+        raw_dual = {
+            "seen_0_1s": "镜头对准一盘刚端上桌的红油抄手",
+            "seen_1_2s": "筷子夹起一颗抄手特写，字幕出现店名",
+            "heard_0_2s": "女声说这家藏在巷子里的老店开了十年",
+            "waiting_for": "想看一口咬开的馅料，以及这份抄手多少钱、值不值得专门去。",
+            "motive_dual_present": True,
+            "motive_practical_buyer": "想看具体价格、分量、位置和到底值不值。",
+            "motive_casual_browser": "想看有没有反转、踩雷或特别诱人的画面刺激。",
+            "felt_first_reaction": "画面有食欲，但信息给得略慢。",
+            "behavior_who_stays": "爱吃辣或住在附近的探店观众会多看一秒。",
+            "leave_trigger": "如果第 2 秒还没给价格或一口实拍，急着刷信息的人就会划走。",
+            "one_line_edit_tip": "把价格或最诱人的夹起特写提前到 0.5 秒内出现。",
+        }
+        c_aud = mm_engine._build_audience_card(raw_dual, audio_observed=True, audio_note="")
+        self.assertEqual(c_aud["schema"], "audience-card-4plus1-v1")
+        self.assertEqual(c_aud["feedback_upgrade"], "r154-dual-motive-v1")
+        self.assertTrue(c_aud["audio_observed"])
+        self.assertTrue(c_aud["motive_dual_present"])
+        self.assertIn("价格", c_aud["motive_practical_buyer"])
+        self.assertIn("反转", c_aud["motive_casual_browser"])
+        self.assertIn("划走", c_aud["leave_trigger"])
+
+        # Silent Gemini video MUST strip any fabricated audio text
+        c_sil = mm_engine._build_audience_card(raw_dual, audio_observed=False, audio_note="原片无音轨，未听原声。")
+        self.assertFalse(c_sil["audio_observed"])
+        self.assertIn("无音轨", c_sil["heard_0_2s"])
+        self.assertNotIn("女声", c_sil["heard_0_2s"])
+
+        # Tier 2 6-frame vision MUST NOT claim audio was heard
+        c_vis = mm_engine._build_audience_card(raw_dual, audio_observed=False, audio_note="豆包仅看 6 帧画面，未听原声。")
+        self.assertFalse(c_vis["audio_observed"])
+        self.assertIn("未听原声", c_vis["heard_0_2s"])
+        self.assertNotIn("女声", c_vis["heard_0_2s"])
+
+    def test_settlement_reconciles_shadow_challenger_same_batch_without_altering_official(self):
+        with tempfile.TemporaryDirectory() as td:
+            data_dir = pathlib.Path(td)
+            hist, queries = _synth_cold_case(6, seed=77)
+            # Import 6 references first
+            loop_memory.import_history_references(
+                data_dir,
+                account_scope="shop_demo",
+                track="shop",
+                tier="tier3_flagship",
+                model_id="gemini-4-neon",
+                modality="native_video_audio_2s",
+                source_has_audio=True,
+                bank_sha=None,
+                items=[{"opening_sha16": r["op16"], "actual_pct": r["actual_pct"], "confirmed_24h": True, "vec": r["vec"]} for r in hist],
+            )
+            cfg = {
+                "tier": "tier3_flagship",
+                "model_id": "gemini-4-neon",
+                "modality": "native_video_audio_2s",
+                "source_has_audio": True,
+            }
+            actuals = [26.0, 39.0]
+            t0 = 1730000000.0
+            for idx in range(2):
+                op = f"bb{idx + 1:014x}"
+                loaded_hist = loop_memory.load_settled_mm_history(
+                    data_dir, account_scope="shop_demo", track="shop",
+                    tier="tier3_flagship", model_id="gemini-4-neon", modality="native_video_audio_2s",
+                    bank_sha=None, source_has_audio=True, dim=18, exclude_opening=op, include_imported_refs=True,
+                )
+                est = mm_engine.predict_complete_stdlib(loaded_hist, queries[idx], track="shop", query_op16=op, expected_config=cfg)
+                self.assertEqual(est["shadow_challenger"]["status"], "ready")
+                expert_raw = est.pop("expert_raw_18_internal")
+                sealed = loop_memory.record_prepublish(
+                    data_dir,
+                    opening_sha16=op,
+                    tier="tier3_flagship",
+                    predicted_pct=float(est["predicted_pct"]),
+                    account_scope="shop_demo",
+                    track="shop",
+                    model_id="gemini-4-neon",
+                    algorithm_version=mm_engine.VERSION,
+                    provenance="server_sealed",
+                    base_pred=est["base_pred"],
+                    anchor_pct=est["anchor_pct"],
+                    controls=est["controls"],
+                    prediction_snapshot=est,
+                    expert_raw_18=expert_raw,
+                    modality="native_video_audio_2s",
+                    source_has_audio=True,
+                    sent_audio_to_cloud=True,
+                    includes_audio=True,
+                    vec=queries[idx],
+                    bank_sha=None,
+                    shadow_challenger=est["shadow_challenger"],
+                    now_epoch=t0 + idx * 100000.0,
+                )
+                rec_before = sealed["record"]
+                self.assertFalse(rec_before["is_backfill"])
+                self.assertIsNotNone(rec_before["visible_at_epoch"])
+                orig_pred = rec_before["predicted_pct"]
+
+                res = loop_memory.settle_actual(
+                    data_dir,
+                    opening_sha16=op,
+                    actual_pct=actuals[idx],
+                    ticket_id=rec_before["ticket_id"],
+                    account_scope="shop_demo",
+                    published_at_epoch=t0 + idx * 100000.0 + 60.0,
+                    observed_at_epoch=t0 + idx * 100000.0 + 87000.0,
+                    now_epoch=t0 + idx * 100000.0 + 87100.0,
+                )
+                self.assertTrue(res["settled_24h"])
+                # Official predicted_pct & abs_err_pp NEVER mutated by shadow challenger
+                self.assertEqual(res["record"]["predicted_pct"], orig_pred)
+                self.assertEqual(res["record"]["abs_err_pp"], round(abs(actuals[idx] - orig_pred), 2))
+                # Shadow challenger evaluated cleanly on same actual
+                sc_eval = res["record"]["shadow_challenger_eval"]
+                self.assertIsNotNone(sc_eval)
+                self.assertEqual(
+                    sc_eval["abs_err_pp"],
+                    round(abs(actuals[idx] - est["shadow_challenger"]["predicted_pct"]), 2),
+                )
+
+            dash = loop_memory.get_loop_dashboard(data_dir, account_scope="shop_demo", track="shop")
+            self.assertEqual(dash["imported_reference_count"], 6)
+            self.assertEqual(dash["total_settled_24h_official"], 2)
+            sb = dash["same_batch_comparison"]
+            self.assertEqual(sb["n_compared"], 2)
+            self.assertIsNotNone(sb["official_mae"])
+            self.assertIsNotNone(sb["mean_mae"])
+            self.assertIsNotNone(sb["frozen_ref_mae"])
+            sc_sb = sb["shadow_challenger"]
+            self.assertEqual(sc_sb["visibility"], "research_shadow_only")
+            self.assertEqual(sc_sb["n_compared"], 2)
+            self.assertIsNotNone(sc_sb["challenger_mae"])
+            self.assertEqual(sc_sb["official_mae"], sb["official_mae"])
+            self.assertEqual(sc_sb["mean_mae"], sb["mean_mae"])
+
+    def test_room_html_v110_contracts_and_no_banned_terms(self):
+        html = (ROOT / "room.html").read_text(encoding="utf8")
+        self.assertEqual(html.count("<script>"), 1)
+        self.assertNotIn("\u5baa\u6cd5", html)
+        for phrase in [
+            "你这类旧片，前两秒平均有多少人划走",
+            "内容修正：尚未启用",
+            "这条新片的观众反应",
+            "研究对照 · 联合回归旁路",
+            "同样核对的 ",
+        ]:
+            self.assertIn(phrase, html)
+
+
+@unittest.skipUnless(HAS_FFMPEG, "requires ffmpeg and ffprobe")
+class TestV110HttpEndToEnd(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.tmp.name)
+        self.db_path = self.root / "test_v110.sqlite"
+        self.orig_data = web.t.DATA
+        web.t.DATA = self.root / "personal_data"
+        web.t.DATA.mkdir(parents=True, exist_ok=True)
+        self.srv = room_mod.HTTPServer(("127.0.0.1", 0), room_mod.Room)
+        self.port = self.srv.server_port
+        self.srv.host = f"127.0.0.1:{self.port}"
+        self.srv.db_path = self.db_path
+        self.token = room_mod.TOKEN
+        self.th = threading.Thread(target=self.srv.serve_forever, daemon=True)
+        self.th.start()
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+        web.t.DATA = self.orig_data
+        self.tmp.cleanup()
+
+    def _req(self, method: str, path: str, body: bytes | dict | None = None, *, content_type: str = "application/json", x_fields: str | None = None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+        headers = {"Origin": f"http://{self.srv.host}", "X-Room": self.token}
+        if x_fields:
+            headers["X-Fields"] = x_fields
+        if isinstance(body, dict):
+            raw = json.dumps(body, ensure_ascii=False).encode("utf8")
+            headers["Content-Type"] = "application/json"
+        elif isinstance(body, (bytes, bytearray)):
+            raw = bytes(body)
+            headers["Content-Type"] = content_type
+        else:
+            raw = None
+        conn.request(method, path, body=raw, headers=headers)
+        resp = conn.getresponse()
+        txt = resp.read().decode("utf8")
+        conn.close()
+        return resp.status, json.loads(txt) if txt.startswith("{") else txt
+
+    def test_http_single_clip_zero_extra_calls_and_pk_untouched(self):
+        # Create 7 distinct short clips (5 refs + 2 new clips)
+        clips = []
+        colors = ["navy", "teal", "maroon", "olive", "purple", "darkgreen", "brown"]
+        for i, col in enumerate(colors):
+            p = self.root / f"clip_{i}.mp4"
+            _make_clip(p, freq=300 + i * 70, color=col, with_audio=True)
+            clips.append(p)
+
+        call_counter = {"n": 0}
+
+        def fake_gemini(api_key, clip_bytes, *, source_has_audio=True, **kwargs):
+            call_counter["n"] += 1
+            digest = hashlib.sha256(clip_bytes).hexdigest()
+            seed_val = int(digest[:8], 16)
+            r = random.Random(seed_val)
+            vec = [round(r.uniform(0.1, 0.9), 4) for _ in range(18)]
+            card = mm_engine._build_audience_card({
+                "seen_0_1s": f"看到第 1 秒画面 {digest[:4]}",
+                "seen_1_2s": "第 2 秒主体拉近",
+                "heard_0_2s": "听到清晰口播介绍门店特色",
+                "waiting_for": "想看具体价格和实物细节",
+                "motive_dual_present": True,
+                "motive_practical_buyer": "想知道多少钱、在哪儿吃",
+                "motive_casual_browser": "想看有没有反差或惊喜画面",
+                "behavior_who_stays": "对同类探店感兴趣的观众会停下来",
+                "leave_trigger": "前 2 秒没给核心看点就会划走",
+                "one_line_edit_tip": "把招牌价格提前到首秒画面。",
+            }, audio_observed=bool(source_has_audio), audio_note="原片无音轨，未听原声。")
+            return {
+                "model": "gemini-4-neon",
+                "modality": "native_video_audio_2s",
+                "source_has_audio": bool(source_has_audio),
+                "sent_audio_to_cloud": bool(source_has_audio),
+                "silence_padded": False,
+                "includes_audio": bool(source_has_audio),
+                "vec": vec,
+                "seen_0_1s": card["seen_0_2s"][:70],
+                "seen_1_2s": "第 2 秒主体拉近",
+                "one_line_edit_tip": card["one_line_edit_tip"],
+                "edit_advice_present": True,
+                "audience_card": card,
+            }
+
+        with mock.patch.dict("os.environ", {"GEMINI_API_KEY": "test-dummy-key"}), \
+             mock.patch.object(mm_engine, "call_gemini_neon_native_mp4", side_effect=fake_gemini):
+            # Import 5 historical references via exact HTTP flow
+            for i in range(5):
+                st, staged = self._req(
+                    "POST",
+                    "/personal/pk/stage",
+                    clips[i].read_bytes(),
+                    content_type="application/octet-stream",
+                    x_fields="account_scope=demo_acc&track=shop&ext=mp4",
+                )
+                self.assertEqual(st, 200, staged)
+                st, dry = self._req("POST", "/personal/loop/import-reference", {
+                    "account_scope": "demo_acc", "track": "shop", "tier": "tier3_flagship",
+                    "stage_id": staged["stage_id"], "actual_pct": 25.0 + i * 4.5,
+                    "confirmed_24h": True, "dry_run": True,
+                })
+                self.assertEqual(st, 200, dry)
+                self.assertEqual(dry["outbound_calls"], 0)
+                st, imp = self._req("POST", "/personal/loop/import-reference", {
+                    "account_scope": "demo_acc", "track": "shop", "tier": "tier3_flagship",
+                    "stage_id": staged["stage_id"], "actual_pct": 25.0 + i * 4.5,
+                    "confirmed_24h": True, "preview_token": dry["preview_token"], "consent": "import-old-opening",
+                })
+                self.assertEqual(st, 200, imp)
+                self.assertEqual(imp["imported_count"], 1)
+
+            self.assertEqual(call_counter["n"], 5)
+
+            # Preview 2 distinct new clips -> each makes EXACTLY 1 outbound call (0 extra for shadow!)
+            new_res = []
+            for idx in (5, 6):
+                raw_b = clips[idx].read_bytes()
+                st, dry_p = self._req(
+                    "POST",
+                    "/personal/flagship/preview",
+                    raw_b,
+                    content_type="application/octet-stream",
+                    x_fields="account_scope=demo_acc&track=shop&tier=tier3_flagship&ext=mp4",
+                )
+                self.assertEqual(st, 200, dry_p)
+                self.assertTrue(dry_p["dry_run"])
+                self.assertEqual(dry_p["outbound_calls"], 0)
+
+                calls_before = call_counter["n"]
+                st, live_p = self._req(
+                    "POST",
+                    "/personal/flagship/preview",
+                    raw_b,
+                    content_type="application/octet-stream",
+                    x_fields=f"account_scope=demo_acc&track=shop&tier=tier3_flagship&ext=mp4&consent=flagship-one-clip&preview_token={dry_p['preview_token']}",
+                )
+                self.assertEqual(st, 200, live_p)
+                self.assertEqual(live_p["outbound_calls"], 1)
+                self.assertEqual(call_counter["n"] - calls_before, 1)
+                pred = live_p["prediction"]
+                self.assertFalse(pred["content_adjustment_enabled"])
+                self.assertEqual(pred["content_adjustment_status"], "disabled_no_matured_errors")
+                self.assertEqual(pred["imported_reference_count"], 5)
+                self.assertEqual(pred["official_settled_count"], 0)
+                self.assertEqual(pred["shadow_challenger"]["status"], "ready")
+                self.assertFalse(pred["shadow_challenger"]["replaces_official_prediction"])
+                self.assertTrue(live_p["audience_card"]["motive_dual_present"])
+                new_res.append(live_p)
+
+            # Official predicted_pct stays equal to account mean (34.0%), while shadow_challenger differs!
+            self.assertEqual(new_res[0]["prediction"]["predicted_pct"], new_res[1]["prediction"]["predicted_pct"])
+            self.assertNotEqual(
+                new_res[0]["prediction"]["shadow_challenger"]["raw_pred"],
+                new_res[1]["prediction"]["shadow_challenger"]["raw_pred"],
+            )
+
+            # Re-previewing clip 5 reuses ticket with 0 outbound calls and preserves shadow_challenger
+            st, reused = self._req(
+                "POST",
+                "/personal/flagship/preview",
+                clips[5].read_bytes(),
+                content_type="application/octet-stream",
+                x_fields="account_scope=demo_acc&track=shop&tier=tier3_flagship&ext=mp4&consent=flagship-one-clip",
+            )
+            self.assertEqual(st, 200, reused)
+            self.assertTrue(reused["reused"])
+            self.assertEqual(reused["outbound_calls"], 0)
+            self.assertEqual(
+                reused["prediction"]["shadow_challenger"]["predicted_pct"],
+                new_res[0]["prediction"]["shadow_challenger"]["predicted_pct"],
+            )
+
+            # Verify PK dry-run endpoint remains 100% untouched
+            st_a, stage_a = self._req(
+                "POST", "/personal/pk/stage",
+                clips[5].read_bytes(), content_type="application/octet-stream",
+                x_fields="account_scope=demo_acc&track=shop&ext=mp4",
+            )
+            st_b, stage_b = self._req(
+                "POST", "/personal/pk/stage",
+                clips[6].read_bytes(), content_type="application/octet-stream",
+                x_fields="account_scope=demo_acc&track=shop&ext=mp4",
+            )
+            self.assertEqual((st_a, st_b), (200, 200))
+            st_pk, pk_dry = self._req("POST", "/personal/pk/compare", {
+                "stage_a": stage_a["stage_id"],
+                "stage_b": stage_b["stage_id"],
+                "account_scope": "demo_acc",
+                "track": "shop",
+            })
+            self.assertEqual(st_pk, 200, pk_dry)
+            self.assertTrue(pk_dry["dry_run"])
+            self.assertEqual(pk_dry["protocol_version"], "pk-swapped-v4-decoded-audio")
+            self.assertEqual(pk_dry["max_requests"], 2)
+            self.assertEqual(pk_dry["outbound_calls"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
