@@ -26,6 +26,7 @@ import shutil
 import statistics
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.request
 
@@ -815,8 +816,8 @@ _VISUAL_CAPTION_PHRASE_RE = re.compile(
 )
 
 _UNGROUNDED_AUDIO_CLAIM_RE = re.compile(
-    r"(?:[男女童]声|[笑掌哭铃雷雨风]声|脚步声|欢呼声|耳边传来|听到|听见|听出|听着|听起来|听感|声音|原声|音效|配乐|背景音乐|bgm|歌声|唱腔|人声|口播|旁白|画外音|念白|语气|语速|腔调|叫卖|吆喝|嗓子|喊声|呼喊|喧哗|吵闹|刺耳|噪音|噪声|音质|配音|伴奏|说话声|讲到|喊半价|喊着|鼓点|一响|响起|响了|音乐|旋律|曲子|乐器|清唱)"
-    r"|\b(?:hear|heard|hearing|sound|sounds|sounding|audio|voice|voiceover|narrator|narration|music|bgm|beat|beats|drum|drums|melody|singing|spoken|speech|tone|loud|noisy|(?:whisper|shout|yell|laugh)(?:s|ed|ing)?|applause|laughter)\b",
+    r"(?:[男女童]声|[笑掌哭铃雷雨风]声|脚步声|欢呼声|耳边传来|听到|听见|听出|听得[出清到见]|听着|听起来|听感|声音|原声|音效|配乐|背景音乐|bgm|歌声|唱腔|人声|口播|旁白|画外音|念白|语气|语速|语调|腔调|口音|方言|普通话|口吻|声线|播报腔|广告腔|配音腔|叫卖|吆喝|嗓子|嗓门|喊声|喊话|呼喊|喧哗|吵闹|刺耳|噪音|噪声|杂音|底噪|回音|音质|音色|音量|配音|伴奏|说话声|讲到|喊半价|喊着|说得太[快慢急]|讲得太[快慢急]|说话太[快慢急]|鼓点|一响|响起|响了|音乐|旋律|曲子|乐器|清唱)"
+    r"|\b(?:hear|heard|hearing|sound|sounds|sounding|audio|voice|voiceover|narrator|narration|music|bgm|beat|beats|drum|drums|melody|singing|spoken|speech|tone|accent|dialect|loud|loudness|noisy|(?:whisper|shout|yell|laugh)(?:s|ed|ing)?|applause|laughter)\b",
     re.IGNORECASE,
 )
 
@@ -855,9 +856,24 @@ def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str) -
     motive_buyer = str(src.get("motive_practical_buyer") or "").strip()[:120]
     motive_casual = str(src.get("motive_casual_browser") or "").strip()[:120]
     leave_trigger = str(src.get("leave_trigger") or "").strip()[:140]
+    # R158 + RaG 2.4 optional diagnostic probes (strictly read-only, never enters official scoring)
+    instant_payoff = str(src.get("instant_payoff_hook") or "").strip()[:140]
+    raw_voice_ad = str(src.get("voice_ad_smell") or "").strip()[:140]
+    voice_ad_smell = raw_voice_ad if audio_observed else ""
+    open_loop_state = str(src.get("open_loop_vs_premature_closure") or "").strip()[:140]
+    raw_plan = src.get("action_plan_3layer") if isinstance(src.get("action_plan_3layer"), dict) else {}
+    plan_edit_first = str(raw_plan.get("edit_first") or src.get("plan_edit_first") or "").strip()[:140]
+    plan_visual_shot = str(raw_plan.get("visual_shot") or src.get("plan_visual_shot") or "").strip()[:160]
+    raw_plan_audio = str(raw_plan.get("audio_pace") or src.get("plan_audio_pace") or "").strip()[:140]
+    plan_audio_pace = raw_plan_audio if audio_observed else ""
+    plan_check = str(raw_plan.get("falsifiable_check") or src.get("plan_falsifiable_check") or "").strip()[:140]
 
     stripped_fields: list[str] = []
     if not audio_observed:
+        if raw_voice_ad:
+            stripped_fields.append("voice_ad_smell")
+        if raw_plan_audio:
+            stripped_fields.append("action_plan_3layer.audio_pace")
         checked = {
             "seen_0_2s": seen,
             "felt_first_reaction": felt,
@@ -865,6 +881,11 @@ def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str) -
             "motive_practical_buyer": motive_buyer,
             "motive_casual_browser": motive_casual,
             "leave_trigger": leave_trigger,
+            "instant_payoff_hook": instant_payoff,
+            "open_loop_vs_premature_closure": open_loop_state,
+            "action_plan_3layer.edit_first": plan_edit_first,
+            "action_plan_3layer.visual_shot": plan_visual_shot,
+            "action_plan_3layer.falsifiable_check": plan_check,
             "behavior_who_stays": stays,
             "behavior_who_leaves": leaves,
             "one_line_edit_tip": tip,
@@ -879,9 +900,22 @@ def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str) -
         motive_buyer = checked["motive_practical_buyer"]
         motive_casual = checked["motive_casual_browser"]
         leave_trigger = checked["leave_trigger"]
+        instant_payoff = checked["instant_payoff_hook"]
+        open_loop_state = checked["open_loop_vs_premature_closure"]
+        plan_edit_first = checked["action_plan_3layer.edit_first"]
+        plan_visual_shot = checked["action_plan_3layer.visual_shot"]
+        plan_check = checked["action_plan_3layer.falsifiable_check"]
         stays = checked["behavior_who_stays"]
         leaves = checked["behavior_who_leaves"]
         tip = checked["one_line_edit_tip"]
+
+    action_plan_3layer = {
+        "edit_first": plan_edit_first,
+        "visual_shot": plan_visual_shot,
+        "audio_pace": plan_audio_pace,
+        "falsifiable_check": plan_check,
+        "present": bool(plan_edit_first or plan_visual_shot or plan_audio_pace or plan_check),
+    }
 
     expected_texts = [seen, raw_heard, felt, stays, leaves, tip] if audio_observed else [seen, felt, stays, leaves, tip]
     filled_cnt = sum(1 for x in expected_texts if x)
@@ -920,6 +954,10 @@ def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str) -
         "motive_practical_buyer": motive_buyer,
         "motive_casual_browser": motive_casual,
         "leave_trigger": leave_trigger,
+        "instant_payoff_hook": instant_payoff,
+        "voice_ad_smell": voice_ad_smell,
+        "open_loop_vs_premature_closure": open_loop_state,
+        "action_plan_3layer": action_plan_3layer,
         "behavior_who_stays": stays,
         "behavior_who_leaves": leaves,
         "one_line_edit_tip": tip,
@@ -947,6 +985,10 @@ def build_local_tier1_audience_card() -> dict:
         "motive_practical_buyer": "",
         "motive_casual_browser": "",
         "leave_trigger": "",
+        "instant_payoff_hook": "",
+        "voice_ad_smell": "",
+        "open_loop_vs_premature_closure": "",
+        "action_plan_3layer": {"edit_first": "", "visual_shot": "", "audio_pace": "", "falsifiable_check": "", "present": False},
         "behavior_who_stays": "",
         "behavior_who_leaves": "",
         "one_line_edit_tip": "",
@@ -1768,11 +1810,84 @@ def fixed_share_level_base_stdlib(
     }
 
 
+def compute_ood_drift_stdlib(
+    hist_rows: list[dict],
+    query_vec: list[float],
+    *,
+    k_nn: int = 5,
+    warn_z: float = 1.5,
+) -> dict:
+    """R158 pure-stdlib feature-space Out-Of-Distribution (OOD) regime-drift detector.
+    Read-only diagnostic warning: alerts creators when a new opening strongly departs from
+    their matured historical style/topic distribution (verified on talk2|T2070 z_ood=2.42).
+    NEVER mutates official `predicted_pct`.
+    """
+    valid = [r for r in hist_rows if isinstance(r.get("vec"), list) and len(r["vec"]) == len(query_vec)]
+    n = len(valid)
+    dim = len(query_vec)
+    if n < 8 or dim == 0:
+        return {
+            "active": False,
+            "is_ood": False,
+            "z_ood": None,
+            "threshold_z": float(warn_z),
+            "n_history": n,
+            "status": "insufficient_history_lt8",
+            "message": "",
+        }
+    mu = [sum(float(r["vec"][j]) for r in valid) / n for j in range(dim)]
+    sd = [
+        max(0.25, math.sqrt(sum((float(r["vec"][j]) - mu[j]) ** 2 for r in valid) / n))
+        for j in range(dim)
+    ]
+
+    def _std_vec(v: list[float]) -> list[float]:
+        return [max(-3.0, min(3.0, (float(v[j]) - mu[j]) / sd[j])) for j in range(dim)]
+
+    Z = [_std_vec(r["vec"]) for r in valid]
+    zq = _std_vec(query_vec)
+
+    def _dist(a: list[float], b: list[float]) -> float:
+        return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
+
+    kk = min(k_nn, n - 1)
+    hist_knn = []
+    for i in range(n):
+        ds = sorted(_dist(Z[i], Z[j]) for j in range(n) if j != i)
+        hist_knn.append(sum(ds[:kk]) / kk)
+    hist_knn.sort()
+    mid = n // 2
+    med = hist_knn[mid] if (n % 2 == 1) else 0.5 * (hist_knn[mid - 1] + hist_knn[mid])
+    q25 = hist_knn[max(0, min(n - 1, int(0.25 * (n - 1))))]
+    q75 = hist_knn[max(0, min(n - 1, int(0.75 * (n - 1))))]
+    iqr = max(0.35, q75 - q25)
+
+    q_ds = sorted(_dist(Z[i], zq) for i in range(n))
+    q_knn = sum(q_ds[:kk]) / kk
+    z_ood = (q_knn - med) / iqr
+    is_ood = bool(z_ood >= warn_z)
+    msg = (
+        "这条开头和你之前的作品差别较大。可以先看看最像的两条旧片，确认它们适不适合拿来比较。"
+        if is_ood
+        else ""
+    )
+    return {
+        "active": True,
+        "is_ood": is_ood,
+        "z_ood": round(float(z_ood), 3),
+        "threshold_z": float(warn_z),
+        "n_history": n,
+        "status": "ood_regime_drift_warning" if is_ood else "in_distribution",
+        "message": msg,
+    }
+
+
 def find_top_similar_references_stdlib(
     hist_rows: list[dict],
     query_vec: list[float],
     *,
     top_k: int = 2,
+    now_ts: float | None = None,
 ) -> list[dict]:
     """Find top-K most similar historical clips and pinpoint the top 2 concrete perceptual differences
     so creators immediately see: '本次参考了几条、哪两条最像、哪里不同' (Codex R102 UX bridge).
@@ -1802,6 +1917,25 @@ def find_top_similar_references_stdlib(
                 zh = UNIVERSAL_18D_LABELS_ZH.get(kname, kname)
                 diffs.append((abs(dval), f"{zh}{'高于' if dval > 0 else '低于'}该历史片（{dval:+.2f}）"))
         diffs.sort(key=lambda x: x[0], reverse=True)
+        raw_pub = r.get("published_at_epoch")
+        if raw_pub is None:
+            raw_pub = r.get("published_ts")
+        pub_ts = (
+            float(raw_pub)
+            if type(raw_pub) in (int, float) and math.isfinite(float(raw_pub)) and float(raw_pub) > 0.0
+            else None
+        )
+        age_days = None
+        is_lagged_7d = None
+        if (
+            type(now_ts) in (int, float)
+            and math.isfinite(float(now_ts))
+            and pub_ts is not None
+            and float(now_ts) >= pub_ts
+        ):
+            delta_s = float(now_ts) - pub_ts
+            is_lagged_7d = bool(delta_s >= 7.0 * 86400.0)
+            age_days = round(delta_s / 86400.0, 1)
         scored.append((
             sim,
             {
@@ -1810,6 +1944,9 @@ def find_top_similar_references_stdlib(
                 "similarity": round(sim, 3),
                 "actual_pct": round(float(r["actual_pct"]), 2),
                 "top_differences": [x[1] for x in diffs[:2]],
+                "age_days": age_days,
+                "is_lagged_7d": is_lagged_7d,
+                "reference_role": "mature_lagged_7d" if is_lagged_7d is True else ("recent_within_7d" if is_lagged_7d is False else "unknown_age"),
             },
         ))
     scored.sort(key=lambda x: x[0], reverse=True)
@@ -1963,6 +2100,7 @@ def predict_complete_stdlib(
     query_op16: str | None = None,
     use_fixed_share_base: bool = True,
     expected_config: dict | None = None,
+    now_ts: float | None = None,
 ) -> dict:
     """Unified Shine v1.1 Complete-Form single-clip predictor (Zero Fork between Research & Product!).
     - Keeps v1.0.1 official formula untouched (`predicted_pct`), while exposing authoritative server-branch
@@ -1970,6 +2108,11 @@ def predict_complete_stdlib(
     - Computes zero-extra-cost independent `shadow_challenger` (`causal_joint_ridge_stdlib` over all eligible
       same-scope same-config references) strictly for side-by-side settlement verification!
     """
+    clock_ts = (
+        float(now_ts)
+        if type(now_ts) in (int, float) and math.isfinite(float(now_ts))
+        else time.time()
+    )
     ex = str(query_op16 or "").strip().lower()
     clean = [r for r in hist_rows if (not ex or str(r.get("op16") or "").lower() != ex)]
     n = len(clean)
@@ -1979,7 +2122,8 @@ def predict_complete_stdlib(
         out = mm_rap_predict(clean, query_vec, track=track, query_op16=query_op16)
         fs_lt5 = fixed_share_level_base_stdlib([r["actual_pct"] for r in clean])
         out["algorithm_version"] = VERSION
-        out["top_neighbors"] = find_top_similar_references_stdlib(clean, query_vec, top_k=2)
+        out["top_neighbors"] = find_top_similar_references_stdlib(clean, query_vec, top_k=2, now_ts=clock_ts)
+        out["regime_drift_warning"] = compute_ood_drift_stdlib(clean, query_vec)
         out["level_base_info"] = fs_lt5
         lvl_pct = round(float(fs_lt5["base_pred"]), 2) if n > 0 else None
         out["reference_count"] = n
@@ -2056,7 +2200,8 @@ def predict_complete_stdlib(
         and isinstance(r.get("abs_err_pp"), (int, float))
     ]
     ci80 = conformal_interval_stdlib(t_errs, pred_val, alpha=0.20)
-    top_nb = find_top_similar_references_stdlib(clean, query_vec, top_k=2)
+    top_nb = find_top_similar_references_stdlib(clean, query_vec, top_k=2, now_ts=clock_ts)
+    ood_warn = compute_ood_drift_stdlib(clean, query_vec)
 
     # Codex R154 Item 1: Authoritative server-branch truthful status distinguishing "disabled" vs "active but 0.0"!
     delta_pp = round(float(pred_val) - loc_base, 2)
@@ -2111,6 +2256,7 @@ def predict_complete_stdlib(
         "level_base_info": fs,
         "conformal_80": ci80,
         "top_neighbors": top_nb,
+        "regime_drift_warning": ood_warn,
         "shadow_challenger": shadow,
         "expert_raw_18_internal": [round(float(v), 6) for v in raw_shifted],
         "controls": {
