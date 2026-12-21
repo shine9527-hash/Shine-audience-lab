@@ -2617,8 +2617,9 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 .diagAiBox p,.diagAiBox li,.diagExcerpt p{font-size:15px;line-height:1.65;margin:5px 0}
 .diagAiBox ul{padding-left:20px;margin:4px 0 12px}
 .diagExcerpt{font-size:14px;overflow-wrap:anywhere;max-height:32vh;overflow:auto}
-.diagExcerpt b{color:var(--blue)}
-.diagExcerpt p+b{display:block;margin-top:14px}
+.diagExcerpt small{display:block;color:var(--dim);margin-bottom:6px}
+.diagExcerpt b{display:block;color:var(--blue);margin-top:10px}
+.diagExcerpt p+b{margin-top:14px}
 .diagConsent{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:18px}
 #review.hasHistory #growOld{order:-1;margin-bottom:12px}
 @media(max-width:800px){
@@ -7822,55 +7823,96 @@ function mountShineStudio(auth) {
       }
       wrap.append(proof);
     }
-    if(diag.ai_deep_available){
+    const hasBothGroups=Boolean(diag.good_examples?.length&&diag.bad_examples?.length);
+    const hasAnyExcerpt=hasBothGroups&&[...diag.good_examples,...diag.bad_examples].some(x=>x.seen_0_2s||x.felt_first_reaction||(x.audio_observed&&x.heard_0_2s));
+    if(diag.ai_deep_available||hasAnyExcerpt){
       const actions=node('div','','diagActions');
       const notify=err=>{
         if(!current())return;
         out.replaceChildren(node('p',err?.message||'暂时没有读到总结，请检查连接。','hint'),btn('刷新旧片对照',growth,'link'));
       };
-      const ask=btn('让 AI 拆解这些开头',async()=>{
-        if(ask.disabled||!current())return;
-        ask.disabled=true;out.replaceChildren();
-        const request={account_scope:s,track:t,tier:tiers[tier]};
-        try{
-          const pre=await post('loop/diagnose-ai',{...request,preview:true});
-          if(!current()||pop.open)return;
-          if(pre.revision!==diag.revision){growth();return}
-          modal('确认发给 '+(pre.provider==='gemini'?'Gemini':'豆包')+' 的内容');
-          body.append(node('p','请滚动核对下方摘录，可能包含姓名或字幕。只发送这些分组文字和总结指令。'),
-            node('small','不附视频、文件名或后台跳出率。模型 '+pre.model+'，最多 1 次请求，可能计费。','hint'));
-          const excerpt=node('div','','diagExcerpt'),brief=pre.brief;
-          excerpt.tabIndex=0;excerpt.append(node('small',brief.audio_observed_on_all?'画面与原声':'只看画面'));
-          for(const [title,items] of [['更留人',brief.good_examples],['容易划走',brief.bad_examples]]){
-            if(!items.length)continue;
-            excerpt.append(node('b',title));
-            for(const x of items)excerpt.append(node('p',Object.values(x).join(' · ')));
+      if(diag.ai_deep_available){
+        const ask=btn('让 AI 拆解这些开头',async()=>{
+          if(ask.disabled||!current())return;
+          ask.disabled=true;out.replaceChildren();
+          const request={account_scope:s,track:t,tier:tiers[tier]};
+          try{
+            const pre=await post('loop/diagnose-ai',{...request,preview:true});
+            if(!current()||pop.open)return;
+            if(pre.revision!==diag.revision){growth();return}
+            modal('确认发给 '+(pre.provider==='gemini'?'Gemini':'豆包')+' 的内容');
+            body.append(node('p','请滚动核对下方摘录，可能包含姓名或字幕。只发送这些分组文字和总结指令。'),
+              node('small','不附视频、文件名或后台跳出率。模型 '+pre.model+'，最多 1 次请求，可能计费。','hint'));
+            const excerpt=node('div','','diagExcerpt'),brief=pre.brief;
+            excerpt.tabIndex=0;excerpt.append(node('small',brief.audio_observed_on_all?'画面与原声':'只看画面'));
+            for(const [title,items] of [['更留人',brief.good_examples],['容易划走',brief.bad_examples]]){
+              if(!items.length)continue;
+              excerpt.append(node('b',title));
+              for(const x of items)excerpt.append(node('p',Object.values(x).join(' · ')));
+            }
+            if(brief.contrasts.length)excerpt.append(node('b','两组差异'));
+            for(const c of brief.contrasts)excerpt.append(node('p',c.good+' / '+c.bad));
+            const controls=node('div','','diagConsent');
+            const confirm=btn('确认发送 1 次',async()=>{
+              if(confirm.disabled||!current()){pop.close();return}
+              confirm.disabled=true;ask.disabled=true;pop.close();
+              out.replaceChildren(node('p','正在总结这组旧片…','hint'));
+              try{
+                const result=await post('loop/diagnose-ai',{...request,preview_token:pre.preview_token,consent:'diagnose-once'});
+                if(!current())return;
+                const a=result.ai_diagnosis,box=node('div','','diagAiBox');
+                box.append(node('h4','AI 总结 · 仅供试拍'));
+                if(a.summary)box.append(node('p',a.summary));
+                for(const [title,list] of [['可以保留',a.good_habits],['要留意',a.bad_traps],['下一条试试',a.next_actions]]){
+                  if(!list?.length)continue;
+                  const ul=node('ul');for(const x of list)ul.append(node('li',x));box.append(node('b',title),ul);
+                }
+                if(a.caveat)box.append(node('small',a.caveat));
+                out.replaceChildren(box);
+              }catch(err){notify(err)}finally{ask.disabled=false}
+            },'primary');
+            controls.append(btn('取消',()=>pop.close()),confirm);body.append(excerpt,controls);
+          }catch(err){notify(err)}finally{ask.disabled=false}
+        });
+        ask.prepend(icon('spark'));actions.append(ask);
+      }
+      if(hasAnyExcerpt){
+        const buildHelperPrompt=()=>{
+          const lines=[
+            '请帮我当短视频导演，结合我账号下面「更留人的好开头」和「容易划走的差开头」的前 2 秒真实画面/观察，用大白话告诉我：',
+            '1）我的好开头共同做对了哪 2–3 件事；',
+            '2）容易划走的开头反复踩了哪 2–3 个坑；',
+            '3）下一条开拍或剪辑前，我立刻就能照做的 3 条具体动作建议（严禁说“节奏紧凑、增强钩子”这类空话'+(diag.audio_dims_evaluated?'':'；注意本次未提供原声，严禁编造或评价声音与语气')+'）。',
+            '',
+            '【更留人的好开头】',
+          ];
+          for(const [i,ex] of diag.good_examples.entries()){
+            const bits=[ex.seen_0_2s,diag.audio_dims_evaluated&&ex.audio_observed?ex.heard_0_2s:'',ex.felt_first_reaction].filter(Boolean);
+            if(bits.length)lines.push((i+1)+'. '+bits.join('｜'));
           }
-          if(brief.contrasts.length)excerpt.append(node('b','两组差异'));
-          for(const c of brief.contrasts)excerpt.append(node('p',c.good+' / '+c.bad));
-          const controls=node('div','','diagConsent');
-          const confirm=btn('确认发送 1 次',async()=>{
-            if(confirm.disabled||!current()){pop.close();return}
-            confirm.disabled=true;ask.disabled=true;pop.close();
-            out.replaceChildren(node('p','正在总结这组旧片…','hint'));
-            try{
-              const result=await post('loop/diagnose-ai',{...request,preview_token:pre.preview_token,consent:'diagnose-once'});
-              if(!current())return;
-              const a=result.ai_diagnosis,box=node('div','','diagAiBox');
-              box.append(node('h4','AI 总结 · 仅供试拍'));
-              if(a.summary)box.append(node('p',a.summary));
-              for(const [title,list] of [['可以保留',a.good_habits],['要留意',a.bad_traps],['下一条试试',a.next_actions]]){
-                if(!list?.length)continue;
-                const ul=node('ul');for(const x of list)ul.append(node('li',x));box.append(node('b',title),ul);
-              }
-              if(a.caveat)box.append(node('small',a.caveat));
-              out.replaceChildren(box);
-            }catch(err){notify(err)}finally{ask.disabled=false}
-          },'primary');
-          controls.append(btn('取消',()=>pop.close()),confirm);body.append(excerpt,controls);
-        }catch(err){notify(err)}finally{ask.disabled=false}
-      });
-      ask.prepend(icon('spark'));actions.append(ask,node('small','先预览，确认后才发送'));wrap.append(actions);
+          lines.push('','【容易划走的差开头】');
+          for(const [i,ex] of diag.bad_examples.entries()){
+            const bits=[ex.seen_0_2s,diag.audio_dims_evaluated&&ex.audio_observed?ex.heard_0_2s:'',ex.felt_first_reaction].filter(Boolean);
+            if(bits.length)lines.push((i+1)+'. '+bits.join('｜'));
+          }
+          if(diag.good_patterns?.length){
+            lines.push('','【参考维度差异】');
+            for(const [i,g] of diag.good_patterns.entries()){
+              const b=diag.bad_patterns?.[i];
+              lines.push('- '+g.label+'：好组偏「'+g.headline+'」vs 差组偏「'+(b?.headline||'')+'」');
+            }
+          }
+          return lines.join('\n');
+        };
+        const toHelper=btn('复制给豆包办公分析',async()=>{
+          const promptText=buildHelperPrompt();
+          try{await navigator.clipboard.writeText(promptText);toHelper.textContent='已复制，粘贴给豆包办公即可';setTimeout(()=>toHelper.textContent='复制给豆包办公分析',2200)}
+          catch{modal('复制到豆包办公 / WorkBuddy');const text=node('div',promptText);text.style.whiteSpace='pre-line';body.append(text)}
+        });
+        toHelper.prepend(icon('card'));actions.append(toHelper);
+      }
+      actions.append(node('small',diag.ai_deep_available?'可预览确认后直连 API，也可免 Key 复制给豆包办公分析':'免 API Key，复制分组摘录（不含视频与跳出率）粘贴给豆包办公即可'));
+      wrap.append(actions);
     }
     wrap.append(out);host.append(wrap);
   }
