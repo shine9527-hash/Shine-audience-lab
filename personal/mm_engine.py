@@ -805,13 +805,26 @@ def normalize_gepa_criteria(criteria: list[str] | None) -> list[str]:
     return out
 
 
+_UNGROUNDED_AUDIO_CLAIM_RE = re.compile(
+    r"(?:听到|听见|听出|听着|听起来|听感|声音|原声|音效|配乐|背景音乐|bgm|BGM|歌声|唱腔|人声|口播|旁白|念白|语气|语速|腔调|叫卖|喊声|呼喊|喧哗|吵闹|噪音|噪声|音质|配音|伴奏|说话声|讲到|喊半价|喊着)",
+    re.IGNORECASE,
+)
+
+
+def _has_ungrounded_audio_claim(text: str) -> bool:
+    s = str(text or "").strip()
+    if not s:
+        return False
+    return bool(_UNGROUNDED_AUDIO_CLAIM_RE.search(s))
+
+
 def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str) -> dict:
     """Build honest structured 4+1 Audience Feedback Card (seen / heard / felt / stays-vs-leaves + 1 edit tip).
-    Codex R100 P1 fixed:
+    Codex R100 + R155 P1 fixed:
       - NEVER fabricates missing fields or audio observations on silent/vision-only tiers!
-      - Explicitly flags `feedback_status` ("complete" / "partial" / "missing_feedback") & `missing_notice`
-        when provider returns empty text fields (e.g., probability-only response).
-      - Explicitly marks feedback as simulated AI audience perspective (not real human interview).
+      - Under audio_observed=False, scans ALL visible feedback fields and strips ungrounded audio claims
+        while preserving visual/caption facts (e.g. '字幕写半价').
+      - Sets `motive_dual_present=True` ONLY when BOTH practical/buyer AND casual-browser motives are present.
     """
     src = data if isinstance(data, dict) else {}
     seen = str(src.get("seen_0_2s") or "").strip()[:140]
@@ -829,15 +842,49 @@ def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str) -
     motive_buyer = str(src.get("motive_practical_buyer") or "").strip()[:120]
     motive_casual = str(src.get("motive_casual_browser") or "").strip()[:120]
     leave_trigger = str(src.get("leave_trigger") or "").strip()[:140]
+
+    stripped_fields: list[str] = []
+    if not audio_observed:
+        checked = {
+            "seen_0_2s": seen,
+            "felt_first_reaction": felt,
+            "waiting_for": waiting_for,
+            "motive_practical_buyer": motive_buyer,
+            "motive_casual_browser": motive_casual,
+            "leave_trigger": leave_trigger,
+            "behavior_who_stays": stays,
+            "behavior_who_leaves": leaves,
+            "one_line_edit_tip": tip,
+        }
+        for fk, fv in list(checked.items()):
+            if _has_ungrounded_audio_claim(fv):
+                checked[fk] = ""
+                stripped_fields.append(fk)
+        seen = checked["seen_0_2s"]
+        felt = checked["felt_first_reaction"]
+        waiting_for = checked["waiting_for"]
+        motive_buyer = checked["motive_practical_buyer"]
+        motive_casual = checked["motive_casual_browser"]
+        leave_trigger = checked["leave_trigger"]
+        stays = checked["behavior_who_stays"]
+        leaves = checked["behavior_who_leaves"]
+        tip = checked["one_line_edit_tip"]
+
     expected_texts = [seen, raw_heard, felt, stays, leaves, tip] if audio_observed else [seen, felt, stays, leaves, tip]
     filled_cnt = sum(1 for x in expected_texts if x)
     extra_cnt = sum(1 for x in (waiting_for, motive_buyer, motive_casual, leave_trigger) if x)
     if filled_cnt == 0 and extra_cnt == 0:
         status = "missing_feedback"
-        missing_notice = "本次没有生成观众反馈（模型仅返回了数值结果，未补写猜想，请并排回看前 2 秒原片）。"
-    elif filled_cnt < len(expected_texts):
+        if stripped_fields:
+            missing_notice = "本次无声/仅画面输入下，模型返回了无依据的听觉描述，已全部隐藏，请直接回看前 2 秒画面。"
+        else:
+            missing_notice = "本次没有生成观众反馈（模型仅返回了数值结果，未补写猜想，请并排回看前 2 秒原片）。"
+    elif filled_cnt < len(expected_texts) or stripped_fields:
         status = "partial"
-        missing_notice = "本次仅生成了部分观众反馈，空缺字段保持留空、未补写猜想。"
+        if stripped_fields:
+            missing_notice = "本次无声/仅画面输入下，已隐藏含无依据听觉描述的栏目，其余空缺字段保持留空。"
+        else:
+            missing_notice = "本次仅生成了部分观众反馈，空缺字段保持留空、未补写猜想。"
     else:
         status = "complete"
         missing_notice = ""
@@ -851,11 +898,12 @@ def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str) -
         "feedback_present": bool(filled_cnt > 0 or extra_cnt > 0),
         "missing_notice": missing_notice,
         "audio_observed": bool(audio_observed),
+        "audio_guard_stripped_fields": stripped_fields,
         "seen_0_2s": seen,
         "heard_0_2s": heard,
         "felt_first_reaction": felt,
         "waiting_for": waiting_for,
-        "motive_dual_present": bool(motive_buyer or motive_casual),
+        "motive_dual_present": bool(motive_buyer and motive_casual),
         "motive_practical_buyer": motive_buyer,
         "motive_casual_browser": motive_casual,
         "leave_trigger": leave_trigger,
@@ -1770,6 +1818,7 @@ def compute_shadow_joint_ridge_stdlib(
         "imported_reference_count": 0,
         "official_settled_count": 0,
         "reference_set_sha16": None,
+        "input_fingerprint_sha16": None,
         "level_base_pct": None,
         "raw_pred": None,
         "predicted_pct": None,
@@ -1792,6 +1841,7 @@ def compute_shadow_joint_ridge_stdlib(
     X_ok: list[list[float]] = []
     y_ok: list[float] = []
     sig_items: list[list] = []
+    full_input_rows: list[list] = []
     n_imp = 0
     n_off = 0
 
@@ -1806,13 +1856,18 @@ def compute_shadow_joint_ridge_stdlib(
         if op in seen_ops:
             return {**base_stub, "status": "invalid_input", "reason": "参考集合存在重复开头指纹，已拒绝旁路计算。"}
         seen_ops.add(op)
-        # Strict config/audio match whenever metadata is carried on row
+        # Codex R155 P1: Strict non-null type-checked config/audio match whenever expected_config is provided!
         for ck in ("tier", "model_id", "modality"):
-            if ck in exp and ck in r and r.get(ck) is not None and r.get(ck) != exp[ck]:
-                return {**base_stub, "status": "invalid_input", "reason": f"参考集合存在 {ck} 版本不一致条目，已拒绝旁路计算。"}
-        if "source_has_audio" in exp and "source_has_audio" in r and r.get("source_has_audio") is not None:
-            if bool(r.get("source_has_audio")) != bool(exp["source_has_audio"]):
-                return {**base_stub, "status": "invalid_input", "reason": "参考集合存在有声/无声状态不符条目，已拒绝旁路计算。"}
+            if ck in exp:
+                ev = exp[ck]
+                rv_c = r.get(ck)
+                if not isinstance(ev, str) or not ev.strip() or not isinstance(rv_c, str) or rv_c != ev:
+                    return {**base_stub, "status": "invalid_input", "reason": f"参考集合存在 {ck} 缺失或版本不一致条目，已拒绝旁路计算。"}
+        if "source_has_audio" in exp:
+            ea = exp["source_has_audio"]
+            ra = r.get("source_has_audio")
+            if type(ea) is not bool or type(ra) is not bool or ra is not ea:
+                return {**base_stub, "status": "invalid_input", "reason": "参考集合存在有声/无声标注缺失、类型非法或不符条目，已拒绝旁路计算。"}
         try:
             rv = validate_vector(r.get("vec"), scale="norm_0_1")
             if len(rv) != 18:
@@ -1828,6 +1883,7 @@ def compute_shadow_joint_ridge_stdlib(
         else:
             n_off += 1
         sig_items.append([op, round(yv, 2), sk])
+        full_input_rows.append([op, round(yv, 4), sk, [round(v, 6) for v in rv]])
 
     if len(X_ok) < 5:
         return {
@@ -1843,6 +1899,18 @@ def compute_shadow_joint_ridge_stdlib(
     ref_sha16 = hashlib.sha256(
         json.dumps(sorted(sig_items), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     ).hexdigest()[:16]
+    # Codex R155 P2: Full deterministic input fingerprint covering ordered vectors, config, params, base & query!
+    input_fp_sha16 = hashlib.sha256(
+        json.dumps({
+            "algorithm_version": base_stub["algorithm_version"],
+            "lam": float(lam),
+            "max_shift_sd": float(max_shift_sd),
+            "cur_base": round(cb, 6),
+            "expected_config": {k: exp.get(k) for k in ("tier", "model_id", "modality", "source_has_audio") if k in exp},
+            "ordered_rows": full_input_rows,
+            "query_vec": [round(v, 6) for v in q_vec],
+        }, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()[:16]
     val = causal_joint_ridge_stdlib(X_ok, y_ok, q_vec, cb, lam=lam, max_shift_sd=max_shift_sd)
     pred_1dp = round(float(val), 1)
     return {
@@ -1853,6 +1921,7 @@ def compute_shadow_joint_ridge_stdlib(
         "imported_reference_count": n_imp,
         "official_settled_count": n_off,
         "reference_set_sha16": ref_sha16,
+        "input_fingerprint_sha16": input_fp_sha16,
         "level_base_pct": round(cb, 2),
         "raw_pred": round(float(val), 6),
         "predicted_pct": pred_1dp,
@@ -1892,11 +1961,14 @@ def predict_complete_stdlib(
         out["imported_reference_count"] = n_imp
         out["official_settled_count"] = n_off
         out["matured_error_steps_used"] = 0
-        out["content_adjustment_enabled"] = True
-        out["content_adjustment_status"] = "active_cold_start_content"
+        # Codex R155 P1: Under n < 5, old references do NOT participate in calibration!
+        # Never report (pred - mean) as `content_adjustment_pp`; expose read-only diff separately.
+        out["content_adjustment_enabled"] = False
+        out["content_adjustment_status"] = "cold_start_content_only_lt5"
         out["level_reference_pct"] = lvl_pct
         out["level_reference_kind"] = "account_mean" if n > 0 else "cold_start_fixed_35"
-        out["content_adjustment_pp"] = round(float(out["predicted_pct"]) - (lvl_pct if lvl_pct is not None else 35.0), 2)
+        out["content_adjustment_pp"] = None
+        out["diff_from_level_reference_pp"] = round(float(out["predicted_pct"]) - lvl_pct, 2) if lvl_pct is not None else None
         out["final_predicted_pct"] = round(float(out["predicted_pct"]), 1)
         out["shadow_challenger"] = compute_shadow_joint_ridge_stdlib(
             clean, query_vec, float(fs_lt5["base_pred"]), float(out["predicted_pct"]),

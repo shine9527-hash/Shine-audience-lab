@@ -26,6 +26,9 @@ import time as _time
 SCHEMA_VERSION = "shine-loop-memory-v0.9.5"
 SURPRISE_THRESHOLD_PP = 5.0
 MIN_SETTLE_HOURS = 24.0
+MAX_SETTLE_HOURS = 25.0
+MIN_SETTLE_MS = 86_400_000
+MAX_SETTLE_MS = 90_000_000
 MIN_PAIRED_EXPERIMENTS = 3
 
 
@@ -135,18 +138,46 @@ def find_existing_ticket(
     return None
 
 
+def _obs_delta_ms(pub: float | int | None, obs: float | int | None) -> int | None:
+    if type(pub) not in (float, int) or type(obs) not in (float, int):
+        return None
+    if not (math.isfinite(pub) and math.isfinite(obs)):
+        return None
+    return int(round(float(obs) * 1000.0)) - int(round(float(pub) * 1000.0))
+
+
 def _explicit_mature(r: dict) -> bool:
-    """Codex R98 P0: ONLY records with explicit verified >=24h observation clock enter official history & dashboard."""
+    """Codex R98 + R155 P0-A: ONLY records with explicit verified observation clock inside
+    exact closed [86400, 90000]s ([24.0, 25.0]h) window enter official history, stats & reflections."""
     if r.get("observation_time_source") != "explicit_observation_clock":
         return False
-    pub, obs = r.get("published_at_epoch"), r.get("observed_at_epoch")
-    return (
-        type(pub) in (float, int)
-        and type(obs) in (float, int)
-        and math.isfinite(pub)
-        and math.isfinite(obs)
-        and (obs - pub) >= MIN_SETTLE_HOURS * 3600.0
-    )
+    delta_ms = _obs_delta_ms(r.get("published_at_epoch"), r.get("observed_at_epoch"))
+    if delta_ms is None:
+        return False
+    return MIN_SETTLE_MS <= delta_ms <= MAX_SETTLE_MS
+
+
+def _valid_unit_vec(vec, dim: int) -> list[float] | None:
+    if not isinstance(vec, list) or len(vec) != dim:
+        return None
+    out: list[float] = []
+    for v in vec:
+        if type(v) not in (int, float) or not math.isfinite(float(v)):
+            return None
+        fv = float(v)
+        if not (0.0 <= fv <= 1.0):
+            return None
+        out.append(fv)
+    return out
+
+
+def _valid_pct_num(val) -> float | None:
+    if type(val) not in (int, float) or not math.isfinite(float(val)):
+        return None
+    fv = float(val)
+    if not (0.0 <= fv <= 100.0):
+        return None
+    return fv
 
 
 def load_settled_mm_history(
@@ -184,13 +215,13 @@ def load_settled_mm_history(
             continue
         if r.get("status") != "settled" or r.get("maturity") != "settled_24h" or not _explicit_mature(r):
             continue
-        if tier is not None and r.get("tier") != tier:
+        if tier is not None and (not isinstance(r.get("tier"), str) or r.get("tier") != tier):
             continue
-        if model_id is not None and r.get("model_id") != model_id:
+        if model_id is not None and (not isinstance(r.get("model_id"), str) or r.get("model_id") != model_id):
             continue
-        if modality is not None and r.get("modality") != modality:
+        if modality is not None and (not isinstance(r.get("modality"), str) or r.get("modality") != modality):
             continue
-        if source_has_audio is not None and r.get("source_has_audio") is not source_has_audio:
+        if source_has_audio is not None and (type(r.get("source_has_audio")) is not bool or r.get("source_has_audio") is not source_has_audio):
             continue
         rb = _norm_opt_bank(r.get("bank_sha"))
         if (rb is None) != (b_norm is None) or rb != b_norm:
@@ -198,10 +229,17 @@ def load_settled_mm_history(
         op = str(r.get("opening_sha16") or "").strip().lower()
         if not op or op == ex or op in seen:
             continue
+        act_v = _valid_pct_num(r.get("actual_pct"))
+        if act_v is None:
+            continue
         vec = r.get("vec")
+        vec_clean = None
         if dim > 0:
-            if not isinstance(vec, list) or len(vec) != dim:
+            vec_clean = _valid_unit_vec(vec, dim)
+            if vec_clean is None:
                 continue
+        elif isinstance(vec, list):
+            vec_clean = _valid_unit_vec(vec, len(vec))
         seen.add(op)
         out.append({
             "op16": op,
@@ -211,12 +249,12 @@ def load_settled_mm_history(
             "modality": r.get("modality"),
             "source_has_audio": r.get("source_has_audio"),
             "published_at_epoch": float(r.get("published_at_epoch") or r.get("created_at_epoch") or 0.0),
-            "actual_pct": float(r["actual_pct"]),
-            "predicted_pct": float(r["predicted_pct"]) if isinstance(r.get("predicted_pct"), (int, float)) else None,
+            "actual_pct": act_v,
+            "predicted_pct": float(r["predicted_pct"]) if type(r.get("predicted_pct")) in (int, float) and math.isfinite(float(r["predicted_pct"])) else None,
             "base_pred": r.get("base_pred"),
-            "abs_err_pp": float(r["abs_err_pp"]) if isinstance(r.get("abs_err_pp"), (int, float)) else None,
+            "abs_err_pp": float(r["abs_err_pp"]) if type(r.get("abs_err_pp")) in (int, float) and math.isfinite(float(r["abs_err_pp"])) else None,
             "expert_abs_errors_18": list(r["expert_abs_errors_18"]) if isinstance(r.get("expert_abs_errors_18"), list) and len(r["expert_abs_errors_18"]) == 18 else None,
-            "vec": [float(v) for v in vec] if isinstance(vec, list) else None,
+            "vec": vec_clean,
         })
 
     if include_imported_refs:
@@ -225,13 +263,13 @@ def load_settled_mm_history(
                 continue
             if ref.get("withdrawn_at") or ref.get("provenance") != "imported_history_reference":
                 continue
-            if tier is not None and ref.get("tier") != tier:
+            if tier is not None and (not isinstance(ref.get("tier"), str) or ref.get("tier") != tier):
                 continue
-            if model_id is not None and ref.get("model_id") != model_id:
+            if model_id is not None and (not isinstance(ref.get("model_id"), str) or ref.get("model_id") != model_id):
                 continue
-            if modality is not None and ref.get("modality") != modality:
+            if modality is not None and (not isinstance(ref.get("modality"), str) or ref.get("modality") != modality):
                 continue
-            if source_has_audio is not None and bool(ref.get("source_has_audio")) != bool(source_has_audio):
+            if source_has_audio is not None and (type(ref.get("source_has_audio")) is not bool or ref.get("source_has_audio") is not source_has_audio):
                 continue
             rb = _norm_opt_bank(ref.get("bank_sha"))
             if (rb is None) != (b_norm is None) or rb != b_norm:
@@ -239,10 +277,17 @@ def load_settled_mm_history(
             op = str(ref.get("opening_sha16") or "").strip().lower()
             if not op or op == ex or op in seen:
                 continue
+            act_v = _valid_pct_num(ref.get("actual_pct"))
+            if act_v is None:
+                continue
             vec = ref.get("vec")
+            vec_clean = None
             if dim > 0:
-                if not isinstance(vec, list) or len(vec) != dim:
+                vec_clean = _valid_unit_vec(vec, dim)
+                if vec_clean is None:
                     continue
+            elif isinstance(vec, list):
+                vec_clean = _valid_unit_vec(vec, len(vec))
             seen.add(op)
             out.append({
                 "op16": op,
@@ -250,14 +295,14 @@ def load_settled_mm_history(
                 "tier": ref.get("tier"),
                 "model_id": ref.get("model_id"),
                 "modality": ref.get("modality"),
-                "source_has_audio": bool(ref.get("source_has_audio")),
+                "source_has_audio": ref.get("source_has_audio"),
                 "published_at_epoch": ref.get("published_at_epoch"),
                 "confirmed_24h": ref.get("confirmed_24h") is True,
-                "actual_pct": float(ref["actual_pct"]),
+                "actual_pct": act_v,
                 "base_pred": None,
                 "abs_err_pp": None,
                 "expert_abs_errors_18": None,
-                "vec": [float(v) for v in vec] if isinstance(vec, list) else None,
+                "vec": vec_clean,
             })
 
     # Undated user-confirmed references keep their import order. Do not invent
@@ -566,8 +611,8 @@ def settle_actual(
             raise TicketConflict("该开头存在多条票据，请传入唯一 ticket_id 结账。", code="ambiguous_ticket")
         target = cands[0]
 
-    if target.get("status") == "settled" and target.get("maturity") == "settled_24h":
-        raise TicketConflict("该记录已完成满 24h 正式结账，不可重复覆盖。", code="already_settled")
+    if target.get("status") == "settled" and target.get("maturity") == "settled_24h" and _explicit_mature(target):
+        raise TicketConflict("该记录已完成 24–25h 正式结账，不可重复覆盖。", code="already_settled")
 
     if led.get("unpublished",{}).get(target.get("ticket_id")) is True:
         raise TicketConflict("该片已标记为没发，请先恢复待核对。", code="trial_shelved")
@@ -625,16 +670,19 @@ def settle_actual(
         }
     target.pop("pending_unverified_actual_pct", None)
 
-    if target["provenance"]=="server_sealed" and obs_ep-pub_ep>=86400:
-        check_publication(led,scope,target["track"],op16,pub_ep,obs_ep,act)
-    hours_since_pub = (obs_ep - pub_ep) / 3600.0
+    delta_ms = _obs_delta_ms(pub_ep, obs_ep)
+    if delta_ms is None:
+        raise ValueError("发布时间或观测时间无效。")
+    hours_since_pub = delta_ms / 3_600_000.0
+    if target["provenance"] == "server_sealed" and MIN_SETTLE_MS <= delta_ms <= MAX_SETTLE_MS:
+        check_publication(led, scope, target["track"], op16, pub_ep, obs_ep, act)
     target["published_at_epoch"] = pub_ep
     target["published_at_locked"] = True
-    target["observed_at_epoch"] = obs_ep
-    target["observation_time_source"] = obs_src
-    target["hours_since_publish"] = round(hours_since_pub, 2)
 
-    if hours_since_pub < MIN_SETTLE_HOURS:
+    if delta_ms < MIN_SETTLE_MS:
+        target["observed_at_epoch"] = obs_ep
+        target["observation_time_source"] = obs_src
+        target["hours_since_publish"] = round(hours_since_pub, 2)
         target["maturity"] = "early_preview"
         target["observation_age_bucket"] = "lt_24h_early"
         target["early_preview_actual_pct"] = act
@@ -643,11 +691,55 @@ def settle_actual(
             "ledger_sha": sha,
             "record": target,
             "settled_24h": False,
+            "late_archived": False,
             "needs_reflection": False,
-            "note": f"观测时点距实际发布仅 {hours_since_pub:.1f} 小时（不足 24h），已锁定发布时间并记为早期预览。",
+            "note": f"观测时点距实际发布仅 {hours_since_pub:.2f} 小时（不足 24h），已锁定发布时间并记为早期预览。",
             "dashboard": get_loop_dashboard(data_dir, account_scope=scope, track=target.get("track")),
         }
 
+    # Codex R155 P0-A: Exact closed [86400, 90000]s ([24.0, 25.0]h) official window!
+    # Observations > 90000s are saved strictly as non-scoring late archives; never enter official stats,
+    # history learning, expert errors, or research reconciliation, and still allow valid in-window backfill!
+    if delta_ms > MAX_SETTLE_MS:
+        late_err = round(act - float(target["predicted_pct"]), 2)
+        late_entry = {
+            "actual_pct": act,
+            "observed_at_epoch": obs_ep,
+            "observation_time_source": obs_src,
+            "hours_since_publish": round(hours_since_pub, 2),
+            "recorded_at": _epoch_to_iso(ep),
+            "recorded_at_epoch": round(ep, 3),
+            "err_pp": late_err,
+            "abs_err_pp": round(abs(late_err), 2),
+        }
+        target.setdefault("late_archives", []).append(late_entry)
+        target["late_archive"] = late_entry
+        target["observed_at_epoch"] = obs_ep
+        target["observation_time_source"] = obs_src
+        target["hours_since_publish"] = round(hours_since_pub, 2)
+        target["status"] = "pending"
+        target["maturity"] = "late_archive"
+        target["observation_age_bucket"] = "settled_24h_plus"
+        target["actual_pct"] = None
+        target["err_pp"] = None
+        target["abs_err_pp"] = None
+        target["expert_abs_errors_18"] = None
+        target["shadow_challenger_eval"] = None
+        target["needs_reflection"] = False
+        sha = save_ledger(data_dir, led)
+        return {
+            "ledger_sha": sha,
+            "record": target,
+            "settled_24h": False,
+            "late_archived": True,
+            "needs_reflection": False,
+            "note": f"观测时点距实际发布已超过 25 小时（{hours_since_pub:.2f} 小时），仅保存为迟录档案，不计入正式 24–25h 成绩、误差学习与研究对账。若仍保留发布后 24–25 小时内截图，可按该截图时间补录正式核对。",
+            "dashboard": get_loop_dashboard(data_dir, account_scope=scope, track=target.get("track")),
+        }
+
+    target["observed_at_epoch"] = obs_ep
+    target["observation_time_source"] = obs_src
+    target["hours_since_publish"] = round(hours_since_pub, 2)
     err = round(act - float(target["predicted_pct"]), 2)
     aerr = round(abs(err), 2)
     target["actual_pct"] = act
@@ -658,13 +750,14 @@ def settle_actual(
     if isinstance(target.get("expert_raw_18"), list) and len(target["expert_raw_18"]) == 18:
         target["expert_abs_errors_18"] = [round(abs(float(v) - act), 4) for v in target["expert_raw_18"]]
     sc = target.get("shadow_challenger")
-    if isinstance(sc, dict) and sc.get("status") == "ready" and isinstance(sc.get("predicted_pct"), (int, float)) and math.isfinite(float(sc["predicted_pct"])):
+    if isinstance(sc, dict) and sc.get("status") == "ready" and type(sc.get("predicted_pct")) in (int, float) and math.isfinite(float(sc["predicted_pct"])):
         sc_pred = float(sc["predicted_pct"])
         sc_err = round(act - sc_pred, 2)
         target["shadow_challenger_eval"] = {
             "challenger_id": sc.get("challenger_id") or "joint_ridge_all_eligible_v1",
             "algorithm_version": sc.get("algorithm_version") or "joint-ridge-lam15-sd2-v1",
             "reference_set_sha16": sc.get("reference_set_sha16"),
+            "input_fingerprint_sha16": sc.get("input_fingerprint_sha16"),
             "predicted_pct": round(sc_pred, 1),
             "raw_pred": sc.get("raw_pred"),
             "err_pp": sc_err,
@@ -672,8 +765,7 @@ def settle_actual(
         }
     target["status"] = "settled"
     target["maturity"] = "settled_24h"
-    # Codex R98 P1: Strict closed [24.0, 25.0] interval for snapshot_24_25h!
-    target["observation_age_bucket"] = "snapshot_24_25h" if hours_since_pub <= 25.0 else "settled_24h_plus"
+    target["observation_age_bucket"] = "snapshot_24_25h"
     target["needs_reflection"] = bool(aerr >= SURPRISE_THRESHOLD_PP and target.get("provenance") == "server_sealed" and not target.get("is_experimental"))
 
     sha = save_ledger(data_dir, led)
@@ -681,6 +773,7 @@ def settle_actual(
         "ledger_sha": sha,
         "record": target,
         "settled_24h": True,
+        "late_archived": False,
         "needs_reflection": target["needs_reflection"],
         "dashboard": get_loop_dashboard(data_dir, account_scope=scope, track=target.get("track")),
     }
@@ -914,17 +1007,25 @@ def trial_list(data_dir,scope,track):
     for row in reversed(led["records"]):
         if row.get("account_scope")!=scope or row.get("track")!=track or row.get("provenance")!="server_sealed":
             continue
-        done=row.get("status")=="settled"
-        tid=row["ticket_id"]
-        result.append(dict(id=tid,op=row["opening_sha16"],at=round(row["created_at_epoch"]*1000),
-                 tier=row["tier"],pred=row["predicted_pct"],shelved=bool(not done and hidden.get(tid)),
+        official_done = (row.get("status") == "settled" and row.get("maturity") == "settled_24h" and _explicit_mature(row))
+        late_info = row.get("late_archive")
+        if not late_info and row.get("status") == "settled" and not _explicit_mature(row) and row.get("observation_age_bucket") == "settled_24h_plus":
+            late_info = {
+                "actual_pct": row.get("actual_pct"),
+                "hours_since_publish": row.get("hours_since_publish"),
+                "abs_err_pp": row.get("abs_err_pp"),
+            }
+        tid = row["ticket_id"]
+        result.append(dict(id=tid, op=row["opening_sha16"], at=round(row["created_at_epoch"] * 1000),
+                 tier=row["tier"], pred=row["predicted_pct"], shelved=bool(not official_done and hidden.get(tid)),
                  refs=(row.get("prediction_snapshot") or {}).get("reference_snapshot"),
                  replay=bool((row.get("prediction_snapshot") or {}).get("previously_imported")),
                  content_adjustment_enabled=(row.get("prediction_snapshot") or {}).get("content_adjustment_enabled"),
                  shadow_challenger=row.get("shadow_challenger"),
-                 shadow_challenger_eval=row.get("shadow_challenger_eval"),
-                 done=(dict(actual=row["actual_pct"],error=row["abs_err_pp"],
-                            late=row.get("observation_age_bucket")=="settled_24h_plus") if done else None)))
+                 shadow_challenger_eval=row.get("shadow_challenger_eval") if official_done else None,
+                 late_archive=late_info if not official_done else None,
+                 done=(dict(actual=row["actual_pct"], error=row["abs_err_pp"],
+                            late=False) if official_done else None)))
     return result
 
 
@@ -932,7 +1033,7 @@ def trial_status(data_dir, scope, track, ticket_id, op, shelve):
     led=load_ledger(data_dir)
     row=next((r for r in led["records"] if r.get("account_scope")==scope and r.get("track")==track
             and r.get("ticket_id")==ticket_id and r.get("opening_sha16")==op and r.get("provenance")=="server_sealed"
-            and r.get("status")=="pending" and r.get("maturity")=="unsettled"),None)
+            and r.get("status")=="pending" and r.get("maturity") in ("unsettled", "late_archive")),None)
     if not row or bool(led.get("unpublished",{}).get(ticket_id))==shelve:
         return False
     led.setdefault("unpublished",{})[ticket_id]=shelve
@@ -989,7 +1090,33 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
     ]
     experimental_tickets = [r for r in scoped if r.get("is_experimental")]
     early_previews = [r for r in scoped if r.get("maturity") == "early_preview"]
-    pending = [r for r in scoped if r.get("status") == "pending" and r.get("maturity") == "unsettled" and not led.get("unpublished",{}).get(r.get("ticket_id"))]
+    def _config_slice_key(r: dict) -> tuple:
+        return (
+            str(r.get("account_scope") or "default"),
+            str(r.get("track") or "other"),
+            str(r.get("tier") or ""),
+            str(r.get("model_id") or ""),
+            str(r.get("modality") or ""),
+            bool(r.get("source_has_audio")),
+            _norm_opt_bank(r.get("bank_sha")) or "",
+            str(r.get("algorithm_version") or ""),
+        )
+
+    late_archived = [
+        r for r in scoped
+        if r.get("provenance") == "server_sealed"
+        and not r.get("is_experimental")
+        and (
+            r.get("maturity") == "late_archive"
+            or (r.get("status") == "settled" and not _explicit_mature(r) and r.get("observation_age_bucket") == "settled_24h_plus")
+        )
+    ]
+    pending = [
+        r for r in scoped
+        if r.get("status") == "pending"
+        and r.get("maturity") in ("unsettled", "late_archive")
+        and not led.get("unpublished", {}).get(r.get("ticket_id"))
+    ]
     sandbox_records = [r for r in scoped if r.get("provenance") != "server_sealed"]
     need_ref = [r["ticket_id"] for r in official_settled if r.get("needs_reflection")]
     unique_openings = len({r["opening_sha16"] for r in official_settled})
@@ -1003,36 +1130,135 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
         late_mae = round(statistics.mean(r["abs_err_pp"] for r in official_settled[mid:]), 2)
         recent_delta = round(early_mae - late_mae, 2)
 
+    # Codex R155 P0-C: Per-config frozen initial reference (sorted by ticket creation time, NEVER settlement order!)
+    # and strict same-config, same-ticket 4-way intersection!
+    cfg_buckets: dict[tuple, list[dict]] = {}
+    for r in official_settled:
+        cfg_buckets.setdefault(_config_slice_key(r), []).append(r)
+
+    cfg_frozen_meta: dict[tuple, tuple[float | None, float | None]] = {}
+    by_config_same_batch: list[dict] = []
+    for ck, rows in sorted(cfg_buckets.items()):
+        rows_chrono = sorted(rows, key=lambda x: (float(x.get("created_at_epoch") or 0.0), str(x.get("ticket_id") or "")))
+        with_mean = [
+            x for x in rows_chrono
+            if type((x.get("controls") or {}).get("mean")) in (int, float)
+            and math.isfinite(float(x["controls"]["mean"]))
+        ]
+        if with_mean:
+            f_mean = float(with_mean[0]["controls"]["mean"])
+            f_ep = float(with_mean[0].get("created_at_epoch") or 0.0)
+        else:
+            f_mean = None
+            f_ep = None
+        cfg_frozen_meta[ck] = (f_mean, f_ep)
+
+        four_way_rows = [
+            x for x in with_mean
+            if isinstance(x.get("shadow_challenger_eval"), dict)
+            and type(x["shadow_challenger_eval"].get("abs_err_pp")) in (int, float)
+            and math.isfinite(float(x["shadow_challenger_eval"]["abs_err_pp"]))
+        ]
+        if with_mean and f_mean is not None:
+            cm_errs = [abs(x["actual_pct"] - float(x["controls"]["mean"])) for x in with_mean]
+            co_errs = [float(x["abs_err_pp"]) for x in with_mean]
+            cf_errs = [abs(x["actual_pct"] - f_mean) for x in with_mean]
+            c_mean_mae = round(statistics.mean(cm_errs), 2)
+            c_off_mae = round(statistics.mean(co_errs), 2)
+            c_froz_mae = round(statistics.mean(cf_errs), 2)
+            c_wins = sum(1 for pe, me in zip(co_errs, cm_errs) if pe < me - 1e-9)
+            c_gain = round(statistics.mean(cm_errs) - statistics.mean(co_errs), 2)
+        else:
+            c_mean_mae = c_off_mae = c_froz_mae = c_gain = None
+            c_wins = 0
+
+        if four_way_rows and f_mean is not None:
+            fw_sc = [float(x["shadow_challenger_eval"]["abs_err_pp"]) for x in four_way_rows]
+            fw_off = [float(x["abs_err_pp"]) for x in four_way_rows]
+            fw_mean = [abs(x["actual_pct"] - float(x["controls"]["mean"])) for x in four_way_rows]
+            fw_froz = [abs(x["actual_pct"] - f_mean) for x in four_way_rows]
+            fw_dict = {
+                "n_compared": len(four_way_rows),
+                "challenger_mae": round(statistics.mean(fw_sc), 2),
+                "official_mae": round(statistics.mean(fw_off), 2),
+                "mean_mae": round(statistics.mean(fw_mean), 2),
+                "frozen_ref_mae": round(statistics.mean(fw_froz), 2),
+                "wins_vs_mean": sum(1 for ce, me in zip(fw_sc, fw_mean) if ce < me - 1e-9),
+                "gain_vs_mean_pp": round(statistics.mean(fw_mean) - statistics.mean(fw_sc), 2),
+                "wins_vs_official": sum(1 for ce, oe in zip(fw_sc, fw_off) if ce < oe - 1e-9),
+                "gain_vs_official_pp": round(statistics.mean(fw_off) - statistics.mean(fw_sc), 2),
+            }
+        else:
+            fw_dict = {
+                "n_compared": 0,
+                "challenger_mae": None,
+                "official_mae": None,
+                "mean_mae": None,
+                "frozen_ref_mae": None,
+                "wins_vs_mean": 0,
+                "gain_vs_mean_pp": None,
+                "wins_vs_official": 0,
+                "gain_vs_official_pp": None,
+            }
+
+        by_config_same_batch.append({
+            "tier": ck[2],
+            "model_id": ck[3],
+            "modality": ck[4],
+            "source_has_audio": ck[5],
+            "bank_sha": ck[6] or None,
+            "algorithm_version": ck[7],
+            "n_tickets": len(rows_chrono),
+            "unique_openings": len({x["opening_sha16"] for x in rows_chrono}),
+            "frozen_ref_mean": round(f_mean, 2) if f_mean is not None else None,
+            "frozen_at_epoch": round(f_ep, 3) if f_ep is not None else None,
+            "n_compared": len(with_mean),
+            "mean_mae": c_mean_mae,
+            "official_mae": c_off_mae,
+            "frozen_ref_mae": c_froz_mae,
+            "official_wins_vs_mean": c_wins,
+            "official_gain_vs_mean_pp": c_gain,
+            "n_four_way_comparable": len(four_way_rows),
+            "excluded_missing_mean": len(rows_chrono) - len(with_mean),
+            "excluded_missing_shadow": len(with_mean) - len(four_way_rows),
+            "four_way": fw_dict,
+        })
+
     paired_gain_vs_mean = None
     paired_wins = 0
-    mean_pairs = [r for r in official_settled if isinstance((r.get("controls") or {}).get("mean"), (int, float))]
+    mean_pairs = [
+        r for r in official_settled
+        if type((r.get("controls") or {}).get("mean")) in (int, float)
+        and math.isfinite(float(r["controls"]["mean"]))
+    ]
     mean_mae_same = official_mae_same = frozen_ref_mae_same = None
     if mean_pairs:
         m_errs = [abs(r["actual_pct"] - float(r["controls"]["mean"])) for r in mean_pairs]
         p_errs = [float(r["abs_err_pp"]) for r in mean_pairs]
+        # Each ticket uses its OWN config slice's chronological initial frozen reference (NEVER cross-config!)
+        f_errs = [abs(r["actual_pct"] - float(cfg_frozen_meta[_config_slice_key(r)][0])) for r in mean_pairs]
         mean_mae_same = round(statistics.mean(m_errs), 2)
         official_mae_same = round(statistics.mean(p_errs), 2)
+        frozen_ref_mae_same = round(statistics.mean(f_errs), 2)
         paired_gain_vs_mean = round(statistics.mean(m_errs) - statistics.mean(p_errs), 2)
         paired_wins = sum(1 for pe, me in zip(p_errs, m_errs) if pe < me - 1e-9)
-        first_frozen_mean = float(mean_pairs[0]["controls"]["mean"])
-        frozen_ref_mae_same = round(statistics.mean(abs(r["actual_pct"] - first_frozen_mean) for r in mean_pairs), 2)
 
-    # Codex R154 Item 4: Fair same-batch shadow challenger reconciliation (strictly same settled subset!)
     sc_pairs = [
         r for r in mean_pairs
         if isinstance(r.get("shadow_challenger_eval"), dict)
-        and isinstance(r["shadow_challenger_eval"].get("abs_err_pp"), (int, float))
+        and type(r["shadow_challenger_eval"].get("abs_err_pp")) in (int, float)
+        and math.isfinite(float(r["shadow_challenger_eval"]["abs_err_pp"]))
     ]
     if sc_pairs:
         sc_errs = [float(r["shadow_challenger_eval"]["abs_err_pp"]) for r in sc_pairs]
         sc_off_errs = [float(r["abs_err_pp"]) for r in sc_pairs]
         sc_mean_errs = [abs(r["actual_pct"] - float(r["controls"]["mean"])) for r in sc_pairs]
-        first_sc_frozen = float(sc_pairs[0]["controls"]["mean"])
-        sc_frozen_errs = [abs(r["actual_pct"] - first_sc_frozen) for r in sc_pairs]
+        sc_frozen_errs = [abs(r["actual_pct"] - float(cfg_frozen_meta[_config_slice_key(r)][0])) for r in sc_pairs]
         shadow_same_batch = {
             "challenger_id": sc_pairs[-1]["shadow_challenger_eval"].get("challenger_id") or "joint_ridge_all_eligible_v1",
             "visibility": "research_shadow_only",
             "n_compared": len(sc_pairs),
+            "unique_openings": len({r["opening_sha16"] for r in sc_pairs}),
             "challenger_mae": round(statistics.mean(sc_errs), 2),
             "official_mae": round(statistics.mean(sc_off_errs), 2),
             "mean_mae": round(statistics.mean(sc_mean_errs), 2),
@@ -1047,6 +1273,7 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
             "challenger_id": "joint_ridge_all_eligible_v1",
             "visibility": "research_shadow_only",
             "n_compared": 0,
+            "unique_openings": 0,
             "challenger_mae": None,
             "official_mae": None,
             "mean_mae": None,
@@ -1098,6 +1325,7 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
         "track": track,
         "total_settled_24h_official": n,
         "unique_settled_openings": unique_openings,
+        "total_late_archived": len(late_archived),
         "imported_reference_count": len(imported_refs),
         "imported_unique_openings": imported_unique_openings,
         "experimental_tickets_count": len(experimental_tickets),
@@ -1117,13 +1345,23 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
             "wins_vs_mean": paired_wins,
         },
         "same_batch_comparison": {
+            "unique_openings": unique_openings,
+            "total_tickets": n,
+            "config_slices_count": len(by_config_same_batch),
             "n_compared": len(mean_pairs),
+            "n_four_way_comparable": len(sc_pairs),
+            "excluded_reasons": {
+                "missing_mean_control": n - len(mean_pairs),
+                "missing_shadow_challenger": len(mean_pairs) - len(sc_pairs),
+                "late_out_of_window": len(late_archived),
+            },
             "mean_mae": mean_mae_same,
             "official_mae": official_mae_same,
             "frozen_ref_mae": frozen_ref_mae_same,
             "official_wins_vs_mean": paired_wins,
             "official_gain_vs_mean_pp": paired_gain_vs_mean,
             "shadow_challenger": shadow_same_batch,
+            "by_config": by_config_same_batch,
         },
         "hypothesis_verification": {
             "promotion_enabled": False,

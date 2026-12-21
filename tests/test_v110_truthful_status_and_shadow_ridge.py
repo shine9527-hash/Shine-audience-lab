@@ -174,23 +174,37 @@ class TestV110TruthfulStatusAndShadow(unittest.TestCase):
         self.assertEqual(res_dup["status"], "invalid_input")
         self.assertIn("重复", res_dup["reason"])
 
-        # 4) Mismatched audio / model / tier / modality
+        # 4) Mismatched audio / model / tier / modality + missing None / string bool (Codex R155 P1)
         for field, bad_val in [
             ("source_has_audio", False),
+            ("source_has_audio", "false"),
+            ("source_has_audio", None),
             ("model_id", "doubao-seed-2-2-turbo-261215"),
+            ("model_id", None),
             ("tier", "tier2_multimodal"),
+            ("tier", None),
             ("modality", "vision_6frame_strip_no_audio"),
+            ("modality", None),
         ]:
             bad_hist = [dict(r) for r in hist]
             bad_hist[2][field] = bad_val
             res_cfg = mm_engine.compute_shadow_joint_ridge_stdlib(bad_hist, q, 30.0, 30.0, query_op16="9" * 16, expected_config=cfg)
-            self.assertEqual(res_cfg["status"], "invalid_input", f"field={field}")
+            self.assertEqual(res_cfg["status"], "invalid_input", f"field={field} val={bad_val!r}")
 
         # 5) Invalid actual_pct / NaN in history row
         bad_hist_y = [dict(r) for r in hist]
         bad_hist_y[1]["actual_pct"] = float("nan")
         res_y = mm_engine.compute_shadow_joint_ridge_stdlib(bad_hist_y, q, 30.0, 30.0, query_op16="9" * 16, expected_config=cfg)
         self.assertEqual(res_y["status"], "invalid_input")
+
+        # 6) Codex R155 P2: Flipping a historical vector changes input_fingerprint_sha16!
+        flipped_hist = [dict(r) for r in hist]
+        flipped_hist[0]["vec"] = [round(1.0 - v, 4) for v in hist[0]["vec"]]
+        res_flip = mm_engine.compute_shadow_joint_ridge_stdlib(flipped_hist, q, 30.0, 30.0, query_op16="9" * 16, expected_config=cfg)
+        self.assertEqual(res_flip["status"], "ready")
+        self.assertEqual(res_flip["reference_set_sha16"], ok["reference_set_sha16"])
+        self.assertNotEqual(res_flip["input_fingerprint_sha16"], ok["input_fingerprint_sha16"])
+        self.assertNotEqual(res_flip["raw_pred"], ok["raw_pred"])
 
     def test_r154_dual_motive_audience_card_and_silent_guards(self):
         raw_dual = {
@@ -226,6 +240,156 @@ class TestV110TruthfulStatusAndShadow(unittest.TestCase):
         self.assertFalse(c_vis["audio_observed"])
         self.assertIn("未听原声", c_vis["heard_0_2s"])
         self.assertNotIn("女声", c_vis["heard_0_2s"])
+
+        # Codex R155 P1: Silent card strips ungrounded audio claims in ALL fields, preserves caption facts,
+        # and sets motive_dual_present=True ONLY when BOTH motives are present!
+        c_mix = mm_engine._build_audience_card({
+            "heard_0_2s": "听见叫卖",
+            "waiting_for": "听到有人喊半价，想知道哪天用",
+            "seen_0_2s": "字幕写半价，镜头对准门店招牌",
+            "motive_practical_buyer": "想知道字幕里的半价怎么用",
+            "motive_casual_browser": "",
+        }, audio_observed=False, audio_note="无声")
+        self.assertEqual(c_mix["waiting_for"], "")
+        self.assertIn("waiting_for", c_mix["audio_guard_stripped_fields"])
+        self.assertIn("字幕写半价", c_mix["seen_0_2s"])
+        self.assertIn("字幕里的半价", c_mix["motive_practical_buyer"])
+        self.assertFalse(c_mix["motive_dual_present"])
+
+    def test_r155_p0a_strict_24_25h_window_ms_bounds_and_legacy_exclusion(self):
+        cfg = dict(
+            account_scope="win_acc", track="shop", tier="tier3_flagship",
+            model_id="gemini-4-neon", modality="native_video_audio_2s", source_has_audio=True,
+        )
+        hist, queries = _synth_cold_case(5, seed=155)
+        sc = mm_engine.predict_complete_stdlib(hist, queries[0], track="shop", query_op16="f" * 16, expected_config=cfg)["shadow_challenger"]
+        base_t = 1730000000.0
+        cases = [
+            (86399.999, False, "lt_24h_early"),
+            (86400.000, True, "snapshot_24_25h"),
+            (90000.000, True, "snapshot_24_25h"),
+            (90000.001, False, "settled_24h_plus"),
+            (216000.000, False, "settled_24h_plus"),
+        ]
+        for delay_s, expect_official, expect_bucket in cases:
+            with tempfile.TemporaryDirectory() as td:
+                d = pathlib.Path(td)
+                rec = loop_memory.record_prepublish(
+                    d, opening_sha16="aa" * 8, predicted_pct=30.0, controls={"mean": 30.0},
+                    vec=[0.5] * 18, expert_raw_18=[31.0] * 18, algorithm_version=mm_engine.VERSION,
+                    shadow_challenger=sc, now_epoch=base_t, **cfg,
+                )["record"]
+                pub = base_t + 20.0
+                obs = pub + delay_s
+                res = loop_memory.settle_actual(
+                    d, opening_sha16="aa" * 8, ticket_id=rec["ticket_id"], account_scope="win_acc",
+                    actual_pct=33.0, published_at_epoch=pub, observed_at_epoch=obs, now_epoch=obs + 1.0,
+                )
+                self.assertEqual(res["settled_24h"], expect_official, f"delay={delay_s}")
+                self.assertEqual(res["record"]["observation_age_bucket"], expect_bucket, f"delay={delay_s}")
+                dash = res["dashboard"]
+                loaded = loop_memory.load_settled_mm_history(d, **cfg)
+                if expect_official:
+                    self.assertEqual(dash["total_settled_24h_official"], 1)
+                    self.assertEqual(len(loaded), 1)
+                    self.assertEqual(dash["same_batch_comparison"]["shadow_challenger"]["n_compared"], 1)
+                else:
+                    self.assertEqual(dash["total_settled_24h_official"], 0)
+                    self.assertEqual(len(loaded), 0)
+                    self.assertEqual(dash["same_batch_comparison"]["shadow_challenger"]["n_compared"], 0)
+                    if delay_s > 90000.0:
+                        self.assertTrue(res["late_archived"])
+                        self.assertEqual(dash["total_late_archived"], 1)
+                        # Valid in-window backfill STILL allowed without erasing late_archives!
+                        res2 = loop_memory.settle_actual(
+                            d, opening_sha16="aa" * 8, ticket_id=rec["ticket_id"], account_scope="win_acc",
+                            actual_pct=32.5, published_at_epoch=pub, observed_at_epoch=pub + 87000.0, now_epoch=obs + 10.0,
+                        )
+                        self.assertTrue(res2["settled_24h"])
+                        self.assertEqual(len(res2["record"]["late_archives"]), 1)
+                        self.assertEqual(res2["dashboard"]["total_settled_24h_official"], 1)
+
+        # Legacy ledger already containing a 60h settled row MUST be excluded on read!
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            rec = loop_memory.record_prepublish(
+                d, opening_sha16="cc" * 8, predicted_pct=30.0, controls={"mean": 30.0},
+                vec=[0.5] * 18, expert_raw_18=[31.0] * 18, algorithm_version=mm_engine.VERSION,
+                shadow_challenger=sc, now_epoch=base_t, **cfg,
+            )["record"]
+            led = loop_memory.load_ledger(d)
+            r0 = led["records"][0]
+            r0.update({
+                "status": "settled", "maturity": "settled_24h", "observation_age_bucket": "settled_24h_plus",
+                "observation_time_source": "explicit_observation_clock",
+                "published_at_epoch": base_t + 20.0, "observed_at_epoch": base_t + 20.0 + 216000.0,
+                "actual_pct": 35.0, "abs_err_pp": 5.0, "expert_abs_errors_18": [4.0] * 18,
+            })
+            loop_memory.save_ledger(d, led)
+            self.assertEqual(len(loop_memory.load_settled_mm_history(d, **cfg)), 0)
+            dash = loop_memory.get_loop_dashboard(d, account_scope="win_acc", track="shop")
+            self.assertEqual(dash["total_settled_24h_official"], 0)
+            self.assertEqual(dash["total_late_archived"], 1)
+
+    def test_r155_p0c_per_config_frozen_baseline_reverse_order_and_four_way_intersection(self):
+        hist, queries = _synth_cold_case(5, seed=156)
+        cfg_a = dict(account_scope="mix", track="shop", tier="tier3_flagship", model_id="model_A", modality="native_video_audio_2s", source_has_audio=True)
+        cfg_b = dict(account_scope="mix", track="shop", tier="tier3_flagship", model_id="model_B", modality="native_video_audio_2s", source_has_audio=True)
+        sc = mm_engine.predict_complete_stdlib(hist, queries[0], track="shop", query_op16="f" * 16, expected_config={k: hist[0][k] for k in ("tier", "model_id", "modality", "source_has_audio")})["shadow_challenger"]
+        self.assertEqual(sc["status"], "ready")
+        t0 = 1730000000.0
+
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            # 1) Model A (mean=10, actual=10) & Model B (mean=70, actual=70) on different openings
+            ra1 = loop_memory.record_prepublish(d, opening_sha16="a1" * 8, predicted_pct=10.0, controls={"mean": 10.0}, vec=[0.4] * 18, algorithm_version=mm_engine.VERSION, shadow_challenger=sc, now_epoch=t0, **cfg_a)["record"]
+            rb1 = loop_memory.record_prepublish(d, opening_sha16="b1" * 8, predicted_pct=70.0, controls={"mean": 70.0}, vec=[0.6] * 18, algorithm_version=mm_engine.VERSION, shadow_challenger=sc, now_epoch=t0 + 100, **cfg_b)["record"]
+            # 2) Add a second Model A ticket created LATER (mean=20) & settle it BEFORE ra1 (reverse settlement order!)
+            ra2 = loop_memory.record_prepublish(d, opening_sha16="a2" * 8, predicted_pct=20.0, controls={"mean": 20.0}, vec=[0.5] * 18, algorithm_version=mm_engine.VERSION, shadow_challenger=None, now_epoch=t0 + 200, **cfg_a)["record"]
+
+            # Settle rb1 first, then ra2 (no shadow!), then ra1 (earliest created for Model A!)
+            loop_memory.settle_actual(d, opening_sha16="b1" * 8, ticket_id=rb1["ticket_id"], account_scope="mix", actual_pct=70.0, published_at_epoch=t0 + 110, observed_at_epoch=t0 + 110 + 86400, now_epoch=t0 + 110 + 86405)
+            loop_memory.settle_actual(d, opening_sha16="a2" * 8, ticket_id=ra2["ticket_id"], account_scope="mix", actual_pct=10.0, published_at_epoch=t0 + 210, observed_at_epoch=t0 + 210 + 86400, now_epoch=t0 + 210 + 86405)
+            loop_memory.settle_actual(d, opening_sha16="a1" * 8, ticket_id=ra1["ticket_id"], account_scope="mix", actual_pct=10.0, published_at_epoch=t0 + 10, observed_at_epoch=t0 + 10 + 86400, now_epoch=t0 + 300 + 86405)
+
+            dash = loop_memory.get_loop_dashboard(d, account_scope="mix", track="shop")
+            sb = dash["same_batch_comparison"]
+            self.assertEqual(sb["config_slices_count"], 2)
+            self.assertEqual(sb["total_tickets"], 3)
+            self.assertEqual(sb["unique_openings"], 3)
+            self.assertEqual(sb["n_compared"], 3)
+            # Only ra1 and rb1 have shadow_challenger_eval; ra2 is excluded cleanly!
+            self.assertEqual(sb["n_four_way_comparable"], 2)
+            self.assertEqual(sb["excluded_reasons"]["missing_shadow_challenger"], 1)
+            # Model A frozen_ref_mean MUST be 10.0 (from earliest-created ra1, NOT ra2 settled first!) -> frozen_ref_mae == 0.0 for ALL 3!
+            self.assertEqual(sb["frozen_ref_mae"], 0.0)
+            by_m = {c["model_id"]: c for c in sb["by_config"]}
+            self.assertEqual(by_m["model_A"]["frozen_ref_mean"], 10.0)
+            self.assertEqual(by_m["model_A"]["frozen_ref_mae"], 0.0)
+            self.assertEqual(by_m["model_B"]["frozen_ref_mean"], 70.0)
+            self.assertEqual(by_m["model_B"]["frozen_ref_mae"], 0.0)
+
+    def test_r155_p1_lt5_one_ref_and_flat_zero_strength(self):
+        hist, queries = _synth_cold_case(6, seed=157)
+        cfg = {k: hist[0][k] for k in ("tier", "model_id", "modality", "source_has_audio")}
+        # 1 ref with actual 10 vs 80 -> pred unchanged, content_adjustment_pp stays None!
+        r10 = mm_engine.predict_complete_stdlib([dict(hist[0], actual_pct=10.0)], queries[0], track="shop", query_op16="f" * 16, expected_config=cfg)
+        r80 = mm_engine.predict_complete_stdlib([dict(hist[0], actual_pct=80.0)], queries[0], track="shop", query_op16="f" * 16, expected_config=cfg)
+        self.assertEqual(r10["predicted_pct"], r80["predicted_pct"])
+        self.assertFalse(r10["content_adjustment_enabled"])
+        self.assertEqual(r10["content_adjustment_status"], "cold_start_content_only_lt5")
+        self.assertIsNone(r10["content_adjustment_pp"])
+        self.assertIsNone(r80["content_adjustment_pp"])
+        self.assertNotEqual(r10["diff_from_level_reference_pp"], r80["diff_from_level_reference_pp"])
+
+        # 6 refs with 1 matured flat-error official row -> matured_error_steps_used==1, disabled_zero_strength
+        g = [dict(r) for r in hist]
+        g[-1].update(source_kind="prepublish_settled_24h", expert_abs_errors_18=[1.0] * 18)
+        est_flat = mm_engine.predict_complete_stdlib(g, queries[0], track="shop", query_op16="f" * 16, expected_config=cfg)
+        self.assertEqual(est_flat["matured_error_steps_used"], 1)
+        self.assertFalse(est_flat["content_adjustment_enabled"])
+        self.assertEqual(est_flat["content_adjustment_status"], "disabled_zero_strength")
+        self.assertEqual(est_flat["adaptive_strength"], 0.0)
 
     def test_settlement_reconciles_shadow_challenger_same_batch_without_altering_official(self):
         with tempfile.TemporaryDirectory() as td:
@@ -334,6 +498,8 @@ class TestV110TruthfulStatusAndShadow(unittest.TestCase):
         for phrase in [
             "你这类旧片，前两秒平均有多少人划走",
             "内容修正：尚未启用",
+            "按这条新片估算，旧片还没参与校正",
+            "存为迟录档案",
             "这条新片的观众反应",
             "研究对照 · 联合回归旁路",
             "同样核对的 ",

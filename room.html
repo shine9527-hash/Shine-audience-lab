@@ -7561,32 +7561,51 @@ function mountShineStudio(auth) {
       },'primary'):btn('试映新片',()=>go('solo'),'primary');
       top.append(summary);if(el('importer').hidden)top.append(next);slot.append(top);
       const g=d.paired_vs_mean_baseline,delta=g?.paired_gain_vs_mean_pp,m=d.recent_error_change,sb=d.same_batch_comparison;
-      if(!n)return;
+      const lateCnt=d.total_late_archived||0;
+      if(!n&&!lateCnt)return;
       const perf=node('div','','perf');
-      perf.append(node('b',Number.isFinite(m?.all_mae)?'预测与实测平均相差 '+m.all_mae+' 个百分点':'预测和实测差多少？'));
+      if(!n){
+        perf.append(node('b','暂无 24–25 小时窗口内的正式核对成绩'));
+        perf.append(node('p','当前有 '+lateCnt+' 条超 25 小时迟录档案（不计入正式成绩与误差学习）。如仍保留 24–25 小时内截图，可在下方按截图时间补录正式核对。','hint'));
+        slot.append(perf);return;
+      }
+      const totalTix=sb?.total_tickets??d.total_settled_24h_official??n;
+      const scopeSummary='共 '+n+' 条作品 · '+totalTix+' 张正式试映票'+(sb?.config_slices_count>1?'（涉及 '+sb.config_slices_count+' 种配置，均按各自配置单独冻结初始参考）':'')+(lateCnt?' · 另有 '+lateCnt+' 条超窗迟录不计入':'');
+      perf.append(node('b',Number.isFinite(m?.all_mae)?'预测与实测平均相差 '+m.all_mae+' 个百分点':'预测和实测差多少？'),node('small',scopeSummary));
       if(sb?.n_compared&&Number.isFinite(sb.official_gain_vs_mean_pp)){
         const diff=sb.official_gain_vs_mean_pp;
         const vs=diff>0?'平均少错 '+diff+' 个百分点':diff<0?'平均多错 '+Math.abs(diff)+' 个百分点':'平均误差相同';
-        const extra=Number.isFinite(sb.official_mae)&&Number.isFinite(sb.mean_mae)?'（正式预估 '+sb.official_mae+' 点 vs 旧片平均 '+sb.mean_mae+' 点'+(Number.isFinite(sb.frozen_ref_mae)?' vs 初始冻结参考 '+sb.frozen_ref_mae+' 点':'')+'）':'';
-        perf.append(node('p','同样核对的 '+sb.n_compared+' 条里，比旧片平均更接近实际的有 '+sb.official_wins_vs_mean+' 条，'+vs+extra+'。'));
+        const extra=Number.isFinite(sb.official_mae)&&Number.isFinite(sb.mean_mae)?'（正式预估 '+sb.official_mae+' 点 vs 旧片平均 '+sb.mean_mae+' 点'+(Number.isFinite(sb.frozen_ref_mae)?' vs 本配置初始冻结参考 '+sb.frozen_ref_mae+' 点':'')+'）':'';
+        perf.append(node('p','同样核对的 '+sb.n_compared+' 张正式票里，比旧片平均更接近实际的有 '+sb.official_wins_vs_mean+' 张，'+vs+extra+'。'));
       }else if(g?.n_paired&&Number.isFinite(delta)){
         const vs=delta>0?'平均少错 '+delta+' 个百分点':delta<0?'平均多错 '+Math.abs(delta)+' 个百分点':'平均误差相同';
-        perf.append(node('p','同样核对的 '+g.n_paired+' 条里，比旧片平均更接近实际的有 '+g.wins_vs_mean+' 条，'+vs+'。'));
+        perf.append(node('p','同样核对的 '+g.n_paired+' 张正式票里，比旧片平均更接近实际的有 '+g.wins_vs_mean+' 张，'+vs+'。'));
       }else perf.append(node('p','先用同一种试映方式导入 5 条同类旧片，再试映并核对一条新片。这里会比较预测和历史均值谁更接近实测。','hint'));
       if(sb?.shadow_challenger?.n_compared>0&&Number.isFinite(sb.shadow_challenger.challenger_mae)){
         const sc=sb.shadow_challenger,det=node('details');
-        det.append(node('summary','研究对照 · 联合回归旁路同批对账（'+sc.n_compared+' 条 · 不改正式预估）'));
+        const excl=sb.excluded_reasons?.missing_shadow_challenger||0;
+        det.append(node('summary','研究对照 · 联合回归旁路四方同票对账（'+sc.n_compared+' 张票 · '+sc.unique_openings+' 条作品 · 不改正式预估）'));
         const vsM=Number.isFinite(sc.gain_vs_mean_pp)?(sc.gain_vs_mean_pp>0?'少错 '+sc.gain_vs_mean_pp+' 点':sc.gain_vs_mean_pp<0?'多错 '+Math.abs(sc.gain_vs_mean_pp)+' 点':'误差相同'):'';
-        det.append(node('p','同样核对的 '+sc.n_compared+' 条里，联合回归旁路平均误差 '+sc.challenger_mae+' 点（正式预估 '+sc.official_mae+' 点 · 旧片平均 '+sc.mean_mae+' 点），比旧片平均更接近实际的有 '+sc.wins_vs_mean+' 条（'+vsM+'），比正式预估更接近的有 '+sc.wins_vs_official+' 条。仅作研究对照。','hint'));
+        det.append(node('p','仅取四方同票交集（'+sc.n_compared+' 张票'+(excl?'，已排除 '+excl+' 张无旁路旧票':'')+'）：联合回归旁路 '+sc.challenger_mae+' 点 · 正式预估 '+sc.official_mae+' 点 · 旧片平均 '+sc.mean_mae+' 点 · 本配置冻结参考 '+sc.frozen_ref_mae+' 点；比旧片平均更接近的有 '+sc.wins_vs_mean+' 张（'+vsM+'），比正式预估更接近的有 '+sc.wins_vs_official+' 张。仅作研究对照。','hint'));
         perf.append(det);
+      }
+      if(Array.isArray(sb?.by_config)&&sb.by_config.length>1){
+        const detCfg=node('details');
+        detCfg.append(node('summary','按配置分开查看（'+sb.by_config.length+' 组）'));
+        for(const c of sb.by_config){
+          const kind=(tierName[tiers.indexOf(c.tier)]||c.tier)+' · '+(c.model_id||'默认')+(c.source_has_audio?' · 有声':' · 无声');
+          const line=kind+'：'+c.unique_openings+' 作品 / '+c.n_tickets+' 票'+(Number.isFinite(c.official_mae)?' · 正式 '+c.official_mae+' 点 · 均值 '+c.mean_mae+' 点 · 冻结 '+c.frozen_ref_mae+' 点':'')+(c.n_four_way_comparable?' · 四方交集 '+c.n_four_way_comparable+' 票':'');
+          detCfg.append(node('small',line));
+        }
+        perf.append(detCfg);
       }
       if(Number.isFinite(m?.early_half_mae)&&Number.isFinite(m?.late_half_mae)&&groups.length===1)
         perf.append(node('p','前半批平均相差 '+m.early_half_mae+' 个百分点，后半批相差 '+m.late_half_mae+' 个百分点。两批作品不同，不能单凭这点判断原因。','hint'));
       for(const x of groups){
         const kind=(tierName[tiers.indexOf(x.tier)]||'其他方式')+(x.modality==='native_video_silent_2s'?' · 无声':x.modality==='native_video_audio_2s'?' · 有声':'');
-        perf.append(node('small',kind+' · '+x.unique_openings+' 条开头'+(Number.isFinite(x.mae)?' · 平均相差 '+x.mae+' 个百分点':'')));
+        perf.append(node('small',kind+' · '+x.unique_openings+' 条作品 / '+x.n_settled+' 张票'+(Number.isFinite(x.mae)?' · 平均相差 '+x.mae+' 个百分点':'')));
       }
-      if(groups.length>1)perf.append(node('small','以上按试映方式分开计数，对照成绩汇总本账号当前类型的可比记录。'));
+      if(groups.length>1)perf.append(node('small','以上按试映方式分开计数，各配置均使用各自首次封存的参考均值做冻结对照。'));
       slot.append(perf);
     }).catch(()=>{if(seq===viewSeq&&review){slot.hidden=false;slot.replaceChildren(node('p','进度暂时没有读到，请刷新页面。核对单仍可使用。'))}});
   }
@@ -7968,16 +7987,20 @@ function mountShineStudio(auth) {
     }else{
       const p=r.prediction,n=p.reference_count??r.effective_reference_count??r.settled_history_count??0,imp=p.imported_reference_count??r.imported_reference_count??0,settled=p.official_settled_count??r.settled_prepublish_count??(n-imp),l=p.matured_error_steps_used??p.n_matured_error_steps??0;
       const local=tier===0;
+      const hasAdjMeta=(typeof p.content_adjustment_enabled==='boolean');
       const adjOff=p.content_adjustment_enabled===false,adjOn=p.content_adjustment_enabled===true;
       const adjStatus=String(p.content_adjustment_status||''),levelKind=String(p.level_reference_kind||'');
-      const adjDelta=Number(p.content_adjustment_pp??p.delta_pp??0);
+      const adjDelta=(typeof p.content_adjustment_pp==='number'&&Number.isFinite(p.content_adjustment_pp))?p.content_adjustment_pp:null;
       const primaryTitle=local?'2 秒跳出参考值':(!local&&n>=5&&adjOff?(levelKind==='dynamic_fixed_share'?'你这类旧片的近期参考':'你这类旧片，前两秒平均有多少人划走'):'预计 2 秒跳出率');
       const stats=node('div','','stats'),value=node('div',primaryTitle),info=node('div');
       value.append(node('b',Number(p.predicted_pct).toFixed(1)+'%'));
       const adjLine=local?'仅作历史参照 · 未启用内容修正':
+        !hasAdjMeta?'状态未知（旧版封存票，保留原预估值）':
+        n<5?'按这条新片估算，旧片还没参与校正':
+        adjStatus==='disabled_zero_strength'?'已核对 '+l+' 次，本次未调整':
         adjOff?'内容修正：尚未启用（已用 0 次误差校正）':
         adjStatus==='active_zero_delta'?'内容修正：已启用（已用 '+l+' 次误差校正 · 本次修正 0.0 点）':
-        adjOn?'内容修正：已启用（已用 '+l+' 次误差校正 · '+(adjDelta>=0?'+':'')+adjDelta.toFixed(1)+' 点）':
+        adjOn&&adjDelta!==null?'内容修正：已启用（已用 '+l+' 次误差校正 · '+(adjDelta>=0?'+':'')+adjDelta.toFixed(1)+' 点）':
         '已用 '+l+' 次误差校正';
       info.append(node('strong',(n>=5?'本次参考 ':'匹配到 ')+n+' 条'),node('div','导入旧片 '+imp+' 条 · 正式核对 '+settled+' 条'),node('div',adjLine));
       const mean=p.controls?.mean;
@@ -7990,7 +8013,9 @@ function mountShineStudio(auth) {
       }
       stats.append(info);
       const text=local?(n<5?'同类记录还不足 5 条，35% 是固定起点。':'按历史跳出率估算，未分析新片内容。'):
-        n<5?'这次按新片内容估算。再积累 '+(5-n)+' 条同方式的匹配记录，才会用历史数据调整预测。':
+        !hasAdjMeta?'这是一条旧版封存试映票，保留原预估值与参考数；新版状态字段当时未记录。':
+        n<5?'按这条新片估算，旧片还没参与校正'+(Number.isFinite(p.diff_from_level_reference_pp)?'（与当前 '+n+' 条旧片均值相差 '+(p.diff_from_level_reference_pp>=0?'+':'')+p.diff_from_level_reference_pp.toFixed(1)+' 点，仅对照）':'')+'。再积累 '+(5-n)+' 条同方式的匹配记录，才会接入旧片水平参考。':
+        adjStatus==='disabled_zero_strength'?'已核对 '+l+' 次，因各维度误差暂时无区分度，本次未对旧片水平做内容调整。继续核对后续新片即可区分有效维度。':
         adjOff?'当前仅显示旧片水平参考，单条内容修正尚未启用（换不同新片时参考值不变属正常）。发前保存这次判断，发布满 24 小时回来填真实结果，看它有没有猜得更准。':
         adjStatus==='active_zero_delta'?'已启用内容修正（已用 '+l+' 次正式核对误差），这条新片的内容修正幅度刚好约 0.0 个百分点。':
         '已结合本号旧片水平与 '+l+' 次正式核对误差，按这条新片内容做了修正。';
@@ -8132,7 +8157,7 @@ function mountShineStudio(auth) {
       const published=new Date(pub.value).getTime(),observed=new Date(obs.value).getTime();
       if(!Number.isFinite(published)||!Number.isFinite(observed)||observed>Date.now()||published>observed){tell('请核对发布时间和查看时间，使用本机时区。');return}
       if(observed-published<86400000){tell('还不满 24 小时。请在 '+timeString(published+86400000)+' 之后重新查看后台。');return}
-      if(observed-published>90000000&&!late){late=true;submit.textContent='按较晚记录核对';tell('查看时已超过 25 小时。仍可核对，系统会标为较晚记录。');return}
+      if(observed-published>90000000&&!late){late=true;submit.textContent='存为迟录档案';tell('查看时已超过 25 小时。提交后仅存为迟录档案，不计入正式 24–25h 成绩与误差学习；若还有 24–25 小时内截图，仍可按截图时间补录正式核对。');return}
       if(!rate.value||!rate.validity.valid){tell('请填写 0 到 100 之间的百分数，最多两位小数。');return}
       run(async()=>{
         if(rec.plan){
@@ -8141,8 +8166,12 @@ function mountShineStudio(auth) {
         }
         const y=await post('loop/settle',{ticket_id:rec.id,account_scope:rec.scope,opening_sha16:rec.op,
           actual_pct:Number(rate.value),published_at_epoch:published/1000,observed_at_epoch:observed/1000});
+        if(y.late_archived&&!y.settled_24h){
+          rec.late_archive=y.record?.late_archive||null;sync();
+          historyView();tell(y.note||'已存为迟录档案（超 25 小时），不计入正式 24–25h 成绩。');return;
+        }
         if(!y.settled_24h)throw Error(y.note||'尚未完成核对。');
-        rec.done={actual:y.record.actual_pct,error:y.record.abs_err_pp,late:y.record.observation_age_bucket==='settled_24h_plus'};sync();
+        rec.done={actual:y.record.actual_pct,error:y.record.abs_err_pp,late:false};rec.late_archive=null;sync();
         historyView();tell('核对完成。实测 '+rec.done.actual+'%，与发前记录相差 '+rec.done.error+' 个百分点。');
       },'正在本机核对…');
     },'primary');
@@ -8200,9 +8229,12 @@ function mountShineStudio(auth) {
     for(const x of [...pending,...list.filter(t=>t.done),...inactive]){
       const line=node('div','','entry'),txt=node('div'),actions=node('div','','row');
       txt.append(node('b',(x.title?x.title+' · ':'')+tierName[tiers.indexOf(x.tier)]+' · '+x.pred+'%'),node('small',timeString(x.at)+' · 开头 '+x.op.slice(0,8)));
-      if(x.done)txt.append(node('p',(x.done.late?'较晚记录 · ':'')+'实测 '+x.done.actual+'% · 相差 '+x.done.error+' 个百分点','hint'));
+      if(x.done)txt.append(node('p','实测 '+x.done.actual+'% · 相差 '+x.done.error+' 个百分点','hint'));
       else if(x.shelved){txt.append(node('small',x.replay?'已导入过的开头':'未发布'));actions.append(markUnused(x))}
-      else actions.append(markUnused(x),btn('下载核对单',()=>download(x),'link'),btn('填写数据',()=>{tell();settleView(x);area.querySelector('input').focus()},'line'));
+      else{
+        if(x.late_archive)txt.append(node('p','迟录档案（超 25h，不计正式成绩）· 实测 '+x.late_archive.actual_pct+'%','hint'));
+        actions.append(markUnused(x),btn('下载核对单',()=>download(x),'link'),btn(x.late_archive?'按 24–25h 截图补录':'填写数据',()=>{tell();settleView(x);area.querySelector('input').focus()},'line'));
+      }
       if(x.advice?.length){
         const details=node('details','','trace');
         details.append(node('summary','回看当时的 AI 建议'));showCard(details,x.advice);txt.append(details);
