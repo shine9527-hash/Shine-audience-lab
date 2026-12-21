@@ -496,6 +496,7 @@ def _import_staged(h, body, scope, trk, tier, target_model, api_key):
         clip_bytes = row["bytes"]
     try:
         vec = None
+        card_summary = None
         if not local:
             with tempfile.TemporaryDirectory() as d:
                 clip_dst = Path(d) / "clip.mp4"
@@ -516,9 +517,10 @@ def _import_staged(h, body, scope, trk, tier, target_model, api_key):
                 t.require(cloud["model"] == target_model and cloud["modality"] == shape
                           and cloud["source_has_audio"] is src_has_aud, "返回的参考方式不匹配，未导入。")
                 vec = cloud["vec"]
+                card_summary = cloud.get("audience_card")
         with lock:
             res = loop_memory.import_history_references(t.DATA, **cfg, items=[
-                dict(opening_sha16=op, actual_pct=actual, vec=vec, **timing)])
+                dict(opening_sha16=op, actual_pct=actual, vec=vec, card_summary=card_summary, **timing)])
             staged.pop(sid, None)
         return h.send(dict(res, opening_sha16=op, outbound_calls=int(not local)))
     finally:
@@ -1080,6 +1082,30 @@ def handle(h, route: str, n: int, get):
                     if body.get("include_trials") is True:
                         dash["trials"] = loop_memory.trial_list(t.DATA,scope,trk)
             return h.send(dash)
+        if route == "/personal/loop/diagnose-ai":
+            body = _read_json(h, n, limit=16384)
+            scope = str(body.get("account_scope") or "default").strip()
+            trk = str(body.get("track") or "").strip()
+            t.require(bool(scope and trk), "请指定账号和内容类型。")
+            with lock:
+                dash = loop_memory.get_loop_dashboard(t.DATA, account_scope=scope, track=trk)
+            diag = dash.get("opening_diagnosis") or {}
+            t.require(bool(diag.get("ai_deep_available")), "请先用 AI 方式导入至少 4 条有好有差的旧片（跳出率差距 ≥ 4 点）。")
+            gkey = api_key or os.environ.get("GEMINI_API_KEY", "").strip()
+            ark = os.environ.get("ARK_API_KEY", "").strip() or os.environ.get("DOUBAO_API_KEY", "").strip()
+            pref = str(body.get("tier") or "").strip()
+            use_gemini = bool(gkey) and (pref == "tier3_flagship" or not ark)
+            t.require(bool(gkey or ark), "还没连接 AI 密钥，请先在右上角连接 Gemini 或豆包后再深度总结。")
+            if use_gemini:
+                ai_diag = mm_engine.call_ai_opening_diagnosis(
+                    gkey, provider="gemini", model="gemini-4-neon", diagnosis=diag,
+                )
+            else:
+                ark_model = os.environ.get("ARK_MODEL", "").strip() or "doubao-seed-2-0-lite-260215"
+                ai_diag = mm_engine.call_ai_opening_diagnosis(
+                    ark, provider="openai_compat", model=ark_model, diagnosis=diag,
+                )
+            return h.send({"opening_diagnosis": diag, "ai_diagnosis": ai_diag, "outbound_calls": 1})
         if route == "/personal/loop/record":
             # Direct caller-supplied record is strictly tagged `manual_replay_unverified`
             # and excluded from official 24h Loop metrics & hypothesis promotion (P0-4!).

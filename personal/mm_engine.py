@@ -2286,3 +2286,581 @@ def conformal_interval_stdlib(abs_errors: list[float], pred_pct: float, *, alpha
         "low_pct": round(max(0.0, p - rad), 1),
         "high_pct": round(min(100.0, p + rad), 1),
     }
+
+
+AUDIO_ONLY_18D_KEYS = frozenset({
+    "q_audio_pleasant_sync",
+    "q_awkward_mismatch",
+    "q_direct_speech_or_sing",
+})
+
+OPENING_DIM_TIPS_ZH = {
+    "q_ad_preach_tone": {
+        "high": "推销、硬广或说教播报腔偏重",
+        "low": "少了推销和说教腔，更像真人自然聊天",
+        "do_high": "保留直接亮明利益/卖点的干脆度",
+        "do_low": "开拍前把前 2 秒的推销/说教口吻改成和朋友聊真话",
+    },
+    "q_audio_pleasant_sync": {
+        "high": "原声与画面节奏贴合舒服",
+        "low": "声音和画面节奏略显脱节",
+        "do_high": "继续让第一秒原声/语气和画面动作卡准同步",
+        "do_low": "调整原声与画面的节奏对齐，避免声音压过画面动作",
+    },
+    "q_awkward_mismatch": {
+        "high": "声画或情绪配合略显拧巴违和",
+        "low": "声画和场景气质自然统一",
+        "do_high": "保留反差表达但避免让观众出戏",
+        "do_low": "检查前 2 秒配音/画面是否违和，去掉容易出戏的硬贴元素",
+    },
+    "q_cinematic_moody_calm": {
+        "high": "画面氛围质感克制有高级感",
+        "low": "画面氛围偏平，质感不够突出",
+        "do_high": "保持你擅长的克制光影和高级氛围开场",
+        "do_low": "不要过度追求慢热氛围，前 2 秒优先给清晰动作和重点",
+    },
+    "q_clear_topic_1s": {
+        "high": "第 1 秒就能一眼看懂这条要讲什么",
+        "low": "开头铺垫偏慢，第 1 秒还看不出主题",
+        "do_high": "把最核心的看点或问题直接前置到第 0–1 秒亮明",
+        "do_low": "不必在第 1 秒把谜底讲太满，留一点让观众想看下一秒的钩子",
+    },
+    "q_dark_clutter_hard_read": {
+        "high": "画面偏暗、元素杂乱或小屏字难读",
+        "low": "画面干净清爽、手机小屏一眼读清",
+        "do_high": "注意保留核心清晰主体，不要让暗场影响辨认",
+        "do_low": "清理前 2 秒多余小字和杂乱背景，确保手机小屏 0.5 秒看清主体",
+    },
+    "q_direct_speech_or_sing": {
+        "high": "开口直入人声/原声切入干脆",
+        "low": "前 2 秒人声切入偏慢或存在空拍",
+        "do_high": "第 0 秒直接开口直入正题，剪掉前面多余的空停顿",
+        "do_low": "前 2 秒可以留一点画面动作喘息，不用一上来硬塞密集人声",
+    },
+    "q_familiar_traditional_tpl": {
+        "high": "熟悉亲切、没有陌生理解门槛",
+        "low": "表达偏陌生，观众代入慢半拍",
+        "do_high": "继续用观众一眼认出的熟悉场景或亲切表达降低门槛",
+        "do_low": "跳出固定老模板，给前 2 秒多一点新鲜感或反差",
+    },
+    "q_high_energy_lively": {
+        "high": "开头情绪能量和节奏感足",
+        "low": "开头能量偏闷、起势太弱",
+        "do_high": "保持前 2 秒明快利落的节奏和情绪张力",
+        "do_low": "收一收前 2 秒过急过满的冲劲，避免让观众觉得急躁或像催促",
+    },
+    "q_holistic_stay": {
+        "high": "第一眼停留意愿整体更强",
+        "low": "第一眼缺少让人停下手指的理由",
+        "do_high": "复刻你高留存旧片的首帧吸睛结构和切入节奏",
+        "do_low": "重点检查第 0–1 秒为什么没抓住人，先换掉平淡首帧",
+    },
+    "q_humor_or_contrast": {
+        "high": "有明显的反差感或趣味记忆点",
+        "low": "开头偏平直、缺少意料之外的反差",
+        "do_high": "优先在开头放一个直观反差、趣梗或意想不到的对比",
+        "do_low": "把反差收稳，优先直给观众真正关心的干货或实景",
+    },
+    "q_leave_risk": {
+        "high": "首秒劝退阻力偏高",
+        "low": "首秒几乎没有劝退阻力",
+        "do_high": "留意首秒是否有让路人产生防御心的元素",
+        "do_low": "上线前先看第 0–1 秒：删掉一切容易引发“像广告/太无聊”的劝退镜头",
+    },
+    "q_letterbox_or_minimal_dark": {
+        "high": "极简暗底/留白构图更契合本号观众",
+        "low": "饱满实景/大画面构图更抓眼",
+        "do_high": "保持你本号高留存的极简暗底视觉辨识度",
+        "do_low": "减少空黑边或大面积暗底，直接给满屏清晰的实景主体",
+    },
+    "q_momentum_shift": {
+        "high": "前 2 秒有清晰的动作推进和画面变化",
+        "low": "前 2 秒偏静态、缺少动作推进",
+        "do_high": "确保前 2 秒内画面有实质动作推进或镜头变化，不要原地静止",
+        "do_low": "减少无意义的乱切镜，让观众稳稳看清主画面",
+    },
+    "q_next_sec_pull": {
+        "high": "给观众留下了想看第 3 秒的期待钩子",
+        "low": "前 2 秒没留下让观众等第 3 秒的问题或悬念",
+        "do_high": "第 2 秒收尾一定要留一个没演完的动作或未揭晓的答案",
+        "do_low": "前 2 秒直接给足直观爽感，不必硬卖关子",
+    },
+    "q_static_slow_drag": {
+        "high": "静态站桩或拖沓感偏重",
+        "low": "节奏干脆利落、不站桩不拖沓",
+        "do_high": "注意保持画面稳定可读，避免晃动杂乱",
+        "do_low": "剪掉前 2 秒静态站桩和无效铺垫，让有效画面提前到第 0 秒",
+    },
+    "q_visual_pop_focus": {
+        "high": "主体焦点突出、手机小屏一眼抓住视线",
+        "low": "画面主体不够突出、视线发散",
+        "do_high": "把最吸睛的主角/道具放大放居中，做强第一眼视觉焦点",
+        "do_low": "避免花哨抢戏的装饰元素，让画面回归自然真实",
+    },
+    "q_warm_face_life": {
+        "high": "真人近景与生活活人感强",
+        "low": "缺少真人近景或真实生活互动感",
+        "do_high": "多用真人近景表情或真实互动开场，拉近观众距离",
+        "do_low": "不必强行怼脸开场，直接把核心物体/场景拍清楚更留人",
+    },
+}
+
+
+def sanitize_card_summary(card: dict | None, *, audio_observed: bool) -> dict | None:
+    """Extract a compact, audio-guarded read-only observation snapshot for historical references."""
+    if not isinstance(card, dict):
+        return None
+    seen = str(card.get("seen_0_2s") or "").strip()[:140]
+    if not seen:
+        s01 = str(card.get("seen_0_1s") or "").strip()[:70]
+        s12 = str(card.get("seen_1_2s") or "").strip()[:70]
+        seen = "；".join(x for x in (s01, s12) if x)
+    heard = str(card.get("heard_0_2s") or "").strip()[:120] if audio_observed else ""
+    felt = str(card.get("felt_first_reaction") or "").strip()[:120]
+    wait = str(card.get("waiting_for") or "").strip()[:120]
+    tip = str(card.get("one_line_edit_tip") or "").strip()[:140]
+    if not audio_observed:
+        if _has_ungrounded_audio_claim(seen):
+            seen = ""
+        if _has_ungrounded_audio_claim(felt):
+            felt = ""
+        if _has_ungrounded_audio_claim(wait):
+            wait = ""
+        if _has_ungrounded_audio_claim(tip):
+            tip = ""
+    if not any((seen, heard, felt, wait, tip)):
+        return None
+    return {
+        "audio_observed": bool(audio_observed),
+        "seen_0_2s": seen,
+        "heard_0_2s": heard,
+        "felt_first_reaction": felt,
+        "waiting_for": wait,
+        "one_line_edit_tip": tip,
+    }
+
+
+def build_account_opening_diagnosis_stdlib(samples: list[dict]) -> dict:
+    """Zero-cost pure-stdlib automated diagnosis of an account's Good vs Bad openings.
+
+    Combines imported historical references + formally settled 24h videos inside ONE scope/track,
+    ranks best (lowest 2s bounce) vs worst (highest 2s bounce), mines the largest perceptual
+    contrasts across 18d vectors (strictly excluding audio-only dimensions whenever any compared
+    clip did not observe audio!), flags honest counterexamples, and builds a plain-Chinese
+    checklist for the creator's next shoot.
+    """
+    dedup: dict[str, dict] = {}
+    for raw in samples or []:
+        if not isinstance(raw, dict):
+            continue
+        op = str(raw.get("op16") or raw.get("opening_sha16") or "").strip().lower()
+        act_raw = raw.get("actual_pct")
+        if not op or type(act_raw) not in (int, float) or not math.isfinite(float(act_raw)):
+            continue
+        act = round(float(act_raw), 2)
+        if not (0.0 <= act <= 100.0):
+            continue
+        vec = raw.get("vec")
+        has_vec = (
+            isinstance(vec, list)
+            and len(vec) >= 18
+            and all(type(v) in (int, float) and math.isfinite(float(v)) for v in vec[:18])
+        )
+        vec18 = [float(v) for v in vec[:18]] if has_vec else None
+        mod = str(raw.get("modality") or "")
+        src_aud = bool(raw.get("source_has_audio"))
+        aud_obs = bool(src_aud and mod != "vision_6frame_strip_no_audio" and raw.get("tier") != "tier1_local")
+        card = sanitize_card_summary(raw.get("card_summary"), audio_observed=aud_obs)
+        cand = {
+            "op16": op,
+            "actual_pct": act,
+            "source_kind": str(raw.get("source_kind") or "imported_history_reference"),
+            "tier": str(raw.get("tier") or ""),
+            "audio_observed": aud_obs,
+            "vec18": vec18,
+            "card": card,
+            "richness": (2 if has_vec else 0) + (1 if card else 0),
+        }
+        prev = dedup.get(op)
+        if prev is None or cand["richness"] >= prev["richness"]:
+            dedup[op] = cand
+
+    rows = sorted(dedup.values(), key=lambda r: (r["actual_pct"], r["op16"]))
+    n_total = len(rows)
+    vec_rows = [r for r in rows if r["vec18"] is not None]
+    n_vec = len(vec_rows)
+    n_cards = sum(1 for r in rows if r["card"] is not None)
+
+    base_out = {
+        "schema": "account-opening-diagnosis-v1",
+        "n_total": n_total,
+        "n_with_vec": n_vec,
+        "n_with_card": n_cards,
+        "audio_dims_evaluated": False,
+        "avg_pct": None,
+        "best_pct": None,
+        "worst_pct": None,
+        "spread_pp": None,
+        "good_group_avg_pct": None,
+        "bad_group_avg_pct": None,
+        "status": "need_more_samples",
+        "headline": "再导入至少 2 条有好有差的旧片，就能自动拆出你的好开头与差开头对比。",
+        "notice": "建议同时上传表现好（低跳出）和表现差（高跳出）的旧片，AI 才能帮你画出好坏分界线。",
+        "good_examples": [],
+        "bad_examples": [],
+        "good_patterns": [],
+        "bad_patterns": [],
+        "counterexamples": [],
+        "next_shoot_checklist": [],
+        "ai_deep_available": False,
+        "copy_text": "",
+    }
+    if n_total < 2:
+        return base_out
+
+    avg_pct = round(sum(r["actual_pct"] for r in rows) / n_total, 1)
+    best_pct = round(rows[0]["actual_pct"], 1)
+    worst_pct = round(rows[-1]["actual_pct"], 1)
+    spread_pp = round(worst_pct - best_pct, 1)
+
+    k_show = min(3, n_total // 2)
+    good_show = rows[:k_show]
+    bad_show = list(reversed(rows[-k_show:]))
+
+    def _pack_ex(r: dict) -> dict:
+        c = r["card"] or {}
+        return {
+            "op16": r["op16"],
+            "actual_pct": round(r["actual_pct"], 1),
+            "source_kind": r["source_kind"],
+            "audio_observed": r["audio_observed"],
+            "seen_0_2s": c.get("seen_0_2s", ""),
+            "heard_0_2s": c.get("heard_0_2s", "") if r["audio_observed"] else "",
+            "felt_first_reaction": c.get("felt_first_reaction", ""),
+            "one_line_edit_tip": c.get("one_line_edit_tip", ""),
+        }
+
+    base_out.update({
+        "avg_pct": avg_pct,
+        "best_pct": best_pct,
+        "worst_pct": worst_pct,
+        "spread_pp": spread_pp,
+        "good_examples": [_pack_ex(r) for r in good_show],
+        "bad_examples": [_pack_ex(r) for r in bad_show],
+        "ai_deep_available": bool(n_total >= 4 and spread_pp >= 4.0 and (n_vec >= 4 or n_cards >= 4)),
+    })
+
+    if spread_pp < 4.0:
+        base_out["status"] = "low_contrast_need_both"
+        base_out["headline"] = f"已录入 {n_total} 条，但跳出率差距偏小（仅差 {spread_pp} 个百分点）"
+        base_out["notice"] = "你目前的几条视频表现太接近，很难看出好坏差别——建议再补 2–3 条明显更留人或明显容易划走的旧片，系统会自动更新规律。"
+        return base_out
+
+    if n_vec < 4:
+        base_out["status"] = "ranking_only_need_ai_samples"
+        base_out["headline"] = f"已排好 {n_total} 条红黑对照榜（最好 {best_pct}% vs 最差 {worst_pct}%）"
+        base_out["notice"] = (
+            f"当前用 AI 读过画面的旧片有 {n_vec} 条（还差 {4 - n_vec} 条）。"
+            "用主力版或旗舰版补齐至少 4 条好坏兼顾的旧片后，会自动算出你的「好开头特点」和「差开头踩坑清单」。"
+        )
+        return base_out
+
+    # We have >= 4 AI-analyzed videos with real spread! Split disjoint Good Half vs Bad Half.
+    k_cmp = max(2, min(5, n_vec // 2))
+    g_grp = vec_rows[:k_cmp]
+    b_grp = vec_rows[-k_cmp:]
+    g_avg = round(sum(r["actual_pct"] for r in g_grp) / k_cmp, 1)
+    b_avg = round(sum(r["actual_pct"] for r in b_grp) / k_cmp, 1)
+    can_eval_audio = all(r["audio_observed"] for r in (g_grp + b_grp))
+
+    base_out["good_group_avg_pct"] = g_avg
+    base_out["bad_group_avg_pct"] = b_avg
+    base_out["audio_dims_evaluated"] = can_eval_audio
+
+    if b_avg - g_avg < 2.0:
+        base_out["status"] = "low_contrast_need_both"
+        base_out["headline"] = f"已分析 {n_vec} 条 AI 样本，但好坏两组均差偏小（仅 {round(b_avg - g_avg, 1)} 点）"
+        base_out["notice"] = "建议再补 2–3 条高跳出或低跳出反差更明显的旧片，规律会更清晰。"
+        return base_out
+
+    scored_dims = []
+    for j, key in enumerate(UNIVERSAL_18D_KEYS):
+        if key in AUDIO_ONLY_18D_KEYS and not can_eval_audio:
+            continue
+        g_vals = [r["vec18"][j] for r in g_grp]
+        b_vals = [r["vec18"][j] for r in b_grp]
+        gm = sum(g_vals) / k_cmp
+        bm = sum(b_vals) / k_cmp
+        diff = gm - bm
+        if abs(diff) < 0.06:
+            continue
+        mid = 0.5 * (gm + bm)
+        if diff > 0:
+            cons = (sum(1 for v in g_vals if v >= mid) + sum(1 for v in b_vals if v <= mid)) / (2 * k_cmp)
+            g_sup = [r["op16"] for r in sorted(g_grp, key=lambda x: x["vec18"][j], reverse=True)[:2]]
+            b_sup = [r["op16"] for r in sorted(b_grp, key=lambda x: x["vec18"][j])[:2]]
+        else:
+            cons = (sum(1 for v in g_vals if v <= mid) + sum(1 for v in b_vals if v >= mid)) / (2 * k_cmp)
+            g_sup = [r["op16"] for r in sorted(g_grp, key=lambda x: x["vec18"][j])[:2]]
+            b_sup = [r["op16"] for r in sorted(b_grp, key=lambda x: x["vec18"][j], reverse=True)[:2]]
+        # Prefer concrete actionable perceptual dimensions over generic holistic summary when tied
+        weight = 0.72 if key in ("q_holistic_stay", "q_leave_risk") else 1.0
+        scored_dims.append({
+            "idx": j,
+            "key": key,
+            "label": UNIVERSAL_18D_LABELS_ZH.get(key, key),
+            "diff": diff,
+            "abs_diff": abs(diff),
+            "score": abs(diff) * (0.5 + 0.5 * cons) * weight,
+            "consistency": round(cons, 2),
+            "good_mean_10": round(gm * 10.0, 1),
+            "bad_mean_10": round(bm * 10.0, 1),
+            "gap_10": round(abs(diff) * 10.0, 1),
+            "g_sup": g_sup,
+            "b_sup": b_sup,
+        })
+
+    scored_dims.sort(key=lambda d: d["score"], reverse=True)
+    top_dims = scored_dims[:3]
+
+    good_patterns = []
+    bad_patterns = []
+    checklist = []
+    for d in top_dims:
+        tip_cfg = OPENING_DIM_TIPS_ZH.get(d["key"], {})
+        is_higher_good = d["diff"] > 0
+        g_desc = tip_cfg.get("high" if is_higher_good else "low", d["label"])
+        b_desc = tip_cfg.get("low" if is_higher_good else "high", d["label"])
+        action = tip_cfg.get("do_high" if is_higher_good else "do_low", g_desc)
+        good_patterns.append({
+            "key": d["key"],
+            "label": d["label"],
+            "headline": g_desc,
+            "good_mean_10": d["good_mean_10"],
+            "bad_mean_10": d["bad_mean_10"],
+            "gap_10": d["gap_10"],
+            "consistency": d["consistency"],
+            "example_ops": d["g_sup"],
+        })
+        bad_patterns.append({
+            "key": d["key"],
+            "label": d["label"],
+            "headline": b_desc,
+            "good_mean_10": d["good_mean_10"],
+            "bad_mean_10": d["bad_mean_10"],
+            "gap_10": d["gap_10"],
+            "consistency": d["consistency"],
+            "example_ops": d["b_sup"],
+        })
+        if action and action not in checklist:
+            checklist.append(action)
+
+    # Honest counterexample detection across all displayed top patterns (prevents rigid dogma!)
+    counterexamples = []
+    seen_ce_ops: set[str] = set()
+    for d0 in top_dims:
+        if len(counterexamples) >= 2:
+            break
+        j0 = d0["idx"]
+        mid0 = 0.5 * (d0["good_mean_10"] + d0["bad_mean_10"]) / 10.0
+        for r in g_grp:
+            if r["op16"] in seen_ce_ops:
+                continue
+            broke = (r["vec18"][j0] < mid0 - 0.08) if d0["diff"] > 0 else (r["vec18"][j0] > mid0 + 0.08)
+            if broke:
+                seen_ce_ops.add(r["op16"])
+                dir_word = "偏低" if d0["diff"] > 0 else "偏高"
+                counterexamples.append({
+                    "op16": r["op16"],
+                    "actual_pct": round(r["actual_pct"], 1),
+                    "kind": "good_broke_rule",
+                    "note": f"反例提醒：跳出仅 {round(r['actual_pct'], 1)}% 的高留存旧片在「{d0['label']}」上反而{dir_word}，说明规律是概率参考，不是死教条。",
+                })
+                break
+        if len(counterexamples) >= 2:
+            break
+        for r in b_grp:
+            if r["op16"] in seen_ce_ops:
+                continue
+            followed = (r["vec18"][j0] > mid0 + 0.08) if d0["diff"] > 0 else (r["vec18"][j0] < mid0 - 0.08)
+            if followed:
+                seen_ce_ops.add(r["op16"])
+                dir_word = "偏高" if d0["diff"] > 0 else "偏低"
+                counterexamples.append({
+                    "op16": r["op16"],
+                    "actual_pct": round(r["actual_pct"], 1),
+                    "kind": "bad_followed_rule",
+                    "note": f"反例提醒：跳出高达 {round(r['actual_pct'], 1)}% 的旧片在「{d0['label']}」上其实{dir_word}，说明仅靠这一项还不够，需结合画面实看。",
+                })
+                break
+
+    prelim = n_vec < 6
+    status = "preliminary" if prelim else "ready"
+    audio_note = "" if can_eval_audio else "（含纯画面/无声旧片，本次规律仅基于画面维度，未对原声做推断）"
+    headline = (
+        f"已对比你本号 {n_vec} 条旧片：好开头均跳出 {g_avg}% vs 差开头 {b_avg}%（拉开 {round(b_avg - g_avg, 1)} 点）"
+    )
+    if not top_dims:
+        notice = "好坏两组在现有 18 项感受上差异较分散，建议点击下方 AI 深度总结具体画面差异，或再多补几条旧片。" + audio_note
+    elif prelim:
+        notice = f"初步观察（当前 AI 样本 {n_vec} 条，凑满 6–10 条好坏旧片后规律会更稳）；以下基于你本号真实数据归纳，仅供参考。{audio_note}"
+    else:
+        notice = f"以下基于你本号 {n_vec} 条真实 2 秒跳出率对比归纳（好组 {k_cmp} 条 vs 差组 {k_cmp} 条），仅供参考，不替代新片实测。{audio_note}"
+
+    lines = [
+        f"【本号好坏开头规律体检 · 共 {n_vec} 条样本】",
+        f"好开头均值 {g_avg}% vs 差开头均值 {b_avg}%（差距 {round(b_avg - g_avg, 1)} 个百分点）",
+    ]
+    if good_patterns:
+        lines.append("\n✅ 好开头共同做对了：")
+        for idx, p in enumerate(good_patterns, 1):
+            lines.append(f"{idx}. {p['headline']}（{p['label']}：好组 {p['good_mean_10']} vs 差组 {p['bad_mean_10']}）")
+    if bad_patterns:
+        lines.append("\n⚠️ 差开头反复踩的坑：")
+        for idx, p in enumerate(bad_patterns, 1):
+            lines.append(f"{idx}. {p['headline']}（{p['label']}：差组 {p['bad_mean_10']} vs 好组 {p['good_mean_10']}）")
+    if checklist:
+        lines.append("\n🎬 下一条开拍/剪辑前自检：")
+        for idx, c in enumerate(checklist, 1):
+            lines.append(f"{idx}. {c}")
+    if counterexamples:
+        lines.append("\n🔎 " + counterexamples[0]["note"])
+
+    base_out.update({
+        "status": status,
+        "headline": headline,
+        "notice": notice,
+        "good_patterns": good_patterns,
+        "bad_patterns": bad_patterns,
+        "counterexamples": counterexamples,
+        "next_shoot_checklist": checklist,
+        "copy_text": "\n".join(lines),
+    })
+    return base_out
+
+
+def call_ai_opening_diagnosis(
+    api_key: str,
+    *,
+    provider: str = "gemini",
+    model: str = "gemini-4-neon",
+    base_url: str = "https://ark.cn-beijing.volces.com/api/v3",
+    diagnosis: dict,
+    timeout: float = 60.0,
+) -> dict:
+    """Optional 1-call AI synthesis turning an account's real good vs bad openings into a creator playbook."""
+    if not api_key or not api_key.strip():
+        raise ValueError("未提供 AI 密钥。")
+    allow_audio = bool(diagnosis.get("audio_dims_evaluated"))
+    good_ex = diagnosis.get("good_examples") or []
+    bad_ex = diagnosis.get("bad_examples") or []
+    g_pats = diagnosis.get("good_patterns") or []
+    b_pats = diagnosis.get("bad_patterns") or []
+    if len(good_ex) < 1 or len(bad_ex) < 1:
+        raise ValueError("好坏样本不足，无法生成深度规律。")
+
+    brief = {
+        "n_total": diagnosis.get("n_total"),
+        "avg_pct": diagnosis.get("avg_pct"),
+        "good_group_avg_pct": diagnosis.get("good_group_avg_pct"),
+        "bad_group_avg_pct": diagnosis.get("bad_group_avg_pct"),
+        "audio_observed_on_all": allow_audio,
+        "good_examples": [
+            {
+                "id": x["op16"][:6],
+                "bounce_2s_pct": x["actual_pct"],
+                "seen_0_2s": x.get("seen_0_2s", ""),
+                **({"heard_0_2s": x.get("heard_0_2s", "")} if (allow_audio and x.get("audio_observed")) else {}),
+                "felt": x.get("felt_first_reaction", ""),
+            }
+            for x in good_ex
+        ],
+        "bad_examples": [
+            {
+                "id": x["op16"][:6],
+                "bounce_2s_pct": x["actual_pct"],
+                "seen_0_2s": x.get("seen_0_2s", ""),
+                **({"heard_0_2s": x.get("heard_0_2s", "")} if (allow_audio and x.get("audio_observed")) else {}),
+                "felt": x.get("felt_first_reaction", ""),
+            }
+            for x in bad_ex
+        ],
+        "top_quant_diffs": [
+            {
+                "dim": p["label"],
+                "good_side": p["headline"],
+                "good_score_10": p["good_mean_10"],
+                "bad_score_10": p["bad_mean_10"],
+            }
+            for p in g_pats
+        ],
+    }
+    audio_rule = (
+        "所有样本均含原声，可结合原声与画面分析。"
+        if allow_audio
+        else "注意：部分或全部样本未观测原声，严禁编造或评价任何声音、语气、配乐或语速！"
+    )
+    prompt = (
+        "你是一位帮短视频创作者复盘前 2 秒开头的实战导演。请严格只基于下面这个账号真实录入的好开头（低 2 秒跳出）与差开头（高 2 秒跳出）证据，"
+        "用大白话写出一份立刻能指导下一条开拍和剪辑的本号规律单。\n"
+        f"{audio_rule}\n"
+        "严禁说“节奏紧凑、加强钩子、提高吸引力”等正确废话；每条规律必须紧扣本号真实数据与画面证据，如样本较少须诚实注明只是初步线索。\n"
+        "账号真实样本证据 JSON：\n"
+        + json.dumps(brief, ensure_ascii=False)
+        + '\n请只输出严格 JSON：{"summary": "45字内一句话点出本号好坏开头最核心的分水岭", '
+        + '"good_habits": ["35字内好开头共同做对的事1", "35字内好开头共同做对的事2"], '
+        + '"bad_traps": ["35字内差开头反复踩的坑1", "35字内差开头反复踩的坑2"], '
+        + '"next_actions": ["40字内下一条开拍/剪辑前立刻能执行的动作1", "40字内动作2", "40字内动作3"], '
+        + '"caveat": "35字内诚实边界提醒或反例提示"}'
+    )
+    if provider == "gemini":
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key.strip()}"
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2, "maxOutputTokens": 1024},
+        }
+        res = _http_post_json(url, payload, {}, timeout=timeout)
+        cands = res.get("candidates") or []
+        parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
+        txt = "".join(str(p.get("text") or "") for p in parts if not p.get("thought"))
+    else:
+        url = base_url.rstrip("/") + "/chat/completions"
+        payload = {
+            "model": model,
+            "temperature": 0.2,
+            "max_tokens": 1024,
+            "messages": [{"role": "user", "content": prompt}],
+        }
+        res = _http_post_json(url, payload, {"Authorization": f"Bearer {api_key.strip()}"}, timeout=timeout)
+        txt = str((((res.get("choices") or [{}])[0].get("message") or {}).get("content")) or "")
+
+    data = _parse_json_relaxed(txt)
+
+    def _clean_str(v, lim=120):
+        s = str(v or "").strip()[:lim]
+        if not allow_audio and _has_ungrounded_audio_claim(s):
+            return ""
+        return s
+
+    def _clean_list(vs, lim=100, cap=3):
+        if not isinstance(vs, list):
+            return []
+        out = []
+        for x in vs:
+            s = _clean_str(x, lim)
+            if s:
+                out.append(s)
+            if len(out) >= cap:
+                break
+        return out
+
+    return {
+        "schema": "account-opening-ai-diagnosis-v1",
+        "model": model,
+        "audio_observed_on_all": allow_audio,
+        "summary": _clean_str(data.get("summary"), 140),
+        "good_habits": _clean_list(data.get("good_habits"), 120, 3),
+        "bad_traps": _clean_list(data.get("bad_traps"), 120, 3),
+        "next_actions": _clean_list(data.get("next_actions"), 120, 3),
+        "caveat": _clean_str(data.get("caveat"), 120),
+    }

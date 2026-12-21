@@ -23,6 +23,8 @@ import pathlib
 import statistics
 import time as _time
 
+from . import mm_engine
+
 SCHEMA_VERSION = "shine-loop-memory-v0.9.5"
 SURPRISE_THRESHOLD_PP = 5.0
 MIN_SETTLE_HOURS = 24.0
@@ -399,6 +401,8 @@ def import_history_references(
             skipped_dup += 1
             continue
         existing_ops.add(op)
+        aud_obs_item = bool(aud and t_str != "tier1_local" and mod_str != "vision_6frame_strip_no_audio")
+        card_sum = mm_engine.sanitize_card_summary(it.get("card_summary"), audio_observed=aud_obs_item)
         ref_id = "ref_" + _canonical_sha([scope, trk, t_str, m_str, mod_str, aud, _encode_opt_bank(b_norm), op])[:16]
         led["imported_references"].append({
             "ref_id": ref_id,
@@ -415,6 +419,7 @@ def import_history_references(
             "published_at_epoch": None if confirmed else round(float(pub_raw), 3),
             "confirmed_24h": confirmed,
             "vec": vec_clean,
+            "card_summary": card_sum,
             "imported_at": _epoch_to_iso(ep),
         })
         imported += 1
@@ -1364,6 +1369,37 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
     ]
     imported_unique_openings = len({str(ref.get("opening_sha16") or "").lower() for ref in imported_refs})
 
+    diag_samples: list[dict] = []
+    for ref in imported_refs:
+        diag_samples.append({
+            "op16": ref.get("opening_sha16"),
+            "actual_pct": ref.get("actual_pct"),
+            "source_kind": "imported_history_reference",
+            "tier": ref.get("tier"),
+            "modality": ref.get("modality"),
+            "source_has_audio": ref.get("source_has_audio"),
+            "vec": ref.get("vec"),
+            "card_summary": ref.get("card_summary"),
+        })
+    for r in official_settled:
+        snap = r.get("prediction_snapshot") if isinstance(r.get("prediction_snapshot"), dict) else {}
+        card_src = snap.get("audience_card") if isinstance(snap.get("audience_card"), dict) else {
+            "seen_0_1s": r.get("seen_0_1s"),
+            "seen_1_2s": r.get("seen_1_2s"),
+            "one_line_edit_tip": r.get("edit_advice"),
+        }
+        diag_samples.append({
+            "op16": r.get("opening_sha16"),
+            "actual_pct": r.get("actual_pct"),
+            "source_kind": "prepublish_settled_24h",
+            "tier": r.get("tier"),
+            "modality": r.get("modality"),
+            "source_has_audio": r.get("source_has_audio"),
+            "vec": r.get("vec"),
+            "card_summary": card_src,
+        })
+    opening_diagnosis = mm_engine.build_account_opening_diagnosis_stdlib(diag_samples)
+
     return {
         "schema": SCHEMA_VERSION,
         "account_scope": scope,
@@ -1373,6 +1409,7 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
         "total_late_archived": len(late_archived),
         "imported_reference_count": len(imported_refs),
         "imported_unique_openings": imported_unique_openings,
+        "opening_diagnosis": opening_diagnosis,
         "experimental_tickets_count": len(experimental_tickets),
         "total_early_preview": len(early_previews),
         "total_pending": len(pending),
