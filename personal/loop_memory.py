@@ -401,7 +401,7 @@ def import_history_references(
             skipped_dup += 1
             continue
         existing_ops.add(op)
-        aud_obs_item = bool(aud and t_str != "tier1_local" and mod_str != "vision_6frame_strip_no_audio")
+        aud_obs_item = aud and t_str == "tier3_flagship" and mod_str == "native_video_audio_2s"
         card_sum = mm_engine.sanitize_card_summary(it.get("card_summary"), audio_observed=aud_obs_item)
         ref_id = "ref_" + _canonical_sha([scope, trk, t_str, m_str, mod_str, aud, _encode_opt_bank(b_norm), op])[:16]
         led["imported_references"].append({
@@ -1369,36 +1369,30 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
     ]
     imported_unique_openings = len({str(ref.get("opening_sha16") or "").lower() for ref in imported_refs})
 
-    diag_samples: list[dict] = []
-    for ref in imported_refs:
-        diag_samples.append({
-            "op16": ref.get("opening_sha16"),
-            "actual_pct": ref.get("actual_pct"),
-            "source_kind": "imported_history_reference",
-            "tier": ref.get("tier"),
-            "modality": ref.get("modality"),
-            "source_has_audio": ref.get("source_has_audio"),
-            "vec": ref.get("vec"),
-            "card_summary": ref.get("card_summary"),
-        })
-    for r in official_settled:
-        snap = r.get("prediction_snapshot") if isinstance(r.get("prediction_snapshot"), dict) else {}
-        card_src = snap.get("audience_card") if isinstance(snap.get("audience_card"), dict) else {
-            "seen_0_1s": r.get("seen_0_1s"),
-            "seen_1_2s": r.get("seen_1_2s"),
-            "one_line_edit_tip": r.get("edit_advice"),
-        }
-        diag_samples.append({
-            "op16": r.get("opening_sha16"),
-            "actual_pct": r.get("actual_pct"),
-            "source_kind": "prepublish_settled_24h",
-            "tier": r.get("tier"),
-            "modality": r.get("modality"),
-            "source_has_audio": r.get("source_has_audio"),
-            "vec": r.get("vec"),
-            "card_summary": card_src,
-        })
-    opening_diagnosis = mm_engine.build_account_opening_diagnosis_stdlib(diag_samples)
+    # Never pool models, tracks, audio modes or reference banks to reach the minimum.
+    # Choose by coverage only, before looking at outcomes. Settled duplicates take priority.
+    cohorts = {}
+    for row in (imported_refs + official_settled) if track else []:
+        cohort = cohorts.setdefault(_config_slice_key(row)[:7], {})
+        op = str(row.get("opening_sha16") or "").lower()
+        if not op:
+            continue
+        sample = dict(row)
+        if row.get("provenance") == "server_sealed":
+            snap = row.get("prediction_snapshot") or {}
+            sample.update(source_kind="prepublish_settled_24h",
+                          card_summary=snap.get("audience_card") or {
+                              "seen_0_1s": row.get("seen_0_1s"), "seen_1_2s": row.get("seen_1_2s"),
+                              "one_line_edit_tip": row.get("edit_advice")})
+        cohort[op] = sample
+    selected = max(cohorts.values(), key=lambda group: (
+        sum(bool(x.get("vec")) for x in group.values()), len(group)), default={})
+    opening_diagnosis = mm_engine.build_account_opening_diagnosis_stdlib(list(selected.values()))
+    opening_diagnosis["revision"] = _canonical_sha([
+        (x.get("opening_sha16"), x.get("actual_pct"), x.get("edit_count"), x.get("source_kind"))
+        for x in selected.values()])
+    opening_diagnosis.update(cohort_count=len(cohorts), cohort_tier=next(
+        (x.get("tier") for x in selected.values()), None))
 
     return {
         "schema": SCHEMA_VERSION,

@@ -528,6 +528,75 @@ def _import_staged(h, body, scope, trk, tier, target_model, api_key):
             inflight.discard(key)
 
 
+def _diagnose_ai(h, body: dict, api_key: str | None) -> dict:
+    """One short-lived consent for one explicit, account-bound summary. No automatic retries."""
+    t.require(all(isinstance(body.get(k), str) and body[k].strip() for k in ("account_scope", "track")),
+              "请指定账号和内容类型。")
+    scope, track = body["account_scope"].strip(), body["track"].strip()
+    preview = body.get("preview", False)
+    token = body.get("preview_token")
+    t.require(type(preview) is bool and (preview or (
+        body.get("consent") == "diagnose-once" and isinstance(token, str) and token)),
+        "请先预览要发送的内容，再确认一次总结。")
+    gkey = api_key or os.environ.get("GEMINI_API_KEY", "").strip()
+    ark = os.environ.get("ARK_API_KEY", "").strip() or os.environ.get("DOUBAO_API_KEY", "").strip()
+    t.require(bool(gkey or ark), "还没连接模型，请先在设置里连接 Gemini 或豆包。")
+    use_gemini = bool(gkey) and (body.get("tier") == "tier3_flagship" or not ark)
+    key = gkey if use_gemini else ark
+    provider = "gemini" if use_gemini else "openai_compat"
+    model = "gemini-4-neon" if use_gemini else os.environ.get("ARK_MODEL", "").strip() or "doubao-seed-2-0-lite-260215"
+    subject = (scope, track)
+
+    def snapshot():
+        return loop_memory.get_loop_dashboard(t.DATA, account_scope=scope, track=track)["opening_diagnosis"]
+
+    with lock:
+        state = _state(h)
+        pending = state.setdefault("diagnosis_pending", {})
+        running = state.setdefault("diagnosis_running", set())
+        now = time.monotonic()
+        for old in list(pending):
+            if pending[old][0] <= now:
+                del pending[old]
+        if subject in running:
+            raise _HttpError(409, "正在总结这组旧片，请稍等。", err_code="diagnosis_busy")
+        diag = snapshot()
+        digest = loop_memory._canonical_sha([subject, provider, model, key, body.get("tier"), diag])
+        if preview:
+            t.require(diag["ai_deep_available"], "请先用同一种方式分析至少 4 条表现不同的旧片。")
+            token = secrets.token_hex(24)
+            pending[token] = (now + 180, subject, digest)
+            while len(pending) > 32:
+                del pending[next(iter(pending))]
+            return {"preview_token": token, "provider": provider, "model": model, "revision": diag["revision"],
+                    "brief": mm_engine.diagnosis_brief(diag), "max_requests": 1, "outbound_calls": 0}
+        permit = pending.pop(token, None)
+        if not permit or permit[2] != digest or not diag["ai_deep_available"]:
+            raise _HttpError(409, "旧片或设置有变化，或确认已失效。请刷新后重新预览。", err_code="diagnosis_stale")
+        for old in list(pending):
+            if pending[old][1] == subject:
+                del pending[old]
+        running.add(subject)
+    try:
+        try:
+            result = mm_engine.call_ai_opening_diagnosis(key, provider=provider, model=model, diagnosis=diag)
+        except Exception as exc:
+            if isinstance(exc, TimeoutError) or "超时" in str(exc):
+                raise _HttpError(504, "总结超时，服务商可能已计费。没有自动重试。") from None
+            if "401" in str(exc) or "403" in str(exc):
+                raise _HttpError(502, "服务商拒绝了请求，请检查密钥和模型权限。") from None
+            raise _HttpError(502, "未收到有效总结，请检查模型连接和额度。没有自动重试。") from None
+        with lock:
+            if snapshot() != diag:
+                raise _HttpError(409, "旧片已更新，本次已发送，旧结果已丢弃。请刷新。", err_code="diagnosis_stale")
+        if not any(result.get(k) for k in ("summary", "good_habits", "bad_traps", "next_actions")):
+            raise _HttpError(502, "这次没有可用的建议，请先看本机对照。没有自动重试。")
+        return {"ai_diagnosis": result, "outbound_calls": 1}
+    finally:
+        with lock:
+            running.discard(subject)
+
+
 def handle(h, route: str, n: int, get):
     try:
         api_key = _session_gemini_key(h)
@@ -1084,28 +1153,7 @@ def handle(h, route: str, n: int, get):
             return h.send(dash)
         if route == "/personal/loop/diagnose-ai":
             body = _read_json(h, n, limit=16384)
-            scope = str(body.get("account_scope") or "default").strip()
-            trk = str(body.get("track") or "").strip()
-            t.require(bool(scope and trk), "请指定账号和内容类型。")
-            with lock:
-                dash = loop_memory.get_loop_dashboard(t.DATA, account_scope=scope, track=trk)
-            diag = dash.get("opening_diagnosis") or {}
-            t.require(bool(diag.get("ai_deep_available")), "请先用 AI 方式导入至少 4 条有好有差的旧片（跳出率差距 ≥ 4 点）。")
-            gkey = api_key or os.environ.get("GEMINI_API_KEY", "").strip()
-            ark = os.environ.get("ARK_API_KEY", "").strip() or os.environ.get("DOUBAO_API_KEY", "").strip()
-            pref = str(body.get("tier") or "").strip()
-            use_gemini = bool(gkey) and (pref == "tier3_flagship" or not ark)
-            t.require(bool(gkey or ark), "还没连接 AI 密钥，请先在右上角连接 Gemini 或豆包后再深度总结。")
-            if use_gemini:
-                ai_diag = mm_engine.call_ai_opening_diagnosis(
-                    gkey, provider="gemini", model="gemini-4-neon", diagnosis=diag,
-                )
-            else:
-                ark_model = os.environ.get("ARK_MODEL", "").strip() or "doubao-seed-2-0-lite-260215"
-                ai_diag = mm_engine.call_ai_opening_diagnosis(
-                    ark, provider="openai_compat", model=ark_model, diagnosis=diag,
-                )
-            return h.send({"opening_diagnosis": diag, "ai_diagnosis": ai_diag, "outbound_calls": 1})
+            return h.send(_diagnose_ai(h, body, api_key))
         if route == "/personal/loop/record":
             # Direct caller-supplied record is strictly tagged `manual_replay_unverified`
             # and excluded from official 24h Loop metrics & hypothesis promotion (P0-4!).

@@ -2553,33 +2553,109 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 .meterRow{margin-top:16px;font-size:14px}
 .meterRow b{width:165px}
 .meterRow span{min-width:154px;text-align:right;color:var(--dim)}
-.diagCard{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
-.diagHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.diagHead h3{margin:0;font-size:17px}
-.diagHead .diagBtns{display:flex;gap:8px;flex-wrap:wrap}
-.diagHead .diagBtns button{font-size:13px;min-height:34px;padding:5px 12px}
-.diagStats{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 6px;font-size:13px;color:var(--dim)}
-.diagStats b{color:var(--ink)}
-.diagGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-.diagCol{background:#17171a;border:1px solid var(--line);border-radius:15px;padding:14px;min-width:0}
-.diagCol h4{margin:0 0 8px;font-size:14px}
-.diagCol.good h4{color:#8fe4bf}
-.diagCol.bad h4{color:#ff9e8a}
-.diagItem{padding:7px 0;border-top:1px solid #ffffff12;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
-.diagItem:first-of-type{border-top:0;padding-top:2px}
-.diagItem small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
-.diagEx{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:start;padding:7px 0;border-top:1px solid #ffffff12}
-.diagEx .firstStill{width:42px;height:52px;border-radius:7px}
-.diagEx b{font-size:13px;display:block}
-.diagEx small{font-size:12px;color:var(--dim);display:block;line-height:1.45;overflow-wrap:anywhere}
-.diagCheck{margin-top:12px;background:#17171a;border:1px solid var(--line);border-radius:15px;padding:14px}
-.diagCheck h4{margin:0 0 8px;font-size:14px;color:var(--blue)}
-.diagCheck ol{margin:0;padding-left:18px;font-size:14px;line-height:1.65}
-.diagCheck li{margin:4px 0}
-.diagAiBox{margin-top:12px;background:#15211e;border:1px solid #8fe4bf38;border-radius:15px;padding:14px}
-.diagAiBox h4{margin:0 0 6px;font-size:14px;color:#8fe4bf}
-.diagAiBox p,.diagAiBox li{font-size:14px;line-height:1.6;margin:4px 0}
-@media(max-width:620px){.diagGrid{grid-template-columns:1fr}}
+#review #growth:has(.diagCard){background:radial-gradient(ellipse at top right,#29272a55,transparent 62%),linear-gradient(155deg,#1b1c20,#161719);box-shadow:inset 0 1px 0 #ffffff10,0 12px 28px #0002}
+#review #growth:has(.diagCard){background:radial-gradient(ellipse at top right,#29272a55,transparent 62%),linear-gradient(155deg,#1b1c20,#161719);box-shadow:inset 0 1px 0 #ffffff10,0 12px 28px #0002}
+.diagCard{--keep:#93e8cc;--skip:#ffb393;margin:24px -8px 0;padding:25px 10px 0;border-top:1px solid #ffffff17;overflow-wrap:anywhere}
+.diagHead,.diagActions,.diagCheck h4,.diagEx,.diagMeta,.diagKicker,.diagScore b,.diagTasks b{display:flex;align-items:center;gap:10px}
+.diagKicker{font-size:14px;font-weight:500;color:#ffb397;gap:7px;margin-bottom:6px}
+.diagHead,.diagCheck h4{justify-content:space-between}
+.diagHead h3{font-size:clamp(22px,2.1vw,30px);line-height:1.4;letter-spacing:-.03em}
+.diagMeta{color:#b9bbc3;font-size:14px;line-height:1.6;margin:6px 0 0;flex-wrap:wrap;gap:4px 12px}
+.diagMeta span+span{padding-left:12px;border-left:1px solid #ffffff35;line-height:1}
+.diagHead .line,.diagActions .line{font-size:14px;min-height:42px;padding:9px 16px;flex:none}
+.diagHead .line{box-shadow:inset 0 0 0 1px #ffffff1f;background:#ffffff08}
+.diagHead .line:hover{background:#ffffff18}
+.diagGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin:20px 0 12px}
+.diagGrid>*{--accent:var(--keep);--tint:#21443b;--base:#172322;--edge:#9fffe221;min-width:0;background:var(--base);border-inline:1px solid var(--edge)}
+.diagGrid>:nth-child(even){--accent:var(--skip);--tint:#513329;--base:#28201f;--edge:#ffcfb322}
+.diagScene{display:flex;align-items:center;justify-content:space-between;padding:18px;gap:10px;border-radius:21px 21px 0 0;background:radial-gradient(ellipse at 10% 0%,var(--tint),transparent 86%),var(--base);border-top:1px solid var(--edge);box-shadow:inset 0 1px 0 #ffffff09}
+.diagScore b{gap:7px;font-size:16px;color:var(--accent)}
+.diagScore svg{transform:rotate(45deg);stroke-width:2.3}
+.diagScene:nth-child(2) svg{transform:rotate(-45deg)}
+.diagScore strong{display:block;margin-top:10px;color:#fafafa;font:600 clamp(35px,3.4vw,49px)/1.1 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.05em}
+.diagScore strong span{font-size:.54em;margin-left:4px;color:var(--accent)}
+.diagReel{display:flex;gap:5px;width:58%;height:126px;min-width:0}
+.diagFrame{display:flex;flex:1;isolation:isolate;overflow:hidden;min-width:0;position:relative;align-items:flex-end;padding:0;border-radius:10px;color:#fff;background:linear-gradient(165deg,#ffffff0e,#0003);box-shadow:0 5px 12px #0003}
+.diagFrame:has(img) i{display:none}
+.diagFrame i{position:absolute;inset:auto 0 0;z-index:-1;background:linear-gradient(0deg,transparent,var(--accent));opacity:.42;border-top:2px solid currentColor}
+.diagFrame .firstStill{position:absolute;inset:0;background:none;width:100%;height:100%;font-size:0;z-index:-1}
+.diagFrame .firstStill img{object-fit:cover;transition:transform .3s}
+.diagFrame span{width:100%;padding:25px 0 8px;background:linear-gradient(transparent,#000c);font-size:13px;font-weight:600;line-height:1;letter-spacing:-.02em}
+.diagFrame:after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff20}
+.diagFrame:hover img{transform:scale(1.09)}
+.diagFrame:hover:after{box-shadow:inset 0 0 0 1px var(--accent)}
+#contents .diagLarge{width:100%;height:min(36vh,320px);margin:12px 0}
+.diagGrid p{display:flex;align-items:baseline;gap:12px;font-size:15px;line-height:1.5;padding:10px 18px;border-top:1px solid #ffffff0d}
+.diagGrid p b{font-weight:500;text-wrap:balance}
+.diagGrid p span{color:var(--accent);font:500 12px/1.2 ui-monospace,monospace}
+.diagGrid>:nth-last-child(-n+2){border-bottom-left-radius:21px;border-bottom-right-radius:21px;padding-bottom:16px;border-bottom:1px solid var(--edge)}
+.diagFoot{margin-top:8px}
+.diagProof{margin:0;border:none;padding:0}
+.diagProof summary{font-size:14px;line-height:1.6;padding:12px 0;cursor:pointer}
+.diagEx{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.diagEx .firstStill{width:42px;height:52px;border-radius:7px;flex:none}
+.diagEx div{min-width:0}
+.diagEx small,.diagCard small{font-size:13px}
+.diagCheck{margin-top:22px}
+.diagCheck h4,.diagAiBox h4{font-size:19px;margin:0 0 12px}
+.diagCheck h4 span{font-size:14px;color:var(--dim);font-weight:400}
+.diagTasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
+.diagTasks label{display:grid;align-items:center;grid-template-columns:1fr auto;gap:12px;font-size:15px;line-height:1.55;padding:16px;cursor:pointer;border:1px solid #ffffff16;background:linear-gradient(160deg,#ffffff0e,#ffffff03);border-radius:15px}
+.diagTasks label:hover{border-color:#ffffff42}
+.diagTasks b{gap:8px;font-size:13px;color:#ffb599;font-weight:500}
+.diagTasks b svg{height:19px;width:19px}
+.diagTasks label span{grid-column:1/-1;align-self:start;text-wrap:balance}
+.diagTasks input[type=checkbox]{appearance:none;position:relative;width:21px;height:21px;min-height:21px;padding:0;margin:0;border:1px solid #ffffff64;border-radius:50%;background:#0002;cursor:pointer}
+.diagTasks label:has(:checked){background:#93e8cc0a;border-color:#93e8cc40}
+.diagTasks input:checked{background:var(--keep);border-color:var(--keep)}
+.diagTasks input:checked:after{content:"";position:absolute;left:7px;top:3px;width:4px;height:9px;transform:rotate(45deg);border:solid #132823;border-width:0 2px 2px 0}
+.diagTasks input:checked+span{color:var(--dim)}
+.diagActions{margin-top:6px;flex-wrap:wrap;gap:8px 14px}
+.diagActions .line{background:linear-gradient(110deg,#ffe3ce,#ffbc9b);color:#301c14;font-weight:600}
+.diagActions .line:hover{filter:brightness(1.08)}
+.diagAiBox,.diagExcerpt{background:#ffffff08;border-radius:15px;margin-top:14px;padding:16px}
+.diagAiBox p,.diagAiBox li,.diagExcerpt p{font-size:15px;line-height:1.65;margin:5px 0}
+.diagAiBox ul{padding-left:20px;margin:4px 0 12px}
+.diagExcerpt{font-size:14px;overflow-wrap:anywhere;max-height:32vh;overflow:auto}
+.diagExcerpt b{color:var(--blue)}
+.diagExcerpt p+b{display:block;margin-top:14px}
+.diagConsent{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:18px}
+#review.hasHistory #growOld{order:-1;margin-bottom:12px}
+@media(max-width:800px){
+ .diagScene{flex-direction:column;align-items:stretch}
+ .diagReel{width:100%;height:100px}
+ .diagTasks{grid-template-columns:1fr;gap:6px}
+ .diagTasks label{display:flex;gap:10px;padding:12px;font-size:14px}
+ .diagTasks b{font-size:0;gap:0}
+ .diagTasks label span{text-wrap:pretty}
+ .diagTasks input{order:2;flex:none;margin-left:auto!important}
+}
+@media(max-width:620px){
+ .diagCard{margin:16px 0 0;padding:16px 0 0}
+ .diagKicker{font-size:13px;margin-bottom:3px}
+ .diagGrid{column-gap:8px;margin:14px 0 9px}
+ .diagScene{padding:12px 8px 8px;border-radius:15px 15px 0 0}
+ .diagScore b{gap:4px;font-size:14px}
+ .diagScore strong{font-size:32px;margin:4px 0 0 4px}
+ .diagReel{gap:3px;height:clamp(62px,18vw,92px)}
+ .diagFrame,.diagFrame .firstStill{border-radius:6px}
+ .diagFrame span{font-size:10px;padding-bottom:6px}
+ .diagGrid p{font-size:14px;padding:8px 10px}
+ .diagGrid p span{display:none}
+ .diagHead .line{font-size:13px;padding:8px 10px;gap:5px}
+ .diagHead h3{font-size:19px}
+ .diagMeta{font-size:13px;gap:6px}
+ .diagMeta span+span{padding-left:6px}
+ .diagConsent button{width:100%}
+}
+@media(max-width:375px){
+ .diagFrame:has(img) span,.diagHead .line svg{display:none}
+ .diagFrame span{font-size:9px}
+ .diagGrid p{font-size:13px;padding-inline:8px}
+ .diagHead h3{font-size:17px}
+ .diagHead{gap:4px}
+ .diagMeta span+span{border:none;padding:0}
+}
 .meter{background:#ffffff16;border-radius:8px;flex:1;height:7px;overflow:hidden}
 .meter i{height:100%;display:block;background:var(--blue)}
 .perf{padding-top:15px;border-top:1px solid var(--line);margin-top:20px}
@@ -6815,6 +6891,7 @@ function mountShineStudio(auth) {
     return x;
   }
   const paths={
+    spark:'M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4ZM18 2v6M15 5h6',
     gear:'M10 3l.6-1h3l.7 2 2 .9 2-.7 2 2-.7 2 .9 2 2 .6v3l-2 .7-.9 2 .7 2-2 2-2-.7-2 .9-.7 2h-3l-.7-2-2-.9-2 .7-2-2 .7-2-.9-2-2-.7v-3l2-.6.9-2-.7-2 2-2 2 .7 2-.9z M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
     swap:'M3 7h17m-4-4 4 4-4 4M21 17H4m4 4-4-4 4-4',
     arrow:'M3 12h18m-7-7 7 7-7 7',user:'M4 21v-2q0-5 8-5t8 5v2M17 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
@@ -6883,11 +6960,22 @@ function mountShineStudio(auth) {
     const x=await r.json();
     if(!r.ok){
       const known={legacy_pk_reconfirm_required:'这条旧记录不能按新门槛重算。请用原门槛查看。',already_settled:'这条记录已核对，不能重复提交。',publish_time_locked:'发布时间已经确认，请填回原来的时间。'};
-      throw new Error(known[x.code]||(r.status===502?'模型没有完整返回结果，可能已有请求计费。未自动重试。':x.error||'请重新选择视频，再试一次。'));
+      throw new Error(known[x.code]||(route==='/personal/loop/diagnose-ai'&&x.error)||(r.status===502?'模型没有完整返回结果，可能已有请求计费。未自动重试。':x.error||'请重新选择视频，再试一次。'));
     }
     return x;
   }
-  const post=(path,options,blob)=>api('/personal/'+path,options,blob);
+  // Send only an invalidation signal between tabs. Never broadcast clips, metrics or names.
+  const changes=typeof BroadcastChannel==='function'?new BroadcastChannel('shine.reference-change'):null;
+  if(changes)changes.onmessage=()=>{
+    if(mode!=='loop'||focused||!el('importer').hidden||el('receipts').querySelector('input[type=number]'))return;
+    if(body.querySelector('.diagConsent'))pop.close();
+    growth();
+  };
+  const post=async(path,options,blob)=>{
+    const response=await api('/personal/'+path,options,blob);
+    if(!options?.dry_run&&['loop/correct-reference','loop/reference-status','loop/move-reference','loop/import-reference','loop/settle'].includes(path))changes?.postMessage(1);
+    return response;
+  };
   async function capabilities(){
     config=await post('tiers');
     return config;
@@ -7638,111 +7726,153 @@ function mountShineStudio(auth) {
     }).catch(()=>{if(seq===viewSeq&&review){slot.hidden=false;slot.replaceChildren(node('p','进度暂时没有读到，请刷新页面。核对单仍可使用。'))}});
   }
   function drawOpeningDiagnosis(host,diag,s,t){
-    if(!diag||diag.n_total<2)return;
-    const wrap=node('section','','diagCard');
-    const head=node('div','','diagHead');
-    const titleBox=node('div');
-    const tag=diag.status==='ready'?'本号好坏开头规律体检':diag.status==='preliminary'?'本号好坏开头规律体检（初步观察）':'本号好坏开头对照';
-    titleBox.append(node('h3',tag),node('p',diag.headline||'','hint'));
-    const btns=node('div','','diagBtns');
+    if(!diag||!diag.n_total)return;
+    const wrap=node('section','','diagCard'),head=node('div','','diagHead');
+    const compared=['preliminary','ready'].includes(diag.status);
+    const seq=viewSeq,current=()=>seq===viewSeq&&wrap.isConnected&&scope===s&&track()===t&&mode==='loop';
+    const heading=node('div'),kicker=node('div','本号开头体检','diagKicker');
+    kicker.prepend(icon('film'));heading.append(kicker,node('h3',compared?'什么样的开头更留人？':'先对照自己的旧片'));
+    head.append(heading);
+    function clipName(ex){
+      return read(refName(ex.op16),'')||saved.find(x=>x.scope===s&&x.track===t&&x.op===ex.op16)?.title||('开头 '+ex.op16.slice(-6));
+    }
+    function showClip(ex){
+      if(!current())return;
+      modal('这条开头的表现');
+      const pic=recallFrame(ex.op16);pic.classList.add('diagLarge');
+      body.append(pic,node('b',clipName(ex)),node('p','2 秒跳出率 '+ex.actual_pct+'%','hint'));
+      for(const [label,value] of [['画面',ex.seen_0_2s],['原声',ex.audio_observed&&ex.heard_0_2s],['模拟感受',ex.felt_first_reaction]]){
+        if(value)body.append(node('p',label+' · '+value,'diagExcerpt'));
+      }
+    }
+    const out=node('div');
+    out.setAttribute('role','status');
+    const tips=diag.next_shoot_checklist.slice(0,3);
+    const shared=tips.length;
+    if(compared&&shared<3){
+      const checks=['并排看首帧，第一眼看到了什么？','只改一处，剪出两个不同的开头','看完前 2 秒，选更想继续看的一版'];
+      tips.push(...checks.slice(shared));
+    }
     if(diag.copy_text){
-      const cp=btn('复制规律单',async()=>{
-        try{await navigator.clipboard.writeText(diag.copy_text);cp.textContent='已复制 ✓';setTimeout(()=>cp.textContent='复制规律单',1600)}
-        catch{cp.textContent='复制失败'}
-      },'line');
-      btns.append(cp);
+      const copy=[diag.copy_text,...(shared<tips.length?['通用试拍步骤',...tips.slice(shared)]:[])].join('\n');
+      const cp=btn('复制清单',async()=>{
+        try{await navigator.clipboard.writeText(copy);cp.textContent='已复制';setTimeout(()=>cp.textContent='复制清单',1600)}
+        catch{modal('长按或选中复制');const text=node('div',copy);text.style.whiteSpace='pre-line';body.append(text)}
+      });
+      cp.prepend(icon('card'));head.append(cp);
     }
-    const aiOut=node('div');
-    if(diag.ai_deep_available){
-      const aiBtn=btn('AI 深度总结画面规律',async()=>{
-        aiBtn.disabled=true;aiBtn.textContent='正在总结…';aiOut.replaceChildren();
-        try{
-          const res=await post('loop/diagnose-ai',{account_scope:s,track:t,tier:tiers[tier]});
-          const a=res?.ai_diagnosis;
-          if(a&&(a.summary||a.good_habits?.length||a.bad_traps?.length)){
-            const box=node('div','','diagAiBox');
-            box.append(node('h4','AI 导演复盘单（本次消耗 1 次调用）'));
-            if(a.summary)box.append(node('p',a.summary));
-            if(a.good_habits?.length){
-              box.append(node('b','做对的事'));
-              const ul=node('ul');for(const x of a.good_habits)ul.append(node('li',x));box.append(ul);
-            }
-            if(a.bad_traps?.length){
-              box.append(node('b','反复踩的坑'));
-              const ul=node('ul');for(const x of a.bad_traps)ul.append(node('li',x));box.append(ul);
-            }
-            if(a.next_actions?.length){
-              box.append(node('b','下一条先改这 3 点'));
-              const ol=node('ol');for(const x of a.next_actions)ol.append(node('li',x));box.append(ol);
-            }
-            if(a.caveat)box.append(node('small',a.caveat));
-            aiOut.append(box);
-          }else aiOut.append(node('p','这次没有返回可显示的文字总结，可继续参考上方对比数据。','hint'));
-        }catch(err){
-          aiOut.append(node('p',err?.message||'未连接 AI 密钥，请先在右上角连接后再试。','hint'));
-        }finally{aiBtn.disabled=false;aiBtn.textContent='AI 深度总结画面规律'}
-      },'line');
-      btns.append(aiBtn);
-    }
-    head.append(titleBox,btns);
     wrap.append(head);
-    const stats=node('div','','diagStats');
-    stats.append(
-      node('span','样本 '+diag.n_total+' 条（AI 读过 '+diag.n_with_vec+' 条）'),
-      node('span','平均跳出 '+diag.avg_pct+'%'),
-      node('span','最留人 '+diag.best_pct+'%'),
-      node('span','最易划走 '+diag.worst_pct+'%')
-    );
-    wrap.append(stats);
-    if(diag.notice)wrap.append(node('p',diag.notice,'hint'));
-    const grid=node('div','','diagGrid');
-    const colG=node('div','','diagCol good');
-    colG.append(node('h4','最留人的好开头'+(diag.good_group_avg_pct!=null?'（均 '+diag.good_group_avg_pct+'%）':'')));
-    if(diag.good_patterns?.length){
-      for(const p of diag.good_patterns){
-        const it=node('div','','diagItem');
-        it.append(node('b',p.headline),node('small',p.label+'：好开头 '+p.good_mean_10+' vs 差开头 '+p.bad_mean_10));
-        colG.append(it);
+    if(compared){
+      const k=diag.group_size;
+      const meta=node('div','','diagMeta');
+      meta.append(node('span','每组 '+k+' 条 · 2 秒平均跳出率越低越好'),node('span',diag.audio_dims_evaluated?'画面与原声':'只看画面'));
+      const grid=node('div','','diagGrid');
+      for(const [label,val,clips] of [['更留人',diag.good_group_avg_pct,diag.good_examples],['容易划走',diag.bad_group_avg_pct,diag.bad_examples]]){
+        const h=node('div','','diagScene'),num=node('strong',Number(val).toFixed(1)),strip=node('div','','diagReel');
+        const cap=node('b',label);cap.prepend(icon('arrow'));
+        num.append(node('span','%'));
+        for(const ex of clips){
+          const tile=btn('',()=>showClip(ex),'diagFrame'),img=recallFrame(ex.op16);
+          tile.setAttribute('aria-label','查看首帧 · '+clipName(ex)+' · '+ex.actual_pct+'%');
+          tile.title=clipName(ex)+' · '+ex.actual_pct+'%';
+          const fallback=node('i');fallback.style.height=ex.actual_pct+'%';
+          tile.append(fallback,img,node('span',ex.actual_pct+'%'));strip.append(tile);
+        }
+        const score=node('div','','diagScore');score.append(cap,num);
+        h.append(score,strip);grid.append(h);
       }
-    }
-    for(const ex of (diag.good_examples||[])){
-      const row=node('div','','diagEx'),txt=node('div');
-      const nm=read(refName(ex.op16),'')||saved.find(x=>x.scope===s&&x.track===t&&x.op===ex.op16)?.title||('开头 '+ex.op16.slice(0,6));
-      txt.append(node('b',nm+' · 跳出 '+ex.actual_pct+'%'));
-      const obs=[ex.seen_0_2s,ex.audio_observed?ex.heard_0_2s:'',ex.felt_first_reaction].filter(Boolean).join('｜');
-      if(obs)txt.append(node('small',obs));
-      row.append(recallFrame(ex.op16),txt);colG.append(row);
-    }
-    const colB=node('div','','diagCol bad');
-    colB.append(node('h4','最易划走的差开头'+(diag.bad_group_avg_pct!=null?'（均 '+diag.bad_group_avg_pct+'%）':'')));
-    if(diag.bad_patterns?.length){
-      for(const p of diag.bad_patterns){
-        const it=node('div','','diagItem');
-        it.append(node('b',p.headline),node('small',p.label+'：差开头 '+p.bad_mean_10+' vs 好开头 '+p.good_mean_10));
-        colB.append(it);
+      for(const [i,g] of diag.good_patterns.entries()){
+        for(const p of [g,diag.bad_patterns[i]]){
+          const line=node('p');line.append(node('span',String(i+1).padStart(2,'0')),node('b',p.headline));grid.append(line);
+        }
       }
+      wrap.append(meta,grid,node('small',diag.good_patterns.length?
+        (diag.status==='preliminary'?'样本还少。':'')+'点开看每条表现。差异不代表原因。':'跳出率差得多，开头特点却不够一致。'));
+    }else{
+      if(diag.n_total>1)wrap.append(node('p',diag.headline,'hint'));
+      wrap.append(node('p',diag.notice,'hint'));
     }
-    for(const ex of (diag.bad_examples||[])){
-      const row=node('div','','diagEx'),txt=node('div');
-      const nm=read(refName(ex.op16),'')||saved.find(x=>x.scope===s&&x.track===t&&x.op===ex.op16)?.title||('开头 '+ex.op16.slice(0,6));
-      txt.append(node('b',nm+' · 跳出 '+ex.actual_pct+'%'));
-      const obs=[ex.seen_0_2s,ex.audio_observed?ex.heard_0_2s:'',ex.felt_first_reaction].filter(Boolean).join('｜');
-      if(obs)txt.append(node('small',obs));
-      row.append(recallFrame(ex.op16),txt);colB.append(row);
+    if(diag.cohort_count>1)wrap.append(node('small','旧片按分析方式、音轨和参考库分开。本次选用同一组的 '+diag.n_total+' 条，优先选 AI 读过的旧片最多的一组。'));
+    for(const ce of diag.counterexamples||[])wrap.append(node('small',ce.note));
+    if(tips.length){
+      const ck=node('div','','diagCheck'),h=node('h4',shared?'下一条开拍前':'没看出共同点？先试这三步'),count=node('span'),tasks=node('div','','diagTasks');
+      const update=()=>count.textContent=ck.querySelectorAll('input:checked').length+' / '+tips.length;
+      h.append(count);ck.append(h,tasks);
+      for(const item of tips){
+        const label=node('label'),input=node('input');input.type='checkbox';input.onchange=update;
+        const index=tasks.childElementCount;
+        const shape=icon(['film','eye','edit'][index]),flag=node('b','0'+(index+1));
+        flag.prepend(shape);label.append(flag,input,node('span',item));tasks.append(label);
+      }
+      update();wrap.append(ck);
+      if(shared<tips.length)wrap.append(node('small',shared?'前 '+shared+' 项来自本次对照，其余是通用试拍步骤。':'这是通用试拍步骤，后续用新片验证。','diagFoot'));
     }
-    grid.append(colG,colB);wrap.append(grid);
-    if(diag.next_shoot_checklist?.length){
-      const ck=node('div','','diagCheck');
-      ck.append(node('h4','下一条开拍 / 剪辑前先核对这 '+diag.next_shoot_checklist.length+' 件事'));
-      const ol=node('ol');
-      for(const item of diag.next_shoot_checklist)ol.append(node('li',item));
-      ck.append(ol);wrap.append(ck);
+    const examples=[...diag.good_examples,...diag.bad_examples];
+    if(examples.length){
+      const proof=node('details','','diagProof');
+      proof.open=!compared;
+      proof.append(node('summary','查看 '+examples.length+' 条旧片对照'));
+      for(const ex of examples){
+        const row=node('div','','diagEx'),txt=node('div');
+        const nm=clipName(ex);
+        txt.append(node('b',nm+' · 跳出 '+ex.actual_pct+'%'));
+        const obs=[ex.seen_0_2s,ex.audio_observed?ex.heard_0_2s:'',ex.felt_first_reaction].filter(Boolean).join(' · ');
+        if(obs)txt.append(node('small',obs));
+        row.append(recallFrame(ex.op16),txt);proof.append(row);
+      }
+      wrap.append(proof);
     }
-    if(diag.counterexamples?.length){
-      for(const ce of diag.counterexamples)wrap.append(node('p',ce.note,'hint'));
+    if(diag.ai_deep_available){
+      const actions=node('div','','diagActions');
+      const notify=err=>{
+        if(!current())return;
+        out.replaceChildren(node('p',err?.message||'暂时没有读到总结，请检查连接。','hint'),btn('刷新旧片对照',growth,'link'));
+      };
+      const ask=btn('让 AI 拆解这些开头',async()=>{
+        if(ask.disabled||!current())return;
+        ask.disabled=true;out.replaceChildren();
+        const request={account_scope:s,track:t,tier:tiers[tier]};
+        try{
+          const pre=await post('loop/diagnose-ai',{...request,preview:true});
+          if(!current()||pop.open)return;
+          if(pre.revision!==diag.revision){growth();return}
+          modal('确认发给 '+(pre.provider==='gemini'?'Gemini':'豆包')+' 的内容');
+          body.append(node('p','请滚动核对下方摘录，可能包含姓名或字幕。只发送这些分组文字和总结指令。'),
+            node('small','不附视频、文件名或后台跳出率。模型 '+pre.model+'，最多 1 次请求，可能计费。','hint'));
+          const excerpt=node('div','','diagExcerpt'),brief=pre.brief;
+          excerpt.tabIndex=0;excerpt.append(node('small',brief.audio_observed_on_all?'画面与原声':'只看画面'));
+          for(const [title,items] of [['更留人',brief.good_examples],['容易划走',brief.bad_examples]]){
+            if(!items.length)continue;
+            excerpt.append(node('b',title));
+            for(const x of items)excerpt.append(node('p',Object.values(x).join(' · ')));
+          }
+          if(brief.contrasts.length)excerpt.append(node('b','两组差异'));
+          for(const c of brief.contrasts)excerpt.append(node('p',c.good+' / '+c.bad));
+          const controls=node('div','','diagConsent');
+          const confirm=btn('确认发送 1 次',async()=>{
+            if(confirm.disabled||!current()){pop.close();return}
+            confirm.disabled=true;ask.disabled=true;pop.close();
+            out.replaceChildren(node('p','正在总结这组旧片…','hint'));
+            try{
+              const result=await post('loop/diagnose-ai',{...request,preview_token:pre.preview_token,consent:'diagnose-once'});
+              if(!current())return;
+              const a=result.ai_diagnosis,box=node('div','','diagAiBox');
+              box.append(node('h4','AI 总结 · 仅供试拍'));
+              if(a.summary)box.append(node('p',a.summary));
+              for(const [title,list] of [['可以保留',a.good_habits],['要留意',a.bad_traps],['下一条试试',a.next_actions]]){
+                if(!list?.length)continue;
+                const ul=node('ul');for(const x of list)ul.append(node('li',x));box.append(node('b',title),ul);
+              }
+              if(a.caveat)box.append(node('small',a.caveat));
+              out.replaceChildren(box);
+            }catch(err){notify(err)}finally{ask.disabled=false}
+          },'primary');
+          controls.append(btn('取消',()=>pop.close()),confirm);body.append(excerpt,controls);
+        }catch(err){notify(err)}finally{ask.disabled=false}
+      });
+      ask.prepend(icon('spark'));actions.append(ask,node('small','先预览，确认后才发送'));wrap.append(actions);
     }
-    wrap.append(aiOut);
-    host.append(wrap);
+    wrap.append(out);host.append(wrap);
   }
   const refName=op=>'shine.ref.'+JSON.stringify([scope,track(),op]);
   // Store only a small, locally rendered first frame, keyed by the same scope as its name.
