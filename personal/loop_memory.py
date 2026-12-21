@@ -676,6 +676,27 @@ def settle_actual(
     hours_since_pub = delta_ms / 3_600_000.0
     if target["provenance"] == "server_sealed" and MIN_SETTLE_MS <= delta_ms <= MAX_SETTLE_MS:
         check_publication(led, scope, target["track"], op16, pub_ep, obs_ep, act)
+    # Codex R155 RC2 New P0: Preserve any legacy out-of-window settled reading before first RC3 write!
+    if (
+        target.get("status") == "settled"
+        and not _explicit_mature(target)
+        and target.get("observation_age_bucket") == "settled_24h_plus"
+        and not target.get("late_archive")
+    ):
+        old_late = {
+            k: target.get(k)
+            for k in (
+                "actual_pct", "observed_at_epoch", "observation_time_source", "hours_since_publish",
+                "settled_at_epoch", "settled_at", "err_pp", "abs_err_pp",
+            )
+        }
+        old_late["source"] = "legacy_settled_24h_plus"
+        target.setdefault("late_archives", []).append(old_late)
+        target["late_archive"] = old_late
+        target["status"] = "pending"
+        for k in ("actual_pct", "err_pp", "abs_err_pp", "settled_at_epoch", "settled_at",
+                  "expert_abs_errors_18", "shadow_challenger_eval"):
+            target[k] = None
     target["published_at_epoch"] = pub_ep
     target["published_at_locked"] = True
 
@@ -703,6 +724,7 @@ def settle_actual(
     if delta_ms > MAX_SETTLE_MS:
         late_err = round(act - float(target["predicted_pct"]), 2)
         late_entry = {
+            "source": "late_settle_submission",
             "actual_pct": act,
             "observed_at_epoch": obs_ep,
             "observation_time_source": obs_src,
@@ -906,8 +928,18 @@ def pk_plans(data_dir, scope, track):
 def check_publication(ledger, scope, track, op, pub, obs, actual):
     # Multiple comparisons may refer to the same published opening. Never let
     # inconsistent observations of the same posting masquerade as distinct results.
-    rows=list(ledger.get("pk_plans",{}).values())+[r for r in ledger["records"]
-                if r.get("provenance")=="server_sealed" and r.get("status")=="settled"]
+    # Codex R155 RC2 New P0: Late (>25h) notes do NOT own the official observation for this publication!
+    rows = [
+        r for r in ledger.get("pk_plans", {}).values()
+        if MIN_SETTLE_MS <= (_obs_delta_ms(r.get("published_at_epoch"), r.get("observed_at_epoch")) or 0) <= MAX_SETTLE_MS
+    ]
+    rows += [
+        r for r in ledger["records"]
+        if r.get("provenance") == "server_sealed"
+        and r.get("status") == "settled"
+        and r.get("maturity") == "settled_24h"
+        and _explicit_mature(r)
+    ]
     for r in rows:
         if (r.get("account_scope")==scope and r.get("track")==track and r.get("op",r.get("opening_sha16"))==op
                 and r.get("published_at_epoch")==pub and r.get("actual_pct") is not None

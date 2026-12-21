@@ -256,6 +256,139 @@ class TestV110TruthfulStatusAndShadow(unittest.TestCase):
         self.assertIn("字幕里的半价", c_mix["motive_practical_buyer"])
         self.assertFalse(c_mix["motive_dual_present"])
 
+        # Codex R155 RC2 P1: Chinese/English audio hallucinations stripped while quoted captions stay intact!
+        for bad_txt in [
+            "鼓点一响，我就想等反转",
+            "老板扯着嗓子吆喝，太刺耳了",
+            "画外音说只要九块九",
+            "The narrator sounds annoyed",
+            "字幕写着半价，但听到音乐太吵",
+        ]:
+            cc = mm_engine._build_audience_card({"felt_first_reaction": bad_txt}, audio_observed=False, audio_note="无声")
+            self.assertEqual(cc["felt_first_reaction"], "", f"should strip: {bad_txt}")
+        for ok_txt in ["字幕写着半价", "字幕写着原声大碟"]:
+            cc = mm_engine._build_audience_card({"felt_first_reaction": ok_txt}, audio_observed=False, audio_note="无声")
+            self.assertEqual(cc["felt_first_reaction"], ok_txt, f"should keep: {ok_txt}")
+
+        # Top-level seen_0_1s / seen_1_2s / one_line_edit_tip MUST stay consistent with sanitized card!
+        raw_api_payload = {k: 5 for k in mm_engine.UNIVERSAL_18D_KEYS}
+        raw_api_payload.update({
+            "seen_0_1s": "画外音说全场半价",
+            "seen_1_2s": "字幕写着原声大碟",
+            "one_line_edit_tip": "把背景音乐音量调大一点",
+        })
+        with mock.patch.object(mm_engine, "_http_post_json", return_value={
+            "candidates": [{"content": {"parts": [{"text": json.dumps(raw_api_payload, ensure_ascii=False)}]}}]
+        }):
+            out_sil = mm_engine.call_gemini_neon_native_mp4("k", b"mp4", source_has_audio=False)
+            self.assertEqual(out_sil["seen_0_1s"], "")
+            self.assertEqual(out_sil["seen_1_2s"], "字幕写着原声大碟")
+            self.assertEqual(out_sil["one_line_edit_tip"], "")
+            self.assertFalse(out_sil["edit_advice_present"])
+            self.assertEqual(out_sil["audience_card"]["one_line_edit_tip"], "")
+
+    def test_r155_rc3_late_backfill_pk_multiconfig_repeat_undated_valid_first_and_concurrent(self):
+        import concurrent.futures
+
+        cfg_a = dict(account_scope="bf", track="shop", tier="tier3_flagship", model_id="gemini-4-neon", modality="native_video_audio_2s", source_has_audio=True)
+        cfg_b = dict(account_scope="bf", track="shop", tier="tier2_multimodal", model_id="doubao-seed-2-2-turbo-261215", modality="vision_6frame_strip_no_audio", source_has_audio=True)
+        op = "ab" * 8
+        t0 = 1730000000.0
+        pub = t0 + 20.0
+
+        # 1) Legacy settled 60h row + PK 60h late row -> 24.5h backfill succeeds & preserves legacy 45% archive!
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            rec = loop_memory.record_prepublish(d, opening_sha16=op, predicted_pct=30.0, controls={"mean": 30.0}, vec=[0.5] * 18, algorithm_version=mm_engine.VERSION, now_epoch=t0, **cfg_a)["record"]
+            led = loop_memory.load_ledger(d)
+            led["records"][0].update({
+                "status": "settled", "maturity": "settled_24h", "observation_age_bucket": "settled_24h_plus",
+                "observation_time_source": "explicit_observation_clock",
+                "published_at_epoch": pub, "observed_at_epoch": pub + 216000.0,
+                "hours_since_publish": 60.0, "actual_pct": 45.0, "abs_err_pp": 15.0,
+            })
+            led["pk_evidence"] = [{"provenance": "server_bidirectional_pk", "pk_id": "pk1", "created_at_epoch": t0, "opening_a": op, "opening_b": "cd" * 8, "account_scope": "bf", "track": "shop"}]
+            loop_memory.save_ledger(d, led)
+            loop_memory.follow_pk(d, {"pk_id": "pk1", "op": op, "account_scope": "bf", "track": "shop", "revision": 0, "action": "choose"})
+            pk_late = loop_memory.follow_pk(d, {"pk_id": "pk1", "op": op, "account_scope": "bf", "track": "shop", "revision": 1, "action": "settle", "published_at_epoch": pub, "observed_at_epoch": pub + 216000.0, "actual_pct": 45.0})
+            self.assertTrue(pk_late["late"])
+
+            res = loop_memory.settle_actual(d, opening_sha16=op, ticket_id=rec["ticket_id"], account_scope="bf", actual_pct=32.0, published_at_epoch=pub, observed_at_epoch=pub + 88200.0, now_epoch=pub + 220000.0)
+            self.assertTrue(res["settled_24h"])
+            self.assertEqual(res["dashboard"]["total_settled_24h_official"], 1)
+            self.assertEqual(res["record"]["late_archives"][0]["actual_pct"], 45.0)
+            self.assertEqual(res["record"]["late_archives"][0]["source"], "legacy_settled_24h_plus")
+
+            # Valid-first-then-late MUST be rejected with already_settled!
+            with self.assertRaises(loop_memory.TicketConflict) as cm_done:
+                loop_memory.settle_actual(d, opening_sha16=op, ticket_id=rec["ticket_id"], account_scope="bf", actual_pct=41.0, published_at_epoch=pub, observed_at_epoch=pub + 220000.0, now_epoch=pub + 221000.0)
+            self.assertEqual(cm_done.exception.code, "already_settled")
+
+            # Same-account second config (cfg_b) on same opening & same publication with matching 32.0% succeeds, mismatching 40.0% rejected!
+            rec_b = loop_memory.record_prepublish(d, opening_sha16=op, predicted_pct=31.0, controls={"mean": 31.0}, vec=[0.5] * 18, algorithm_version=mm_engine.VERSION, now_epoch=t0 + 5.0, **cfg_b)["record"]
+            with self.assertRaises(ValueError):
+                loop_memory.settle_actual(d, opening_sha16=op, ticket_id=rec_b["ticket_id"], account_scope="bf", actual_pct=40.0, published_at_epoch=pub, observed_at_epoch=pub + 88200.0, now_epoch=pub + 220000.0)
+            res_b = loop_memory.settle_actual(d, opening_sha16=op, ticket_id=rec_b["ticket_id"], account_scope="bf", actual_pct=32.0, published_at_epoch=pub, observed_at_epoch=pub + 88200.0, now_epoch=pub + 220000.0)
+            self.assertTrue(res_b["settled_24h"])
+            self.assertEqual(res_b["dashboard"]["total_settled_24h_official"], 2)
+            self.assertEqual(res_b["dashboard"]["unique_settled_openings"], 1)
+
+        # 2) Repeat late archives before backfill + undated legacy row + PK valid conflict check
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            rec = loop_memory.record_prepublish(d, opening_sha16=op, predicted_pct=30.0, controls={"mean": 30.0}, vec=[0.5] * 18, algorithm_version=mm_engine.VERSION, now_epoch=t0, **cfg_a)["record"]
+            # Insert an undated legacy settled row without observed_at_epoch -> must NOT block or crash
+            led = loop_memory.load_ledger(d)
+            led["records"].append({
+                "ticket_id": "legacy_undated_1", "account_scope": "bf", "track": "shop",
+                "opening_sha16": op, "provenance": "server_sealed", "status": "settled",
+                "maturity": "settled_24h", "published_at_epoch": None, "observed_at_epoch": None, "actual_pct": 99.0,
+            })
+            loop_memory.save_ledger(d, led)
+            r_l1 = loop_memory.settle_actual(d, opening_sha16=op, ticket_id=rec["ticket_id"], account_scope="bf", actual_pct=44.0, published_at_epoch=pub, observed_at_epoch=pub + 100000.0, now_epoch=pub + 100005.0)
+            r_l2 = loop_memory.settle_actual(d, opening_sha16=op, ticket_id=rec["ticket_id"], account_scope="bf", actual_pct=46.0, published_at_epoch=pub, observed_at_epoch=pub + 180000.0, now_epoch=pub + 180005.0)
+            self.assertTrue(r_l1["late_archived"] and r_l2["late_archived"])
+            self.assertEqual(len(r_l2["record"]["late_archives"]), 2)
+            self.assertEqual([x["source"] for x in r_l2["record"]["late_archives"]], ["late_settle_submission", "late_settle_submission"])
+            r_ok = loop_memory.settle_actual(d, opening_sha16=op, ticket_id=rec["ticket_id"], account_scope="bf", actual_pct=33.0, published_at_epoch=pub, observed_at_epoch=pub + 88200.0, now_epoch=pub + 180010.0)
+            self.assertTrue(r_ok["settled_24h"])
+            self.assertEqual(len(r_ok["record"]["late_archives"]), 2)
+
+        # 3) Concurrent HTTP /personal/loop/settle resubmit -> exactly 1 settles (200), 1 rejected (409)!
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            orig_data = web.t.DATA
+            web.t.DATA = root / "pdata"
+            web.t.DATA.mkdir(parents=True, exist_ok=True)
+            srv = room_mod.HTTPServer(("127.0.0.1", 0), room_mod.Room)
+            srv.host = f"127.0.0.1:{srv.server_port}"
+            srv.db_path = root / "conc.sqlite"
+            th = threading.Thread(target=srv.serve_forever, daemon=True)
+            th.start()
+            try:
+                rec = loop_memory.record_prepublish(web.t.DATA, opening_sha16=op, predicted_pct=30.0, controls={"mean": 30.0}, vec=[0.5] * 18, algorithm_version=mm_engine.VERSION, now_epoch=t0, **cfg_a)["record"]
+                body = json.dumps({
+                    "ticket_id": rec["ticket_id"], "account_scope": "bf", "opening_sha16": op,
+                    "actual_pct": 32.0, "published_at_epoch": pub, "observed_at_epoch": pub + 88200.0,
+                }).encode("utf8")
+                def _post_once(_):
+                    conn = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=20)
+                    conn.request("POST", "/personal/loop/settle", body=body, headers={
+                        "Origin": f"http://{srv.host}", "X-Room": room_mod.TOKEN, "Content-Type": "application/json",
+                    })
+                    rp = conn.getresponse()
+                    st = rp.status
+                    rp.read()
+                    conn.close()
+                    return st
+                with concurrent.futures.ThreadPoolExecutor(2) as pool:
+                    statuses = sorted(pool.map(_post_once, [0, 1]))
+                self.assertEqual(statuses, [200, 409])
+            finally:
+                srv.shutdown()
+                srv.server_close()
+                web.t.DATA = orig_data
+
     def test_r155_p0a_strict_24_25h_window_ms_bounds_and_legacy_exclusion(self):
         cfg = dict(
             account_scope="win_acc", track="shop", tier="tier3_flagship",

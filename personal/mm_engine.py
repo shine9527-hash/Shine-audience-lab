@@ -805,8 +805,13 @@ def normalize_gepa_criteria(criteria: list[str] | None) -> list[str]:
     return out
 
 
+_VISUAL_CAPTION_PHRASE_RE = re.compile(
+    r"(?:字幕|屏显|画面文字|花字|标题栏?|弹窗文字|招牌上?)(?:上|里|中)?(?:写着|写有|写|显示|标注|标着|打着|打出)?(?:[「『“\"《][^」』”\"》]{1,40}[」』”\"》]|[^\s，。！？；：,.;!?]{1,24})"
+)
+
 _UNGROUNDED_AUDIO_CLAIM_RE = re.compile(
-    r"(?:听到|听见|听出|听着|听起来|听感|声音|原声|音效|配乐|背景音乐|bgm|BGM|歌声|唱腔|人声|口播|旁白|念白|语气|语速|腔调|叫卖|喊声|呼喊|喧哗|吵闹|噪音|噪声|音质|配音|伴奏|说话声|讲到|喊半价|喊着)",
+    r"(?:听到|听见|听出|听着|听起来|听感|声音|原声|音效|配乐|背景音乐|bgm|歌声|唱腔|人声|口播|旁白|画外音|念白|语气|语速|腔调|叫卖|吆喝|嗓子|喊声|呼喊|喧哗|吵闹|刺耳|噪音|噪声|音质|配音|伴奏|说话声|讲到|喊半价|喊着|鼓点|一响|响起|响了|音乐|旋律|曲子|乐器|清唱)"
+    r"|\b(?:hear|heard|hearing|sound|sounds|sounding|audio|voice|voiceover|narrator|narration|music|bgm|beat|beats|drum|drums|melody|singing|spoken|speech|tone|loud|noisy|whisper|shout|shouting|yell|yelling)\b",
     re.IGNORECASE,
 )
 
@@ -815,7 +820,10 @@ def _has_ungrounded_audio_claim(text: str) -> bool:
     s = str(text or "").strip()
     if not s:
         return False
-    return bool(_UNGROUNDED_AUDIO_CLAIM_RE.search(s))
+    # Preserve quoted visual-caption facts (e.g. "字幕写着原声大碟") while still catching
+    # any ungrounded audio claim elsewhere in the same sentence!
+    masked = _VISUAL_CAPTION_PHRASE_RE.sub("", s)
+    return bool(_UNGROUNDED_AUDIO_CLAIM_RE.search(masked))
 
 
 def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str) -> dict:
@@ -1006,12 +1014,17 @@ def call_gemini_neon_native_mp4(
     vec = vector_from_18d(data, scale="raw_0_10")
     s01 = str(data.get("seen_0_1s") or "").strip()[:120]
     s12 = str(data.get("seen_1_2s") or "").strip()[:120]
-    tip = str(data.get("one_line_edit_tip") or "").strip()[:160]
     card = _build_audience_card(
         data,
         audio_observed=has_src_aud,
         audio_note="本次片段静音或无音轨，未听原声（仅看画面）。",
     )
+    if not has_src_aud:
+        if _has_ungrounded_audio_claim(s01):
+            s01 = ""
+        if _has_ungrounded_audio_claim(s12):
+            s12 = ""
+    tip = card["one_line_edit_tip"]
     return {
         "model": model,
         "modality": "native_video_audio_2s" if has_src_aud else "native_video_silent_2s",
@@ -1024,7 +1037,7 @@ def call_gemini_neon_native_mp4(
         "seen_0_1s": s01,
         "seen_1_2s": s12,
         "one_line_edit_tip": tip,
-        "edit_advice_present": bool(tip),
+        "edit_advice_present": bool(card["advice_present"]),
         "audience_card": card,
     }
 
@@ -1072,12 +1085,16 @@ def call_openai_compat_18d(
     vec = vector_from_18d(data, scale="raw_0_10")
     s01 = str(data.get("seen_0_1s") or "").strip()[:120]
     s12 = str(data.get("seen_1_2s") or "").strip()[:120]
-    tip = str(data.get("one_line_edit_tip") or "").strip()[:160]
     card = _build_audience_card(
         data,
         audio_observed=False,
         audio_note="当前主力版仅传 6 帧画面，未听原声。",
     )
+    if _has_ungrounded_audio_claim(s01):
+        s01 = ""
+    if _has_ungrounded_audio_claim(s12):
+        s12 = ""
+    tip = card["one_line_edit_tip"]
     return {
         "model": model,
         "modality": "vision_6frame_strip_no_audio",
@@ -1090,7 +1107,7 @@ def call_openai_compat_18d(
         "seen_0_1s": s01,
         "seen_1_2s": s12,
         "one_line_edit_tip": tip,
-        "edit_advice_present": bool(tip),
+        "edit_advice_present": bool(card["advice_present"]),
         "audience_card": card,
     }
 
