@@ -810,13 +810,13 @@ _VISUAL_CAPTION_PHRASE_RE = re.compile(
     r"(?:(?:字幕|屏显|画面文字|花字|标题栏?|弹窗文字|招牌上?)(?:上|里|中)?"
     r"(?:(?:写着|写有|写|显示|标注|标着|打着|打出)\s*[：:]?\s*|[：:]\s*|(?=[「『“\x22《]))"
     r"|\b(?:caption|subtitle|on-screen text)\s+(?:reads|says|shows)\s*[:：]?\s*(?=[“\x22]))"
-    r"(?:[「『“\x22《][^」』”\x22》]{1,40}[」』”\x22》]|(?:原声大碟|背景音乐|原声带)(?=$|[\s，。！？；：,.;!?]))",
+    r"(?:[「『“\x22《][^」』”\x22》]{1,40}[」』”\x22》]|(?:原声大碟|背景音乐|原声带|音乐节(?:门票|海报|现场)?)(?=$|[\s，。！？；：,.;!?]))",
     re.IGNORECASE,
 )
 
 _UNGROUNDED_AUDIO_CLAIM_RE = re.compile(
-    r"(?:听到|听见|听出|听着|听起来|听感|声音|原声|音效|配乐|背景音乐|bgm|歌声|唱腔|人声|口播|旁白|画外音|念白|语气|语速|腔调|叫卖|吆喝|嗓子|喊声|呼喊|喧哗|吵闹|刺耳|噪音|噪声|音质|配音|伴奏|说话声|讲到|喊半价|喊着|鼓点|一响|响起|响了|音乐|旋律|曲子|乐器|清唱)"
-    r"|\b(?:hear|heard|hearing|sound|sounds|sounding|audio|voice|voiceover|narrator|narration|music|bgm|beat|beats|drum|drums|melody|singing|spoken|speech|tone|loud|noisy|whisper|shout|shouting|yell|yelling)\b",
+    r"(?:[男女童]声|[笑掌哭铃雷雨风]声|脚步声|欢呼声|耳边传来|听到|听见|听出|听着|听起来|听感|声音|原声|音效|配乐|背景音乐|bgm|歌声|唱腔|人声|口播|旁白|画外音|念白|语气|语速|腔调|叫卖|吆喝|嗓子|喊声|呼喊|喧哗|吵闹|刺耳|噪音|噪声|音质|配音|伴奏|说话声|讲到|喊半价|喊着|鼓点|一响|响起|响了|音乐|旋律|曲子|乐器|清唱)"
+    r"|\b(?:hear|heard|hearing|sound|sounds|sounding|audio|voice|voiceover|narrator|narration|music|bgm|beat|beats|drum|drums|melody|singing|spoken|speech|tone|loud|noisy|(?:whisper|shout|yell|laugh)(?:s|ed|ing)?|applause|laughter)\b",
     re.IGNORECASE,
 )
 
@@ -1181,9 +1181,12 @@ def call_gemini_pk_swapped_pair(
         txt = "".join(str(p.get("text") or "") for p in parts if not p.get("thought"))
         data = _parse_json_relaxed(txt)
         p_first = _check_finite_number(data.get("p_first_better"), "p_first_better", 0.0, 1.0)
+        reason = str(data.get("diff_reason") or "").strip()[:160]
+        if both_silent and _has_ungrounded_audio_claim(reason):
+            reason = ""
         return {
             "p_first_better": p_first,
-            "diff_reason": str(data.get("diff_reason") or "").strip()[:160],
+            "diff_reason": reason,
             "first_card": data.get("first_card") if isinstance(data.get("first_card"), dict) else {},
             "second_card": data.get("second_card") if isinstance(data.get("second_card"), dict) else {},
         }

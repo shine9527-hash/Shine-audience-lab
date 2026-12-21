@@ -1061,11 +1061,20 @@ def trial_list(data_dir,scope,track):
     return result
 
 
+def _is_legacy_late_settled(r: dict) -> bool:
+    return (
+        r.get("status") == "settled"
+        and not _explicit_mature(r)
+        and r.get("observation_age_bucket") == "settled_24h_plus"
+    )
+
+
 def trial_status(data_dir, scope, track, ticket_id, op, shelve):
     led=load_ledger(data_dir)
     row=next((r for r in led["records"] if r.get("account_scope")==scope and r.get("track")==track
             and r.get("ticket_id")==ticket_id and r.get("opening_sha16")==op and r.get("provenance")=="server_sealed"
-            and r.get("status")=="pending" and r.get("maturity") in ("unsettled", "late_archive", "early_preview")),None)
+            and ((r.get("status")=="pending" and r.get("maturity") in ("unsettled", "late_archive", "early_preview"))
+                 or _is_legacy_late_settled(r))),None)
     if not row or bool(led.get("unpublished",{}).get(ticket_id))==shelve:
         return False
     led.setdefault("unpublished",{})[ticket_id]=shelve
@@ -1147,8 +1156,10 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
     ]
     pending = [
         r for r in scoped
-        if r.get("status") == "pending"
-        and r.get("maturity") in ("unsettled", "late_archive", "early_preview")
+        if (
+            (r.get("status") == "pending" and r.get("maturity") in ("unsettled", "late_archive", "early_preview"))
+            or _is_legacy_late_settled(r)
+        )
         and not led.get("unpublished", {}).get(r.get("ticket_id"))
     ]
     sandbox_records = [r for r in scoped if r.get("provenance") != "server_sealed"]

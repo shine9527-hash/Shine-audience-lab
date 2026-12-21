@@ -263,6 +263,10 @@ class TestV110TruthfulStatusAndShadow(unittest.TestCase):
             "画外音说只要九块九",
             "The narrator sounds annoyed",
             "字幕写着半价，但听到音乐太吵",
+            "字幕太密，耳边传来一阵笑声",
+            "背景里传来一阵掌声",
+            "字幕写着“半价”，男声很急",
+            "The caption reads “Live music” but she whispers",
             "字幕太小但配乐很吵",
             "字幕一出就听到老板吆喝",
             "字幕写着半价但背景音乐太吵",
@@ -271,7 +275,7 @@ class TestV110TruthfulStatusAndShadow(unittest.TestCase):
         ]:
             cc = mm_engine._build_audience_card({"felt_first_reaction": bad_txt}, audio_observed=False, audio_note="无声")
             self.assertEqual(cc["felt_first_reaction"], "", f"should strip: {bad_txt}")
-        for ok_txt in ["字幕写着半价", "字幕写着原声大碟", "字幕写着“原声大碟”", "字幕写着：原声大碟", "The caption reads “Live music”", "画面文字很清楚，前台在收银"]:
+        for ok_txt in ["字幕显示：音乐节门票", "字幕写着半价", "字幕写着原声大碟", "字幕写着“原声大碟”", "字幕写着：原声大碟", "The caption reads “Live music”", "画面文字很清楚，前台在收银"]:
             cc = mm_engine._build_audience_card({"felt_first_reaction": ok_txt}, audio_observed=False, audio_note="无声")
             self.assertEqual(cc["felt_first_reaction"], ok_txt, f"should keep: {ok_txt}")
 
@@ -291,6 +295,20 @@ class TestV110TruthfulStatusAndShadow(unittest.TestCase):
             self.assertEqual(out_sil["one_line_edit_tip"], "")
             self.assertFalse(out_sil["edit_advice_present"])
             self.assertEqual(out_sil["audience_card"]["one_line_edit_tip"], "")
+
+    def test_dual_silent_pk_reason_consistent_with_card(self):
+        text = "第一条的配乐太吵，听到旁白就想划走"
+        raw = {"p_first_better": 0.6, "diff_reason": text, "first_card": {"seen_0_2s": text}}
+        response = {"candidates": [{"content": {"parts": [{"text": json.dumps(raw)}]}}]}
+        for audible in (False, True):
+            with mock.patch.object(mm_engine, "_http_post_json", return_value=response) as post:
+                result = mm_engine.call_gemini_pk_swapped_pair(
+                    "test", b"a", b"b", has_audio_a=audible, has_audio_b=audible)
+            self.assertEqual(post.call_count, 2)
+            for key in ("diff_reason_ab", "diff_reason_ba"):
+                self.assertEqual(result[key], text if audible else "")
+            self.assertEqual(result["card_a"]["seen_0_2s"], text if audible else "")
+            self.assertEqual(result["p_a_when_first"], 0.6)
 
     def test_r155_rc3_late_backfill_pk_multiconfig_repeat_undated_valid_first_and_concurrent(self):
         import concurrent.futures
