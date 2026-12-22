@@ -1,5 +1,7 @@
 # Shine · AI 虚拟观众实验室
 
+> 🌐 **English**: [Read the English README (`README.en.md`)](README.en.md) — First-2-second hook PK, account opening review, and 24h retention calibration for short-video creators (TikTok / Reels / Shorts / Douyin).
+
 **两条开头，哪条更值得发？** 放入 A 和 B，先免费并排看前 2 秒。需要第二个意见时，让 AI 换个顺序再看一遍。两次看法打架或差距太小，Shine 会留给你自己选。
 
 [下载最新版安装包（ZIP）](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) · [启动指南](AI_SETUP.md) · [更新日志](CHANGELOG.md) · [能力边界](CAPABILITY_MATRIX.md) · [English](README.en.md)

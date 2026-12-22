@@ -1,17 +1,48 @@
-# Shine · AI Screening Room
+# Shine · AI Audience Lab
 
-**Two openings — which one earns the next second? Only one clip — what should you fix before posting?**
+**Test your first 2 seconds before publishing.** Built for short-video creators (TikTok, Instagram Reels, YouTube Shorts, Douyin) to compare candidate hooks, audit what actually holds viewers on *your* channel, and calibrate predictions against real 24–25h retention outcomes.
 
-Drop your videos into a local dark-cinema browser room to inspect the first 2 seconds side by side for free. When you want a second opinion, run order-swapped audio-video opening PK (abstaining on conflicts or tiny margins), test single clips with 4+1 dual-motive audience feedback, and calibrate against your own 24–25h outcomes. Your ledger, reference records, and local files stay on your machine (`127.0.0.1:8800`); optional AI checks send only the trimmed 2-second clip (plus PK rules when using PK) to your chosen model provider after your explicit confirmation.
+[简体中文](README.md) · [Download Latest Release (ZIP)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) · [Setup & Keys](AI_SETUP.md) · [Changelog](CHANGELOG.md) · [Capability Matrix](CAPABILITY_MATRIX.md) · [Methods](docs/method.md)
 
-[Download Latest Release (ZIP)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) · [简体中文](README.md) · [Setup & Keys](AI_SETUP.md) · [Capability Matrix](CAPABILITY_MATRIX.md) · [Methods](docs/method.md)
+> **New in `v1.2.0` — Account Opening Review ("My Audience")**: Import 4–6 of your own past videos (mixing strong hooks and weak hooks) with their real 2-second swipe-away rates to automatically compare your best vs. worst opening frames side by side, inspect a counterexample-aware filming checklist, and **copy a zero-API-key prompt to Claude Code / Cursor / Codex / Doubao** — or run one explicitly confirmed AI synthesis for concrete next-video hook advice. *(Preserves the exact `v1.1.0` official forecast formula.)*
 
-![Shine v1.0 Creator Edition opening PK home screen](examples/v1-creator-home.png)
+![Shine opening PK home screen comparing Hook A and Hook B](examples/v1-creator-home.png)
 
-**Quick start (Python 3.10+, FFmpeg & FFprobe, pure stdlib — no `pip install` needed):**
-- **Windows**: Extract and double-click **`启动新版.cmd`**, then open `http://127.0.0.1:8800/`.
+> **Privacy & local-first design**: Your database (`shine-local.sqlite`), reference archive, and full videos stay on your own machine (`127.0.0.1:8800`) and are never uploaded to any author server. Optional AI checks only send the strictly trimmed `<2s` clip (or 6-frame strip) directly to your chosen model provider **after** explicit per-request confirmation.
+> **Language note**: The local web UI (`room.html`) is currently in Simplified Chinese (an English UI toggle is planned); all CLI workflows, offline verification, and agent setup instructions work smoothly in English.
+
+---
+
+## Quick Start (Zero `pip install` — Python 3.10+, FFmpeg & FFprobe)
+
+### Option 1: Fastest — One-Prompt Setup for Claude Code / Cursor / Codex / Doubao
+Paste this into any local coding/desktop AI agent with file and terminal access:
+
+```text
+Please download/install and launch Shine-audience-lab (https://github.com/shine9527-hash/Shine-audience-lab) locally on my machine (if the repo is already unpacked in my current folder, start it right here).
+1. Read AI_SETUP.md first and verify Python 3.10+, ffmpeg, and ffprobe. If anything is missing, tell me how to install it. Do not upload my videos or read/ask for my API keys.
+2. Start room.py strictly on loopback 127.0.0.1 port 8800 (`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`), confirm the page loads, and give me the local URL. Do not call paid models automatically.
+3. Once running, briefly explain in plain English how to use the 3 tabs:
+   - Opening PK (开头 PK): compare two candidate 0–2s hooks side by side for free, and optionally run order-swapped A/B + B/A audio-video PK;
+   - My Audience (我的观众): import 4–6 past videos (both strong and weak hooks) with their 2s swipe-away rates to unlock Account Opening Review, copy the zero-key analysis prompt, and log real 24–25h outcomes after posting;
+   - Single-Clip Preview (单条试映): inspect a draft's first 2 seconds with 4+1 dual-motive viewer feedback before publishing.
+```
+
+### Option 2: Manual Launch
+- **Windows**: Extract the release ZIP and double-click **`启动新版.cmd`**, then open `http://127.0.0.1:8800/`.
 - **macOS / Linux**: Run `python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`, then open `http://127.0.0.1:8800/`.
-- **No clips or API key yet?** Open "单条试映" → "免费看 5 种模拟反应" to inspect the built-in 2-second sample locally for free. The UI is in Simplified Chinese.
+- **No clips or API key yet?** Click **单条试映 (Single-Clip Preview) → 免费看 5 种模拟反应** to test the built-in 2-second sample locally for free.
+
+---
+
+## Core Workflows
+
+| Goal | How to run it | What you get |
+| :--- | :--- | :--- |
+| **Pick the better hook** | Open **Opening PK (`开头 PK`)**, drop Hook A & Hook B | Free side-by-side 0–2s playback; optional order-swapped (`A→B` and `B→A`) audio-video PK with Gemini (max 2 requests) that **abstains** whenever directions conflict or margins are tiny |
+| **Audit your channel's own hooks (`v1.2.0`)** | Open **My Audience (`我的观众`)**, import 4–6 past videos (mix of low & high 2s swipe-away) | Side-by-side "holds viewers vs. loses viewers" opening frames & observations, counterexample-aware checklist, zero-key copy prompt for external AI assistants, or 1-click confirmed AI synthesis |
+| **Diagnose a single draft** | Open **Single-Clip Preview (`单条试映`)** — Local (free), Doubao (6-frame vision), or Gemini (native `<1.92s` audio + video) | 4+1 dual-motive viewer card (*saw/heard → waiting for [practical buyer vs. casual browser] → swipe trigger → 1 concrete edit*) plus up to 2 most similar clips from your own history |
+| **Calibrate to your account** | Import 5+ same-account, same-genre past clips, then log new drafts at **24–25h** post-publish | Strict separation between imported historical references and prospective 24–25h settled predictions, plus same-batch comparison against your historical average |
 
 ### What's New in `v1.1` & Local-Shop Vertical Research Progress (R114–R154)
 
