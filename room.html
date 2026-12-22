@@ -3051,6 +3051,31 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 #scriptOut .audCard b,#scriptOut .audRewrite b{color:var(--peach)}
 .scConflict{color:#ffc4ab;font-size:14px;line-height:1.6;margin:10px 0}
 .scMaterial{background:#141519;border-radius:12px;padding:12px 16px;overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px;line-height:1.65;margin:8px 0}
+.scBadge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.01em}
+.scBadge.green{background:#40c97e24;color:#8ef0b8;border:1px solid #40c97e55}
+.scBadge.yellow{background:#f0c47522;color:#f8d99a;border:1px solid #f0c47555}
+.scBadge.red{background:#ff6b5724;color:#ffb4a8;border:1px solid #ff6b575c}
+.scChecks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.scCheck{background:#ffffff07;border:1px solid #ffffff12;border-radius:10px;padding:8px 11px;font-size:13px;line-height:1.45}
+.scCheck b{display:flex;align-items:center;gap:6px;font-size:13px;color:#fff;margin-bottom:2px}
+.scCheck span{color:#c5c7d0;font-size:12px}
+.scDot{width:8px;height:8px;border-radius:50%;flex:none}
+.scDot.pass{background:#47d185}
+.scDot.warn{background:#f0c475}
+.scDot.fail{background:#ff6b57}
+.scScoreBox{margin:12px 0 14px;padding:14px 16px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff16}
+.scScoreHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.scScoreNum{font-size:28px;font-weight:800;color:#fff;letter-spacing:-.02em}
+.scScoreNum small{font-size:14px;font-weight:500;color:#a9abb5;margin-left:3px}
+.scDimList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+.scDimRow{display:flex;flex-direction:column;gap:4px}
+.scDimMeta{display:flex;justify-content:space-between;font-size:12px;color:#d6d8e0}
+.scDimTrack{height:6px;border-radius:999px;background:#ffffff14;overflow:hidden}
+.scDimFill{height:100%;border-radius:999px;background:linear-gradient(90deg,#f0c475,#ff9565)}
+.scDimFill.green{background:linear-gradient(90deg,#47d185,#7cf0ad)}
+.scDimFill.red{background:linear-gradient(90deg,#ff6b57,#ff9565)}
+.scScoreFoot{margin:8px 0 0;font-size:12px;color:#9ea0ab}
+@media(max-width:760px){.scChecks,.scDimList{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){
  #box:has(#scriptLab:not([hidden])){padding-top:22px}
  #box:has(#scriptLab:not([hidden])) #title{font-size:clamp(21px,6.35vw,30px);line-height:1.38}
@@ -3143,7 +3168,7 @@ dialog h2{padding-right:31px;margin-bottom:16px}
         <label class="scVisual" data-icon="eye"><input id="scVisB" type="text" maxlength="600" aria-label="稿件 B 第一镜" placeholder="第一镜拍什么？选填"></label>
       </div>
     </div>
-    <div class="scContext"><div id="scAccount"></div><label id="scFullLabel"><input type="checkbox" id="scFull"> 让 AI 读全文，看开头有没有兑现</label></div>
+    <div class="scContext"><div id="scAccount"></div><label id="scFullLabel"><input type="checkbox" id="scFull"> 读完完整稿件（防 3 秒截断半句话）</label></div>
     <details class="scriptGuard" id="scGuard" aria-label="带货约束与合规护栏">
       <summary>带货要求 · 选填</summary>
       <div class="guardGrid">
@@ -8362,7 +8387,7 @@ function mountShineStudio(auth) {
     busyUI(true,label);
     try{await job()}catch(e){
       const text=e instanceof TypeError?'本机连接中断。请检查服务是否仍在运行。':e.message;
-      tell(text+(cloud?' 已停止，没有自动重试。':''));
+      tell(text+(cloud&&!text.includes('没有自动重试')?' 已停止，没有自动重试。':''));
       el('msg').scrollIntoView({block:'nearest'});
     }finally{const t=el('msg').textContent;busyUI(false,t===label?'':t)}
   }
@@ -8720,10 +8745,10 @@ function mountShineStudio(auth) {
     area.append(node('p','试映记录在本机。清除浏览器数据后，文件名、首帧和建议可能找不回。','hint'));
   }
 
-  let scMode='solo',scLastLocal=null,scLastAi=null;
+  let scMode='solo',scLastLocal=null,scLastAi=null,scFullTouched=false;
   function scPayload(){
     return {
-      mode:scMode,include_body:scMode==='solo'&&el('scFull').checked,
+      mode:scMode,include_body:el('scFull').checked,
       account_scope:scope,
       track:track(),
       category:el('scCat').value,
@@ -8754,11 +8779,18 @@ function mountShineStudio(auth) {
   }
   el('scSolo').onclick=()=>setScMode('solo');
   el('scPk').onclick=()=>setScMode('pk');
+  el('scFull').addEventListener('change',()=>{scFullTouched=true});
   function updateScCounts(){
-    el('scCountA').textContent=el('scTextA').value.replace(/\s+/g,'').length+' 字';
-    el('scCountB').textContent=el('scTextB').value.replace(/\s+/g,'').length+' 字';
-    el('scFullLabel').hidden=scMode==='pk';
-    el('scRunAi').textContent=scMode==='pk'?'预览 AI 换序 PK':el('scFull').checked?'预览全文试映':'预览 AI 试映';
+    const lenA=el('scTextA').value.replace(/\s+/g,'').length;
+    const lenB=el('scTextB').value.replace(/\s+/g,'').length;
+    el('scCountA').textContent=lenA+' 字';
+    el('scCountB').textContent=lenB+' 字';
+    if(!scFullTouched){
+      const maxLen=scMode==='pk'?Math.max(lenA,lenB):lenA;
+      el('scFull').checked=maxLen>0&&maxLen<=120;
+    }
+    el('scFullLabel').hidden=false;
+    el('scRunAi').textContent=scMode==='pk'?'预览 AI 换序 PK':el('scFull').checked?'预览完整试映':'预览 AI 试映';
     const valid=el('scTextA').value.trim()&&(scMode==='solo'||el('scTextB').value.trim());
     for(const k of ['scRunLocal','scRunAi','scCopyPrompt'])el(k).disabled=!valid;
     const n=el('scGuard').querySelectorAll('input:checked').length+(el('scBanned').value.trim()?1:0)+(el('scCat').value!=='general'?1:0);
@@ -8776,7 +8808,7 @@ function mountShineStudio(auth) {
     fillScriptSample();
   };
   function fillScriptSample(){
-    setScMode('pk');
+    setScMode('pk');scFullTouched=true;
     for(const k of ['scFull','scFiling','scQianchuan'])el(k).checked=false;
     el('scCat').value='apparel';el('scReport').checked=false;el('scProdVis').checked=true;el('scBanned').value='闺蜜们, 老婆们';
     el('scTextA').value='闺蜜们，今天给大家介绍一款冬季背包。戴着手套拉开试试。';
@@ -8822,6 +8854,36 @@ function mountShineStudio(auth) {
       },'scEdit');
     }
 
+    function renderScorePanel(title,sc){
+      if(!sc)return null;
+      const box=node('div','','scScoreBox');
+      const head=node('div','','scScoreHead');
+      const left=node('div','');
+      if(title)left.append(node('small',title+'  ·  '));
+      const num=node('span',String(sc.overall_10),'scScoreNum');
+      num.append(node('small','/ 10'));
+      left.append(num);
+      const badge=node('span',sc.label,'scBadge '+(sc.tone||'yellow'));
+      head.append(left,badge);
+      box.append(head);
+      const grid=node('div','','scDimList');
+      for(const dm of (sc.dims||[])){
+        const row=node('div','','scDimRow');
+        const meta=node('div','','scDimMeta');
+        meta.append(node('span',dm.label),node('b',dm.score+' / 10'));
+        const track=node('div','','scDimTrack');
+        const fill=node('div','','scDimFill '+(dm.score>=8?'green':dm.score<=4?'red':''));
+        fill.style.width=Math.max(4,Math.min(100,dm.score*10))+'%';
+        track.append(fill);
+        row.append(meta,track);
+        grid.append(row);
+      }
+      box.append(grid);
+      const foot=sc.disclaimer||'模拟观众停看参考分（满分 10 分，非爆款概率）';
+      box.append(node('p',foot+(sc.capped_by_shortboard?' · 存在短板/红线项，已按木桶规则降档提醒。':''),'scScoreFoot'));
+      return box;
+    }
+
     // 1. If AI review exists, put Audience Theater right on top!
     if(scLastAi){
       const stage=node('div','','audStage');
@@ -8831,6 +8893,14 @@ function mountShineStudio(auth) {
         const pickText=x=>x==='tie'?'看不出差别':'选 '+x;
         const votes=scLastAi.agreed?'两次换序都选了 '+scLastAi.winner:'第一次'+pickText(scLastAi.ab_pick)+' · 换序后'+pickText(scLastAi.ba_pick);
         stage.append(node('p',votes,'hint'));
+        if(scLastAi.score_a||scLastAi.score_b){
+          const sdual=node('div','','audDual');
+          const sa=renderScorePanel('稿件 A（换序均值）',scLastAi.score_a);
+          const sb=renderScorePanel('稿件 B（换序均值）',scLastAi.score_b);
+          if(sa)sdual.append(sa);
+          if(sb)sdual.append(sb);
+          stage.append(sdual);
+        }
         const dual=node('div','','audDual');
         const cA=node('div','','audCard');cA.append(node('b','读到 A，我在想'),node('p',scLastAi.a_thought||'—'));
         const cB=node('div','','audCard');cB.append(node('b','读到 B，我在想'),node('p',scLastAi.b_thought||'—'));
@@ -8840,14 +8910,26 @@ function mountShineStudio(auth) {
         }else{
           stage.append(node('p','第一次 · '+scLastAi.reason_ab,'hint'),node('p','换序后 · '+scLastAi.reason_ba,'hint'));
         }
+        const hasMerchant=d.category!=='general'||d.constraints.product_always_visible||d.constraints.show_filing_number||d.constraints.qianchuan_strict||(d.constraints.custom_banned_words&&d.constraints.custom_banned_words.length);
+        const rwSuffix=hasMerchant?' · 拍前核对商家要求':'';
         if(scLastAi.best_rewrite_hook_3s||scLastAi.first_frame_action){
           const rw=node('div','','audRewrite');
-          rw.append(node('b','试试这样开场 · 拍前核对商家要求'));
+          rw.append(node('b','试试这样开场'+rwSuffix));
           if(scLastAi.best_rewrite_hook_3s)rw.append(node('p','「'+scLastAi.best_rewrite_hook_3s+'」'));
           if(scLastAi.first_frame_action)rw.append(node('p','首帧动作：'+scLastAi.first_frame_action));
           stage.append(rw);
+        }else if(scLastAi.upgrade_hint&&(scLastAi.upgrade_hint.hook_3s||scLastAi.upgrade_hint.first_frame_action)){
+          const rw=node('div','','audRewrite');
+          rw.append(node('b',(scLastAi.upgrade_hint.based_on?'基于 '+scLastAi.upgrade_hint.based_on+' 稿的升级参考方向':'升级参考方向')+rwSuffix));
+          if(scLastAi.upgrade_hint.hook_3s)rw.append(node('p','「'+scLastAi.upgrade_hint.hook_3s+'」'));
+          if(scLastAi.upgrade_hint.first_frame_action)rw.append(node('p','首帧动作：'+scLastAi.upgrade_hint.first_frame_action));
+          stage.append(rw);
         }
       }else{
+        const hasMerchant=d.category!=='general'||d.constraints.product_always_visible||d.constraints.show_filing_number||d.constraints.qianchuan_strict||(d.constraints.custom_banned_words&&d.constraints.custom_banned_words.length);
+        const rwSuffix=hasMerchant?' · 拍前核对商家要求':'';
+        const soloScore=renderScorePanel('模拟观众停看分',scLastAi.audience_score);
+        if(soloScore)stage.append(soloScore);
         if(scLastAi.first_3s_reaction)stage.append(node('p','第一反应 · '+scLastAi.first_3s_reaction,'audLead'));
         const dual=node('div','','audDual');
         const c1=node('div','','audCard');c1.append(node('b','正好有这个需求，我在等什么？'),node('p',scLastAi.buyer_viewer||'—'));
@@ -8855,11 +8937,11 @@ function mountShineStudio(auth) {
         dual.append(c1,c2);stage.append(dual);
         const dual2=node('div','','audDual');
         const c3=node('div','','audCard');c3.append(node('b','哪个细节让我信服？'),node('p',scLastAi.authentic_vs_ad||'—'));
-        const c4=node('div','','audCard');c4.append(node('b',d.include_body?'正文兑现了吗？':'下一镜拍什么？'),node('p',scLastAi.full_arc_note||'—'));
+        const c4=node('div','','audCard');c4.append(node('b',d.include_body?'后半句兑现了吗？':'下一镜拍什么？'),node('p',scLastAi.full_arc_note||'—'));
         dual2.append(c3,c4);stage.append(dual2);
         if(scLastAi.rewrite_hook_3s||scLastAi.first_frame_action){
           const rw=node('div','','audRewrite');
-          rw.append(node('b','试试这样开场 · 拍前核对商家要求'));
+          rw.append(node('b','试试这样开场'+rwSuffix));
           if(scLastAi.rewrite_hook_3s)rw.append(node('p','「'+scLastAi.rewrite_hook_3s+'」'));
           if(scLastAi.first_frame_action)rw.append(node('p','首帧自然动作：'+scLastAi.first_frame_action));
           stage.append(rw);
@@ -8880,11 +8962,33 @@ function mountShineStudio(auth) {
       const box=node('div','','audStage');
       const sl=item.slice;
       const head=node('div','','scReviewHead');
-      head.append(node('small',title+'  ·  本机试读  /  约 '+sl.hook_3s_est_s+' 秒'),editOpening(item));
+      const rd=item.audience_local.readiness;
+      const leftHead=node('div','','scReviewHead');
+      leftHead.append(node('small',title+'  ·  本机试读  /  约 '+sl.hook_3s_est_s+' 秒'));
+      if(rd)leftHead.append(node('span',rd.label+'（'+rd.pass_count+'/'+rd.total+'）','scBadge '+(rd.tone||'yellow')));
+      head.append(leftHead,editOpening(item));
       box.append(head);
       const hs=node('div','','hookSlice');
-      hs.append(node('blockquote','“'+sl.hook_3s_text+(sl.rest_text?'…':'')+'”'));
+      if(d.include_body&&sl.rest_text){
+        hs.append(node('small','前 3 秒大概说到加亮处，AI 将读完完整稿件（共 '+sl.total_chars+' 字）'));
+        const bq=node('blockquote','');
+        bq.append(document.createTextNode('“'+sl.hook_3s_text));
+        const tail=node('span',sl.rest_text+'”');tail.style.color='#c8cad2';tail.style.fontWeight='400';
+        bq.append(tail);hs.append(bq);
+      }else{
+        hs.append(node('blockquote','“'+sl.hook_3s_text+(sl.rest_text?'…':'')+'”'));
+      }
       box.append(hs,node('p',item.audience_local.pulse,'audLead'));
+      if(item.audience_local.checks&&item.audience_local.checks.length){
+        const cg=node('div','','scChecks');
+        for(const ck of item.audience_local.checks){
+          const cell=node('div','','scCheck');
+          const b=node('b','');b.append(node('span','','scDot '+ck.status),document.createTextNode(ck.label));
+          cell.append(b,node('span',ck.note));
+          cg.append(cell);
+        }
+        box.append(cg);
+      }
       for(const note of item.compliance.conflicts)box.append(node('p','拍前先改 · '+note,'scConflict'));
       if(item.compliance.red_count)box.append(node('p','有 '+item.compliance.red_count+' 项红色提醒，请在下方核对。','scConflict'));
       const list=node('div','','audList');
@@ -8961,14 +9065,14 @@ function mountShineStudio(auth) {
     modal(pv.mode==='pk'?'发送两稿的开头？':'发送试读材料？');
     body.append(
       node('p',pv.notice),
-      node('p','模型：'+pv.model+' · 最多 '+pv.max_requests+' 次请求 · 商家要求：'+pv.constraints_summary,'hint'),
+      node('p','模型：'+pv.model+' · 最多 '+pv.max_requests+' 次请求 · '+pv.constraints_summary,'hint'),
       node('p',pv.account_memory_used?'已附历史摘要，内容见下方。':'本次不含历史摘要。','hint'),
     );
     const m=pv.material;
     body.append(node('p','接收服务 · '+pv.destination,'hint'));
     for(const [i,draft] of m.drafts.entries()){
       body.append(node('b',(m.drafts.length>1?(i?'B':'A')+' · ':'')+'试读原文'),
-        node('div',draft.first_3s_spoken+(draft.rest_of_script?'\n'+draft.rest_of_script:'')+
+        node('div',draft.first_3s_spoken+(draft.rest_of_script?draft.rest_of_script:'')+
           (draft.first_frame_visual_idea?'\n第一镜 · '+draft.first_frame_visual_idea:''),'scMaterial'));
     }
     if(m.account_memory.length)body.append(node('b','会一并发送的历史摘要'),node('div',m.account_memory.join('\n'),'scMaterial'));
@@ -8983,7 +9087,7 @@ function mountShineStudio(auth) {
           scLastAi=res.ai_review;
           renderScriptOutput();
           el('scriptOut').scrollIntoView({block:'start'});
-        },'正在让模拟陌生观众试听你的脚本…',true);
+        },pv.mode==='pk'?'正在让模拟陌生观众正反两轮试听 PK（通常 6–12 秒）…':'正在让模拟陌生观众试听你的脚本（通常 5–10 秒）…',true);
       },'primary'),
     );
     body.append(act);

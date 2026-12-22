@@ -675,9 +675,9 @@ def _script_review_ai(h, body: dict, api_key: str | None) -> dict:
                 "constraints_summary": local_res["constraints_summary"],
                 "a_chars": local_res["a"]["slice"]["total_chars"],
                 "b_chars": local_res["b"]["slice"]["total_chars"] if is_pk else 0,
-                "notice": ("只发送两稿的开头，交换顺序各读一次。" if is_pk else
+                "notice": (("发送两稿完整口播，交换顺序各读一次。" if local_res["include_body"] else "只发送两稿的开头，交换顺序各读一次。") if is_pk else
                            "发送完整口播，结合后文审稿。" if local_res["include_body"] else "只发送估算的开头。")
-                          + "还会发送下列画面描述、商家要求和可用的历史摘要。请移除隐私，不发送视频。可能计费。",
+                          + "还会发送下列画面描述、要求和可用的历史摘要。请移除隐私，不发送视频。可能计费。",
             }
         if not permit or permit[0] <= time.monotonic() or permit[2] != digest:
             raise _HttpError(409, "脚本、历史或设置有变动，或确认已过期。请重新预览。", err_code="script_review_stale")

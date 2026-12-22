@@ -90,8 +90,143 @@ class TestScriptLabUnit(unittest.TestCase):
             "你的稿子，是自嗨，还是有人真的愿意听下去？",
             "免 Key 复制给豆包办公分析",
             "带货约束与合规护栏",
+            "renderScorePanel",
+            "scChecks",
         ]:
             self.assertIn(phrase, html)
+
+    def test_v131_local_readiness_and_four_checks(self):
+        good = script_lab.analyze_script_local({
+            "mode": "solo",
+            "category": "general",
+            "script_a": "戴手套能拉开吗？我拿最厚那双当场试试看。",
+            "visual_a": "户外戴厚手套直接拉拉链特写",
+        })
+        self.assertEqual(good["a"]["audience_local"]["readiness"]["tier"], "ready")
+        self.assertEqual(good["a"]["audience_local"]["readiness"]["pass_count"], 4)
+        self.assertEqual(len(good["a"]["audience_local"]["checks"]), 4)
+
+        bad = script_lab.analyze_script_local({
+            "mode": "solo",
+            "category": "general",
+            "script_a": "大家好，今天跟大家聊聊这款产品。",
+            "visual_a": "",
+        })
+        self.assertEqual(bad["a"]["audience_local"]["readiness"]["tier"], "rewrite")
+        self.assertEqual(bad["a"]["audience_local"]["readiness"]["tone"], "red")
+
+    def test_v131_llm_reasoning_effort_and_fenced_json(self):
+        captured = []
+
+        def fake_post(url, payload, headers, timeout=90.0):
+            captured.append((url, payload, timeout))
+            if "generativelanguage" in url:
+                return {"candidates": [{"content": {"parts": [{"text": '```json\n{"ok": "yes"}\n```'}]}}]}
+            return {"choices": [{"message": {"content": '```json\n{"ok": "yes"}\n```'}}]}
+
+        with mock.patch.object(script_lab.mm_engine, "_http_post_json", side_effect=fake_post):
+            r_ark = script_lab._call_text_llm_json(
+                "k", provider="openai_compat", model="doubao-seed-2-2-turbo-261215",
+                base_url="https://ark.cn-beijing.volces.com/api/v3", prompt="hi",
+            )
+            r_gem = script_lab._call_text_llm_json(
+                "k", provider="gemini", model="gemini-4-neon",
+                base_url="https://ark.cn-beijing.volces.com/api/v3", prompt="hi",
+            )
+        self.assertEqual(r_ark, {"ok": "yes"})
+        self.assertEqual(r_gem, {"ok": "yes"})
+        self.assertEqual(captured[0][1].get("reasoning_effort"), "minimal")
+        self.assertEqual(captured[0][2], 90.0)
+        self.assertEqual(captured[1][1]["generationConfig"]["thinkingConfig"]["thinkingBudget"], 1024)
+        with self.assertRaises(ValueError):
+            script_lab._parse_json_strict_unique('{"a": 1, "a": 2}')
+
+    def test_v131_ai_solo_and_pk_audience_scores_and_shortboard_cap(self):
+        local = script_lab.analyze_script_local({
+            "mode": "solo",
+            "category": "general",
+            "script_a": "戴手套能拉开吗？我当场试试。",
+            "visual_a": "户外手部特写",
+        })
+        solo_mock = {
+            "verdict_headline": "有疑问感，但去广告味偏弱",
+            "scores": {"instant_clarity": 9, "relevance": 8, "low_ad_smell": 4, "want_next_sec": 9},
+            "first_3s_reaction": "听懂了但像推销",
+            "buyer_viewer": "想看拉链结果",
+            "casual_viewer": "有点像测评软广",
+            "authentic_vs_ad": "动作直白",
+            "full_arc_note": "下一镜直接拉",
+            "rewrite_hook_3s": "零下十度戴厚手套拉拉链，卡不卡？",
+            "first_frame_action": "戴手套直接拉",
+        }
+        with mock.patch.object(script_lab, "_call_text_llm_json", return_value=solo_mock):
+            out = script_lab.call_ai_script_solo("k", local_analysis=local)
+        sc = out["audience_score"]
+        self.assertEqual(sc["overall_10"], 7.5)
+        self.assertEqual(sc["tier"], "rewrite")
+        self.assertTrue(sc["capped_by_shortboard"])
+
+        pk_local = script_lab.analyze_script_local({
+            "mode": "pk",
+            "category": "general",
+            "script_a": "戴手套能拉开吗？我试试。",
+            "script_b": "今天分享一个好用的拉链。",
+        })
+        pass1 = {
+            "winner": "1", "margin": "clear",
+            "draft_1_scores": {"instant_clarity": 8, "relevance": 8, "low_ad_smell": 8, "want_next_sec": 9},
+            "draft_2_scores": {"instant_clarity": 6, "relevance": 4, "low_ad_smell": 5, "want_next_sec": 5},
+            "reason_3s": "A直接给问题", "draft_1_viewer_thought": "等结果", "draft_2_viewer_thought": "像广告",
+            "best_rewrite_hook_3s": "戴厚手套拉拉链会卡吗？", "first_frame_action": "捏拉链直接拉",
+        }
+        pass2 = {
+            "winner": "2", "margin": "clear",
+            "draft_1_scores": {"instant_clarity": 6, "relevance": 6, "low_ad_smell": 5, "want_next_sec": 5},
+            "draft_2_scores": {"instant_clarity": 9, "relevance": 8, "low_ad_smell": 8, "want_next_sec": 9},
+            "reason_3s": "换序后还是A强", "draft_1_viewer_thought": "像广告", "draft_2_viewer_thought": "等结果",
+            "best_rewrite_hook_3s": "戴厚手套拉拉链会卡吗？", "first_frame_action": "捏拉链直接拉",
+        }
+        with mock.patch.object(script_lab, "_call_text_llm_json", side_effect=[pass1, pass2]):
+            pk_out = script_lab.call_ai_script_pk("k", local_analysis=pk_local)
+        self.assertEqual(pk_out["winner"], "A")
+        self.assertEqual(pk_out["score_a"]["overall_10"], 8.4)
+        self.assertEqual(pk_out["score_a"]["tier"], "ready")
+        self.assertEqual(pk_out["score_b"]["overall_10"], 5.2)
+
+    def test_v131_ux_pk_full_text_relabel_and_clean_general_summary(self):
+        loc = script_lab.analyze_script_local({
+            "mode": "pk",
+            "category": "general",
+            "include_body": True,
+            "script_a": "发视频能不能火，发之前其实就能算出来，我0粉第一条视频就20多万播。",
+            "script_b": "很多人说短视频坚持发就好了，但其实绝大多数人连前2秒都没熬过去。",
+        })
+        self.assertIn("未设额外商家要求", loc["constraints_summary"])
+        self.assertNotIn("未提供证明材料", loc["constraints_summary"])
+        self.assertEqual(loc["a"]["audience_local"]["checks"][0]["status"], "pass")
+        self.assertEqual(script_lab._relabel_pk_reason("稿一像卖课，稿二更自然", "B 稿", "A 稿"), "B 稿像卖课，A 稿更自然")
+        pass1 = {
+            "winner": "1", "margin": "slight",
+            "draft_1_scores": {"instant_clarity": 8, "relevance": 8, "low_ad_smell": 7, "want_next_sec": 8},
+            "draft_2_scores": {"instant_clarity": 7, "relevance": 7, "low_ad_smell": 7, "want_next_sec": 6},
+            "reason_3s": "稿一更直接，稿二偏平", "draft_1_viewer_thought": "有意思", "draft_2_viewer_thought": "一般",
+            "best_rewrite_hook_3s": "发视频前看这3个信号，心里就有数", "first_frame_action": "点开后台数据页",
+        }
+        pass2 = {
+            "winner": "2", "margin": "slight",
+            "draft_1_scores": {"instant_clarity": 7, "relevance": 7, "low_ad_smell": 7, "want_next_sec": 6},
+            "draft_2_scores": {"instant_clarity": 8, "relevance": 8, "low_ad_smell": 7, "want_next_sec": 8},
+            "reason_3s": "稿一偏平，稿二更直接", "draft_1_viewer_thought": "一般", "draft_2_viewer_thought": "有意思",
+            "best_rewrite_hook_3s": "发视频前看这3个信号，心里就有数", "first_frame_action": "点开后台数据页",
+        }
+        with mock.patch.object(script_lab, "_call_text_llm_json", side_effect=[pass1, pass2]) as m:
+            out = script_lab.call_ai_script_pk("k", local_analysis=loc)
+        self.assertIn("20多万播", m.call_args_list[0].kwargs["prompt"])
+        self.assertIn("前2秒都没熬过去", m.call_args_list[0].kwargs["prompt"])
+        self.assertEqual(out["reason_ab"], "A 稿更直接，B 稿偏平")
+        self.assertEqual(out["reason_ba"], "B 稿偏平，A 稿更直接")
+        self.assertEqual(out["best_rewrite_hook_3s"], "")
+        self.assertEqual(out["upgrade_hint"]["based_on"], "A")
 
 
 class TestScriptLabHttpE2E(unittest.TestCase):
