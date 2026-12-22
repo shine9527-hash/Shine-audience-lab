@@ -19,6 +19,7 @@ from . import feedback, calibrate
 from . import track as t
 from . import mm_engine
 from . import loop_memory
+from . import script_lab
 
 lock = threading.Lock()
 _MAX_JSON_PLAN = 16 * 1024 * 1024  # 16 MiB (handles base64 XLSX/CSV cleanly)
@@ -597,6 +598,120 @@ def _diagnose_ai(h, body: dict, api_key: str | None) -> dict:
             running.discard(subject)
 
 
+def _script_opening_diag(body: dict) -> dict | None:
+    scope = str(body.get("account_scope") or "default").strip() or "default"
+    trk = str(body.get("track") or "other").strip() or "other"
+    try:
+        with lock:
+            return loop_memory.get_loop_dashboard(t.DATA, account_scope=scope, track=trk).get("opening_diagnosis")
+    except Exception:
+        return None
+
+
+def _script_analyze(body: dict) -> dict:
+    diag = _script_opening_diag(body)
+    return script_lab.analyze_script_local(body, opening_diagnosis=diag)
+
+
+def _script_review_ai(h, body: dict, api_key: str | None) -> dict:
+    """One short-lived consent for Audience-First script screening (1 call) or swapped PK (2 calls). Zero auto-retry."""
+    preview = body.get("preview", False)
+    token = body.get("preview_token")
+    t.require(type(preview) is bool and (preview or (
+        body.get("consent") == "script-review-once" and isinstance(token, str) and token)),
+        "请先预览将发送的脚本内容，再确认执行一次观众视角试映。")
+    gkey = api_key or os.environ.get("GEMINI_API_KEY", "").strip()
+    ark = os.environ.get("ARK_API_KEY", "").strip() or os.environ.get("DOUBAO_API_KEY", "").strip()
+    t.require(bool(gkey or ark), "还没连接模型，请先在设置里连接 Gemini 或豆包（也可直接免费点「复制给豆包办公分析」）。")
+    use_gemini = bool(gkey) and (body.get("provider") == "gemini" or not ark)
+    key = gkey if use_gemini else ark
+    provider = "gemini" if use_gemini else "openai_compat"
+    model = "gemini-4-neon" if use_gemini else (os.environ.get("ARK_MODEL", "").strip() or "doubao-seed-2-2-turbo-261215")
+    base_url = os.environ.get("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3").strip() or "https://ark.cn-beijing.volces.com/api/v3"
+
+    local_res = _script_analyze(body)
+    is_pk = local_res["mode"] == "pk"
+    max_reqs = 2 if is_pk else 1
+    scope = str(body.get("account_scope") or "default").strip() or "default"
+    trk = str(body.get("track") or "other").strip() or "other"
+    subject = (scope, trk, local_res["mode"])
+    digest = loop_memory._canonical_sha([
+        subject, provider, model, key,
+        local_res["category"], local_res["constraints"],
+        local_res["a"]["slice"]["hook_3s_text"], local_res["a"]["slice"]["rest_text"], local_res["a"]["visual_idea"],
+        (local_res["b"]["slice"]["hook_3s_text"] if is_pk else ""),
+        (local_res["b"]["slice"]["rest_text"] if is_pk else ""),
+        (local_res["b"]["visual_idea"] if is_pk else ""),
+        local_res.get("account_memory_lines") or [],
+    ])
+
+    with lock:
+        state = _state(h)
+        pending = state.setdefault("script_review_pending", {})
+        running = state.setdefault("script_review_running", set())
+        now = time.monotonic()
+        for old in list(pending):
+            if pending[old][0] <= now:
+                del pending[old]
+        if subject in running:
+            raise _HttpError(409, "正在做脚本观众试映，请稍等。", err_code="script_review_busy")
+        if preview:
+            tok = secrets.token_hex(24)
+            pending[tok] = (now + 180, subject, digest)
+            while len(pending) > 32:
+                del pending[next(iter(pending))]
+            return {
+                "preview_token": tok,
+                "mode": local_res["mode"],
+                "provider": provider,
+                "model": model,
+                "max_requests": max_reqs,
+                "outbound_calls": 0,
+                "account_memory_used": local_res["account_memory_used"],
+                "constraints_summary": local_res["constraints_summary"],
+                "a_chars": local_res["a"]["slice"]["total_chars"],
+                "b_chars": local_res["b"]["slice"]["total_chars"] if is_pk else 0,
+                "notice": (
+                    "将向所选模型发送 2 次匿名换位请求（A→B 与 B→A，冲突主动弃权），仅发送本次脚本与勾选约束，不上传任何本地视频或私密文件名。"
+                    if is_pk else
+                    "将向所选模型发送 1 次请求，先锁前 3 秒再审全稿，仅发送本次脚本与勾选约束，不上传任何本地视频或私密文件名。"
+                ),
+            }
+        permit = pending.pop(token, None)
+        if not permit or permit[2] != digest:
+            raise _HttpError(409, "脚本或设置有变动，或确认已过期。请重新点击预览后再发送。", err_code="script_review_stale")
+        for old in list(pending):
+            if pending[old][1] == subject:
+                del pending[old]
+        running.add(subject)
+
+    try:
+        try:
+            if is_pk:
+                ai_res = script_lab.call_ai_script_pk(
+                    key, provider=provider, model=model, base_url=base_url, local_analysis=local_res,
+                )
+            else:
+                ai_res = script_lab.call_ai_script_solo(
+                    key, provider=provider, model=model, base_url=base_url, local_analysis=local_res,
+                )
+        except Exception as exc:
+            if isinstance(exc, TimeoutError) or "超时" in str(exc):
+                raise _HttpError(504, "脚本试映超时，服务商可能已计费。没有自动重试。") from None
+            if "401" in str(exc) or "403" in str(exc):
+                raise _HttpError(502, "服务商拒绝了请求，请检查密钥和模型权限。") from None
+            raise _HttpError(502, "未收到有效脚本反馈，请检查模型连接和额度。没有自动重试。") from None
+        return {
+            "mode": local_res["mode"],
+            "ai_review": ai_res,
+            "local": local_res,
+            "outbound_calls": ai_res.get("outbound_calls", max_reqs),
+        }
+    finally:
+        with lock:
+            running.discard(subject)
+
+
 def handle(h, route: str, n: int, get):
     try:
         api_key = _session_gemini_key(h)
@@ -1154,6 +1269,12 @@ def handle(h, route: str, n: int, get):
         if route == "/personal/loop/diagnose-ai":
             body = _read_json(h, n, limit=16384)
             return h.send(_diagnose_ai(h, body, api_key))
+        if route == "/personal/script/analyze":
+            body = _read_json(h, n, limit=65536)
+            return h.send(_script_analyze(body))
+        if route == "/personal/script/review-ai":
+            body = _read_json(h, n, limit=65536)
+            return h.send(_script_review_ai(h, body, api_key))
         if route == "/personal/loop/record":
             # Direct caller-supplied record is strictly tagged `manual_replay_unverified`
             # and excluded from official 24h Loop metrics & hypothesis promotion (P0-4!).

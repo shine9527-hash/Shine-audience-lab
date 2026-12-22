@@ -4,7 +4,9 @@
 
 [简体中文](README.md) · [Download Latest Release (ZIP)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) · [Setup & Keys](AI_SETUP.md) · [Changelog](CHANGELOG.md) · [Capability Matrix](CAPABILITY_MATRIX.md) · [Methods](docs/method.md)
 
-> **New in `v1.2.0` — Account Opening Review ("My Audience")**: Import 4–6 of your own past videos (mixing strong hooks and weak hooks) with their real 2-second swipe-away rates to automatically compare your best vs. worst opening frames side by side, inspect a counterexample-aware filming checklist, and **copy a zero-API-key prompt to Claude Code / Cursor / Codex / Doubao** — or run one explicitly confirmed AI synthesis for concrete next-video hook advice. *(Preserves the exact `v1.1.0` official forecast formula.)*
+> **New in `v1.3.0` — Audience-First Script Screening & Swapped Script PK**: *"Is your script self-indulgent, or would a real stranger actually keep listening?"* Before filming, physically isolate the first 3 seconds (~16–18 spoken chars) to test how **target buyers vs. cold casual scrollers** react, run order-swapped A/B + B/A script PK (abstaining on conflicts), and keep a quiet 3-color compliance & merchant-constraint copilot (category evidence switches, banned words, filing/product visibility). Works zero-key via 1-click copy to Claude Code / Cursor / Doubao or via explicit-consent AI review, plus a standalone [`skills/script-precheck/SKILL.md`](skills/script-precheck/SKILL.md). *(Strictly `ADVISORY` — zero mutation to `v1.1/v1.2` video math or 24h ledgers; never fabricates viral probabilities.)*
+>
+> **In `v1.2.0` — Account Opening Review ("My Audience")**: Import 4–6 of your own past videos (mixing strong hooks and weak hooks) with their real 2-second swipe-away rates to automatically compare your best vs. worst opening frames side by side, inspect a counterexample-aware filming checklist, and **copy a zero-API-key prompt to Claude Code / Cursor / Codex / Doubao** — or run one explicitly confirmed AI synthesis for concrete next-video hook advice. *(Preserves the exact `v1.1.0` official forecast formula.)*
 
 ![Shine opening PK home screen comparing Hook A and Hook B](examples/v1-creator-home.png)
 
@@ -22,7 +24,8 @@ Paste this into any local coding/desktop AI agent with file and terminal access:
 Please download/install and launch Shine-audience-lab (https://github.com/shine9527-hash/Shine-audience-lab) locally on my machine (if the repo is already unpacked in my current folder, start it right here).
 1. Read AI_SETUP.md first and verify Python 3.10+, ffmpeg, and ffprobe. If anything is missing, tell me how to install it. Do not upload my videos or read/ask for my API keys.
 2. Start room.py strictly on loopback 127.0.0.1 port 8800 (`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`), confirm the page loads, and give me the local URL. Do not call paid models automatically.
-3. Once running, briefly explain in plain English how to use the 3 tabs:
+3. Once running, briefly explain in plain English how to use the 4 tabs:
+   - Script Screening (脚本试映): test a single draft or run order-swapped A/B script PK from a cold stranger's perspective before filming, with an optional quiet compliance & merchant-constraint guardrail;
    - Opening PK (开头 PK): compare two candidate 0–2s hooks side by side for free, and optionally run order-swapped A/B + B/A audio-video PK;
    - My Audience (我的观众): import 4–6 past videos (both strong and weak hooks) with their 2s swipe-away rates to unlock Account Opening Review, copy the zero-key analysis prompt, and log real 24–25h outcomes after posting;
    - Single-Clip Preview (单条试映): inspect a draft's first 2 seconds with 4+1 dual-motive viewer feedback before publishing.
@@ -39,6 +42,7 @@ Please download/install and launch Shine-audience-lab (https://github.com/shine9
 
 | Goal | How to run it | What you get |
 | :--- | :--- | :--- |
+| **Test scripts before filming (`v1.3.0`)** | Open **Script Screening (`脚本试映`)**, paste 1 draft or A/B drafts (+ optional first-frame visual idea & constraints) | Zero-cost 0–3s physical slice, stranger-audience ad-smell radar, quiet 3-color compliance & evidence-gated checklist, zero-key copy prompt, or consent-previewed AI solo screening (1 call) / swapped A/B PK (2 calls, abstains on conflict) |
 | **Pick the better hook** | Open **Opening PK (`开头 PK`)**, drop Hook A & Hook B | Free side-by-side 0–2s playback; optional order-swapped (`A→B` and `B→A`) audio-video PK with Gemini (max 2 requests) that **abstains** whenever directions conflict or margins are tiny |
 | **Audit your channel's own hooks (`v1.2.0`)** | Open **My Audience (`我的观众`)**, import 4–6 past videos (mix of low & high 2s swipe-away) | Side-by-side "holds viewers vs. loses viewers" opening frames & observations, counterexample-aware checklist, zero-key copy prompt for external AI assistants, or 1-click confirmed AI synthesis |
 | **Diagnose a single draft** | Open **Single-Clip Preview (`单条试映`)** — Local (free), Doubao (6-frame vision), or Gemini (native `<1.92s` audio + video) | 4+1 dual-motive viewer card (*saw/heard → waiting for [practical buyer vs. casual browser] → swipe trigger → 1 concrete edit*) plus up to 2 most similar clips from your own history |
