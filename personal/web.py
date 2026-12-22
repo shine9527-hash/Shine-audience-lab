@@ -599,52 +599,48 @@ def _diagnose_ai(h, body: dict, api_key: str | None) -> dict:
 
 
 def _script_opening_diag(body: dict) -> dict | None:
+    # Caller owns lock. Treat unreadable history as unavailable, never use stale memory.
     scope = str(body.get("account_scope") or "default").strip() or "default"
     trk = str(body.get("track") or "other").strip() or "other"
     try:
-        with lock:
-            return loop_memory.get_loop_dashboard(t.DATA, account_scope=scope, track=trk).get("opening_diagnosis")
-    except Exception:
+        return loop_memory.get_loop_dashboard(t.DATA, account_scope=scope, track=trk).get("opening_diagnosis")
+    except (ValueError, OSError):
         return None
 
 
 def _script_analyze(body: dict) -> dict:
-    diag = _script_opening_diag(body)
+    with lock:
+        diag = _script_opening_diag(body)
     return script_lab.analyze_script_local(body, opening_diagnosis=diag)
 
 
 def _script_review_ai(h, body: dict, api_key: str | None) -> dict:
-    """One short-lived consent for Audience-First script screening (1 call) or swapped PK (2 calls). Zero auto-retry."""
-    preview = body.get("preview", False)
-    token = body.get("preview_token")
+    preview, token = body.get("preview", False), body.get("preview_token")
+    if body.get("cancel") is True:
+        t.require(isinstance(token, str) and token, "缺少确认凭证。")
+        with lock:
+            _state(h).get("script_review_pending", {}).pop(token, None)
+        return {"cancelled": True, "outbound_calls": 0}
     t.require(type(preview) is bool and (preview or (
         body.get("consent") == "script-review-once" and isinstance(token, str) and token)),
-        "请先预览将发送的脚本内容，再确认执行一次观众视角试映。")
-    gkey = api_key or os.environ.get("GEMINI_API_KEY", "").strip()
-    ark = os.environ.get("ARK_API_KEY", "").strip() or os.environ.get("DOUBAO_API_KEY", "").strip()
-    t.require(bool(gkey or ark), "还没连接模型，请先在设置里连接 Gemini 或豆包（也可直接免费点「复制给豆包办公分析」）。")
-    use_gemini = bool(gkey) and (body.get("provider") == "gemini" or not ark)
-    key = gkey if use_gemini else ark
-    provider = "gemini" if use_gemini else "openai_compat"
-    model = "gemini-4-neon" if use_gemini else (os.environ.get("ARK_MODEL", "").strip() or "doubao-seed-2-2-turbo-261215")
-    base_url = os.environ.get("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3").strip() or "https://ark.cn-beijing.volces.com/api/v3"
-
-    local_res = _script_analyze(body)
-    is_pk = local_res["mode"] == "pk"
-    max_reqs = 2 if is_pk else 1
+        "请先预览将发送的内容，再确认本次试映。")
     scope = str(body.get("account_scope") or "default").strip() or "default"
     trk = str(body.get("track") or "other").strip() or "other"
-    subject = (scope, trk, local_res["mode"])
-    digest = loop_memory._canonical_sha([
-        subject, provider, model, key,
-        local_res["category"], local_res["constraints"],
-        local_res["a"]["slice"]["hook_3s_text"], local_res["a"]["slice"]["rest_text"], local_res["a"]["visual_idea"],
-        (local_res["b"]["slice"]["hook_3s_text"] if is_pk else ""),
-        (local_res["b"]["slice"]["rest_text"] if is_pk else ""),
-        (local_res["b"]["visual_idea"] if is_pk else ""),
-        local_res.get("account_memory_lines") or [],
-    ])
-
+    subject = (scope, trk)
+    gkey = api_key or os.environ.get("GEMINI_API_KEY", "").strip()
+    ark = os.environ.get("ARK_API_KEY", "").strip() or os.environ.get("DOUBAO_API_KEY", "").strip()
+    t.require(body.get("provider") in (None,"gemini","openai_compat"), "请选择有效的模型服务。")
+    use_gemini = body.get("provider") == "gemini" or (not body.get("provider") and not ark)
+    key = gkey if use_gemini else ark
+    t.require(bool(key), "所选服务没有可用密钥。请先设置，或复制给豆包办公。")
+    provider = "gemini" if use_gemini else "openai_compat"
+    model = "gemini-4-neon" if use_gemini else (os.environ.get("ARK_MODEL", "").strip() or "doubao-seed-2-2-turbo-261215")
+    base_url = os.environ.get("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3").strip().rstrip("/")
+    endpoint = "https://generativelanguage.googleapis.com" if use_gemini else base_url
+    from urllib.parse import urlsplit
+    dest = urlsplit(endpoint)
+    t.require(dest.scheme == "https" and dest.hostname and not (dest.username or dest.password or dest.query or dest.fragment),
+              "模型服务地址无效，请核对设置。")
     with lock:
         state = _state(h)
         pending = state.setdefault("script_review_pending", {})
@@ -655,58 +651,59 @@ def _script_review_ai(h, body: dict, api_key: str | None) -> dict:
                 del pending[old]
         if subject in running:
             raise _HttpError(409, "正在做脚本观众试映，请稍等。", err_code="script_review_busy")
+        permit = None if preview else pending.pop(token, None)
+        diag = _script_opening_diag(body)
+        local_res = script_lab.analyze_script_local(body, opening_diagnosis=diag)
+        is_pk = local_res["mode"] == "pk"
+        max_reqs = 2 if is_pk else 1
+        material = script_lab.review_material(local_res)
+        digest = loop_memory._canonical_sha([subject, provider, endpoint, model, key, diag, local_res])
         if preview:
             tok = secrets.token_hex(24)
-            pending[tok] = (now + 180, subject, digest)
+            # Supersede previous previews, including other tabs of this account.
+            for old in list(pending):
+                if pending[old][1] == subject:
+                    del pending[old]
+            pending[tok] = (time.monotonic() + 180, subject, digest)
             while len(pending) > 32:
                 del pending[next(iter(pending))]
             return {
-                "preview_token": tok,
-                "mode": local_res["mode"],
-                "provider": provider,
-                "model": model,
-                "max_requests": max_reqs,
-                "outbound_calls": 0,
+                "preview_token": tok, "mode": local_res["mode"], "provider": provider,
+                "model": model, "destination": dest.netloc, "material": material,
+                "max_requests": max_reqs, "outbound_calls": 0,
                 "account_memory_used": local_res["account_memory_used"],
                 "constraints_summary": local_res["constraints_summary"],
                 "a_chars": local_res["a"]["slice"]["total_chars"],
                 "b_chars": local_res["b"]["slice"]["total_chars"] if is_pk else 0,
-                "notice": (
-                    "将向所选模型发送 2 次匿名换位请求（A→B 与 B→A，冲突主动弃权），仅发送本次脚本与勾选约束，不上传任何本地视频或私密文件名。"
-                    if is_pk else
-                    "将向所选模型发送 1 次请求，先锁前 3 秒再审全稿，仅发送本次脚本与勾选约束，不上传任何本地视频或私密文件名。"
-                ),
+                "notice": ("只发送两稿的开头，交换顺序各读一次。" if is_pk else
+                           "发送完整口播，结合后文审稿。" if local_res["include_body"] else "只发送估算的开头。")
+                          + "还会发送下列画面描述、商家要求和可用的历史摘要。请移除隐私，不发送视频。可能计费。",
             }
-        permit = pending.pop(token, None)
-        if not permit or permit[2] != digest:
-            raise _HttpError(409, "脚本或设置有变动，或确认已过期。请重新点击预览后再发送。", err_code="script_review_stale")
-        for old in list(pending):
-            if pending[old][1] == subject:
-                del pending[old]
+        if not permit or permit[0] <= time.monotonic() or permit[2] != digest:
+            raise _HttpError(409, "脚本、历史或设置有变动，或确认已过期。请重新预览。", err_code="script_review_stale")
         running.add(subject)
 
+    def check_snapshot():
+        with lock:
+            if _script_opening_diag(body) != diag:
+                raise _HttpError(409, "旧片已变化，已停止并丢弃结果。已发送的请求可能计费。", err_code="script_review_stale")
     try:
-        try:
-            if is_pk:
-                ai_res = script_lab.call_ai_script_pk(
-                    key, provider=provider, model=model, base_url=base_url, local_analysis=local_res,
-                )
-            else:
-                ai_res = script_lab.call_ai_script_solo(
-                    key, provider=provider, model=model, base_url=base_url, local_analysis=local_res,
-                )
-        except Exception as exc:
-            if isinstance(exc, TimeoutError) or "超时" in str(exc):
-                raise _HttpError(504, "脚本试映超时，服务商可能已计费。没有自动重试。") from None
-            if "401" in str(exc) or "403" in str(exc):
-                raise _HttpError(502, "服务商拒绝了请求，请检查密钥和模型权限。") from None
-            raise _HttpError(502, "未收到有效脚本反馈，请检查模型连接和额度。没有自动重试。") from None
-        return {
-            "mode": local_res["mode"],
-            "ai_review": ai_res,
-            "local": local_res,
-            "outbound_calls": ai_res.get("outbound_calls", max_reqs),
-        }
+        args = dict(provider=provider, model=model, base_url=base_url, local_analysis=local_res)
+        if is_pk:
+            ai_res = script_lab.call_ai_script_pk(key, **args, before_second=check_snapshot)
+        else:
+            ai_res = script_lab.call_ai_script_solo(key, **args)
+        check_snapshot()
+        return {"mode": local_res["mode"], "ai_review": ai_res, "local": local_res,
+                "outbound_calls": ai_res["outbound_calls"]}
+    except _HttpError:
+        raise
+    except Exception as exc:
+        if isinstance(exc, TimeoutError) or "超时" in str(exc):
+            raise _HttpError(504, "脚本试映超时，服务商可能已计费。没有自动重试。") from None
+        if "401" in str(exc) or "403" in str(exc):
+            raise _HttpError(502, "服务商拒绝了请求，请检查密钥和模型权限。") from None
+        raise _HttpError(502, "模型反馈不完整或不可用，未给出结论。已发送的请求可能计费，没有自动重试。") from None
     finally:
         with lock:
             running.discard(subject)

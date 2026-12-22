@@ -2977,24 +2977,101 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 .filmThought .then{display:block;margin-top:12px}
 .filmEdit{border-top:1px solid #ffffff20;padding-top:14px}
 @media(max-width:920px){.cinema{padding:18px}.screening{display:block;margin:14px 0}.monitor{margin-bottom:12px}.monitor .line{margin:0;padding:0 12px;font-size:13px;min-height:36px}.cinema h2{font-size:20px}.movieNote{font-size:13px}.filmThought h3{font-size:18px}.filmSeats{margin-bottom:12px}.cinema .voice span{font-size:12px;max-width:4.5em;text-wrap:balance}.cinema .voice{padding:6px 2px}.cinema .voice b{font-size:13px}.filmControls{gap:6px}.filmControls output{font-size:11px}.cinema .close{top:10px;right:9px;width:32px;height:32px}}
-#scriptLab{margin-top:8px}
-.scriptBar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-.scriptSeg{display:inline-flex;background:#16171a;border:1px solid #ffffff1a;border-radius:999px;padding:3px;gap:4px}
-.scriptSeg button{background:none;border:none;color:#b8b9c1;padding:7px 15px;border-radius:999px;font-size:14px;cursor:pointer;font-weight:600}
-.scriptSeg button[aria-pressed=true]{background:#f3f3f5;color:#111214}
-.scriptGrid{display:grid;grid-template-columns:1fr;gap:14px}
-.scriptGrid.pk{grid-template-columns:1fr 1fr}
-.scriptBox{background:#141518;border:1px solid #ffffff18;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
-.scriptBox header{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#e8e8ec;font-weight:700}
-.scriptBox textarea{width:100%;min-height:132px;resize:vertical;background:#0e0f12;border:1px solid #ffffff1a;border-radius:12px;padding:12px;color:#f2f2f5;font:15px/1.6 system-ui,-apple-system,sans-serif;box-sizing:border-box}
-.scriptBox input[type=text]{width:100%;background:#0e0f12;border:1px solid #ffffff18;border-radius:10px;padding:9px 12px;color:#e5e6ec;font-size:13px;box-sizing:border-box}
-.scriptBox textarea:focus,.scriptBox input[type=text]:focus{outline:none;border-color:#f0c475aa}
-.scriptGuard{margin-top:12px;background:#121316;border:1px solid #ffffff14;border-radius:14px;padding:11px 14px;color:#c3c5ce;font-size:13px}
-.scriptGuard summary{cursor:pointer;color:#d6d8e0;font-weight:600}
-.guardGrid{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px}
-.guardGrid label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#d3d5dd;font-size:13px}
-.guardGrid select,.guardGrid input[type=text]{background:#0d0e11;border:1px solid #ffffff1e;border-radius:8px;padding:6px 10px;color:#f0f0f3;font-size:13px}
-.scriptActions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+#box:has(#scriptLab:not([hidden])){max-width:962px;padding-top:clamp(20px,3.7vh,52px)}
+#box:has(#scriptLab:not([hidden])) #title{font-size:clamp(28px,3.1vw,43px);line-height:1.26;text-wrap:balance;letter-spacing:-.035em}
+#box:has(#scriptLab:not([hidden])) #lead{font-size:16px;color:#bfc0c7;margin-top:12px;line-height:1.65;text-wrap:balance}
+#scriptLab{margin-top:26px;--peach:#ffb292;overflow-wrap:anywhere}
+.scriptBar,.scriptSeg,.scriptBox header,.scriptActions,.scContext,.guardGrid{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.scriptBar,.scriptBox header,.scContext{justify-content:space-between}
+.scriptBar{margin:0 0 14px}
+.scriptSeg{border:1px solid #ffffff14;background:#1a1b1e;border-radius:28px;padding:3px;gap:3px}
+.scriptSeg button{color:#c3c5ce;border-radius:22px;padding:0 19px;min-height:36px;font-weight:600;font-size:14px}
+.scriptSeg button[aria-pressed=true]{background:#f4f3f1;color:#161619;box-shadow:0 1px 6px #0003}
+#scSample{color:var(--peach);font-size:14px;min-height:36px}
+.scriptGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.scriptGrid.pk{grid-template-columns:repeat(2,minmax(0,1fr))}
+.scriptBox{min-width:0;background:linear-gradient(155deg,#202125,#18191c 65%);box-shadow:inset 0 1px #ffffff08,0 12px 30px #0002;border:1px solid #ffffff1f;border-radius:20px;padding:20px 24px}
+.scriptBox:focus-within{border-color:#ffb29299;box-shadow:0 0 0 3px #ff996610}
+.scriptBox header{font-size:15px;font-weight:650;color:#fbfbfd}
+.scriptBox small{color:#a2a5ad;font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
+.scriptBox textarea,.scriptBox input[type=text]{display:block;min-width:0;width:100%;background:none;border:0;border-radius:0;color:#fff;font:inherit;box-sizing:border-box;outline-offset:3px}
+.scriptBox textarea{resize:vertical;min-height:clamp(100px,14vh,140px);font-size:18px;line-height:1.75;padding:14px 0}
+.scriptBox :is(textarea,input)::placeholder,.guardGrid input::placeholder{color:#9a9ca6}
+.scVisual{display:flex;align-items:center;gap:10px;border-top:1px solid #ffffff17;margin:8px 0 0;padding-top:10px;color:#c9ccd3;font-size:14px}
+.scVisual svg{width:19px;color:var(--peach);flex:none}
+.scVisual input[type=text]{padding:5px 0}
+.scContext{margin-top:14px;gap:8px}
+#scAccount .scope{font-size:14px;border-radius:11px}
+#scAccount .scope :is(button,select){font-size:14px;min-height:38px;border-radius:10px;padding:0 11px}
+#scAccount{min-width:0;max-width:100%}
+#scAccount #account{min-width:0}
+#scAccount #name{overflow-wrap:anywhere}
+#scFullLabel{font-size:14px;display:flex;align-items:center;gap:7px;color:#cbcdd5}
+#scriptLab input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--peach);flex:none}
+.scriptGuard{margin-top:12px;border-bottom:1px solid #ffffff18;padding:8px 0 18px;color:#c3c5ce;font-size:14px}
+.scriptGuard summary,.compPanel summary{cursor:pointer;color:#d5d6dd;line-height:1.7}
+.guardGrid{gap:14px 22px;margin:14px 0 0}
+.guardGrid label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:100%;color:#e0e1e7}
+.guardGrid select,.guardGrid input[type=text]{min-width:0;max-width:100%;color:#efeff2;background:#1b1c20;box-shadow:inset 0 0 0 1px #ffffff20;border:0;padding:10px 12px;border-radius:10px;font-size:14px}
+.scriptActions{margin-top:20px;gap:10px}
+.scriptActions button{padding:0 22px;min-height:46px;font-weight:600;font-size:15px}
+#scRunLocal{display:flex;gap:10px;align-items:center;justify-content:center}
+#scRunAi{color:var(--peach);background:#ff906517}
+#scCopyPrompt{margin-left:auto;color:#c9cbd3;background:none;font-size:14px;padding:0 4px}
+#scPrivacy{max-width:none;justify-content:start;margin:12px 0 0;text-align:left;font-size:13px;line-height:1.6}
+#scriptLab button:disabled{opacity:.65;cursor:default}
+#scriptLab button:enabled:hover{filter:brightness(1.12)}
+#scriptLab :focus-visible{outline:2px solid var(--peach)}
+#scriptLab [hidden]{display:none!important}
+#scriptOut{scroll-margin-top:18px}
+#scriptOut .audStage{min-width:0;background:linear-gradient(155deg,#202125,#17181b);border-color:#ffffff1c;padding:24px}
+#scriptOut .audStage small{color:#c4c6cd}
+#scriptOut .audStage h2{margin:7px 0 12px;font-size:clamp(22px,3vw,28px);line-height:1.35}
+#scriptOut .audStage .audDual+.audDual{margin-top:16px}
+#scriptOut .audStage .audDual+.hint,#scriptOut .audRewrite+.hint{margin-top:12px}
+#scriptOut .audStage .audRewrite{border-color:#ff95654a;background:#ff956509}
+#scriptOut .audStage{overflow-wrap:anywhere}
+#scriptOut .scCredits{margin-top:12px;font-size:13px;color:#b8b9c0}
+.scReviewHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#scriptOut .scEdit{font-size:13px;color:var(--peach);min-height:34px;padding:0 8px;border-radius:9px;background:#ff926112}
+#scriptLab .scriptBox:focus-within header{color:#ffc0a8}
+#scriptLab textarea::selection{background:#8f4e38;color:white}
+#scriptLab .scriptBox textarea:focus-visible,#scriptLab .scVisual input:focus-visible{outline:0}
+#scriptLab .scVisual:focus-within{border-color:var(--peach)}
+#scriptLab .scriptBox{transition:border-color .18s}
+@media(prefers-reduced-motion:reduce){#scriptLab .scriptBox{transition:none}}
+#scriptOut .audLead{color:#faf9f8;font-size:19px;line-height:1.55;margin:9px 0}
+#scriptOut .audDual{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;gap:16px}
+#scriptOut .audItem{border:0;background:none;padding:10px 0 0;border-radius:0;border-top:1px solid #ffffff14;color:#d0d2d8}
+#scriptOut .audItem b{color:#fff;font-weight:600}
+#scriptOut .audItem p{margin:5px 0}
+#scriptOut .audList{margin-bottom:0}
+#scriptOut .hookSlice{background:none;border:0;border-radius:0;padding:0}
+#scriptOut blockquote{color:var(--peach);font-size:17px}
+#scriptOut .audCard b,#scriptOut .audRewrite b{color:var(--peach)}
+.scConflict{color:#ffc4ab;font-size:14px;line-height:1.6;margin:10px 0}
+.scMaterial{background:#141519;border-radius:12px;padding:12px 16px;overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px;line-height:1.65;margin:8px 0}
+@media(max-width:760px){
+ #box:has(#scriptLab:not([hidden])){padding-top:22px}
+ #box:has(#scriptLab:not([hidden])) #title{font-size:clamp(21px,6.35vw,30px);line-height:1.38}
+ #box:has(#scriptLab:not([hidden])) #lead{font-size:14px;margin-top:8px}
+ #scriptLab{margin-top:17px}
+ #scriptLab .scriptGrid.pk,#scriptOut .audDual{grid-template-columns:minmax(0,1fr)}
+ .scriptBar{gap:5px;margin-bottom:12px}
+ .scriptSeg button{padding:0 12px;font-size:13px}
+ #scSample{font-size:13px}
+ .scriptBox,#scriptOut .audStage{padding:16px;border-radius:16px}
+ .scriptBox textarea{font-size:16px;min-height:106px;padding:10px 0}
+ .scVisual{padding-top:10px}
+ .scVisual input[type=text]{font-size:16px}
+ #scAccount,#scAccount .scope{width:100%}
+ #scFullLabel{min-height:34px}
+ .scriptGuard{margin-top:2px;padding-bottom:12px}
+ .scriptActions{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .scriptActions button{font-size:14px;padding:0 8px}
+ #scCopyPrompt{margin:0;grid-column:1/-1;min-height:38px}
+ #scPrivacy{font-size:12px;margin-top:2px}
+}
 #scriptOut{margin-top:20px;display:flex;flex-direction:column;gap:14px}
 .audStage{background:linear-gradient(155deg,#18191e,#121317);border:1px solid #f0c4753d;border-radius:18px;padding:20px}
 .audStage h2{margin:0 0 8px;font-size:21px;line-height:1.4;color:#fff}
@@ -3049,43 +3126,44 @@ dialog h2{padding-right:31px;margin-bottom:16px}
   <section id="scriptLab" hidden>
     <div class="scriptBar">
       <div class="scriptSeg" role="group" aria-label="脚本试映模式">
-        <button id="scSolo" aria-pressed="true">单稿听一遍</button>
-        <button id="scPk" aria-pressed="false">双稿 A·B 双向 PK</button>
+        <button id="scSolo" aria-pressed="true">单稿试读</button>
+        <button id="scPk" aria-pressed="false">双稿 PK</button>
       </div>
-      <button id="scSample" class="link" type="button">填入带货对比示例 →</button>
+      <button id="scSample" class="link" type="button">试试带货示例 →</button>
     </div>
     <div id="scGrid" class="scriptGrid">
       <div class="scriptBox">
         <header><span id="scLabelA">你的口播稿</span><small id="scCountA">0 字</small></header>
-        <textarea id="scTextA" placeholder="粘贴准备开拍的口播稿… 系统会先切出前 3 秒（约 16–18 字），站在陌生路人视角看看会不会划走。"></textarea>
-        <input id="scVisA" type="text" placeholder="选填：前 3 秒画面准备拍啥？（如：素颜拿冲锋衣泼水实测 / 棚拍举产品微笑）">
+        <textarea id="scTextA" aria-labelledby="scLabelA" maxlength="8000" placeholder="粘贴口播稿，或先写一句开头…"></textarea>
+        <label class="scVisual" data-icon="eye"><input id="scVisA" type="text" maxlength="600" aria-label="稿件 A 第一镜" placeholder="第一镜拍什么？选填"></label>
       </div>
       <div class="scriptBox" id="scBoxB" hidden>
         <header><span>稿件 B（备选开头）</span><small id="scCountB">0 字</small></header>
-        <textarea id="scTextB" placeholder="粘贴另一版备选口播稿，让陌生观众换序听两遍（A→B 与 B→A）做公平 PK…"></textarea>
-        <input id="scVisB" type="text" placeholder="选填：稿件 B 前 3 秒画面构想">
+        <textarea id="scTextB" aria-label="稿件 B" maxlength="8000" placeholder="试试同一个卖点，换一句开场…"></textarea>
+        <label class="scVisual" data-icon="eye"><input id="scVisB" type="text" maxlength="600" aria-label="稿件 B 第一镜" placeholder="第一镜拍什么？选填"></label>
       </div>
     </div>
-    <details class="scriptGuard" id="scGuard">
-      <summary>带货约束与合规护栏（选填 · 户外服饰/美妆/食品/医械 · 禁词与备案号）</summary>
+    <div class="scContext"><div id="scAccount"></div><label id="scFullLabel"><input type="checkbox" id="scFull"> 让 AI 读全文，看开头有没有兑现</label></div>
+    <details class="scriptGuard" id="scGuard" aria-label="带货约束与合规护栏">
+      <summary>带货要求 · 选填</summary>
       <div class="guardGrid">
         <label>类目 <select id="scCat"><option value="general">通用口播 / 知识干货</option><option value="apparel">户外服饰 / 家纺</option><option value="beauty">美妆 / 个护 / 消字号</option><option value="food">食品 / 保健</option><option value="medical">医疗器械</option></select></label>
-        <label><input type="checkbox" id="scReport"> 已有 1 年内检测报告/功效备案</label>
-        <label><input type="checkbox" id="scProdVis"> 产品须前 3 秒/全程出镜</label>
+        <label><input type="checkbox" id="scReport"> 已有对应报告，仍需核对范围</label>
+        <label><input type="checkbox" id="scProdVis"> 产品全程出镜</label>
         <label><input type="checkbox" id="scFiling"> 画面须留备案号/广审号</label>
         <label><input type="checkbox" id="scQianchuan"> 计划投千川（更严口径）</label>
       </div>
       <div class="guardGrid">
-        <label style="flex:1;min-width:240px">禁用词 <input id="scBanned" type="text" value="闺蜜们, 老婆们" placeholder="逗号分隔，例如：闺蜜们, 老婆们" style="flex:1"></label>
+        <label style="flex:1;min-width:240px">全稿禁用词 <input id="scBanned" type="text" value="" placeholder="逗号分隔，例如：闺蜜们, 老婆们" style="flex:1"></label>
       </div>
     </details>
     <div class="scriptActions">
-      <button class="primary" id="scRunLocal" type="button">先让观众听一遍（0 元本机）</button>
-      <button class="line" id="scCopyPrompt" type="button">免 Key 复制给豆包办公分析</button>
-      <button class="line" id="scRunAi" type="button">直连 AI 深度观众试映</button>
+      <button class="primary" id="scRunLocal" type="button">试读开头 →</button>
+      <button class="line" id="scRunAi" type="button">预览 AI 试映</button>
+      <button class="line" id="scCopyPrompt" type="button" title="免 Key 复制给豆包办公分析">复制给豆包办公</button>
     </div>
-    <p class="lock" id="scPrivacy" data-icon="lock">本机体检 0 元不外发；直连 AI 须先预览确认，不写入成片 24h 校准账本</p>
-    <div id="scriptOut" hidden></div>
+    <p class="lock" id="scPrivacy" data-icon="lock">本机试读免费。AI 试映需确认，可能收费。</p>
+    <div id="scriptOut" tabindex="-1" aria-live="polite" hidden></div>
   </section>
   <div class="more" id="growMini" data-icon="user"><b>我的观众</b><span>导入旧片做「本号开头体检」，或核对发过的新片。</span><button id="toGrow">开头体检与核对 →</button></div>
   <div id="feedback" hidden></div>
@@ -8244,14 +8322,14 @@ function mountShineStudio(auth) {
     for(const t of tabs){if(mode===t)el(t).setAttribute('aria-current','page');else el(t).removeAttribute('aria-current')}
     guide(pk,single,loop,scr);el('box').className='wrap'+(single?' single':'')+(result?' finished':pk?' cutting':'');
     el('title').textContent=pk?'哪条开头更留人？':single?'单条试映':scr?'你的稿子，是自嗨，还是有人真的愿意听下去？':'让 Shine 更懂你的观众';
-    el('lead').textContent=pk?'前 2 秒换序看两遍。意见不一致就不推荐。':single?'没有旧片也能试。选 AI 看开头，选本机看历史。':scr?'开机前先让陌生观众听一遍前 3 秒——拆开「刚需观众 vs 刷屏路人」的真实反应，支持单稿体检与双稿双向 PK。':'先选 5 条近期同类旧片，留得住人和容易划走的都选。下次试映，就能看新片比你平时高还是低。';
+    el('lead').textContent=pk?'前 2 秒换序看两遍。意见不一致就不推荐。':single?'没有旧片也能试。选 AI 看开头，选本机看历史。':scr?'先读前 3 秒，看看谁会想等下去，下一镜该拍什么。':'先选 5 条近期同类旧片，留得住人和容易划走的都选。下次试映，就能看新片比你平时高还是低。';
     el('verdict').hidden=el('feedback').hidden=!result||scr;
     el('work').hidden=loop||scr;el('review').hidden=!loop;el('scriptLab').hidden=!scr;
-    el(loop?'scopeHome':'tools').prepend(el('scope'));
+    el(scr?'scAccount':loop?'scopeHome':'tools').prepend(el('scope'));
     for(const v of el('work').querySelectorAll('video'))detachPreview(v);
     el('slotB').replaceChildren();el('slotA').replaceChildren();
     if(!el('importer').hidden)closeRefs();
-    if(scr){el('growMini').hidden=true;return}
+    if(scr){el('growMini').hidden=true;clearSc();updateScCounts();return}
     if(loop){historyView();return}
     growth();
     slot(0,slots()[0]);if(pk)slot(1,files[1]);
@@ -8645,14 +8723,14 @@ function mountShineStudio(auth) {
   let scMode='solo',scLastLocal=null,scLastAi=null;
   function scPayload(){
     return {
-      mode:scMode,
+      mode:scMode,include_body:scMode==='solo'&&el('scFull').checked,
       account_scope:scope,
       track:track(),
       category:el('scCat').value,
       script_a:el('scTextA').value,
       visual_a:el('scVisA').value,
-      script_b:el('scTextB').value,
-      visual_b:el('scVisB').value,
+      script_b:scMode==='pk'?el('scTextB').value:'',
+      visual_b:scMode==='pk'?el('scVisB').value:'',
       constraints:{
         has_test_report:el('scReport').checked,
         product_always_visible:el('scProdVis').checked,
@@ -8669,36 +8747,55 @@ function mountShineStudio(auth) {
     el('scGrid').classList.toggle('pk',m==='pk');
     el('scBoxB').hidden=m!=='pk';
     el('scLabelA').textContent=m==='pk'?'稿件 A':'你的口播稿';
-    el('scRunAi').textContent=m==='pk'?'直连 AI 双向换位 PK（2 次请求）':'直连 AI 深度观众试映（1 次请求）';
-    el('scriptOut').hidden=true;el('scriptOut').replaceChildren();tell();
+    clearSc();updateScCounts();
+  }
+  function clearSc(){
+    scLastLocal=scLastAi=null;el('scriptOut').hidden=true;el('scriptOut').replaceChildren();tell();
   }
   el('scSolo').onclick=()=>setScMode('solo');
   el('scPk').onclick=()=>setScMode('pk');
   function updateScCounts(){
     el('scCountA').textContent=el('scTextA').value.replace(/\s+/g,'').length+' 字';
     el('scCountB').textContent=el('scTextB').value.replace(/\s+/g,'').length+' 字';
+    el('scFullLabel').hidden=scMode==='pk';
+    el('scRunAi').textContent=scMode==='pk'?'预览 AI 换序 PK':el('scFull').checked?'预览全文试映':'预览 AI 试映';
+    const valid=el('scTextA').value.trim()&&(scMode==='solo'||el('scTextB').value.trim());
+    for(const k of ['scRunLocal','scRunAi','scCopyPrompt'])el(k).disabled=!valid;
+    const n=el('scGuard').querySelectorAll('input:checked').length+(el('scBanned').value.trim()?1:0)+(el('scCat').value!=='general'?1:0);
+    el('scGuard').querySelector('summary').textContent='带货要求 · '+(n?'已设 '+n+' 项':'选填');
   }
-  el('scTextA').oninput=el('scTextB').oninput=updateScCounts;
+  el('scriptLab').addEventListener('input',()=>{clearSc();updateScCounts()});
+
   el('scSample').onclick=()=>{
+    if(['scTextA','scTextB','scVisA','scVisB','scBanned'].some(k=>el(k).value.trim())||el('scCat').value!=='general'||el('scGuard').querySelector('input:checked')){
+      modal('用示例替换当前稿件？');
+      const row=node('div','','actions');
+      row.append(btn('保留我的稿件',()=>pop.close()),btn('替换为示例',()=>{pop.close();fillScriptSample()},'primary'));
+      body.append(node('p','两稿、画面和商家要求都会换成示例。'),row);return;
+    }
+    fillScriptSample();
+  };
+  function fillScriptSample(){
     setScMode('pk');
+    for(const k of ['scFull','scFiling','scQianchuan'])el(k).checked=false;
     el('scCat').value='apparel';el('scReport').checked=false;el('scProdVis').checked=true;el('scBanned').value='闺蜜们, 老婆们';
-    el('scTextA').value='闺蜜们快冲！今天给你们分享一件全网最低的防晒冲锋衣，绝绝子完全不勾丝不掉色，100%防水，赶紧拍下面小黄车！';
-    el('scVisA').value='棚拍打光，我精致举着冲锋衣微笑介绍';
-    el('scTextB').value='爬山淋成落汤鸡才发现，几百块买的外套根本扛不住一阵小雨。你穿这件出门泼水试试，水珠一抖就滑下去，平时通勤也不闷汗。';
-    el('scVisB').value='素颜在户外直接拿矿泉水往身上袖子泼，水珠滚落';
-    updateScCounts();tell('已填入户外带货对照示例（A 偏精致叫卖 vs B 偏粗糙真实体验），点「先让观众听一遍」立即体验！');
+    el('scTextA').value='闺蜜们，今天给大家介绍一款冬季背包。戴着手套拉开试试。';
+    el('scVisA').value='背包正对镜头，先展示外观';
+    el('scTextB').value='手套不摘，这个包能拉开吗？换双厚的试试。现在我只用一只手。';
+    el('scVisB').value='戴着厚手套，单手捏住背包拉链';
+    updateScCounts();el('scRunLocal').focus();
   };
   function renderComplianceCopilot(parent,label,comp){
     const det=node('details','','compPanel');
     const alerts=comp.red_count+comp.yellow_count;
-    const sum=node('summary',label+' · '+(alerts?`合规护栏提醒：红灯 ${comp.red_count} 项 · 黄灯 ${comp.yellow_count} 项（点开看自然平替）`:'合规护栏：未扫出红/黄灯高危词（点开看拍摄核对清单）'));
-    det.open=alerts>0;
+    const sum=node('summary',label+' · '+(alerts?'有 '+alerts+' 处表述待核对':'拍摄前核对清单'));
+    det.open=false;
     det.append(sum);
     for(const h of [...comp.red,...comp.yellow]){
       const box=node('div','','compHit '+h.level);
       box.append(node('b',(h.level==='red'?'🔴 红灯高危 · ':'🟡 黄灯条件提醒 · ')+h.rule+'（命中：'+h.matches.join('、')+(h.in_first_3s?' · 出现在前 3 秒':'')+'）'));
       box.append(node('div',h.reason));
-      box.append(node('div','安全改法：'+h.safe_rewrite));
+      box.append(node('div','建议核对：'+h.safe_rewrite));
       det.append(box);
     }
     if(comp.blue&&comp.blue.length){
@@ -8714,89 +8811,124 @@ function mountShineStudio(auth) {
     out.hidden=false;
     const d=scLastLocal;
 
+    function editOpening(item){
+      const key=item===d.a?'A':'B';
+      return btn(d.mode==='pk'?'修改 '+key+' 稿':'修改开头',()=>{
+        const input=el('scText'+key);
+        const start=input.value.length-input.value.trimStart().length;
+        input.focus({preventScroll:true});
+        input.setSelectionRange(start,start+item.slice.hook_3s_text.length);
+        input.scrollTop=0;input.scrollIntoView({block:'center'});
+      },'scEdit');
+    }
+
     // 1. If AI review exists, put Audience Theater right on top!
     if(scLastAi){
       const stage=node('div','','audStage');
-      stage.append(node('small','模拟陌生观众视角 · '+scLastAi.model+'（开机前参考，非真实访谈）'));
-      stage.append(node('h2',scLastAi.verdict_headline||'陌生观众已听完你的脚本'));
+      stage.append(node('small','AI 模拟观众 · 仅根据文字试读'));
+      stage.append(node('h2',scLastAi.verdict_headline||'模拟试读'));
       if(d.mode==='pk'){
-        stage.append(node('p','双向换位记录：A→B 选「'+scLastAi.ab_pick+'」 ｜ B→A 选「'+scLastAi.ba_pick+'」'+(scLastAi.agreed?'（两轮一致）':'（意见分歧或差距极小，主动弃权）'),'audLead'));
+        const pickText=x=>x==='tie'?'看不出差别':'选 '+x;
+        const votes=scLastAi.agreed?'两次换序都选了 '+scLastAi.winner:'第一次'+pickText(scLastAi.ab_pick)+' · 换序后'+pickText(scLastAi.ba_pick);
+        stage.append(node('p',votes,'hint'));
         const dual=node('div','','audDual');
-        const cA=node('div','','audCard');cA.append(node('b','路人听完稿件 A 前 3 秒的念头'),node('p',scLastAi.a_thought||'—'));
-        const cB=node('div','','audCard');cB.append(node('b','路人听完稿件 B 前 3 秒的念头'),node('p',scLastAi.b_thought||'—'));
+        const cA=node('div','','audCard');cA.append(node('b','读到 A，我在想'),node('p',scLastAi.a_thought||'—'));
+        const cB=node('div','','audCard');cB.append(node('b','读到 B，我在想'),node('p',scLastAi.b_thought||'—'));
         dual.append(cA,cB);stage.append(dual);
-        if(scLastAi.reason_ab)stage.append(node('p','正序原因：'+scLastAi.reason_ab,'hint'));
-        if(scLastAi.reason_ba)stage.append(node('p','反序原因：'+scLastAi.reason_ba,'hint'));
+        if(scLastAi.reason_ab===scLastAi.reason_ba){
+          stage.append(node('p',scLastAi.reason_ab,'hint'));
+        }else{
+          stage.append(node('p','第一次 · '+scLastAi.reason_ab,'hint'),node('p','换序后 · '+scLastAi.reason_ba,'hint'));
+        }
         if(scLastAi.best_rewrite_hook_3s||scLastAi.first_frame_action){
           const rw=node('div','','audRewrite');
-          rw.append(node('b','+1 句立刻能开拍的前 3 秒升级台词（已遵守商家约束与合规底线）'));
+          rw.append(node('b','试试这样开场 · 拍前核对商家要求'));
           if(scLastAi.best_rewrite_hook_3s)rw.append(node('p','「'+scLastAi.best_rewrite_hook_3s+'」'));
           if(scLastAi.first_frame_action)rw.append(node('p','首帧动作：'+scLastAi.first_frame_action));
           stage.append(rw);
         }
       }else{
-        if(scLastAi.first_3s_reaction)stage.append(node('p','前 3 秒路人第一念头：'+scLastAi.first_3s_reaction,'audLead'));
+        if(scLastAi.first_3s_reaction)stage.append(node('p','第一反应 · '+scLastAi.first_3s_reaction,'audLead'));
         const dual=node('div','','audDual');
-        const c1=node('div','','audCard');c1.append(node('b','刚需 / 目标观众在等什么'),node('p',scLastAi.buyer_viewer||'—'));
-        const c2=node('div','','audCard');c2.append(node('b','纯刷屏路人为什么会划走'),node('p',scLastAi.casual_viewer||'—'));
+        const c1=node('div','','audCard');c1.append(node('b','正好有这个需求，我在等什么？'),node('p',scLastAi.buyer_viewer||'—'));
+        const c2=node('div','','audCard');c2.append(node('b','随手刷到，哪句话让我想划走？'),node('p',scLastAi.casual_viewer||'—'));
         dual.append(c1,c2);stage.append(dual);
         const dual2=node('div','','audDual');
-        const c3=node('div','','audCard');c3.append(node('b','粗糙真实感 vs 精致广告味'),node('p',scLastAi.authentic_vs_ad||'—'));
-        const c4=node('div','','audCard');c4.append(node('b','3 秒后正文与转产品承接'),node('p',scLastAi.full_arc_note||'—'));
+        const c3=node('div','','audCard');c3.append(node('b','哪个细节让我信服？'),node('p',scLastAi.authentic_vs_ad||'—'));
+        const c4=node('div','','audCard');c4.append(node('b',d.include_body?'正文兑现了吗？':'下一镜拍什么？'),node('p',scLastAi.full_arc_note||'—'));
         dual2.append(c3,c4);stage.append(dual2);
         if(scLastAi.rewrite_hook_3s||scLastAi.first_frame_action){
           const rw=node('div','','audRewrite');
-          rw.append(node('b','+1 句观众愿意听下去的前 3 秒改稿（已避开禁词与违规雷）'));
+          rw.append(node('b','试试这样开场 · 拍前核对商家要求'));
           if(scLastAi.rewrite_hook_3s)rw.append(node('p','「'+scLastAi.rewrite_hook_3s+'」'));
           if(scLastAi.first_frame_action)rw.append(node('p','首帧自然动作：'+scLastAi.first_frame_action));
           stage.append(rw);
         }
       }
+      if(scLastAi.edit_notice)stage.append(node('p',scLastAi.edit_notice,'scConflict'));
       if(scLastAi.caveat)stage.append(node('p',scLastAi.caveat,'hint'));
-      out.append(stage);
+      for(const [key,item] of [['A',d.a],['B',d.b]]){
+        if(item)for(const note of item.compliance.conflicts)stage.append(node('p',(d.b?key+' · ':'')+note,'scConflict'));
+      }
+      const edits=node('div','','actions');edits.append(editOpening(d.a));
+      if(d.b)edits.append(editOpening(d.b));
+      stage.append(edits,node('p','试读模型 · '+scLastAi.model,'scCredits'));out.append(stage);
     }
 
     // 2. Local 0-cost Audience First-3s stage
     function buildLocalAudienceCard(title,item){
       const box=node('div','','audStage');
-      box.append(node('h2',title+' · 前 3 秒观众视角体检（0 元本机）'));
-      box.append(node('p',item.audience_local.pulse,'audLead'));
       const sl=item.slice;
+      const head=node('div','','scReviewHead');
+      head.append(node('small',title+'  ·  本机试读  /  约 '+sl.hook_3s_est_s+' 秒'),editOpening(item));
+      box.append(head);
       const hs=node('div','','hookSlice');
-      hs.append(node('small',`物理截断前 3 秒（${sl.hook_3s_chars} 字 · 约 ${sl.hook_3s_est_s} 秒 ｜ 全稿 ${sl.total_chars} 字 · 约 ${sl.est_total_s} 秒）`),node('blockquote',sl.hook_3s_text));
-      box.append(hs);
+      hs.append(node('blockquote','“'+sl.hook_3s_text+(sl.rest_text?'…':'')+'”'));
+      box.append(hs,node('p',item.audience_local.pulse,'audLead'));
+      for(const note of item.compliance.conflicts)box.append(node('p','拍前先改 · '+note,'scConflict'));
+      if(item.compliance.red_count)box.append(node('p','有 '+item.compliance.red_count+' 项红色提醒，请在下方核对。','scConflict'));
       const list=node('div','','audList');
+      if(item.visual_idea){
+        const scene=node('div','','audItem');
+        scene.append(node('b','第一镜 · '+item.visual_idea),node('p',
+          item.audience_local.flags.some(f=>f.kind==='callout_ad_smell'||f.kind==='slow_intro')?
+          '试着拿掉称呼或铺垫，从这个动作开始。':'关掉声音看这一镜，能看出接下来要验证什么吗？'));
+        list.append(scene);
+      }
       for(const f of item.audience_local.flags){
-        const row=node('div','','audItem'+(f.level!=='low'?' warn':''));
-        row.textContent='路人视角预警（'+f.trigger+'）：'+f.viewer_thought;
-        list.append(row);
+        const row=node('div','','audItem');
+        row.append(node('b',f.trigger),node('p',f.viewer_thought));list.append(row);
       }
-      for(const s of item.audience_local.strengths){
-        const row=node('div','','audItem ok');
-        row.textContent='做对了：'+s;
-        list.append(row);
-      }
+      if(!item.visual_idea)for(const tip of item.audience_local.strengths)list.append(node('div',tip,'audItem'));
       box.append(list);
       return box;
     }
+    const local=scLastAi?node('details','','compPanel'):out;
+    if(scLastAi){local.append(node('summary','回看本机试读与拍摄提醒'));out.append(local)}
     if(d.mode==='pk'&&d.b){
       const dual=node('div','','audDual');
       dual.append(buildLocalAudienceCard('稿件 A',d.a),buildLocalAudienceCard('稿件 B',d.b));
-      out.append(dual);
-      if(d.pk_local_summary)out.append(node('p',d.pk_local_summary.note,'hint'));
+      local.append(dual);
+      if(d.pk_local_summary)local.append(node('p',d.pk_local_summary.note,'hint'));
       renderComplianceCopilot(out,'稿件 A',d.a.compliance);
       renderComplianceCopilot(out,'稿件 B',d.b.compliance);
     }else{
-      out.append(buildLocalAudienceCard('你的脚本',d.a));
+      local.append(buildLocalAudienceCard('你的脚本',d.a));
       renderComplianceCopilot(out,'当前脚本',d.a.compliance);
     }
     if(d.account_memory_used){
-      out.append(node('p','已自动联动「我的观众」本号历史规律：'+d.account_memory_lines.join(' ｜ '),'hint'));
+      const prior=node('details','','compPanel');
+      prior.append(node('summary','我的观众 · 查看本号旧片对照'));
+      for(const line of d.account_memory_lines)prior.append(node('p',line));
+      out.append(prior);
+    }else{
+      out.append(node('p','本次没有可用的本号规律。可在「我的观众」导入同类旧片。','hint'));
     }
-    out.append(node('p',d.boundary_note,'hint'));
+    out.append(node('p','按每秒约 5.5 个字估算。文字试读不能预测实际跳出率，也不能确认商品全程出镜。','hint'));
   }
 
   async function ensureLocalScript(){
+    clearSc();
     const data=await post('script/analyze',scPayload());
     scLastLocal=data;scLastAi=null;
     renderScriptOutput();
@@ -8804,14 +8936,14 @@ function mountShineStudio(auth) {
   }
   el('scRunLocal').onclick=()=>run(async()=>{
     await ensureLocalScript();
-    tell('本机 0 元体检完成！可点「免 Key 复制给豆包办公分析」或「直连 AI」看完整陌生观众内心独白。');
-  },'正在本机切出前 3 秒并扫描…');
+    el('scriptOut').scrollIntoView({block:'start'});
+  },'正在试读开头…');
 
   el('scCopyPrompt').onclick=()=>run(async()=>{
     const data=await ensureLocalScript();
     try{
       await navigator.clipboard.writeText(data.external_prompt);
-      tell('已复制观众视角脚本盲审提示词！直接粘贴到豆包办公 / Claude Code / WorkBuddy 即可零成本出改稿。');
+      tell('已复制试读材料，包含所选画面、要求和可用的历史摘要。粘贴前请核对隐私。');
     }catch{
       modal('复制给豆包办公 / Claude 分析');
       const ta=node('textarea');ta.value=data.external_prompt;ta.readOnly=true;ta.style.cssText='width:100%;min-height:240px;background:#0e0f12;color:#f2f2f5;border:1px solid #fff2;border-radius:10px;padding:10px;font-size:13px';
@@ -8822,23 +8954,35 @@ function mountShineStudio(auth) {
   el('scRunAi').onclick=()=>run(async()=>{
     await ensureLocalScript();
     const pv=await post('script/review-ai',{...scPayload(),preview:true});
-    modal(pv.mode==='pk'?'确认发起双稿双向观众 PK':'确认发起观众视角深度试映');
+    let confirmed=false;
+    pop.addEventListener('close',()=>{
+      if(!confirmed)post('script/review-ai',{cancel:true,preview_token:pv.preview_token}).catch(()=>{});
+    },{once:true});
+    modal(pv.mode==='pk'?'发送两稿的开头？':'发送试读材料？');
     body.append(
       node('p',pv.notice),
-      node('p','模型：'+pv.model+' · 最多 '+pv.max_requests+' 次请求 · 本机 0 元体检已同步附带约束：'+pv.constraints_summary,'hint'),
-      node('p','字数：稿件 A '+pv.a_chars+' 字'+(pv.mode==='pk'?' ｜ 稿件 B '+pv.b_chars+' 字':'')+(pv.account_memory_used?' · 已附本号「我的观众」抽象规律':''),'hint'),
+      node('p','模型：'+pv.model+' · 最多 '+pv.max_requests+' 次请求 · 商家要求：'+pv.constraints_summary,'hint'),
+      node('p',pv.account_memory_used?'已附历史摘要，内容见下方。':'本次不含历史摘要。','hint'),
     );
+    const m=pv.material;
+    body.append(node('p','接收服务 · '+pv.destination,'hint'));
+    for(const [i,draft] of m.drafts.entries()){
+      body.append(node('b',(m.drafts.length>1?(i?'B':'A')+' · ':'')+'试读原文'),
+        node('div',draft.first_3s_spoken+(draft.rest_of_script?'\n'+draft.rest_of_script:'')+
+          (draft.first_frame_visual_idea?'\n第一镜 · '+draft.first_frame_visual_idea:''),'scMaterial'));
+    }
+    if(m.account_memory.length)body.append(node('b','会一并发送的历史摘要'),node('div',m.account_memory.join('\n'),'scMaterial'));
     const act=node('div','','actions');
     act.append(
       btn('取消',()=>pop.close()),
-      btn('确认发送（最多 '+pv.max_requests+' 次）',()=>{
-        pop.close();
+      btn('确认发送',()=>{
+        confirmed=true;pop.close();
         run(async()=>{
           const res=await post('script/review-ai',{...scPayload(),preview:false,consent:'script-review-once',preview_token:pv.preview_token});
           scLastLocal=res.local||scLastLocal;
           scLastAi=res.ai_review;
           renderScriptOutput();
-          tell('观众视角深度试映完成（共发送 '+res.outbound_calls+' 次请求，未改动成片 24h 账本）。');
+          el('scriptOut').scrollIntoView({block:'start'});
         },'正在让模拟陌生观众试听你的脚本…',true);
       },'primary'),
     );
