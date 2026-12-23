@@ -1243,14 +1243,17 @@ def handle(h, route: str, n: int, get):
             return h.send({"updated": True, "outbound_calls": 0})
         if route == "/personal/loop/correct-reference":
             body = _read_json(h, n, limit=8192)
-            t.require(set(body) == {"account_scope", "track", "revision", "actual_pct", "consent"}
+            req_keys = {"account_scope", "track", "revision", "actual_pct", "consent"}
+            t.require(req_keys.issubset(set(body)) and set(body).issubset(req_keys | {"actual_5s_pct"})
                       and body["consent"] == "correct-reference"
                       and all(isinstance(body[k], str) and body[k].strip() for k in ("account_scope", "track")),
                       "请在旧片档案中确认修改。")
             with lock:
-                changed = loop_memory.correct_reference(
-                    t.DATA, account_scope=body["account_scope"], track=body["track"],
-                    revision=body["revision"], actual_pct=body["actual_pct"])
+                kw = dict(account_scope=body["account_scope"], track=body["track"],
+                          revision=body["revision"], actual_pct=body["actual_pct"])
+                if "actual_5s_pct" in body:
+                    kw["actual_5s_pct"] = body["actual_5s_pct"]
+                changed = loop_memory.correct_reference(t.DATA, **kw)
                 if changed is None:
                     raise _HttpError(409, "档案已变化，请刷新后重新确认。", err_code="reference_changed")
             return h.send({"updated": changed, "outbound_calls": 0})

@@ -1111,26 +1111,42 @@ def reference_archive(data_dir, scope, track, *, withdrawn=False):
     if not scope or not track:
         raise ValueError("请选择账号与内容类型。")
     return [dict(op16=r["opening_sha16"], tier=r["tier"], actual_pct=r["actual_pct"],
+                 **({"actual_5s_pct": r["actual_5s_pct"]} if r.get("actual_5s_pct") is not None else {}),
                  source_has_audio=r["source_has_audio"], imported_at=r.get("imported_at"),
                  corrected_at=r.get("corrected_at"), revision=_canonical_sha(r))
             for r in _archive_rows(load_ledger(data_dir), scope, track)
             if bool(r.get("withdrawn_at")) == withdrawn]
 
 
-def correct_reference(data_dir, *, account_scope, track, revision, actual_pct):
+_UNSET_5S = object()
+
+
+def correct_reference(data_dir, *, account_scope, track, revision, actual_pct, actual_5s_pct=_UNSET_5S):
     """Called under web.lock. Compare the exact stored version before changing a reference."""
     if not account_scope or not track or not isinstance(revision, str) or not revision:
         raise ValueError("请从旧片档案重新选择。")
     if type(actual_pct) not in (int, float) or not 0 <= actual_pct <= 100:
         raise ValueError("请填写 0 到 100 的跳出率。")
+    val5 = _UNSET_5S
+    if actual_5s_pct is not _UNSET_5S:
+        if actual_5s_pct is None or actual_5s_pct == "":
+            val5 = None
+        else:
+            if type(actual_5s_pct) not in (int, float) or not 0 <= actual_5s_pct <= 100:
+                raise ValueError("5 秒完播率请填写 0 到 100 的百分数，或留空。")
+            val5 = round(float(actual_5s_pct), 2)
     ledger = load_ledger(data_dir)
     for row in _archive_rows(ledger, account_scope, track):
         if row.get("withdrawn_at") or _canonical_sha(row) != revision:
             continue
         value = round(float(actual_pct), 2)
-        if value == row["actual_pct"]:
+        same_2s = (value == row["actual_pct"])
+        same_5s = (val5 is _UNSET_5S) or (val5 == row.get("actual_5s_pct"))
+        if same_2s and same_5s:
             return False
         row["actual_pct"] = value
+        if val5 is not _UNSET_5S:
+            row["actual_5s_pct"] = val5
         row["corrected_at"] = _epoch_to_iso(_time.time())
         row["edit_count"] = row.get("edit_count", 0) + 1
         save_ledger(data_dir, ledger)
