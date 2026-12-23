@@ -2788,8 +2788,8 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 .tabs button[aria-current]{color:#fff;background:#303135;box-shadow:inset 0 0 0 1px #ffffff0a}
 #settings{color:#d4d5db;font-size:15px}
 #box.cutting{width:min(1250px,89%);padding-top:clamp(25px,5vh,62px)}
-#box.cutting .intro{text-align:left;display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px;margin-bottom:clamp(19px,3vh,36px)}
-#box.cutting h1{font-size:clamp(36px,3.45vw,54px);letter-spacing:-.025em;text-indent:0!important}
+#box.cutting .intro{text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px 20px;margin-bottom:clamp(19px,3vh,36px)}
+#box.cutting h1{grid-column:1/-1;font-size:clamp(36px,3.45vw,54px);letter-spacing:-.025em;text-indent:0!important}
 .cutting #lead{font-size:17px;color:#b8bbc0;margin:0;grid-row:2}
 .cutting #helpBar{grid-row:2;grid-column:2;font-size:14px;line-height:1.65;margin:0;color:#adafb7;gap:10px}
 .cutting #proof{color:#f1f1f4;min-height:26px}.cutting #proof:before{border:0}
@@ -3102,6 +3102,14 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 .audStage h2{margin:0 0 8px;font-size:21px;line-height:1.4;color:#fff}
 .audLead{margin:0 0 14px;font-size:15px;line-height:1.6;color:#f5d59c;font-weight:600}
 .hookSlice{background:#0c0d10;border:1px solid #ffffff1a;border-left:3px solid #f0c475;border-radius:12px;padding:12px 14px;margin:10px 0}
+.segDual{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.segBox{background:#0c0d10;border:1px solid #ffffff1a;border-left:3px solid #f0c475;border-radius:12px;padding:11px 13px}
+.segBox.s5{border-left-color:#5ec4ff}
+.segBox header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#b8bac4;margin-bottom:6px}
+.segBox header b{display:inline-flex;align-items:center;gap:6px;color:#fff;font-size:12.5px}
+.segBox blockquote{margin:0 0 6px;color:#fff;font-size:15.5px;line-height:1.5;font-weight:600}
+.segBox p{margin:0;font-size:12.5px;line-height:1.5;color:#aeb1bc}
+@media(max-width:760px){.segDual{grid-template-columns:1fr}}
 .hookSlice small{display:block;color:#a8aab5;font-size:12px;margin-bottom:5px}
 .hookSlice blockquote{margin:0;color:#fff;font-size:17px;line-height:1.55;font-weight:600}
 .audList{display:flex;flex-direction:column;gap:8px;margin:12px 0}
@@ -3182,7 +3190,7 @@ dialog h2{padding-right:31px;margin-bottom:16px}
         <label class="scVisual" data-icon="eye"><input id="scVisB" type="text" maxlength="600" aria-label="稿件 B 第一镜" placeholder="第一镜拍什么？选填"></label>
       </div>
     </div>
-    <div class="scContext"><div id="scAccount"></div><label id="scFullLabel"><input type="checkbox" id="scFull"> 读完完整稿件（防 3 秒截断半句话）</label></div>
+    <div class="scContext"><div id="scAccount"></div><label id="scFullLabel"><input type="checkbox" id="scFull"> 读完完整稿件（同时诊断 2–5 秒续看与后段兑现）</label></div>
     <details class="scriptGuard" id="scGuard" aria-label="带货约束与合规护栏">
       <summary>带货要求 · 选填</summary>
       <div class="guardGrid">
@@ -7470,7 +7478,7 @@ function mountShineStudio(auth) {
     el('recentPk').textContent=waiting?'选片记录 · '+waiting+' 条待核对':'回看选片记录';
     el('proof').hidden=!pk;
     el('demoBtn').hidden=!single||(tier===0&&!one);
-    el('why').textContent=pk?'并排回看前 2/5 秒免费 · 2s 官方选片需 Gemini；0–5s 双窗 PK 支持豆包 / Gemini（最多 2 次请求，可能收费）':tier===0?'无需密钥。只看历史，未满 5 条时固定显示 35%。':tier===1?'自备豆包密钥 · 仅读画面，试映 1 次，可能收费':'自备 Gemini 密钥 · 试映 1 次，可能收费';
+    el('why').textContent=pk?'并排回看免费 · 0–5s PK 支持豆包/Gemini · 最多 2 次请求':tier===0?'无需密钥。只看历史，未满 5 条时固定显示 35%。':tier===1?'自备豆包密钥 · 仅读画面，试映 1 次，可能收费':'自备 Gemini 密钥 · 试映 1 次，可能收费';
   }
 
 
@@ -8394,7 +8402,7 @@ function mountShineStudio(auth) {
     for(const t of tabs){if(mode===t)el(t).setAttribute('aria-current','page');else el(t).removeAttribute('aria-current')}
     guide(pk,single,loop,scr);el('box').className='wrap'+(single?' single':'')+(result?' finished':pk?' cutting':'');
     el('title').textContent=pk?'哪条开头更留人？':single?'单条试映':scr?'你的稿子，是自嗨，还是有人真的愿意听下去？':'让 Shine 更懂你的观众';
-    el('lead').textContent=pk?'支持前 2 秒与 0–5 秒双窗换序 PK。意见不一致就不推荐。':single?'没有旧片也能试。前 2 秒官方试映 + 可选 2–5 秒续看诊断。':scr?'先读前 3 秒，看看谁会想等下去，下一镜该拍什么。':'先选 5 条近期同类旧片，留得住人和容易划走的都选。下次试映，就能看新片比你平时高还是低。';
+    el('lead').textContent=pk?'支持前 2 秒与 0–5 秒双窗换序 PK。意见不一致就不推荐。':single?'没有旧片也能试。前 2 秒官方试映 + 可选 2–5 秒续看诊断。':scr?'按 0–2 秒停看 + 2–5 秒续看分段诊断，看谁会留下来、下一镜该拍什么。':'先选 5 条近期同类旧片，留得住人和容易划走的都选。下次试映，就能看新片比你平时高还是低。';
     el('verdict').hidden=el('feedback').hidden=!result||scr;
     el('work').hidden=loop||scr;el('review').hidden=!loop;el('scriptLab').hidden=!scr;
     el(scr?'scAccount':loop?'scopeHome':'tools').prepend(el('scope'));
@@ -9150,7 +9158,14 @@ function mountShineStudio(auth) {
           qbox.append(qgrid,node('p','🟢 过关　🟡 偏弱（不计过关）　🔴 踩坑劝退','scScoreFoot'));
           stage.append(qbox);
         }
-        if(scLastAi.first_3s_reaction)stage.append(node('p','第一反应 · '+scLastAi.first_3s_reaction,'audLead'));
+        if(scLastAi.window_0_2s_verdict||scLastAi.window_2_5s_verdict){
+          const segAi=node('div','','audDual');
+          const w2=node('div','','audCard');w2.append(node('b','0–2 秒停看诊断（防卖课 / 第一眼抓手）'),node('p',scLastAi.window_0_2s_verdict||scLastAi.first_3s_reaction||'—'));
+          const w5=node('div','','audCard');w5.append(node('b','2–5 秒续看诊断（同指标兑现 / 防掉崖）'),node('p',scLastAi.window_2_5s_verdict||scLastAi.full_arc_note||'—'));
+          segAi.append(w2,w5);stage.append(segAi);
+        }else if(scLastAi.first_3s_reaction){
+          stage.append(node('p','第一反应 · '+scLastAi.first_3s_reaction,'audLead'));
+        }
         const dual=node('div','','audDual');
         const c1=node('div','','audCard');c1.append(node('b','正好有这个需求，我在等什么？'),node('p',scLastAi.buyer_viewer||'—'));
         const c2=node('div','','audCard');c2.append(node('b','随手刷到，哪句话让我想划走？'),node('p',scLastAi.casual_viewer||'—'));
@@ -9184,21 +9199,29 @@ function mountShineStudio(auth) {
       const head=node('div','','scReviewHead');
       const rd=item.audience_local.readiness;
       const leftHead=node('div','','scReviewHead');
-      leftHead.append(node('small',title+'  ·  本机试读  /  约 '+sl.hook_3s_est_s+' 秒'));
+      leftHead.append(node('small',title+'  ·  本机分段试读  /  0–2s + 2–5s（全稿约 '+sl.est_total_s+' 秒）'));
       if(rd)leftHead.append(node('span',rd.label+'（'+rd.pass_count+'/'+rd.total+'）','scBadge '+(rd.tone||'yellow')));
       head.append(leftHead,editOpening(item));
       box.append(head);
-      const hs=node('div','','hookSlice');
-      if(d.include_body&&sl.rest_text){
-        hs.append(node('small','前 3 秒大概说到加亮处，AI 将读完完整稿件（共 '+sl.total_chars+' 字）'));
-        const bq=node('blockquote','');
-        bq.append(document.createTextNode('“'+sl.hook_3s_text));
-        const tail=node('span',sl.rest_text+'”');tail.style.color='#c8cad2';tail.style.fontWeight='400';
-        bq.append(tail);hs.append(bq);
+      const segs=item.audience_local.segments_2s_5s;
+      if(segs&&segs.seg_0_2s&&segs.seg_2_5s){
+        const sd=node('div','','segDual');
+        for(const [cls,sg] of [['',segs.seg_0_2s],[' s5',segs.seg_2_5s]]){
+          const sb=node('div','','segBox'+cls),sh=node('header',''),tb=node('b','');
+          tb.append(node('span','','scDot '+sg.status),document.createTextNode(sg.label));
+          sh.append(tb,node('span',sg.text?('约 '+sg.est_s+' 秒'):'待补充'));
+          sb.append(sh,node('blockquote',sg.text?('“'+sg.text+'”'):'（当前稿件未覆盖第 2–5 秒）'),node('p',sg.note));
+          sd.append(sb);
+        }
+        box.append(sd,node('p',item.audience_local.pulse,'audLead'));
+        if(sl.after_5s_text){
+          box.append(node('p',(d.include_body?'第 5 秒后正文（AI 将一并核对后段兑现）：':'第 5 秒后正文（勾选「读完完整稿件」可一并送审）：')+sl.after_5s_text.slice(0,70)+(sl.after_5s_text.length>70?'…':''),'hint'));
+        }
       }else{
+        const hs=node('div','','hookSlice');
         hs.append(node('blockquote','“'+sl.hook_3s_text+(sl.rest_text?'…':'')+'”'));
+        box.append(hs,node('p',item.audience_local.pulse,'audLead'));
       }
-      box.append(hs,node('p',item.audience_local.pulse,'audLead'));
       if(item.audience_local.checks&&item.audience_local.checks.length){
         const cg=node('div','','scChecks');
         for(const ck of item.audience_local.checks){

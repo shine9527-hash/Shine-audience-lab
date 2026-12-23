@@ -175,13 +175,7 @@ def _extract_first_sentence(text: str) -> str:
     return (parts[0] or "").strip()
 
 
-def slice_first_3s_hook(script: str, cps: float = SPEECH_CHARS_PER_SEC) -> dict[str, Any]:
-    """Estimate an opening by length, without looking ahead to a later sentence."""
-    clean = re.sub(r"\r\n?", "\n", (script or "").strip())
-    total_chars = _count_effective_chars(clean)
-    est_total_s = round(total_chars / max(cps, 1.0), 1)
-
-    target_chars = int(round(3.0 * cps))  # ~16-17 effective chars for 3.0s
+def _cut_index_at_chars(clean: str, target_chars: int) -> int:
     cut_idx = len(clean)
     seen = 0
     for idx, ch in enumerate(clean):
@@ -189,23 +183,50 @@ def slice_first_3s_hook(script: str, cps: float = SPEECH_CHARS_PER_SEC) -> dict[
             seen += 1
         if seen >= target_chars:
             cut_idx = idx + 1
-            # Include immediate punctuation, never another word.
+            # Do not slice in the middle of a decimal/percentage token like 1.5%
+            while cut_idx < len(clean) and clean[cut_idx] in ".%％0123456789":
+                cut_idx += 1
             while cut_idx < len(clean) and clean[cut_idx] in "，,。！？!?；;":
                 cut_idx += 1
             break
+    return cut_idx
 
-    hook_3s = clean[:cut_idx].strip()
-    rest_body = clean[cut_idx:].strip()
+
+def slice_first_3s_hook(script: str, cps: float = SPEECH_CHARS_PER_SEC) -> dict[str, Any]:
+    """Estimate 0-2s stop-scroll, 2-5s continuity, and legacy 3s opening slices by speaking speed."""
+    clean = re.sub(r"\r\n?", "\n", (script or "").strip())
+    total_chars = _count_effective_chars(clean)
+    est_total_s = round(total_chars / max(cps, 1.0), 1)
+
+    cut_2s = _cut_index_at_chars(clean, int(round(2.0 * cps)))  # ~11 effective chars
+    cut_3s = _cut_index_at_chars(clean, int(round(3.0 * cps)))  # ~16-17 effective chars
+    cut_5s = _cut_index_at_chars(clean, int(round(5.0 * cps)))  # ~27-28 effective chars
+
+    hook_3s = clean[:cut_3s].strip()
+    rest_body = clean[cut_3s:].strip()
+    seg_0_2s = clean[:cut_2s].strip()
+    seg_2_5s = clean[cut_2s:cut_5s].strip()
+    after_5s = clean[cut_5s:].strip()
+
     first_sent = _extract_first_sentence(clean)
     first_sent_chars = _count_effective_chars(first_sent)
     first_sent_s = round(first_sent_chars / max(cps, 1.0), 1)
     hook_chars = _count_effective_chars(hook_3s)
+    c_0_2 = _count_effective_chars(seg_0_2s)
+    c_2_5 = _count_effective_chars(seg_2_5s)
 
     return {
         "hook_3s_text": hook_3s,
         "hook_3s_chars": hook_chars,
         "hook_3s_est_s": round(hook_chars / max(cps, 1.0), 1),
         "rest_text": rest_body,
+        "seg_0_2s_text": seg_0_2s,
+        "seg_0_2s_chars": c_0_2,
+        "seg_0_2s_est_s": round(c_0_2 / max(cps, 1.0), 1),
+        "seg_2_5s_text": seg_2_5s,
+        "seg_2_5s_chars": c_2_5,
+        "seg_2_5s_est_s": round(c_2_5 / max(cps, 1.0), 1),
+        "after_5s_text": after_5s,
         "first_sentence": first_sent,
         "first_sentence_chars": first_sent_chars,
         "first_sentence_est_s": first_sent_s,
@@ -444,6 +465,37 @@ def _scan_single_script(
     else:
         readiness = {"tier": "tweak", "tone": "yellow", "label": "本机发现可优化点，建议微调", "pass_count": pass_count, "total": len(checks)}
 
+    seg_0_2 = sl["seg_0_2s_text"]
+    seg_2_5 = sl["seg_2_5s_text"]
+    early_pitch_re = re.compile(r"(?:免费开源|开源给|链接在|小黄车|评论区领|点赞收藏|私信我|关注我|报课|训练营|带货课)")
+    seg02_bad = bool(SLOW_FILLER_RE.search(seg_0_2) or LOW_QUALITY_CALLOUT_RE.search(seg_0_2) or HARD_SELL_CLICHE_RE.search(seg_0_2))
+    seg02_pull = bool(DIRECT_YOU_OR_TENSION_RE.search(seg_0_2))
+    seg25_pitch = bool(seg_2_5 and (HARD_SELL_CLICHE_RE.search(seg_2_5) or early_pitch_re.search(seg_2_5)))
+    segments_2s_5s = {
+        "seg_0_2s": {
+            "label": "0–2 秒停看段",
+            "est_s": sl["seg_0_2s_est_s"],
+            "text": seg_0_2,
+            "status": "fail" if seg02_bad else ("pass" if seg02_pull else "warn"),
+            "note": (
+                "前 2 秒命中寒暄/呼告或推销套话，容易第一眼触发防备划走。" if seg02_bad
+                else ("前 2 秒直接抛问题或反差，停看抓手较明确。" if seg02_pull
+                      else "前 2 秒陈述偏平，建议塞入具体痛点、反常识或直问。")
+            ),
+        },
+        "seg_2_5s": {
+            "label": "2–5 秒续看段",
+            "est_s": sl["seg_2_5s_est_s"],
+            "text": seg_2_5,
+            "status": "warn" if not seg_2_5 else ("fail" if seg25_pitch else "pass"),
+            "note": (
+                "目前只写到前 2 秒，建议补齐第 2–5 秒同指标兑现或反转，防第 3 秒掉崖。" if not seg_2_5
+                else ("第 2–5 秒太早切入推销/开源/引流话术，刚留住的路人最容易在这段划走。" if seg25_pitch
+                      else "第 2–5 秒已承接展开；开拍前核对它是否用同一指标直接验证前 2 秒承诺。")
+            ),
+        },
+    }
+
     return {
         "slice": sl,
         "visual_idea": vis_text,
@@ -453,6 +505,7 @@ def _scan_single_script(
             "strengths": audience_strengths,
             "readiness": readiness,
             "checks": checks,
+            "segments_2s_5s": segments_2s_5s,
         },
         "compliance": {
             "red": red_hits,
@@ -513,8 +566,10 @@ def _format_constraints_summary(category: str, constraints: dict[str, Any]) -> s
 def _opening(item, full=False):
     sl = item["slice"]
     data = {"first_3s_spoken": sl["hook_3s_text"], "first_3s_est_s": sl["hook_3s_est_s"],
+            "seg_0_2s_spoken": sl["seg_0_2s_text"],
             "first_frame_visual_idea": item["visual_idea"]}
     if full:
+        data["seg_2_5s_spoken"] = sl["seg_2_5s_text"]
         data["rest_of_script"] = sl["rest_text"]
     return data
 
@@ -857,7 +912,9 @@ def call_ai_script_solo(
         + '"pain_point":{"status":"pass"或"warn"或"fail","note":"35字内：击中真实痛点了吗"},'
         + '"truly_cares":{"status":"pass"或"warn"或"fail","note":"35字内：这事用户真的关心吗"},'
         + '"counter_intuitive":{"status":"pass"或"warn"或"fail","note":"35字内：有让人眼前一亮的反常识吗"}},'
-        + '"first_3s_reaction":"65字内陌生路人听完前3秒的模拟想法",'
+        + '"window_0_2s_verdict":"55字内专门诊断0–2秒停看：第一眼能不能秒懂、有没有卖课/吹牛警报",'
+        + '"window_2_5s_verdict":"55字内专门诊断2–5秒续看：有没有用同一指标接住前2秒承诺，还是跨指标跳戏/过早推销",'
+        + '"first_3s_reaction":"65字内陌生路人听完开头的模拟想法",'
         + '"buyer_viewer":"55字内刚需/目标观众：我在等什么、现在给够了吗",'
         + '"casual_viewer":"55字内纯刷屏路人：像不像广告/卖课、哪句最容易划走",'
         + '"authentic_vs_ad":"55字内结合可见细节说哪里可信、哪里还缺证据",'
@@ -893,6 +950,8 @@ def call_ai_script_solo(
         "verdict_headline": _s("verdict_headline", 80),
         "audience_score": aud_score,
         "five_questions": five_q,
+        "window_0_2s_verdict": _s("window_0_2s_verdict", 130) or _s("first_3s_reaction", 130),
+        "window_2_5s_verdict": _s("window_2_5s_verdict", 130) or _s("full_arc_note", 130),
         "first_3s_reaction": _s("first_3s_reaction", 140),
         "buyer_viewer": _s("buyer_viewer", 130),
         "casual_viewer": _s("casual_viewer", 130),
