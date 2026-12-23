@@ -3040,8 +3040,10 @@ def make_visual_strip_jpg(
 
 
 _FORBIDDEN_PRED_PCT_RE = re.compile(
-    r"(?:预计|预测|估计|大概|大概率|能看满|看满|留到|留存|完播|跳出|划走|留人|爆款|爆火|概率).{0,16}\d+(?:\.\d+)?\s*[%％]|"
-    r"\d+(?:\.\d+)?\s*[%％].{0,10}(?:观众|路人|人会|人留|人划|留存|完播|跳出|划走|留人|爆款|概率)"
+    r"(?:预计|预测|估计|大概|大概率|将达|达到|会是|能看满|看满|留到|留存|完播|跳出|划走|留人|爆款|爆火|概率).{0,16}(?:\d+(?:\.\d+)?\s*[%％]|百分之[零一二三四五六七八九十百点\d]+)|"
+    r"(?:\d+(?:\.\d+)?\s*[%％]|百分之[零一二三四五六七八九十百点\d]+).{0,10}(?:观众|路人|人会|人留|人划|留存|完播|跳出|划走|留人|爆款|概率)|"
+    r"(?:[一二三四五六七八九两半]|十)成(?:左右|以上|以下|多|的)?(?:观众|路人|人|会看|能看|看完|留|划|跳)|"
+    r"(?:预计|预测|估计|大概|将有|会有|有).{0,8}(?:[一二三四五六七八九两半]|十)成.{0,8}(?:看|留|划|跳|完播|留存)"
 )
 
 
@@ -3073,6 +3075,7 @@ def call_continuity_2_5s(
     strip_5s_jpg: bytes | None = None,
     source_has_audio: bool = False,
     timeout: float = 90.0,
+    attempt_counter: list[int] | None = None,
 ) -> dict:
     """Single-clip 0-5s / 2-5s continuity diagnosis for 5s completion rate (Gemini native or Doubao 10-frame strip)."""
     if not api_key or not api_key.strip():
@@ -3117,6 +3120,8 @@ def call_continuity_2_5s(
                 "thinkingConfig": {"thinkingBudget": 1024},
             },
         }
+        if attempt_counter is not None:
+            attempt_counter[0] += 1
         res = _http_post_json(url, payload, {}, timeout=timeout)
         cands = res.get("candidates") or []
         parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
@@ -3141,6 +3146,8 @@ def call_continuity_2_5s(
         }
         if "doubao-seed-2-" in model:
             payload["reasoning_effort"] = "minimal"
+        if attempt_counter is not None:
+            attempt_counter[0] += 1
         res = _http_post_json(url, payload, {"Authorization": f"Bearer {api_key.strip()}"}, timeout=timeout)
         txt = str((((res.get("choices") or [{}])[0].get("message") or {}).get("content")) or "")
         modality = "vision_10frame_strip_5s_no_audio"
@@ -3219,6 +3226,7 @@ def call_pk_5s_swapped_pair(
     has_audio_b: bool = False,
     gepa_criteria: list[str] | None = None,
     timeout: float = 90.0,
+    attempt_counter: list[int] | None = None,
 ) -> dict:
     """2-call strictly order-swapped (A->B and B->A) 0-5s dual-window PK (Gemini native or Doubao 10-frame strip)."""
     if not api_key or not api_key.strip():
@@ -3267,6 +3275,8 @@ def call_pk_5s_swapped_pair(
                     "thinkingConfig": {"thinkingBudget": 1024},
                 },
             }
+            if attempt_counter is not None:
+                attempt_counter[0] += 1
             res = _http_post_json(url, payload, {}, timeout=timeout)
             cands = res.get("candidates") or []
             parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
@@ -3292,6 +3302,8 @@ def call_pk_5s_swapped_pair(
             }
             if "doubao-seed-2-" in model:
                 payload["reasoning_effort"] = "minimal"
+            if attempt_counter is not None:
+                attempt_counter[0] += 1
             res = _http_post_json(url, payload, {"Authorization": f"Bearer {api_key.strip()}"}, timeout=timeout)
             txt = str((((res.get("choices") or [{}])[0].get("message") or {}).get("content")) or "")
 

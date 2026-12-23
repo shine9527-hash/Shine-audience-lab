@@ -2036,33 +2036,47 @@ def handle(h, route: str, n: int, get):
                         ) + "最多 1 次请求，可能计费，不修改前两秒官方账本。",
                     })
                 if inflight_key in running:
-                    raise _HttpError(409, "正在执行相同素材的前五秒续看诊断，请稍候，未重复发送请求。", err_code="five_sec_in_flight")
+                    raise _HttpError(
+                        409,
+                        "正在执行相同素材的前五秒续看诊断，请稍候，未重复发送请求。",
+                        err_code="five_sec_in_flight",
+                        extra={"attempted_requests": 0, "may_have_billed": False, "destination_host": dest_host, "call_status": "rejected_before_send"},
+                    )
                 ptok = str(body.get("preview_token") or "").strip()
                 rec_tok = previews.pop(ptok, None) if ptok else None
                 if not rec_tok or rec_tok[0] != sig or rec_tok[1] <= now_ts or body.get("consent") != "diagnose-5s-once":
-                    raise _HttpError(409, "预览已过期或参数变化，请重新预览确认。", err_code="preview_token_mismatch")
+                    raise _HttpError(
+                        409,
+                        "预览已过期或参数变化，请重新预览确认。",
+                        err_code="preview_token_mismatch",
+                        extra={"attempted_requests": 0, "may_have_billed": False, "destination_host": dest_host, "call_status": "rejected_before_send"},
+                    )
                 frozen_bytes, frozen_aud = rec_tok[2], rec_tok[3]
                 running.add(inflight_key)
+            attempts = [0]
             try:
                 card_5s = mm_engine.call_continuity_2_5s(
                     key, provider=provider, model=model, base_url=base_url,
                     mp4_5s_bytes=(frozen_bytes if use_gemini else None),
                     strip_5s_jpg=(None if use_gemini else frozen_bytes),
                     source_has_audio=frozen_aud,
+                    attempt_counter=attempts,
                 )
             except Exception as exc:
+                att_n = attempts[0]
+                billed = att_n > 0
                 if isinstance(exc, TimeoutError) or "超时" in str(exc):
                     raise _HttpError(
                         504,
-                        "前五秒续看诊断超时，服务商可能已计费。没有自动重试。",
+                        "前五秒续看诊断超时，服务商可能已计费。没有自动重试。" if billed else "前五秒续看诊断未发出即中断，未产生调用。",
                         err_code="five_sec_timeout",
-                        extra={"attempted_requests": 1, "may_have_billed": True, "destination_host": dest_host},
+                        extra={"attempted_requests": att_n, "may_have_billed": billed, "destination_host": dest_host, "call_status": "timeout"},
                     ) from None
                 raise _HttpError(
                     502,
-                    "前五秒续看诊断未完成，服务商可能已计费。没有自动重试。",
+                    "前五秒续看诊断未完成，服务商可能已计费。没有自动重试。" if billed else "前五秒续看诊断未发出请求即失败，未产生调用。",
                     err_code="five_sec_provider_error",
-                    extra={"attempted_requests": 1, "may_have_billed": True, "destination_host": dest_host},
+                    extra={"attempted_requests": att_n, "may_have_billed": billed, "destination_host": dest_host, "call_status": "provider_error"},
                 ) from None
             finally:
                 with lock:
@@ -2071,14 +2085,17 @@ def handle(h, route: str, n: int, get):
                 dash = loop_memory.get_loop_dashboard(t.DATA, account_scope=scope, track=trk)
             return h.send({
                 "dry_run": False,
+                "op_id": secrets.token_hex(6),
+                "call_status": "ok",
                 "opening_sha16": op16,
                 "sent_payload_sha": sent_sha,
                 "destination_host": dest_host,
                 "is_custom_endpoint": is_custom_ep,
                 "five_sec_card": card_5s,
                 "five_sec_summary": dash.get("five_sec_summary"),
-                "attempted_requests": 1,
-                "outbound_calls": 1,
+                "attempted_requests": attempts[0],
+                "may_have_billed": attempts[0] > 0,
+                "outbound_calls": attempts[0],
             })
         if route == "/personal/pk/compare-5s":
             body = _read_json(h, n, limit=32768)
@@ -2155,7 +2172,8 @@ def handle(h, route: str, n: int, get):
                 raise _HttpError(400, msg_same, err_code="equivalent_5s_inputs")
             modality = ("native_video_5s" if use_gemini else "vision_10frame_strip_5s_no_audio")
             sig = (scope, trk, provider, model, endpoint, modality, sent_sha_a, sent_sha_b, key)
-            inflight_key = ("compare-5s", scope, trk, provider, model, endpoint, sent_sha_a, sent_sha_b)
+            pair_unordered = tuple(sorted((sent_sha_a, sent_sha_b)))
+            inflight_key = ("compare-5s", scope, trk, provider, model, endpoint, pair_unordered)
             with lock:
                 st = _state(h)
                 previews = st.setdefault("pk5s_previews", {})
@@ -2190,21 +2208,32 @@ def handle(h, route: str, n: int, get):
                         ) + "可能计费，没有自动重试，不写入前两秒官方账本。",
                     })
                 if inflight_key in running:
-                    raise _HttpError(409, "正在执行相同素材的前五秒双窗选片，请稍候，未重复发送请求。", err_code="five_sec_in_flight")
+                    raise _HttpError(
+                        409,
+                        "同一组视频正在进行前五秒双窗比较，请稍候，未重复发送请求。",
+                        err_code="five_sec_in_flight",
+                        extra={"attempted_requests": 0, "may_have_billed": False, "destination_host": dest_host, "call_status": "rejected_before_send"},
+                    )
                 ptok = str(body.get("preview_token") or "").strip()
                 rec_tok = previews.pop(ptok, None) if ptok else None
                 if not rec_tok or rec_tok[0] != sig or rec_tok[1] <= now_ts or body.get("consent") != "pk-5s-once":
-                    raise _HttpError(409, "预览已过期或参数变化，请重新预览确认。", err_code="preview_token_mismatch")
+                    raise _HttpError(
+                        409,
+                        "预览已过期或参数变化，请重新预览确认。",
+                        err_code="preview_token_mismatch",
+                        extra={"attempted_requests": 0, "may_have_billed": False, "destination_host": dest_host, "call_status": "rejected_before_send"},
+                    )
                 fr_a, fr_b, fr_aud_a, fr_aud_b, fr_sha_a, fr_sha_b = rec_tok[2], rec_tok[3], rec_tok[4], rec_tok[5], rec_tok[6], rec_tok[7]
                 running.add(inflight_key)
+            attempts = [0]
             try:
                 raw_5s = mm_engine.call_pk_5s_swapped_pair(
                     key, provider=provider, model=model, base_url=base_url,
                     mp4_a_5s=(fr_a if use_gemini else None), mp4_b_5s=(fr_b if use_gemini else None),
                     strip_a_5s=(None if use_gemini else fr_a), strip_b_5s=(None if use_gemini else fr_b),
                     has_audio_a=fr_aud_a, has_audio_b=fr_aud_b,
+                    attempt_counter=attempts,
                 )
-                # P0-1: Dedup strictly by THIS 5s sent-payload identity (NEVER 2s opening_sha16!)
                 comb = mm_engine.combine_swapped_pk(
                     float(raw_5s["p_a_when_first"]), float(raw_5s["p_b_when_first"]),
                     id_a="A", id_b="B",
@@ -2213,32 +2242,38 @@ def handle(h, route: str, n: int, get):
                     window_label="前 5 秒",
                 )
             except Exception as exc:
+                att_n = attempts[0]
+                billed = att_n > 0
                 if isinstance(exc, TimeoutError) or "超时" in str(exc):
                     raise _HttpError(
                         504,
-                        "前五秒双窗选片超时，服务商可能已计费。没有自动重试。",
+                        f"前五秒双窗选片超时（已尝试 {att_n} 次请求），服务商可能已计费。没有自动重试。" if billed else "前五秒双窗选片未发出请求即中断，未产生调用。",
                         err_code="five_sec_pk_timeout",
-                        extra={"attempted_requests": 2, "may_have_billed": True, "destination_host": dest_host},
+                        extra={"attempted_requests": att_n, "may_have_billed": billed, "destination_host": dest_host, "call_status": "timeout"},
                     ) from None
                 raise _HttpError(
                     502,
-                    "前五秒双窗选片未完成，服务商可能已计费。没有自动重试。",
+                    f"前五秒双窗选片未完成（已尝试 {att_n} 次请求），服务商可能已计费。没有自动重试。" if billed else "前五秒双窗选片未发出请求即失败，未产生调用。",
                     err_code="five_sec_pk_error",
-                    extra={"attempted_requests": 2, "may_have_billed": True, "destination_host": dest_host},
+                    extra={"attempted_requests": att_n, "may_have_billed": billed, "destination_host": dest_host, "call_status": "provider_error"},
                 ) from None
             finally:
                 with lock:
                     (_state(h).get("five_sec_running") or set()).discard(inflight_key)
             return h.send({
                 "dry_run": False,
+                "op_id": secrets.token_hex(6),
+                "call_status": "ok",
                 "sent_payload_sha_a": fr_sha_a,
                 "sent_payload_sha_b": fr_sha_b,
                 "destination_host": dest_host,
                 "is_custom_endpoint": is_custom_ep,
                 "official_recommendation": bool(comb.get("verdict") == "decided"),
-                "attempted_requests": 2,
+                "attempted_requests": attempts[0],
+                "may_have_billed": attempts[0] > 0,
                 **comb,
                 **raw_5s,
+                "outbound_calls": attempts[0],
             })
         if route == "/personal/pk/compare":
             # Hero Pillar 1 (Codex R100 P0-A/P0-B/P0-C/P1 Hardened:

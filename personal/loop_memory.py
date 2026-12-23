@@ -1431,8 +1431,8 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
     opening_diagnosis.update(cohort_count=len(cohorts), cohort_tier=next(
         (x.get("tier") for x in selected.values()), None))
 
-    # v1.4.0 (P1-2 & P1-3 hardened): Order-invariant, config-scoped 5s completion & 2s->5s survival summary.
-    five_cohorts: dict[tuple[str, str, bool], dict[str, tuple[tuple[str, str], dict]]] = {}
+    # v1.4.0 (Codex P1-2, P1-3, P1-4 hardened): Order-invariant, exact-config-scoped 5s completion & 2s->5s survival summary.
+    five_cohorts: dict[tuple[str, str, str, bool, str], dict[str, tuple[tuple[str, str], dict]]] = {}
     for row in (imported_refs + official_settled):
         op = str(row.get("opening_sha16") or "").lower()
         v5 = _valid_pct_num(row.get("actual_5s_pct"))
@@ -1440,17 +1440,23 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
         if not op or v5 is None or v2 is None:
             continue
         f2, f5 = round(v2, 2), round(v5, 2)
-        cfg_key = (str(row.get("tier") or ""), str(row.get("modality") or ""), bool(row.get("source_has_audio")))
+        cfg_key = (
+            str(row.get("tier") or ""),
+            str(row.get("model_id") or ""),
+            str(row.get("modality") or ""),
+            bool(row.get("source_has_audio")),
+            str(row.get("bank_sha") or ""),
+        )
         ts_key = (
             str(row.get("corrected_at") or row.get("settled_at") or row.get("imported_at") or ""),
             str(row.get("ticket_id") or row.get("id") or _canonical_sha(row)),
         )
-        max_5s = 100.0 - f2
-        if f2 >= 100.0:
-            compatible = (f5 == 0.0)
-            surv = None
-        elif f5 > max_5s + 0.5:
+        max_5s = round(100.0 - f2, 4)
+        if f5 > max_5s + 0.05:
             compatible = False
+            surv = None
+        elif max_5s < 0.5:
+            compatible = True
             surv = None
         else:
             compatible = True
@@ -1467,15 +1473,17 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
         if prev is None or ts_key >= prev[0]:
             bucket[op] = (ts_key, entry)
 
-    def _summarize_five_cohort(cfg_key: tuple[str, str, bool], bucket: dict[str, tuple[tuple[str, str], dict]]) -> dict:
+    def _summarize_five_cohort(cfg_key: tuple[str, str, str, bool, str], bucket: dict[str, tuple[tuple[str, str], dict]]) -> dict:
         rows_all = [item[1] for _, item in sorted(bucket.items())]
         rows_ok = [x for x in rows_all if x["compatible"]]
         rows_bad = [x for x in rows_all if not x["compatible"]]
         surv_vals = [x["survival_2s_to_5s_pct"] for x in rows_ok if x["survival_2s_to_5s_pct"] is not None]
         return {
             "tier": cfg_key[0],
-            "modality": cfg_key[1],
-            "source_has_audio": cfg_key[2],
+            "model_id": cfg_key[1],
+            "modality": cfg_key[2],
+            "source_has_audio": cfg_key[3],
+            "bank_sha": cfg_key[4] or None,
             "n_with_5s": len(rows_all),
             "n_valid_5s": len(rows_ok),
             "n_valid_survival": len(surv_vals),
@@ -1489,18 +1497,19 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
         }
 
     cohort_summaries = [_summarize_five_cohort(k, b) for k, b in sorted(five_cohorts.items())]
-    cohort_summaries.sort(key=lambda s: (-s["n_valid_5s"], -s["n_with_5s"], s["tier"], s["modality"], s["source_has_audio"]))
+    cohort_summaries.sort(key=lambda s: (-s["n_valid_5s"], -s["n_with_5s"], s["tier"], s["model_id"], s["modality"], s["source_has_audio"], s["bank_sha"] or ""))
     primary_5s = cohort_summaries[0] if cohort_summaries else {
-        "tier": None, "modality": None, "source_has_audio": None,
+        "tier": None, "model_id": None, "modality": None, "source_has_audio": None, "bank_sha": None,
         "n_with_5s": 0, "n_valid_5s": 0, "n_valid_survival": 0, "n_incompatible_5s": 0,
         "ready_for_5s_ref": False, "mean_5s_pct": None, "mean_2s_pct": None,
         "mean_2s_to_5s_survival_pct": None, "best_5s": None, "worst_5s": None,
     }
     five_sec_summary = {
         **primary_5s,
+        "label_basis": "largest_homogeneous_cohort",
         "cohort_count": len(cohort_summaries),
         "total_recorded_across_configs": sum(s["n_with_5s"] for s in cohort_summaries),
-        "weighting_note": "各作品等权平均（无播放量加权），仅作本号历史对照，不参与 AI 单条评分。",
+        "weighting_note": "各作品等权平均（无播放量加权），按样本最多的同配置分组展示，仅作本号历史对照，不参与 AI 单条评分。",
     }
 
     return {

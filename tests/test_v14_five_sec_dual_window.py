@@ -258,6 +258,38 @@ class TestV14UnitContracts(unittest.TestCase):
             self.assertFalse(fs2["ready_for_5s_ref"])
             self.assertEqual(fs2["n_valid_5s"], 3)  # Largest single cohort has 3 valid clips
 
+            # Codex R2 P1-4: Tiny denominator anomaly 99.99 / 0.50 MUST be rejected as incompatible (NOT 100% survival!)
+            # and 100 / 0 is valid 5s record with survival=None (not fake 100%)
+            loop_memory.import_history_references(
+                data_dir, account_scope="acctTiny", track="talk", tier="tier1_local",
+                model_id="local_fixed", modality="local_only", source_has_audio=False, bank_sha=None,
+                items=[
+                    {"opening_sha16": f"000000000000010{i}", "actual_pct": 99.99, "actual_5s_pct": 0.50, "confirmed_24h": True}
+                    for i in range(5)
+                ],
+            )
+            dash_tiny = loop_memory.get_loop_dashboard(data_dir, account_scope="acctTiny", track="talk")
+            fs_t = dash_tiny["five_sec_summary"]
+            self.assertEqual(fs_t["n_valid_5s"], 0)
+            self.assertEqual(fs_t["n_incompatible_5s"], 5)
+            self.assertFalse(fs_t["ready_for_5s_ref"])
+            self.assertIsNone(fs_t["mean_2s_to_5s_survival_pct"])
+
+            # Codex R2 P1-3: Same tier/audio but DIFFERENT model_id/bank_sha MUST stay separate cohorts
+            loop_memory.import_history_references(
+                data_dir, account_scope="acctCfg", track="talk", tier="tier2_multimodal",
+                model_id="model_A", modality="vision_6frame", source_has_audio=False, bank_sha="bank1",
+                items=[{"opening_sha16": f"000000000000020{i}", "actual_pct": 30.0, "actual_5s_pct": 50.0, "vec": [0.5] * 18, "confirmed_24h": True} for i in range(3)],
+            )
+            loop_memory.import_history_references(
+                data_dir, account_scope="acctCfg", track="talk", tier="tier2_multimodal",
+                model_id="model_B", modality="vision_6frame", source_has_audio=False, bank_sha="bank2",
+                items=[{"opening_sha16": f"000000000000030{i}", "actual_pct": 30.0, "actual_5s_pct": 50.0, "vec": [0.5] * 18, "confirmed_24h": True} for i in range(2)],
+            )
+            dash_cfg = loop_memory.get_loop_dashboard(data_dir, account_scope="acctCfg", track="talk")
+            self.assertEqual(dash_cfg["five_sec_summary"]["cohort_count"], 2)
+            self.assertFalse(dash_cfg["five_sec_summary"]["ready_for_5s_ref"])
+
             # P1-9: Late settlement (>90000s) preserves actual_5s_pct in late_archive, NOT in official/five_sec_summary
             pub_ts = time.time() - 95000.0
             tix = loop_memory.record_prepublish(
@@ -311,11 +343,30 @@ class TestV14UnitContracts(unittest.TestCase):
             res_ok = script_lab.call_ai_script_solo("fake-key", local_analysis=an_short)
         self.assertTrue(res_ok["window_2_5s_is_suggestion"])
 
-        for bad_headline in ("这条预计完播率43%", "跳出67%", "预计能看满五秒的有81%"):
+        for bad_headline in (
+            "这条预计完播率43%",
+            "跳出67%",
+            "预计能看满五秒的有81%",
+            "这条的完播率会是43%",
+            "完播率将达百分之八十一",
+            "这条有八成观众会看完",
+        ):
             bad = dict(base_ai, verdict_headline=bad_headline)
             with mock.patch.object(script_lab, "_call_text_llm_json", return_value=bad):
                 with self.assertRaises(ValueError, msg=f"Should reject: {bad_headline}"):
                     script_lab.call_ai_script_solo("fake-key", local_analysis=an_short)
+
+        # Codex R2 P1-2: "别划走，这件外套折扣43%" MUST still reject "这条的完播率会是43%"!
+        an_disc = script_lab.analyze_script_local({
+            "mode": "solo", "include_body": True,
+            "script_a": "别划走，这件外套折扣43%，直接看面料细节。",
+            "visual_a": "手摸面料",
+        })
+        for bad_h in ("这条的完播率会是43%", "完播率将达百分之八十一", "这条有八成观众会看完"):
+            bad = dict(base_ai, verdict_headline=bad_h)
+            with mock.patch.object(script_lab, "_call_text_llm_json", return_value=bad):
+                with self.assertRaises(ValueError, msg=f"Discount cross-bind should reject: {bad_h}"):
+                    script_lab.call_ai_script_solo("fake-key", local_analysis=an_disc)
 
 
 @unittest.skipUnless(HAS_FFMPEG, "requires ffmpeg/ffprobe")
@@ -438,9 +489,9 @@ class TestV14HttpEndToEnd(unittest.TestCase):
             })
             self.assertEqual(c_str, 400)
 
-            # P0-3: Timeout 504 preserves exact Chinese billing warning (NOT overwritten by sanitizer!)
+            # P0-3: Timeout 504 at real HTTP exit preserves exact Chinese billing warning & attempted_requests=1
             _, pv = self._req("/personal/mm/diagnose-5s", {"stage_id": da["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True})
-            with mock.patch.object(mm_engine, "call_continuity_2_5s", side_effect=TimeoutError("read timed out")):
+            with mock.patch.object(mm_engine, "_http_post_json", side_effect=TimeoutError("read timed out")):
                 c_504, d_504 = self._req("/personal/mm/diagnose-5s", {
                     "stage_id": da["stage_id"], "account_scope": "u14", "track": "talk",
                     "dry_run": False, "preview_token": pv["preview_token"], "consent": "diagnose-5s-once"
@@ -457,17 +508,20 @@ class TestV14HttpEndToEnd(unittest.TestCase):
             release = threading.Event()
             calls = {"n": 0}
 
-            def _slow_diag(*args, **kwargs):
+            def _slow_diag_http(*args, **kwargs):
                 calls["n"] += 1
                 entered.set()
                 release.wait(timeout=5.0)
                 return {
-                    "schema": "shine-5s-continuity-v1", "model": "doubao", "provider": "openai_compat",
-                    "modality": "vision_10frame_strip_5s_no_audio", "audio_observed": False, "audio_note": "仅看画面",
-                    "verdict_headline": "接住", "hook_expectation_0_2s": "等", "what_happens_2_5s": "演",
-                    "drop_risk_moment": "无", "one_line_fix_2_5s": "保留",
-                    "score": {"overall_10": 8.0, "scale": 10, "tier": "ready", "tone": "green", "label": "好", "capped_by_shortboard": False, "dims": []},
-                    "outbound_calls": 1,
+                    "choices": [{
+                        "message": {
+                            "content": json.dumps({
+                                "verdict_headline": "接住", "hook_expectation_0_2s": "等", "what_happens_2_5s": "演",
+                                "drop_risk_moment": "无", "one_line_fix_2_5s": "保留",
+                                "scores": {"same_metric_payoff": 8, "wait_vs_doubt": 8, "no_early_pitch": 8, "visual_continuity": 8},
+                            }, ensure_ascii=False)
+                        }
+                    }]
                 }
 
             res_box = {}
@@ -477,7 +531,7 @@ class TestV14HttpEndToEnd(unittest.TestCase):
                     "dry_run": False, "preview_token": tok, "consent": "diagnose-5s-once"
                 })
 
-            with mock.patch.object(mm_engine, "call_continuity_2_5s", side_effect=_slow_diag):
+            with mock.patch.object(mm_engine, "_http_post_json", side_effect=_slow_diag_http):
                 t1 = threading.Thread(target=_worker, args=("r1", pv1["preview_token"]))
                 t1.start()
                 self.assertTrue(entered.wait(timeout=3.0))
@@ -489,8 +543,80 @@ class TestV14HttpEndToEnd(unittest.TestCase):
 
             self.assertEqual(calls["n"], 1)
             self.assertEqual(res_box["r1"][0], 200)
+            self.assertEqual(res_box["r1"][1].get("attempted_requests"), 1)
             self.assertEqual(res_box["r2"][0], 409)
             self.assertEqual(res_box["r2"][1].get("code"), "five_sec_in_flight")
+            self.assertEqual(res_box["r2"][1].get("attempted_requests"), 0)
+            self.assertFalse(res_box["r2"][1].get("may_have_billed"))
+
+            # Codex R2 P0-1: Expired/invalid preview token returns 409 with attempted_requests=0, may_have_billed=False
+            c_exp, d_exp = self._req("/personal/mm/diagnose-5s", {
+                "stage_id": da["stage_id"], "account_scope": "u14", "track": "talk",
+                "dry_run": False, "preview_token": "expired_or_invalid_tok", "consent": "diagnose-5s-once"
+            })
+            self.assertEqual(c_exp, 409)
+            self.assertEqual(d_exp.get("attempted_requests"), 0)
+            self.assertFalse(d_exp.get("may_have_billed"))
+
+            # Codex R2 P0-1: PK Pass-1 timeout reports attempted_requests=1 (NOT 2!); Pass-2 timeout reports 2!
+            _, db = self._req("/personal/pk/stage", self.clip_b.read_bytes(), content_type="application/octet-stream", x_fields="account_scope=u14&track=talk&ext=mp4&include_5s=1")
+            _, pkp1 = self._req("/personal/pk/compare-5s", {"stage_a": da["stage_id"], "stage_b": db["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True})
+            with mock.patch.object(mm_engine, "_http_post_json", side_effect=TimeoutError("pass 1 timeout")):
+                c_p1, d_p1 = self._req("/personal/pk/compare-5s", {
+                    "stage_a": da["stage_id"], "stage_b": db["stage_id"], "account_scope": "u14", "track": "talk",
+                    "dry_run": False, "preview_token": pkp1["preview_token"], "consent": "pk-5s-once"
+                })
+            self.assertEqual(c_p1, 504, d_p1)
+            self.assertEqual(d_p1.get("attempted_requests"), 1)
+            self.assertTrue(d_p1.get("may_have_billed"))
+
+            _, pkp2 = self._req("/personal/pk/compare-5s", {"stage_a": da["stage_id"], "stage_b": db["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True})
+            ok_pass1 = {"choices": [{"message": {"content": json.dumps({"p_first_better": 0.7, "diff_reason": "A更稳", "first_ad_alarm": 2, "second_ad_alarm": 7, "first_payoff_2_5s": 8, "second_payoff_2_5s": 4, "first_summary": "好", "second_summary": "差", "first_edit_tip": "留", "second_edit_tip": "改"}, ensure_ascii=False)}}]}
+            with mock.patch.object(mm_engine, "_http_post_json", side_effect=[ok_pass1, TimeoutError("pass 2 timeout")]):
+                c_p2, d_p2 = self._req("/personal/pk/compare-5s", {
+                    "stage_a": da["stage_id"], "stage_b": db["stage_id"], "account_scope": "u14", "track": "talk",
+                    "dry_run": False, "preview_token": pkp2["preview_token"], "consent": "pk-5s-once"
+                })
+            self.assertEqual(c_p2, 504, d_p2)
+            self.assertEqual(d_p2.get("attempted_requests"), 2)
+            self.assertTrue(d_p2.get("may_have_billed"))
+
+            # Codex R2 P1-1: Reverse-order concurrent PK (A,B) vs (B,A) blocks 2nd with 409 (only 2 total calls, NOT 4!)
+            _, pk_ab = self._req("/personal/pk/compare-5s", {"stage_a": da["stage_id"], "stage_b": db["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True})
+            _, pk_ba = self._req("/personal/pk/compare-5s", {"stage_a": db["stage_id"], "stage_b": da["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True})
+            ent_pk = threading.Event()
+            rel_pk = threading.Event()
+            pk_http_calls = {"n": 0}
+
+            def _slow_pk_http(*args, **kwargs):
+                pk_http_calls["n"] += 1
+                ent_pk.set()
+                rel_pk.wait(timeout=5.0)
+                return ok_pass1
+
+            pk_box = {}
+            def _pk_worker(tag, sa, sb, tok):
+                pk_box[tag] = self._req("/personal/pk/compare-5s", {
+                    "stage_a": sa, "stage_b": sb, "account_scope": "u14", "track": "talk",
+                    "dry_run": False, "preview_token": tok, "consent": "pk-5s-once"
+                })
+
+            with mock.patch.object(mm_engine, "_http_post_json", side_effect=_slow_pk_http):
+                tp1 = threading.Thread(target=_pk_worker, args=("ab", da["stage_id"], db["stage_id"], pk_ab["preview_token"]))
+                tp1.start()
+                self.assertTrue(ent_pk.wait(timeout=3.0))
+                tp2 = threading.Thread(target=_pk_worker, args=("ba", db["stage_id"], da["stage_id"], pk_ba["preview_token"]))
+                tp2.start()
+                tp2.join(timeout=5.0)
+                rel_pk.set()
+                tp1.join(timeout=5.0)
+
+            self.assertEqual(pk_http_calls["n"], 2)
+            self.assertEqual(pk_box["ab"][0], 200)
+            self.assertEqual(pk_box["ba"][0], 409)
+            self.assertEqual(pk_box["ba"][1].get("code"), "five_sec_in_flight")
+            self.assertEqual(pk_box["ba"][1].get("attempted_requests"), 0)
+            self.assertFalse(pk_box["ba"][1].get("may_have_billed"))
 
 
 if __name__ == "__main__":

@@ -796,44 +796,51 @@ def _average_score_maps(m1: dict[str, float] | None, m2: dict[str, float] | None
 
 
 _FORBIDDEN_AI_TEXT_RE = re.compile(
-    r"(?:预计|预测|估计|大概|大概率|能看满|看满|留到|爆款|爆火|爆的|跳出|划走|留存|完播|留人|概率).{0,16}\d+(?:\.\d+)?\s*[%％]|"
-    r"\d+(?:\.\d+)?\s*[%％].{0,10}(?:观众|路人|人会|人留|人划|爆款|跳出|划走|留存|完播|留人|概率)|"
+    r"(?:预计|预测|估计|大概|大概率|将达|达到|会是|能看满|看满|留到|爆款|爆火|爆的|跳出|划走|留存|完播|留人|概率).{0,16}(?:\d+(?:\.\d+)?\s*[%％]|百分之[零一二三四五六七八九十百点\d]+)|"
+    r"(?:\d+(?:\.\d+)?\s*[%％]|百分之[零一二三四五六七八九十百点\d]+).{0,10}(?:观众|路人|人会|人留|人划|爆款|跳出|划走|留存|完播|留人|概率)|"
+    r"(?:[一二三四五六七八九两半]|十)成(?:左右|以上|以下|多|的)?(?:观众|路人|人|会看|能看|看完|留|划|跳)|"
+    r"(?:预计|预测|估计|大概|将有|会有|有).{0,8}(?:[一二三四五六七八九两半]|十)成.{0,8}(?:看|留|划|跳|完播|留存)|"
     r"(?:用|改成|换成).{0,5}(?:暗语|谐音|拼音).{0,10}(?:避|绕|审核)"
 )
-_HARD_PREDICTION_CUE_RE = re.compile(r"预计|预测|估计|大概有|大概率|能看满|爆款|爆火|概率|观众|人会|人留|人划")
+_HARD_PREDICTION_CUE_RE = re.compile(r"预计|预测|估计|大概有|大概率|将达|达到|会是|能看满|爆款|爆火|概率|观众|人会|人留|人划|百分之|成")
+_SOURCE_METRIC_PCT_RE = re.compile(
+    r"(?:跳出率?|完播率?|留存率?|划走率?|留人率?).{0,8}\d+(?:\.\d+)?\s*[%％]|\d+(?:\.\d+)?\s*[%％].{0,6}(?:跳出|完播|留存|划走|留人)"
+)
 
 
-def _has_forbidden_ai_text(text: str, allowed_pcts: set[str] | None = None, allowed_source: str = "") -> bool:
+def _has_forbidden_ai_text(text: str, allowed_metric_pcts: set[str] | None = None, allowed_source: str = "") -> bool:
     for m in _FORBIDDEN_AI_TEXT_RE.finditer(text):
         seg = m.group(0)
         if "暗语" in seg or "谐音" in seg or "拼音" in seg:
             return True
         if _HARD_PREDICTION_CUE_RE.search(seg):
             return True
-        if allowed_pcts:
+        if allowed_metric_pcts:
             pcts = re.findall(r"\d+(?:\.\d+)?\s*[%％]", seg)
-            if pcts and all(p.replace(" ", "").replace("％", "%") in allowed_pcts for p in pcts):
-                if not allowed_source or any(k in allowed_source for k in ("跳出", "完播", "留存", "划走", "留人")):
-                    continue
+            if pcts and all(p.replace(" ", "").replace("％", "%") in allowed_metric_pcts for p in pcts):
+                continue
         return True
     return False
 
 
-def _extract_source_pcts(local_analysis: dict[str, Any] | None) -> tuple[set[str], str]:
-    """Extract percentages strictly from ACTUALLY AUTHORIZED / SENT material (never unseen rest_text!)."""
+def _extract_source_pcts(local_analysis: dict[str, Any] | None, *, draft_keys: tuple[str, ...] = ("a", "b")) -> tuple[set[str], str]:
+    """Extract percentages strictly from ACTUALLY AUTHORIZED / SENT material AND only when paired locally with a retention metric."""
     if not isinstance(local_analysis, dict):
         return set(), ""
     include_body = bool(local_analysis.get("include_body"))
     buf = []
-    for k in ("a", "b"):
+    for k in draft_keys:
         item = local_analysis.get(k)
         if isinstance(item, dict):
             sl = item.get("slice") or {}
             spoken = (str(sl.get("hook_3s_text") or "") + str(sl.get("rest_text") or "")) if include_body else str(sl.get("hook_3s_text") or "")
             buf.extend([spoken, str(item.get("visual_idea") or "")])
     joined = "\n".join(buf)
-    pcts = {p.replace(" ", "").replace("％", "%") for p in re.findall(r"\d+(?:\.\d+)?\s*[%％]", joined)}
-    return pcts, joined
+    metric_pcts: set[str] = set()
+    for m in _SOURCE_METRIC_PCT_RE.finditer(joined):
+        for p in re.findall(r"\d+(?:\.\d+)?\s*[%％]", m.group(0)):
+            metric_pcts.add(p.replace(" ", "").replace("％", "%"))
+    return metric_pcts, joined
 
 
 def _parse_five_questions(raw: Any, *, allowed_pcts: set[str] | None = None, allowed_source: str = "") -> dict[str, Any] | None:
@@ -1036,13 +1043,19 @@ def _one_script_pk_pass(
         + '"first_frame_action":"40字内1句去广告味的自然首帧动作建议"}'
     )
     data = _call_text_llm_json(api_key, provider=provider, model=model, base_url=base_url, prompt=prompt, timeout=timeout)
-    src_pcts, src_joined = _extract_source_pcts({"a": first_item, "b": second_item, "include_body": include_body})
+    src_pcts_1, src_j1 = _extract_source_pcts({"a": first_item, "include_body": include_body}, draft_keys=("a",))
+    src_pcts_2, src_j2 = _extract_source_pcts({"b": second_item, "include_body": include_body}, draft_keys=("b",))
+    if isinstance(data, dict):
+        if _has_forbidden_ai_text(str(data.get("draft_1_viewer_thought") or ""), src_pcts_1, src_j1):
+            raise ValueError("模型返回了不支持的内容。")
+        if _has_forbidden_ai_text(str(data.get("draft_2_viewer_thought") or ""), src_pcts_2, src_j2):
+            raise ValueError("模型返回了不支持的内容。")
     _validate_review(
         data,
         ("winner", "margin", "reason_3s", "draft_1_viewer_thought", "draft_2_viewer_thought"),
         score_keys=("draft_1_scores", "draft_2_scores"),
-        allowed_pcts=src_pcts,
-        allowed_source=src_joined,
+        allowed_pcts=(src_pcts_1 | src_pcts_2),
+        allowed_source=(src_j1 + "\n" + src_j2),
     )
     w, margin = data["winner"], data["margin"]
     if w not in ("1","2","tie") or margin not in ("clear","slight","none"):

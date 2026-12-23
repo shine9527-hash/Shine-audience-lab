@@ -7170,7 +7170,15 @@ function mountShineStudio(auth) {
     const x=await r.json();
     if(!r.ok){
       const known={legacy_pk_reconfirm_required:'这条旧记录不能按新门槛重算。请用原门槛查看。',already_settled:'这条记录已核对，不能重复提交。',publish_time_locked:'发布时间已经确认，请填回原来的时间。'};
-      throw new Error(known[x.code]||((route==='/personal/loop/diagnose-ai'||route.startsWith('/personal/script/')||route==='/personal/mm/diagnose-5s'||route==='/personal/pk/compare-5s')&&x.error)||(r.status===502?'模型没有完整返回结果，可能已有请求计费。未自动重试。':x.error||'请重新选择视频，再试一次。'));
+      const msg=known[x.code]||((route==='/personal/loop/diagnose-ai'||route.startsWith('/personal/script/')||route==='/personal/mm/diagnose-5s'||route==='/personal/pk/compare-5s')&&x.error)||(r.status===502?'模型没有完整返回结果，可能已有请求计费。未自动重试。':x.error||'请重新选择视频，再试一次。');
+      const err=new Error(msg);
+      err.httpStatus=r.status;
+      err.code=x.code||null;
+      err.attempted_requests=typeof x.attempted_requests==='number'?x.attempted_requests:null;
+      err.may_have_billed=typeof x.may_have_billed==='boolean'?x.may_have_billed:null;
+      err.destination_host=x.destination_host||null;
+      err.call_status=x.call_status||null;
+      throw err;
     }
     return x;
   }
@@ -7911,15 +7919,16 @@ function mountShineStudio(auth) {
         const fhead=node('div','','fiveSecHead');
         const validN=fs.n_valid_5s??fs.n_with_5s;
         const badN=fs.n_incompatible_5s||0;
-        const titleTxt='本号 5 秒历史对照 · 当前配置已录 '+fs.n_with_5s+' 条'+(badN?'（'+badN+' 条口径异常待核对）':'');
+        const cohortLbl=(tierName[tiers.indexOf(fs.tier)]||fs.tier||'未标配置')+(fs.source_has_audio?' · 有声':' · 无声');
+        const titleTxt='本号 5 秒历史对照（样本最多分组：'+cohortLbl+' · 已录 '+fs.n_with_5s+' 条'+(badN?'，'+badN+' 条口径异常待核对':'')+'）';
         fhead.append(node('h3',titleTxt),
-          node('span',fs.ready_for_5s_ref?'当前配置已满 5 条':'有效 '+validN+' / 5 条','scBadge '+(fs.ready_for_5s_ref?'green':'yellow')));
+          node('span',fs.ready_for_5s_ref?'该分组已满 5 条':'该分组有效 '+validN+' / 5 条','scBadge '+(fs.ready_for_5s_ref?'green':'yellow')));
         const fgrid=node('div','','fiveSecMetrics');
         const m1=node('div','','fiveSecMetric');m1.append(node('small','5 秒完播等权均值'),node('b',fs.mean_5s_pct!=null?fs.mean_5s_pct+'%':'无法计算，请核对'));
         const m2=node('div','','fiveSecMetric');m2.append(node('small','2 秒跳出等权均值'),node('b',fs.mean_2s_pct!=null?fs.mean_2s_pct+'%':'—'));
-        const m3=node('div','','fiveSecMetric');m3.append(node('small','2→5 秒续看率（有效 '+fs.n_valid_survival+' 条）'),node('b',fs.mean_2s_to_5s_survival_pct!=null?fs.mean_2s_to_5s_survival_pct+'%':(badN?'无法计算，请核对':'—')));
+        const m3=node('div','','fiveSecMetric');m3.append(node('small','2→5 秒续看率（可算 '+fs.n_valid_survival+' 条）'),node('b',fs.mean_2s_to_5s_survival_pct!=null?fs.mean_2s_to_5s_survival_pct+'%':'无法计算，请核对'));
         fgrid.append(m1,m2,m3);
-        const note5=(fs.weighting_note||'各作品等权平均（无播放量加权），仅作本号历史对照，不参与 AI 单条评分。')+(fs.cohort_count>1?'（本账号存在 '+fs.cohort_count+' 种试映配置，当前仅统计样本最多的同配置分组，避免混算。）':'');
+        const note5=(fs.weighting_note||'各作品等权平均（无播放量加权），按样本最多的同配置分组展示，仅作本号历史对照，不参与 AI 单条评分。')+(fs.cohort_count>1?'（本账号共有 '+fs.cohort_count+' 种不同配置分组，未混算。）':'');
         fbox.append(fhead,fgrid,node('p',note5,'hint'));
         slot.append(fbox);
       }
@@ -8454,8 +8463,9 @@ function mountShineStudio(auth) {
     if(locked)return;
     busyUI(true,label);
     try{await job()}catch(e){
-      const text=e instanceof TypeError?'本机连接中断。请检查服务是否仍在运行。':e.message;
-      tell(text+(cloud&&!text.includes('没有自动重试')?' 已停止，没有自动重试。':''));
+      const text=e instanceof TypeError?(cloud?'未收到回执，发送状态待确认。请检查服务是否仍在运行。':'本机连接中断。请检查服务是否仍在运行。'):e.message;
+      const suffix=(cloud&&e.attempted_requests!==0&&!text.includes('没有自动重试'))?' 已停止，没有自动重试。':'';
+      tell(text+suffix);
       el('msg').scrollIntoView({block:'nearest'});
     }finally{const t=el('msg').textContent;busyUI(false,t===label?'':t)}
   }
@@ -8529,18 +8539,30 @@ function mountShineStudio(auth) {
     const type=scope==='default'?'我的账号':scope;
     const base2s=r.reused?'前 2 秒已复用本机记录（本次未外发）':r.outbound_calls?'前 2 秒已请求 '+r.outbound_calls+' 次':'前 2 秒本机未外发';
     if(r._mode5sPk){
-      el('lead').textContent=type+' · '+trackText()+' · 前 5 秒双窗已向 '+(r.destination_host||'模型服务')+' 请求 '+(r.outbound_calls||2)+' 次';
+      const att=typeof r.attempted_requests==='number'?r.attempted_requests:(r.outbound_calls||0);
+      el('lead').textContent=type+' · '+trackText()+' · 前 5 秒双窗已向 '+(r.destination_host||'模型服务')+' 请求 '+att+' 次';
       return;
     }
-    const u5=r._diag5sUsage;
-    if(!u5){
+    const hist=Array.isArray(r._diag5sHistory)?r._diag5sHistory:[];
+    if(!hist.length){
       el('lead').textContent=type+' · '+trackText()+' · '+(r.reused?'已复用本机记录，本次未外发':r.outbound_calls?'本次已请求 '+r.outbound_calls+' 次':'本次未外发');
       return;
     }
-    const part5=u5.status==='ok'
-      ?('5 秒加测：已向 '+u5.host+' 请求 '+u5.attempted+' 次')
-      :('5 秒加测：已向 '+u5.host+' 尝试 '+u5.attempted+' 次（未完成/可能已计费，未自动重试）');
-    el('lead').textContent=type+' · '+trackText()+' · '+base2s+' · '+part5;
+    const last=hist[hist.length-1];
+    const knownTotal=hist.reduce((s,x)=>s+(typeof x.attempted==='number'?x.attempted:0),0);
+    const hasUnknown=hist.some(x=>x.status==='unknown');
+    let latestTxt='';
+    if(last.status==='ok'){
+      latestTxt='最近 1 笔向 '+last.host+' 请求 '+last.attempted+' 次（成功）';
+    }else if(last.status==='not_sent'){
+      latestTxt='最近 1 笔在发送前拦截（0 次请求，未外发）';
+    }else if(last.status==='unknown'){
+      latestTxt='最近 1 笔未收到回执，发送状态待确认';
+    }else{
+      latestTxt='最近 1 笔向 '+last.host+' 尝试 '+last.attempted+' 次（失败/超时，可能已计费，未自动重试）';
+    }
+    const cumTxt=hist.length>1?('；本片累计已知外发 '+knownTotal+' 次'+(hasUnknown?'+待确认':'')):'';
+    el('lead').textContent=type+' · '+trackText()+' · '+base2s+' · 5 秒加测：'+latestTxt+cumTxt;
   }
 
   el('pk5sBtn').onclick=()=>{
@@ -8639,11 +8661,17 @@ function mountShineStudio(auth) {
           const curRes=result;
           try{
             const res=await post('mm/diagnose-5s',{...basePayload,dry_run:false,preview_token:p.preview_token,consent:'diagnose-5s-once'});
-            if(curRes){curRes._diag5sUsage={status:'ok',host:res.destination_host||p.destination_host,attempted:res.attempted_requests||1};if(result===curRes)updateResultLead(curRes);}
+            if(curRes){
+              curRes._diag5sHistory=curRes._diag5sHistory||[];
+              curRes._diag5sHistory.push({status:'ok',host:res.destination_host||p.destination_host,attempted:typeof res.attempted_requests==='number'?res.attempted_requests:1,may_have_billed:true,at:Date.now()});
+              if(result===curRes)updateResultLead(curRes);
+            }
             const c=res.five_sec_card;
             hostOut.replaceChildren();
             const wrap=node('div','','audStage');
-            wrap.append(node('small','2–5 秒续看诊断 · '+(res.destination_host||p.destination_host)+' · '+c.model+' · '+c.audio_note),node('h2',c.verdict_headline||'2–5 秒诊断完成'));
+            const totalN=curRes?curRes._diag5sHistory.reduce((s,x)=>s+(typeof x.attempted==='number'?x.attempted:0),0):1;
+            const runTag=totalN>1?(' · 最近结果（本片累计 5s 外发 '+totalN+' 次）'):'';
+            wrap.append(node('small','2–5 秒续看诊断 · '+(res.destination_host||p.destination_host)+' · '+c.model+' · '+c.audio_note+runTag),node('h2',c.verdict_headline||'2–5 秒诊断完成'));
             const scEl=renderFiveSecScoreCard(c.score);if(scEl)wrap.append(scEl);
             const dual1=node('div','','audDual');
             const c1=node('div','','audCard');c1.append(node('b','前 2 秒观众在等什么'),node('p',c.hook_expectation_0_2s||'—'));
@@ -8655,12 +8683,25 @@ function mountShineStudio(auth) {
             dual2.append(c3,c4);wrap.append(dual2);
             const fs=res.five_sec_summary;
             if(fs&&fs.n_with_5s>0){
-              wrap.append(node('p','本号历史对照（未参与本次 AI 评分 · 等权均值）：当前配置已录 '+fs.n_with_5s+' 条（有效 '+fs.n_valid_5s+' 条）· 5s 均值 '+(fs.mean_5s_pct!=null?fs.mean_5s_pct+'%':'—')+' · 2→5s 续看率 '+(fs.mean_2s_to_5s_survival_pct!=null?fs.mean_2s_to_5s_survival_pct+'%':'无法计算'),'hint'));
+              const cLbl=(tierName[tiers.indexOf(fs.tier)]||fs.tier||'历史分组')+(fs.source_has_audio?' · 有声':' · 无声');
+              wrap.append(node('p','本号 5 秒历史对照（样本最多分组：'+cLbl+' · 等权均值，未参与本次 AI 评分）：已录 '+fs.n_with_5s+' 条（有效 '+fs.n_valid_5s+' 条）· 5s 均值 '+(fs.mean_5s_pct!=null?fs.mean_5s_pct+'%':'—')+' · 2→5s 续看率 '+(fs.mean_2s_to_5s_survival_pct!=null?fs.mean_2s_to_5s_survival_pct+'%':'无法计算'),'hint'));
             }
             hostOut.append(wrap);
             hostOut.scrollIntoView({block:'nearest'});
           }catch(err){
-            if(curRes){curRes._diag5sUsage={status:'error',host:p.destination_host,attempted:1};if(result===curRes)updateResultLead(curRes);}
+            if(curRes){
+              curRes._diag5sHistory=curRes._diag5sHistory||[];
+              if(err instanceof TypeError){
+                curRes._diag5sHistory.push({status:'unknown',host:p.destination_host,attempted:null,may_have_billed:null,at:Date.now()});
+              }else if(err.attempted_requests===0||err.may_have_billed===false){
+                curRes._diag5sHistory.push({status:'not_sent',host:err.destination_host||p.destination_host,attempted:0,may_have_billed:false,at:Date.now()});
+              }else if(typeof err.attempted_requests==='number'&&err.attempted_requests>0){
+                curRes._diag5sHistory.push({status:'error',host:err.destination_host||p.destination_host,attempted:err.attempted_requests,may_have_billed:true,at:Date.now()});
+              }else{
+                curRes._diag5sHistory.push({status:'unknown',host:err.destination_host||p.destination_host,attempted:null,may_have_billed:null,at:Date.now()});
+              }
+              if(result===curRes)updateResultLead(curRes);
+            }
             throw err;
           }
         },'正在让陌生观众诊断 2–5 秒续看（通常 5–10 秒）…',true);
