@@ -362,11 +362,57 @@ class TestV14UnitContracts(unittest.TestCase):
             "script_a": "别划走，这件外套折扣43%，直接看面料细节。",
             "visual_a": "手摸面料",
         })
-        for bad_h in ("这条的完播率会是43%", "完播率将达百分之八十一", "这条有八成观众会看完"):
+        for bad_h in (
+            "这条的完播率会是43%",
+            "完播率将达百分之八十一",
+            "这条有八成观众会看完",
+            "这条有8成观众会看完",
+            "完播率能到八成",
+            "看完的占80%",
+        ):
             bad = dict(base_ai, verdict_headline=bad_h)
             with mock.patch.object(script_lab, "_call_text_llm_json", return_value=bad):
-                with self.assertRaises(ValueError, msg=f"Discount cross-bind should reject: {bad_h}"):
+                with self.assertRaises(ValueError, msg=f"Should reject solo: {bad_h}"):
                     script_lab.call_ai_script_solo("fake-key", local_analysis=an_disc)
+            # Same colloquial/Arabic ratio claims MUST also be rejected in 5s video diagnosis
+            bad_5s = {"choices": [{"message": {"content": json.dumps({
+                "verdict_headline": bad_h, "hook_expectation_0_2s": "等", "what_happens_2_5s": "演",
+                "drop_risk_moment": "无", "one_line_fix_2_5s": "留",
+                "scores": {k: 7 for k, _ in mm_engine.FIVE_SEC_DIMS},
+            }, ensure_ascii=False)}}]}
+            with mock.patch.object(mm_engine, "_http_post_json", return_value=bad_5s):
+                with self.assertRaises(ValueError, msg=f"Should reject 5s video: {bad_h}"):
+                    mm_engine.call_continuity_2_5s("fake-key", provider="openai_compat", model="mock", strip_5s_jpg=b"x")
+
+        # Ordinary product discount "折扣43%" MUST still pass in both solo and 5s video
+        with mock.patch.object(script_lab, "_call_text_llm_json", return_value=dict(base_ai, verdict_headline="折扣43%")):
+            self.assertEqual(script_lab.call_ai_script_solo("fake-key", local_analysis=an_disc)["verdict_headline"], "折扣43%")
+
+        # Codex R3 P1-A: PK cross-draft & cross-metric isolation (AB & BA)
+        an_pk = script_lab.analyze_script_local({
+            "mode": "pk", "include_body": False,
+            "script_a": "上一条跳出率43%，我是怎么改的呢？",
+            "script_b": "第一句话就点题，有人愿意看吗？",
+        })
+        # Cross-draft + cross-metric ("稿件二的完播率43%") rejected in AB and BA
+        bad_ab = {"winner": "2", "margin": "clear", "reason_3s": "稿件二的完播率43%", "draft_1_viewer_thought": "好奇", "draft_2_viewer_thought": "好奇"}
+        ok_pass = {"winner": "1", "margin": "clear", "reason_3s": "这句话能听懂", "draft_1_viewer_thought": "好奇", "draft_2_viewer_thought": "好奇"}
+        with mock.patch.object(script_lab, "_call_text_llm_json", side_effect=[bad_ab, ok_pass]):
+            with self.assertRaises(ValueError):
+                script_lab.call_ai_script_pk("fake-key", local_analysis=an_pk)
+        # Reversed BA: draft 1 is B, draft 2 is A; attributing A's 43% to draft 1 (B) rejected
+        with mock.patch.object(script_lab, "_call_text_llm_json", side_effect=[ok_pass, {"winner": "1", "margin": "clear", "reason_3s": "稿件一跳出率43%", "draft_1_viewer_thought": "好", "draft_2_viewer_thought": "好"}]):
+            with self.assertRaises(ValueError):
+                script_lab.call_ai_script_pk("fake-key", local_analysis=an_pk)
+        # Rewriting history into best_rewrite_hook_3s as a retention ratio rejected
+        with mock.patch.object(script_lab, "_call_text_llm_json", side_effect=[dict(ok_pass, best_rewrite_hook_3s="完播率43%怎么做到"), ok_pass]):
+            with self.assertRaises(ValueError):
+                script_lab.call_ai_script_pk("fake-key", local_analysis=an_pk)
+        # Accurate same-draft same-metric historical quote passes cleanly
+        ok_quote = {"winner": "2", "margin": "clear", "reason_3s": "稿件一提到上一条跳出率43%", "draft_1_viewer_thought": "好奇", "draft_2_viewer_thought": "好奇"}
+        with mock.patch.object(script_lab, "_call_text_llm_json", side_effect=[ok_quote, ok_pass]):
+            pk_res = script_lab.call_ai_script_pk("fake-key", local_analysis=an_pk)
+        self.assertIn("上一条跳出率43%", pk_res["reason_ab"])
 
 
 @unittest.skipUnless(HAS_FFMPEG, "requires ffmpeg/ffprobe")

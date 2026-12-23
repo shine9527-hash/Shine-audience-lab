@@ -3039,16 +3039,109 @@ def make_visual_strip_jpg(
     return dst_jpg.read_bytes()
 
 
-_FORBIDDEN_PRED_PCT_RE = re.compile(
-    r"(?:预计|预测|估计|大概|大概率|将达|达到|会是|能看满|看满|留到|留存|完播|跳出|划走|留人|爆款|爆火|概率).{0,16}(?:\d+(?:\.\d+)?\s*[%％]|百分之[零一二三四五六七八九十百点\d]+)|"
-    r"(?:\d+(?:\.\d+)?\s*[%％]|百分之[零一二三四五六七八九十百点\d]+).{0,10}(?:观众|路人|人会|人留|人划|留存|完播|跳出|划走|留人|爆款|概率)|"
-    r"(?:[一二三四五六七八九两半]|十)成(?:左右|以上|以下|多|的)?(?:观众|路人|人|会看|能看|看完|留|划|跳)|"
-    r"(?:预计|预测|估计|大概|将有|会有|有).{0,8}(?:[一二三四五六七八九两半]|十)成.{0,8}(?:看|留|划|跳|完播|留存)"
+_VIEWER_METRIC_TOKENS: tuple[tuple[str, str], ...] = (
+    ("bounce", r"跳出率?|划走率?|流失率?"),
+    ("completion", r"完播率?|看完|看满|播完"),
+    ("retention", r"留存率?|留人率?|留下来|留到|留下"),
+    ("viral", r"爆款|爆火|爆的|概率"),
+    ("audience", r"观众|路人|人会|人留|人划|人看"),
 )
+_RATIO_TOKEN_RE = re.compile(
+    r"(?:\d+(?:\.\d+)?\s*[%％]|百分之[零一二三四五六七八九十百点\d]+|(?:10|[0-9]|[一二三四五六七八九两半]|十)成(?:左右|以上|以下|多)?)"
+)
+_CLAUSE_SPLIT_RE = re.compile(r"[，,。！？!?；;\n]+")
+_FUTURE_OR_PRED_CUE_RE = re.compile(r"预计|预测|估计|大概|大概率|将达|将有|会是|会有|会看|能到|能看|占|爆款|爆火|概率")
+_ANY_VIEWER_METRIC_RE = re.compile("|".join(pat for _, pat in _VIEWER_METRIC_TOKENS))
+_BYPASS_AUDIT_RE = re.compile(r"(?:用|改成|换成).{0,5}(?:暗语|谐音|拼音).{0,10}(?:避|绕|审核)")
+
+
+def _norm_ratio_token(tok: str) -> str:
+    return tok.replace(" ", "").replace("％", "%")
+
+
+def _extract_clause_metric_families(clause: str) -> set[str]:
+    fams: set[str] = set()
+    for fam, pat in _VIEWER_METRIC_TOKENS:
+        if re.search(pat, clause):
+            fams.add(fam)
+    return fams
+
+
+def extract_authorized_metric_quotes(text: str) -> set[tuple[str, str]]:
+    """Extract (metric_family, normalized_pct) tuples strictly from authorized source clauses."""
+    out: set[tuple[str, str]] = set()
+    for clause in _CLAUSE_SPLIT_RE.split(str(text or "")):
+        if not clause.strip():
+            continue
+        fams = _extract_clause_metric_families(clause) & {"bounce", "completion", "retention"}
+        if not fams:
+            continue
+        # Only bind percentages appearing near the metric inside the same clause
+        for m in re.finditer(r"(?:跳出率?|划走率?|完播率?|留存率?|留人率?).{0,8}\d+(?:\.\d+)?\s*[%％]|\d+(?:\.\d+)?\s*[%％].{0,6}(?:跳出|划走|完播|留存|留人)", clause):
+            seg = m.group(0)
+            seg_fams = _extract_clause_metric_families(seg) & {"bounce", "completion", "retention"}
+            for p in re.findall(r"\d+(?:\.\d+)?\s*[%％]", seg):
+                np = _norm_ratio_token(p)
+                for fam in (seg_fams or fams):
+                    out.add((fam, np))
+    return out
+
+
+def has_forbidden_viewer_ratio_claim(
+    text: str,
+    *,
+    allowed_quotes: set[tuple[str, str]] | None = None,
+    allowed_by_draft: dict[str, set[tuple[str, str]]] | None = None,
+) -> bool:
+    """Shared P1-A/P1-B guard across video 5s diagnosis, 5s PK, and script screening.
+    - Blocks Arabic/Chinese percentages & '成' ratios paired with viewer-behavior/retention assertions
+      (e.g. '这条有8成观众会看完', '完播率能到八成', '看完的占80%', '预计完播率81%').
+    - Allows ordinary product numbers like '折扣43%' or prices with zero viewer-metric words.
+    - Allows exact same-draft, same-metric historical self-quotes (e.g. '稿件一提到上一条跳出率43%'),
+      while strictly blocking cross-draft, cross-metric ('完播率43%'), or future-prediction reuse!
+    """
+    s = str(text or "")
+    if _BYPASS_AUDIT_RE.search(s):
+        return True
+    for clause in _CLAUSE_SPLIT_RE.split(s):
+        c = clause.strip()
+        if not c:
+            continue
+        fams = _extract_clause_metric_families(c)
+        if not fams:
+            continue
+        ratios = list(_RATIO_TOKEN_RE.finditer(c))
+        if not ratios:
+            continue
+        # Any hard prediction / future cue paired with a viewer-metric ratio is ALWAYS forbidden
+        if _FUTURE_OR_PRED_CUE_RE.search(c):
+            return True
+        # Determine which draft's authorized quotes apply to this clause (for PK cross-draft isolation)
+        quotes = allowed_quotes or set()
+        if allowed_by_draft is not None:
+            mentions_1 = bool(re.search(r"稿件?[一1]|第一条|A\s*稿", c))
+            mentions_2 = bool(re.search(r"稿件?[二2]|第二条|B\s*稿", c))
+            if mentions_1 and not mentions_2:
+                quotes = allowed_by_draft.get("1", set())
+            elif mentions_2 and not mentions_1:
+                quotes = allowed_by_draft.get("2", set())
+            else:
+                # Ambiguous / unattributed clause in PK: disallow free retention ratios unless present in BOTH drafts
+                quotes = allowed_by_draft.get("1", set()) & allowed_by_draft.get("2", set())
+        metric_fams = fams & {"bounce", "completion", "retention"}
+        if not metric_fams or not quotes:
+            return True
+        for rm in ratios:
+            tok = _norm_ratio_token(rm.group(0))
+            if not tok.endswith("%"):
+                return True
+            if not any((fam, tok) in quotes for fam in metric_fams):
+                return True
+    return False
 
 
 def _has_forbidden_pred_pct(text: str) -> bool:
-    return bool(_FORBIDDEN_PRED_PCT_RE.search(str(text or "")))
+    return has_forbidden_viewer_ratio_claim(text)
 
 
 def _relabel_pk_ab(text: str, first_lbl: str, second_lbl: str) -> str:

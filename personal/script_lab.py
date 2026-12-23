@@ -795,55 +795,26 @@ def _average_score_maps(m1: dict[str, float] | None, m2: dict[str, float] | None
     return m1 or m2
 
 
-_FORBIDDEN_AI_TEXT_RE = re.compile(
-    r"(?:预计|预测|估计|大概|大概率|将达|达到|会是|能看满|看满|留到|爆款|爆火|爆的|跳出|划走|留存|完播|留人|概率).{0,16}(?:\d+(?:\.\d+)?\s*[%％]|百分之[零一二三四五六七八九十百点\d]+)|"
-    r"(?:\d+(?:\.\d+)?\s*[%％]|百分之[零一二三四五六七八九十百点\d]+).{0,10}(?:观众|路人|人会|人留|人划|爆款|跳出|划走|留存|完播|留人|概率)|"
-    r"(?:[一二三四五六七八九两半]|十)成(?:左右|以上|以下|多|的)?(?:观众|路人|人|会看|能看|看完|留|划|跳)|"
-    r"(?:预计|预测|估计|大概|将有|会有|有).{0,8}(?:[一二三四五六七八九两半]|十)成.{0,8}(?:看|留|划|跳|完播|留存)|"
-    r"(?:用|改成|换成).{0,5}(?:暗语|谐音|拼音).{0,10}(?:避|绕|审核)"
-)
-_HARD_PREDICTION_CUE_RE = re.compile(r"预计|预测|估计|大概有|大概率|将达|达到|会是|能看满|爆款|爆火|概率|观众|人会|人留|人划|百分之|成")
-_SOURCE_METRIC_PCT_RE = re.compile(
-    r"(?:跳出率?|完播率?|留存率?|划走率?|留人率?).{0,8}\d+(?:\.\d+)?\s*[%％]|\d+(?:\.\d+)?\s*[%％].{0,6}(?:跳出|完播|留存|划走|留人)"
-)
+def _has_forbidden_ai_text(
+    text: str,
+    allowed_quotes: set[tuple[str, str]] | None = None,
+    allowed_by_draft: dict[str, set[tuple[str, str]]] | None = None,
+) -> bool:
+    return mm_engine.has_forbidden_viewer_ratio_claim(
+        text, allowed_quotes=allowed_quotes, allowed_by_draft=allowed_by_draft
+    )
 
 
-def _has_forbidden_ai_text(text: str, allowed_metric_pcts: set[str] | None = None, allowed_source: str = "") -> bool:
-    for m in _FORBIDDEN_AI_TEXT_RE.finditer(text):
-        seg = m.group(0)
-        if "暗语" in seg or "谐音" in seg or "拼音" in seg:
-            return True
-        if _HARD_PREDICTION_CUE_RE.search(seg):
-            return True
-        if allowed_metric_pcts:
-            pcts = re.findall(r"\d+(?:\.\d+)?\s*[%％]", seg)
-            if pcts and all(p.replace(" ", "").replace("％", "%") in allowed_metric_pcts for p in pcts):
-                continue
-        return True
-    return False
+def _extract_authorized_draft_quotes(item: dict[str, Any] | None, *, include_body: bool) -> set[tuple[str, str]]:
+    if not isinstance(item, dict):
+        return set()
+    sl = item.get("slice") or {}
+    spoken = (str(sl.get("hook_3s_text") or "") + str(sl.get("rest_text") or "")) if include_body else str(sl.get("hook_3s_text") or "")
+    combined = spoken + "\n" + str(item.get("visual_idea") or "")
+    return mm_engine.extract_authorized_metric_quotes(combined)
 
 
-def _extract_source_pcts(local_analysis: dict[str, Any] | None, *, draft_keys: tuple[str, ...] = ("a", "b")) -> tuple[set[str], str]:
-    """Extract percentages strictly from ACTUALLY AUTHORIZED / SENT material AND only when paired locally with a retention metric."""
-    if not isinstance(local_analysis, dict):
-        return set(), ""
-    include_body = bool(local_analysis.get("include_body"))
-    buf = []
-    for k in draft_keys:
-        item = local_analysis.get(k)
-        if isinstance(item, dict):
-            sl = item.get("slice") or {}
-            spoken = (str(sl.get("hook_3s_text") or "") + str(sl.get("rest_text") or "")) if include_body else str(sl.get("hook_3s_text") or "")
-            buf.extend([spoken, str(item.get("visual_idea") or "")])
-    joined = "\n".join(buf)
-    metric_pcts: set[str] = set()
-    for m in _SOURCE_METRIC_PCT_RE.finditer(joined):
-        for p in re.findall(r"\d+(?:\.\d+)?\s*[%％]", m.group(0)):
-            metric_pcts.add(p.replace(" ", "").replace("％", "%"))
-    return metric_pcts, joined
-
-
-def _parse_five_questions(raw: Any, *, allowed_pcts: set[str] | None = None, allowed_source: str = "") -> dict[str, Any] | None:
+def _parse_five_questions(raw: Any, *, allowed_quotes: set[tuple[str, str]] | None = None) -> dict[str, Any] | None:
     if raw is None:
         return None
     if not isinstance(raw, dict):
@@ -857,7 +828,7 @@ def _parse_five_questions(raw: Any, *, allowed_pcts: set[str] | None = None, all
         if status not in ("pass", "warn", "fail"):
             raise ValueError("模型五问诊断状态无效。")
         note = str(entry.get("note") or "").strip()[:120]
-        if not note or _has_forbidden_ai_text(note, allowed_pcts, allowed_source):
+        if not note or _has_forbidden_ai_text(note, allowed_quotes=allowed_quotes):
             raise ValueError("模型五问诊断评语无效或包含不支持的内容。")
         items.append({"key": key, "question": question, "status": status, "note": note})
     return {
@@ -868,7 +839,16 @@ def _parse_five_questions(raw: Any, *, allowed_pcts: set[str] | None = None, all
     }
 
 
-def _validate_review(data, required, *, score_keys=(), allow_five_q=False, allowed_pcts: set[str] | None = None, allowed_source: str = ""):
+def _validate_review(
+    data,
+    required,
+    *,
+    score_keys=(),
+    allow_five_q=False,
+    allowed_quotes: set[tuple[str, str]] | None = None,
+    allowed_by_draft: dict[str, set[tuple[str, str]]] | None = None,
+    per_field_quotes: dict[str, set[tuple[str, str]]] | None = None,
+):
     if not isinstance(data, dict) or any(not isinstance(data.get(k), str) or not data[k].strip() for k in required):
         raise ValueError("模型没有提供完整判断。")
     for k, v in data.items():
@@ -876,9 +856,14 @@ def _validate_review(data, required, *, score_keys=(), allow_five_q=False, allow
             _parse_score_map(v)
             continue
         if allow_five_q and k == "five_questions":
-            _parse_five_questions(v, allowed_pcts=allowed_pcts, allowed_source=allowed_source)
+            _parse_five_questions(v, allowed_quotes=allowed_quotes)
             continue
-        if not isinstance(v, str) or len(v) > 500 or _has_forbidden_ai_text(v, allowed_pcts, allowed_source):
+        if not isinstance(v, str) or len(v) > 500:
+            raise ValueError("模型返回了不支持的内容。")
+        if per_field_quotes is not None and k in per_field_quotes:
+            if _has_forbidden_ai_text(v, allowed_quotes=per_field_quotes[k]):
+                raise ValueError("模型返回了不支持的内容。")
+        elif _has_forbidden_ai_text(v, allowed_quotes=allowed_quotes, allowed_by_draft=allowed_by_draft):
             raise ValueError("模型返回了不支持的内容。")
 
 
@@ -948,15 +933,14 @@ def call_ai_script_solo(
     )
     data = _call_text_llm_json(api_key, provider=provider, model=model, base_url=base_url, prompt=prompt, timeout=timeout)
 
-    src_pcts, src_joined = _extract_source_pcts(local_analysis)
+    src_quotes = _extract_authorized_draft_quotes(a, include_body=full)
     _validate_review(
         data,
         ("verdict_headline", "first_3s_reaction", "buyer_viewer", "casual_viewer",
          "authentic_vs_ad", "full_arc_note", "rewrite_hook_3s", "first_frame_action"),
         score_keys=("scores",),
         allow_five_q=True,
-        allowed_pcts=src_pcts,
-        allowed_source=src_joined,
+        allowed_quotes=src_quotes,
     )
 
     def _s(k: str, lim: int = 160) -> str:
@@ -964,7 +948,7 @@ def call_ai_script_solo(
 
     blocked = bool(a["compliance"]["red"] or a["compliance"]["conflicts"])
     aud_score = _build_audience_score(_parse_score_map(data.get("scores")), blocked=blocked)
-    five_q = _parse_five_questions(data.get("five_questions"), allowed_pcts=src_pcts, allowed_source=src_joined)
+    five_q = _parse_five_questions(data.get("five_questions"), allowed_quotes=src_quotes)
     w25_explicit = _s("window_2_5s_verdict", 130)
 
     return _review_edit({
@@ -1043,19 +1027,19 @@ def _one_script_pk_pass(
         + '"first_frame_action":"40字内1句去广告味的自然首帧动作建议"}'
     )
     data = _call_text_llm_json(api_key, provider=provider, model=model, base_url=base_url, prompt=prompt, timeout=timeout)
-    src_pcts_1, src_j1 = _extract_source_pcts({"a": first_item, "include_body": include_body}, draft_keys=("a",))
-    src_pcts_2, src_j2 = _extract_source_pcts({"b": second_item, "include_body": include_body}, draft_keys=("b",))
-    if isinstance(data, dict):
-        if _has_forbidden_ai_text(str(data.get("draft_1_viewer_thought") or ""), src_pcts_1, src_j1):
-            raise ValueError("模型返回了不支持的内容。")
-        if _has_forbidden_ai_text(str(data.get("draft_2_viewer_thought") or ""), src_pcts_2, src_j2):
-            raise ValueError("模型返回了不支持的内容。")
+    q1 = _extract_authorized_draft_quotes(first_item, include_body=include_body)
+    q2 = _extract_authorized_draft_quotes(second_item, include_body=include_body)
     _validate_review(
         data,
         ("winner", "margin", "reason_3s", "draft_1_viewer_thought", "draft_2_viewer_thought"),
         score_keys=("draft_1_scores", "draft_2_scores"),
-        allowed_pcts=(src_pcts_1 | src_pcts_2),
-        allowed_source=(src_j1 + "\n" + src_j2),
+        allowed_by_draft={"1": q1, "2": q2},
+        per_field_quotes={
+            "draft_1_viewer_thought": q1,
+            "draft_2_viewer_thought": q2,
+            "best_rewrite_hook_3s": set(),
+            "first_frame_action": set(),
+        },
     )
     w, margin = data["winner"], data["margin"]
     if w not in ("1","2","tie") or margin not in ("clear","slight","none"):
