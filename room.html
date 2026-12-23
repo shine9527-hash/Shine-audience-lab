@@ -3000,6 +3000,18 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 .scVisual{display:flex;align-items:center;gap:10px;border-top:1px solid #ffffff17;margin:8px 0 0;padding-top:10px;color:#c9ccd3;font-size:14px}
 .scVisual svg{width:19px;color:var(--peach);flex:none}
 .scVisual input[type=text]{padding:5px 0}
+.scAudRow{margin-top:14px;background:linear-gradient(155deg,#1d1e22,#17181b);border:1px solid #ffffff1a;border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:9px}
+.scAudRow:focus-within{border-color:#ffb29299;box-shadow:0 0 0 3px #ff996610}
+.scAudLine{display:flex;align-items:center;gap:10px;color:#d6d8df;font-size:14px}
+.scAudLine svg{width:18px;color:var(--peach);flex:none}
+.scAudLine input[type=text]{min-width:0;flex:1;background:none;border:0;color:#fff;font:inherit;padding:4px 0;outline:0}
+.scAudLine input[type=text]::placeholder{color:#9a9ca6}
+.scPresets{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.scPresets small{color:#9a9ca6;font-size:12px}
+.scPreset{font-size:12px;color:#cfd1d9;background:#ffffff0c;border:1px solid #ffffff14;border-radius:999px;padding:4px 11px;min-height:28px;cursor:pointer}
+.scPreset[aria-pressed=true]{background:#ff906526;color:var(--peach);border-color:#ff906566}
+.scLensBanner{margin-top:12px;padding:12px 14px;border-radius:12px;background:#ffb29214;border:1px solid #ffb29245;color:#fde7db;font-size:14px;line-height:1.55}
+.scLensBanner b{color:var(--peach)}
 .scContext{margin-top:14px;gap:8px}
 #scAccount .scope{font-size:14px;border-radius:11px}
 #scAccount .scope :is(button,select){font-size:14px;min-height:38px;border-radius:10px;padding:0 11px}
@@ -3105,8 +3117,10 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 .segDual{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .segBox{background:#0c0d10;border:1px solid #ffffff1a;border-left:3px solid #f0c475;border-radius:12px;padding:11px 13px}
 .segBox.s5{border-left-color:#5ec4ff}
-.segBox header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#b8bac4;margin-bottom:6px}
-.segBox header b{display:inline-flex;align-items:center;gap:6px;color:#fff;font-size:12.5px}
+.segBox header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;font-size:12px;color:#b8bac4;margin-bottom:6px}
+.segBox header b{display:inline-flex;align-items:center;gap:6px;color:#fff;font-size:12.5px;white-space:nowrap}
+.segBox header>span{white-space:nowrap}
+.audDual .segDual{grid-template-columns:1fr}
 .segBox blockquote{margin:0 0 6px;color:#fff;font-size:15.5px;line-height:1.5;font-weight:600}
 .segBox p{margin:0;font-size:12.5px;line-height:1.5;color:#aeb1bc}
 @media(max-width:760px){.segDual{grid-template-columns:1fr}}
@@ -3188,6 +3202,15 @@ dialog h2{padding-right:31px;margin-bottom:16px}
         <header><span>稿件 B（备选开头）</span><small id="scCountB">0 字</small></header>
         <textarea id="scTextB" aria-label="稿件 B" maxlength="8000" placeholder="试试同一个卖点，换一句开场…"></textarea>
         <label class="scVisual" data-icon="eye"><input id="scVisB" type="text" maxlength="600" aria-label="稿件 B 第一镜" placeholder="第一镜拍什么？选填"></label>
+      </div>
+    </div>
+    <div class="scAudRow" id="scAudRow">
+      <label class="scAudLine" data-icon="user"><span>想给谁看</span><input id="scAudience" type="text" maxlength="200" aria-label="目标受众（选填）" placeholder="选填，例如：正在做短视频、发了很多条没流量的创作者（不填默认按精准受众+泛路人双视角评估）"></label>
+      <div class="scPresets" role="group" aria-label="常用目标受众快捷填入">
+        <small>快捷填入：</small>
+        <button type="button" class="scPreset" data-aud="正在做短视频、苦于发了很多条没流量的创作者" aria-pressed="false">做短视频/想涨粉</button>
+        <button type="button" class="scPreset" data-aud="有明确购买需求、怕踩坑花冤枉钱的买家" aria-pressed="false">带货刚需买家</button>
+        <button type="button" class="scPreset" data-aud="想找周末本地吃喝玩乐、怕被滤镜坑的实用派观众" aria-pressed="false">本地探店/实用攻略</button>
       </div>
     </div>
     <div class="scContext"><div id="scAccount"></div><label id="scFullLabel"><input type="checkbox" id="scFull"> 读完完整稿件（同时诊断 2–5 秒续看与后段兑现）</label></div>
@@ -9065,6 +9088,7 @@ function mountShineStudio(auth) {
       account_scope:scope,
       track:track(),
       category:el('scCat').value,
+      target_audience:el('scAudience').value,
       script_a:el('scTextA').value,
       visual_a:el('scVisA').value,
       script_b:scMode==='pk'?el('scTextB').value:'',
@@ -9108,11 +9132,20 @@ function mountShineStudio(auth) {
     for(const k of ['scRunLocal','scRunAi','scCopyPrompt'])el(k).disabled=!valid;
     const n=el('scGuard').querySelectorAll('input:checked').length+(el('scBanned').value.trim()?1:0)+(el('scCat').value!=='general'?1:0);
     el('scGuard').querySelector('summary').textContent='带货要求 · '+(n?'已设 '+n+' 项':'选填');
+    const curAud=el('scAudience').value.trim();
+    for(const b of el('scAudRow').querySelectorAll('.scPreset'))b.setAttribute('aria-pressed',String(curAud===b.dataset.aud));
   }
   el('scriptLab').addEventListener('input',()=>{clearSc();updateScCounts()});
+  for(const b of el('scAudRow').querySelectorAll('.scPreset')){
+    b.onclick=()=>{
+      const inp=el('scAudience');
+      inp.value=inp.value.trim()===b.dataset.aud?'':b.dataset.aud;
+      clearSc();updateScCounts();inp.focus();
+    };
+  }
 
   el('scSample').onclick=()=>{
-    if(['scTextA','scTextB','scVisA','scVisB','scBanned'].some(k=>el(k).value.trim())||el('scCat').value!=='general'||el('scGuard').querySelector('input:checked')){
+    if(['scTextA','scTextB','scVisA','scVisB','scBanned','scAudience'].some(k=>el(k).value.trim())||el('scCat').value!=='general'||el('scGuard').querySelector('input:checked')){
       modal('用示例替换当前稿件？');
       const row=node('div','','actions');
       row.append(btn('保留我的稿件',()=>pop.close()),btn('替换为示例',()=>{pop.close();fillScriptSample()},'primary'));
@@ -9124,6 +9157,7 @@ function mountShineStudio(auth) {
     setScMode('pk');scFullTouched=true;
     for(const k of ['scFull','scFiling','scQianchuan'])el(k).checked=false;
     el('scCat').value='apparel';el('scReport').checked=false;el('scProdVis').checked=true;el('scBanned').value='闺蜜们, 老婆们';
+    el('scAudience').value='冬天骑车通勤、戴着厚手套不方便拉拉链的实用买家';
     el('scTextA').value='闺蜜们，今天给大家介绍一款冬季背包。戴着手套拉开试试。';
     el('scVisA').value='背包正对镜头，先展示外观';
     el('scTextB').value='手套不摘，这个包能拉开吗？换双厚的试试。现在我只用一只手。';
@@ -9214,9 +9248,40 @@ function mountShineStudio(auth) {
           if(sb)sdual.append(sb);
           stage.append(sdual);
         }
+        if(scLastAi.dual_lens&&(scLastAi.dual_lens.target||scLastAi.dual_lens.casual)){
+          const dl=scLastAi.dual_lens;
+          const lensBadge=x=>{
+            if(!x)return '未返回';
+            if(x.winner==='A'||x.winner==='B')return '两次换序都选 '+x.winner+' 稿';
+            if(x.winner==='tie')return '基本打平';
+            return '换序有分歧（'+pickText(x.ab_pick)+' / '+pickText(x.ba_pick)+'）';
+          };
+          const lbox=node('div','','scScoreBox');
+          const lhead=node('div','','scScoreHead');
+          lhead.append(
+            node('b','双视角裁判 · 目标受众 vs 泛公域路人'),
+            node('span',dl.diverged?'双视角分化（按流量目标选稿）':'双视角方向一致','scBadge '+(dl.diverged?'yellow':'green'))
+          );
+          lbox.append(lhead);
+          const ldual=node('div','','audDual');
+          const tTitle=scLastAi.target_audience?'🎯 目标受众（'+scLastAi.target_audience+'）':'🎯 有需求的潜在目标受众';
+          const tc=node('div','','audCard');
+          tc.append(node('b',tTitle+' · '+lensBadge(dl.target)),node('p',(dl.target&&dl.target.note)||'—'));
+          const cc=node('div','','audCard');
+          cc.append(node('b','👀 泛公域路人（去广告/防卖课） · '+lensBadge(dl.casual)),node('p',(dl.casual&&dl.casual.note)||'—'));
+          ldual.append(tc,cc);
+          lbox.append(ldual);
+          if(dl.strategy_fit){
+            const ban=node('div','','scLensBanner');
+            ban.append(node('b','选稿策略建议：'),document.createTextNode(dl.strategy_fit));
+            lbox.append(ban);
+          }
+          stage.append(lbox);
+        }
         const dual=node('div','','audDual');
-        const cA=node('div','','audCard');cA.append(node('b','读到 A，我在想'),node('p',scLastAi.a_thought||'—'));
-        const cB=node('div','','audCard');cB.append(node('b','读到 B，我在想'),node('p',scLastAi.b_thought||'—'));
+        const thoughtPrefix=scLastAi.target_audience?'目标受众听 ':'观众听 ';
+        const cA=node('div','','audCard');cA.append(node('b',thoughtPrefix+'A 稿在想'),node('p',scLastAi.a_thought||'—'));
+        const cB=node('div','','audCard');cB.append(node('b',thoughtPrefix+'B 稿在想'),node('p',scLastAi.b_thought||'—'));
         dual.append(cA,cB);stage.append(dual);
         if(scLastAi.reason_ab===scLastAi.reason_ba){
           stage.append(node('p',scLastAi.reason_ab,'hint'));
@@ -9269,8 +9334,9 @@ function mountShineStudio(auth) {
           stage.append(node('p','第一反应 · '+scLastAi.first_3s_reaction,'audLead'));
         }
         const dual=node('div','','audDual');
-        const c1=node('div','','audCard');c1.append(node('b','正好有这个需求，我在等什么？'),node('p',scLastAi.buyer_viewer||'—'));
-        const c2=node('div','','audCard');c2.append(node('b','随手刷到，哪句话让我想划走？'),node('p',scLastAi.casual_viewer||'—'));
+        const buyerTitle=scLastAi.target_audience?'🎯 目标受众（'+scLastAi.target_audience+'）：戳中我了吗？':'正好有这个需求，我在等什么？';
+        const c1=node('div','','audCard');c1.append(node('b',buyerTitle),node('p',scLastAi.buyer_viewer||'—'));
+        const c2=node('div','','audCard');c2.append(node('b','👀 随手刷到的泛路人：哪句话让我想划走？'),node('p',scLastAi.casual_viewer||'—'));
         dual.append(c1,c2);stage.append(dual);
         const dual2=node('div','','audDual');
         const c3=node('div','','audCard');c3.append(node('b','哪个细节让我信服？'),node('p',scLastAi.authentic_vs_ad||'—'));
@@ -9415,6 +9481,7 @@ function mountShineStudio(auth) {
     );
     const m=pv.material;
     body.append(node('p','接收服务 · '+pv.destination,'hint'));
+    body.append(node('p',m.target_audience?'目标受众 · '+m.target_audience:'目标受众 · 未指定（按潜在目标受众 + 泛公域路人双视角）','hint'));
     for(const [i,draft] of m.drafts.entries()){
       body.append(node('b',(m.drafts.length>1?(i?'B':'A')+' · ':'')+'试读原文'),
         node('div',draft.first_3s_spoken+(draft.rest_of_script?draft.rest_of_script:'')+

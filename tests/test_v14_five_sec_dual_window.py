@@ -664,6 +664,109 @@ class TestV14HttpEndToEnd(unittest.TestCase):
             self.assertEqual(pk_box["ba"][1].get("attempted_requests"), 0)
             self.assertFalse(pk_box["ba"][1].get("may_have_billed"))
 
+    def test_v141_target_audience_and_dual_lens_script_pk(self):
+        # 1. Validation & inclusion in review_material / external_prompt
+        with self.assertRaises(ValueError):
+            script_lab.analyze_script_local({"script_a": "测试开头一句", "target_audience": 123})
+        with self.assertRaises(ValueError):
+            script_lab.analyze_script_local({"script_a": "测试开头一句", "target_audience": "测" * 201})
+
+        aud = "正在做短视频、苦于发了很多条没流量的创作者"
+        loc = script_lab.analyze_script_local({
+            "mode": "pk",
+            "script_a": "刚刷到大家好今天分享我顺手秒划，滑完愣住竟然是我自己。",
+            "script_b": "能做出爆款和死活做不出爆款的人，最大差别是思维方式。",
+            "target_audience": aud,
+            "include_body": True,
+        })
+        self.assertEqual(loc["target_audience"], aud)
+        self.assertEqual(script_lab.review_material(loc)["target_audience"], aud)
+        self.assertIn(aud, loc["external_prompt"])
+
+        # 2. Swapped dual-lens PK: Target audience picks B in both orders; Casual passerby picks A in both orders -> diverged=True
+        pass_ab = {
+            "winner": "2", "margin": "clear",
+            "target_audience_pick": "2",
+            "target_lens_note": "稿件二直戳创作者没流量的痛点，比稿件一更抓精准受众。",
+            "casual_passerby_pick": "1",
+            "casual_lens_note": "稿件一自嘲自然，稿件二对纯路人略像干货教学。",
+            "strategy_fit": "筛精准创作者优先试拍稿件二，拉泛公域路人优先试拍稿件一。",
+            "draft_1_scores": {"instant_clarity": 8, "relevance": 7, "low_ad_smell": 9, "want_next_sec": 7},
+            "draft_2_scores": {"instant_clarity": 8, "relevance": 9, "low_ad_smell": 7, "want_next_sec": 9},
+            "reason_3s": "对目标创作者来说稿件二痛点更直接。",
+            "draft_1_viewer_thought": "哈哈确实自己也会划走，有点意思。",
+            "draft_2_viewer_thought": "我也老做不出爆款，到底差在哪？",
+            "best_rewrite_hook_3s": "为什么你发了二十条都没爆？核心差在一个动作。",
+            "first_frame_action": "对着手机后台播放量页面直接开口",
+        }
+        pass_ba = {
+            "winner": "1", "margin": "clear",
+            "target_audience_pick": "1",
+            "target_lens_note": "稿件一更戳创作者痛点，稿件二偏日常吐槽。",
+            "casual_passerby_pick": "2",
+            "casual_lens_note": "稿件二更有生活反差感，稿件一略偏教学口吻。",
+            "strategy_fit": "拉精准粉选稿件一，拉泛流量选稿件二。",
+            "draft_1_scores": {"instant_clarity": 8, "relevance": 9, "low_ad_smell": 7, "want_next_sec": 9},
+            "draft_2_scores": {"instant_clarity": 8, "relevance": 7, "low_ad_smell": 9, "want_next_sec": 7},
+            "reason_3s": "稿件一更贴合目标创作者的焦虑痛点。",
+            "draft_1_viewer_thought": "想听听到底是什么思维差别。",
+            "draft_2_viewer_thought": "自嘲开头挺自然，但没直接讲爆款解法。",
+            "best_rewrite_hook_3s": "为什么你发了二十条都没爆？核心差在一个动作。",
+            "first_frame_action": "对着手机后台播放量页面直接开口",
+        }
+        seen_prompts = []
+        def _fake_llm(*args, **kwargs):
+            seen_prompts.append(kwargs.get("prompt", ""))
+            return pass_ab if len(seen_prompts) == 1 else pass_ba
+
+        with mock.patch.object(script_lab, "_call_text_llm_json", side_effect=_fake_llm):
+            pk_res = script_lab.call_ai_script_pk("fake-key", provider="openai_compat", model="doubao-seed-2-2-turbo-261215", local_analysis=loc)
+        self.assertEqual(pk_res["winner"], "B")
+        self.assertEqual(pk_res["target_audience"], aud)
+        dl = pk_res["dual_lens"]
+        self.assertIsNotNone(dl)
+        self.assertTrue(dl["diverged"])
+        self.assertEqual(dl["target"]["winner"], "B")
+        self.assertTrue(dl["target"]["agreed"])
+        self.assertEqual(dl["casual"]["winner"], "A")
+        self.assertTrue(dl["casual"]["agreed"])
+        self.assertIn("B 稿", dl["target"]["note"])
+        self.assertIn("A 稿", dl["casual"]["note"])
+        self.assertNotIn("稿件一", dl["strategy_fit"])
+        self.assertNotIn("稿件二", dl["strategy_fit"])
+        self.assertIn(aud, seen_prompts[0])
+
+        # 3. Forbidden viewer-ratio claim inside new dual-lens fields is still blocked!
+        bad_pass = dict(pass_ab, strategy_fit="这条有8成观众会看完，直接拍稿件二。")
+        with mock.patch.object(script_lab, "_call_text_llm_json", return_value=bad_pass):
+            with self.assertRaises(ValueError):
+                script_lab.call_ai_script_pk("fake-key", provider="openai_compat", model="doubao-seed-2-2-turbo-261215", local_analysis=loc)
+
+        # 4. Changing target_audience after preview invalidates script/review-ai preview_token (409)
+        with mock.patch.dict(os.environ, {"ARK_API_KEY": "fake-ark-key"}):
+            base_req = {
+                "mode": "pk",
+                "account_scope": "u14",
+                "track": "talk",
+                "script_a": "刚刷到大家好今天分享我顺手秒划，滑完愣住竟然是我自己。",
+                "script_b": "能做出爆款和死活做不出爆款的人，最大差别是思维方式。",
+                "target_audience": aud,
+                "include_body": True,
+                "provider": "openai_compat",
+            }
+            st_pv, pv = self._req("/personal/script/review-ai", {**base_req, "preview": True})
+            self.assertEqual(st_pv, 200)
+            self.assertEqual(pv["material"]["target_audience"], aud)
+            st_stale, stale = self._req("/personal/script/review-ai", {
+                **base_req,
+                "target_audience": "纯看热闹的泛娱乐路人",
+                "preview": False,
+                "consent": "script-review-once",
+                "preview_token": pv["preview_token"],
+            })
+            self.assertEqual(st_stale, 409)
+            self.assertEqual(stale.get("code"), "script_review_stale")
+
 
 if __name__ == "__main__":
     unittest.main()

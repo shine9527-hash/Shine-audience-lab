@@ -4,6 +4,9 @@
 
 [简体中文](README.md) · [Download Latest Release (ZIP)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) · [Setup & Keys](AI_SETUP.md) · [Changelog](CHANGELOG.md) · [Capability Matrix](CAPABILITY_MATRIX.md) · [Methods](docs/method.md)
 
+> **New in `v1.4.1` · Script Screening Target Audience + Dual-Lens PK (Target Audience vs. General Passerby)**
+> - Add an optional **Target Audience (`想给谁看`)** field (with 3 one-click presets, shown verbatim in the pre-send confirmation modal and bound to the consent token). Order-swapped A/B script PK now scores both **Target Audience (pain-point pull)** and **General Feed Passerby (ad/course alarm)** separately—flagging divergences with concrete guidance on which hook fits broad reach vs. high-intent niche viewers instead of misclassifying legitimate knowledge hooks as course pitches.
+>
 > **New in `v1.4.0` · Dual-Window `0–2s + 2–5s` 5-Second Retention Upgrade & Anti-Self-Indulgence 5-Question Hook Check**
 > - **Opening PK (`0–5s` Dual-Window)**: Free side-by-side playback now toggles between **First 2s** and **First 5s** (`0–2s` stop zone vs. `2–5s` payoff zone), plus a new consent-guarded **0–5s Order-Swapped PK** (**works with BOTH Doubao/Ark and Gemini**, max 2 calls) auditing both *0–2s Anti-Keynote / Ad-Alarm* and *2–5s Same-Metric Payoff* without mutating the official 2s ledger.
 > - **Single-Clip `2–5s` Continuity Diagnosis**: Keep the official `<2.0s` forecast untouched and optionally run a 1-call **2–5s Continuity Check** (Doubao 10-frame 5s strip ~4–5s or Gemini native `<5s` audio+video) with a 4-dim 0–10 shortboard-capped score (*Same-Metric Payoff / Wait vs. Doubt / No Early Pitch / Visual Continuity*) and one concrete edit.
