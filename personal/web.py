@@ -1898,13 +1898,20 @@ def handle(h, route: str, n: int, get):
                 clip_dst = Path(d) / "strict_2s.mp4"
                 sliced = mm_engine.slice_strict_2s_mp4(video, clip_dst)
                 clip_bytes = clip_dst.read_bytes()
-                want_5s = get("include_5s").lower() in ("1", "true", "yes")
+                from urllib.parse import parse_qs, urlsplit
+                qs_5s = (parse_qs(urlsplit(h.path).query).get("include_5s") or [""])[0].strip().lower()
+                want_5s = (get("include_5s").lower() in ("1", "true", "yes")) or (qs_5s in ("1", "true", "yes"))
                 sliced_5s = None
                 clip_bytes_5s = None
+                five_sec_unavail = None
                 if want_5s:
                     clip_dst_5s = Path(d) / "strict_5s.mp4"
-                    sliced_5s = mm_engine.slice_strict_5s_mp4(video, clip_dst_5s)
-                    clip_bytes_5s = clip_dst_5s.read_bytes()
+                    try:
+                        sliced_5s = mm_engine.slice_strict_5s_mp4(video, clip_dst_5s)
+                        clip_bytes_5s = clip_dst_5s.read_bytes()
+                    except ValueError as exc5:
+                        # P1-1: Never break valid 2s staging when clip is shorter than 5s!
+                        five_sec_unavail = str(exc5)
             sid = secrets.token_hex(12)
             with lock:
                 staged = _state(h).setdefault("pk_staged", {})
@@ -1917,7 +1924,10 @@ def handle(h, route: str, n: int, get):
                     "bytes_5s": clip_bytes_5s,
                     "payload_sha_5s": sliced_5s["sha256"] if sliced_5s else None,
                     "has_audio_5s": bool(sliced_5s["has_audio"]) if sliced_5s else False,
-                    "duration_5s": sliced_5s["duration_s"] if sliced_5s else None,
+                    "duration_5s": sliced_5s["video_duration_s"] if sliced_5s else None,
+                    "five_sec_unavailable_reason": five_sec_unavail,
+                    "strip_5s_jpg": None,
+                    "strip_5s_sha": None,
                     "expires_at": time.time() + 1800.0,
                 }
                 _prune_old(staged, 16)
@@ -1930,16 +1940,19 @@ def handle(h, route: str, n: int, get):
                 "sliced_bytes": len(clip_bytes),
                 "has_5s_slice": bool(clip_bytes_5s),
                 "payload_sha_5s": sliced_5s["sha256"] if sliced_5s else None,
-                "duration_5s": sliced_5s["duration_s"] if sliced_5s else None,
+                "duration_5s": sliced_5s["video_duration_s"] if sliced_5s else None,
+                "five_sec_unavailable_reason": five_sec_unavail,
                 "metadata_stripped": True,
                 "outbound_calls": 0,
             })
         if route == "/personal/mm/diagnose-5s":
             body = _read_json(h, n, limit=16384)
+            t.require(type(body.get("dry_run")) is bool, "请明确指定本次是否为预检确认。")
+            is_dry = body["dry_run"]
             scope = str(body.get("account_scope") or "default").strip() or "default"
             trk = str(body.get("track") or "other").strip() or "other"
             sid = str(body.get("stage_id") or "").strip()
-            t.require(bool(sid), "请先选择视频并完成本机前 5 秒切片。")
+            t.require(bool(sid), "请先选择视频并完成本机前五秒切片。")
             gkey = _session_gemini_key(h) or os.environ.get("GEMINI_API_KEY", "").strip()
             ark = os.environ.get("ARK_API_KEY", "").strip() or os.environ.get("DOUBAO_API_KEY", "").strip()
             req_prov = body.get("provider")
@@ -1950,66 +1963,127 @@ def handle(h, route: str, n: int, get):
             provider = "gemini" if use_gemini else "openai_compat"
             model = "gemini-4-neon" if use_gemini else (os.environ.get("ARK_MODEL", "").strip() or "doubao-seed-2-2-turbo-261215")
             base_url = os.environ.get("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3").strip().rstrip("/")
+            endpoint = "https://generativelanguage.googleapis.com" if use_gemini else base_url
+            from urllib.parse import urlsplit
+            dest = urlsplit(endpoint)
+            t.require(
+                dest.scheme == "https" and dest.hostname and not (dest.username or dest.password or dest.query or dest.fragment),
+                "模型服务地址无效，请核对配置（须为合法 HTTPS 地址且不含凭证）。",
+            )
+            dest_host = dest.hostname
+            is_custom_ep = (not use_gemini) and (dest_host.lower() != "ark.cn-beijing.volces.com")
+            # Ensure actual sent payload is built & frozen BEFORE preview/billing (P0-1)
             with lock:
                 st = _state(h)
                 ca = (st.get("pk_staged") or {}).get(sid)
-                t.require(ca is not None and ca.get("bytes_5s") is not None, "前 5 秒切片不存在或已过期，请重新选择视频。")
+                t.require(ca is not None, "前五秒切片不存在或已过期，请重新选择视频。")
                 if time.time() > float(ca.get("expires_at") or 0.0):
                     raise _HttpError(410, "切片已过期，请重新选择视频。", err_code="staged_clip_expired")
                 t.require(ca["account_scope"] == scope, "视频账号不匹配。")
-                sig = (scope, trk, provider, model, base_url, ca["payload_sha_5s"], key)
+                if ca.get("bytes_5s") is None:
+                    raise _HttpError(400, ca.get("five_sec_unavailable_reason") or "视频画面不足五秒，无法做前五秒完整诊断。", err_code="short_clip_under_5s")
+                bytes_5s_cur = ca["bytes_5s"]
+                cached_strip = ca.get("strip_5s_jpg")
+                cached_strip_sha = ca.get("strip_5s_sha")
+                has_aud_5s = bool(ca.get("has_audio_5s"))
+                dur_5s = ca.get("duration_5s")
+                op16 = ca["opening_sha16"]
+                mp4_sha_5s = ca["payload_sha_5s"]
+            if not use_gemini and cached_strip is None:
+                with tempfile.TemporaryDirectory() as td:
+                    mp = Path(td) / "c5.mp4"
+                    mp.write_bytes(bytes_5s_cur)
+                    cached_strip = mm_engine.make_visual_strip_jpg(mp, Path(td) / "s5.jpg", start_s=0.0, dur_s=5.0, fps=2.0, tile="5x2")
+                    cached_strip_sha = hashlib.sha256(cached_strip).hexdigest()
+                with lock:
+                    ca2 = (_state(h).get("pk_staged") or {}).get(sid)
+                    if ca2 is not None and ca2.get("payload_sha_5s") == mp4_sha_5s:
+                        ca2["strip_5s_jpg"] = cached_strip
+                        ca2["strip_5s_sha"] = cached_strip_sha
+            sent_bytes = bytes_5s_cur if use_gemini else cached_strip
+            sent_sha = mp4_sha_5s if use_gemini else cached_strip_sha
+            modality = ("native_video_audio_5s" if (use_gemini and has_aud_5s) else ("native_video_silent_5s" if use_gemini else "vision_10frame_strip_5s_no_audio"))
+            sig = (scope, trk, provider, model, endpoint, modality, sent_sha, key)
+            inflight_key = ("diagnose-5s", scope, trk, provider, model, endpoint, sent_sha)
+            with lock:
+                st = _state(h)
                 previews = st.setdefault("diag5s_previews", {})
-                if body.get("dry_run") is True:
+                running = st.setdefault("five_sec_running", set())
+                now_ts = time.time()
+                for old_k in [k for k, v in previews.items() if v[1] <= now_ts]:
+                    previews.pop(old_k, None)
+                if is_dry:
                     tok = secrets.token_hex(20)
-                    previews[tok] = (sig, time.time() + 180.0)
+                    previews[tok] = (sig, now_ts + 180.0, sent_bytes, has_aud_5s)
                     _prune_old(previews, 32)
                     return h.send({
                         "dry_run": True,
                         "preview_token": tok,
                         "provider": provider,
                         "model": model,
-                        "modality": ("native_video_5s" if use_gemini else "vision_10frame_strip_5s_no_audio"),
-                        "duration_5s": ca.get("duration_5s"),
+                        "destination_host": dest_host,
+                        "is_custom_endpoint": is_custom_ep,
+                        "modality": modality,
+                        "source_has_audio": has_aud_5s,
+                        "audio_sent": bool(use_gemini and has_aud_5s),
+                        "sent_payload_sha": sent_sha,
+                        "duration_5s": dur_5s,
                         "max_requests": 1,
                         "outbound_calls": 0,
-                        "notice": ("发送严格截断的前 5 秒原生视频（含已有原声）诊断 2–5 秒续看。" if use_gemini
-                                   else "发送前 5 秒 10 格关键帧拼图（不含原声）诊断 2–5 秒续看。") + "最多 1 次请求，可能计费，不修改 2 秒官方账本。",
+                        "notice": (
+                            f"将向 {dest_host} 发送严格截断的前五秒原生视频（{'含已有原声' if has_aud_5s else '片段静音'}）诊断 2–5 秒续看。" if use_gemini
+                            else f"将向 {dest_host} 发送前五秒 10 格关键帧拼图（不含原声）诊断 2–5 秒续看。"
+                        ) + "最多 1 次请求，可能计费，不修改前两秒官方账本。",
                     })
+                if inflight_key in running:
+                    raise _HttpError(409, "正在执行相同素材的前五秒续看诊断，请稍候，未重复发送请求。", err_code="five_sec_in_flight")
                 ptok = str(body.get("preview_token") or "").strip()
                 rec_tok = previews.pop(ptok, None) if ptok else None
-                if not rec_tok or rec_tok[0] != sig or rec_tok[1] <= time.time() or body.get("consent") != "diagnose-5s-once":
+                if not rec_tok or rec_tok[0] != sig or rec_tok[1] <= now_ts or body.get("consent") != "diagnose-5s-once":
                     raise _HttpError(409, "预览已过期或参数变化，请重新预览确认。", err_code="preview_token_mismatch")
-                bytes_5s = ca["bytes_5s"]
-                has_aud_5s = bool(ca.get("has_audio_5s"))
-                op16 = ca["opening_sha16"]
+                frozen_bytes, frozen_aud = rec_tok[2], rec_tok[3]
+                running.add(inflight_key)
             try:
-                strip_jpg = None
-                if not use_gemini:
-                    with tempfile.TemporaryDirectory() as td:
-                        mp = Path(td) / "c5.mp4"
-                        mp.write_bytes(bytes_5s)
-                        strip_jpg = mm_engine.make_visual_strip_jpg(mp, Path(td) / "s5.jpg", start_s=0.0, dur_s=5.0, fps=2.0, tile="5x2")
                 card_5s = mm_engine.call_continuity_2_5s(
                     key, provider=provider, model=model, base_url=base_url,
-                    mp4_5s_bytes=(bytes_5s if use_gemini else None),
-                    strip_5s_jpg=strip_jpg,
-                    source_has_audio=has_aud_5s,
+                    mp4_5s_bytes=(frozen_bytes if use_gemini else None),
+                    strip_5s_jpg=(None if use_gemini else frozen_bytes),
+                    source_has_audio=frozen_aud,
                 )
             except Exception as exc:
                 if isinstance(exc, TimeoutError) or "超时" in str(exc):
-                    raise _HttpError(504, "5 秒续看诊断超时，服务商可能已计费。没有自动重试。") from None
-                raise _HttpError(502, f"5 秒续看诊断失败：{exc}") from None
+                    raise _HttpError(
+                        504,
+                        "前五秒续看诊断超时，服务商可能已计费。没有自动重试。",
+                        err_code="five_sec_timeout",
+                        extra={"attempted_requests": 1, "may_have_billed": True, "destination_host": dest_host},
+                    ) from None
+                raise _HttpError(
+                    502,
+                    "前五秒续看诊断未完成，服务商可能已计费。没有自动重试。",
+                    err_code="five_sec_provider_error",
+                    extra={"attempted_requests": 1, "may_have_billed": True, "destination_host": dest_host},
+                ) from None
+            finally:
+                with lock:
+                    (_state(h).get("five_sec_running") or set()).discard(inflight_key)
             with lock:
                 dash = loop_memory.get_loop_dashboard(t.DATA, account_scope=scope, track=trk)
             return h.send({
                 "dry_run": False,
                 "opening_sha16": op16,
+                "sent_payload_sha": sent_sha,
+                "destination_host": dest_host,
+                "is_custom_endpoint": is_custom_ep,
                 "five_sec_card": card_5s,
                 "five_sec_summary": dash.get("five_sec_summary"),
+                "attempted_requests": 1,
                 "outbound_calls": 1,
             })
         if route == "/personal/pk/compare-5s":
             body = _read_json(h, n, limit=32768)
+            t.require(type(body.get("dry_run")) is bool, "请明确指定本次是否为预检确认。")
+            is_dry = body["dry_run"]
             scope = str(body.get("account_scope") or "default").strip() or "default"
             trk = str(body.get("track") or "other").strip() or "other"
             sa_id = str(body.get("stage_a") or "").strip()
@@ -2025,66 +2099,144 @@ def handle(h, route: str, n: int, get):
             provider = "gemini" if use_gemini else "openai_compat"
             model = "gemini-4-neon" if use_gemini else (os.environ.get("ARK_MODEL", "").strip() or "doubao-seed-2-2-turbo-261215")
             base_url = os.environ.get("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3").strip().rstrip("/")
+            endpoint = "https://generativelanguage.googleapis.com" if use_gemini else base_url
+            from urllib.parse import urlsplit
+            dest = urlsplit(endpoint)
+            t.require(
+                dest.scheme == "https" and dest.hostname and not (dest.username or dest.password or dest.query or dest.fragment),
+                "模型服务地址无效，请核对配置（须为合法 HTTPS 地址且不含凭证）。",
+            )
+            dest_host = dest.hostname
+            is_custom_ep = (not use_gemini) and (dest_host.lower() != "ark.cn-beijing.volces.com")
             with lock:
                 st = _state(h)
                 staged = st.get("pk_staged") or {}
                 ca, cb = staged.get(sa_id), staged.get(sb_id)
-                t.require(ca is not None and cb is not None and ca.get("bytes_5s") and cb.get("bytes_5s"), "两条候选视频的前 5 秒切片不存在或已过期，请重新选择。")
+                t.require(ca is not None and cb is not None, "两条候选视频的前五秒切片不存在或已过期，请重新选择。")
                 if time.time() > float(ca.get("expires_at") or 0.0) or time.time() > float(cb.get("expires_at") or 0.0):
                     raise _HttpError(410, "切片已过期，请重新选择视频。", err_code="staged_clip_expired")
                 t.require(ca["account_scope"] == scope and cb["account_scope"] == scope, "两条候选视频须属于同一账号。")
-                t.require(ca["payload_sha_5s"] != cb["payload_sha_5s"], "两条视频的前 5 秒完全相同，无需 PK。")
-                sig = (scope, trk, provider, model, base_url, ca["payload_sha_5s"], cb["payload_sha_5s"], key)
+                if ca.get("bytes_5s") is None or cb.get("bytes_5s") is None:
+                    reason_short = ca.get("five_sec_unavailable_reason") or cb.get("five_sec_unavailable_reason") or "有视频画面不足五秒，无法做前五秒双窗选片。"
+                    raise _HttpError(400, reason_short, err_code="short_clip_under_5s")
+                ba_cur, bb_cur = ca["bytes_5s"], cb["bytes_5s"]
+                sha_a_mp4, sha_b_mp4 = ca["payload_sha_5s"], cb["payload_sha_5s"]
+                aud_a, aud_b = bool(ca.get("has_audio_5s")), bool(cb.get("has_audio_5s"))
+                strip_a, strip_a_sha = ca.get("strip_5s_jpg"), ca.get("strip_5s_sha")
+                strip_b, strip_b_sha = cb.get("strip_5s_jpg"), cb.get("strip_5s_sha")
+            # P0-1: Freeze ACTUAL sent payload (strips for vision-only, MP4s for Gemini) BEFORE preview/billing!
+            if not use_gemini and (strip_a is None or strip_b is None):
+                with tempfile.TemporaryDirectory() as td:
+                    if strip_a is None:
+                        pa = Path(td) / "a5.mp4"; pa.write_bytes(ba_cur)
+                        strip_a = mm_engine.make_visual_strip_jpg(pa, Path(td) / "a5.jpg", start_s=0.0, dur_s=5.0, fps=2.0, tile="5x2")
+                        strip_a_sha = hashlib.sha256(strip_a).hexdigest()
+                    if strip_b is None:
+                        pb = Path(td) / "b5.mp4"; pb.write_bytes(bb_cur)
+                        strip_b = mm_engine.make_visual_strip_jpg(pb, Path(td) / "b5.jpg", start_s=0.0, dur_s=5.0, fps=2.0, tile="5x2")
+                        strip_b_sha = hashlib.sha256(strip_b).hexdigest()
+                with lock:
+                    staged2 = _state(h).get("pk_staged") or {}
+                    if sa_id in staged2 and staged2[sa_id].get("payload_sha_5s") == sha_a_mp4:
+                        staged2[sa_id]["strip_5s_jpg"] = strip_a
+                        staged2[sa_id]["strip_5s_sha"] = strip_a_sha
+                    if sb_id in staged2 and staged2[sb_id].get("payload_sha_5s") == sha_b_mp4:
+                        staged2[sb_id]["strip_5s_jpg"] = strip_b
+                        staged2[sb_id]["strip_5s_sha"] = strip_b_sha
+            sent_a = ba_cur if use_gemini else strip_a
+            sent_b = bb_cur if use_gemini else strip_b
+            sent_sha_a = sha_a_mp4 if use_gemini else strip_a_sha
+            sent_sha_b = sha_b_mp4 if use_gemini else strip_b_sha
+            if sent_sha_a == sent_sha_b:
+                msg_same = (
+                    "两条视频的前五秒原生片段完全相同，无需选片。" if use_gemini
+                    else "两条视频的前五秒画面关键帧完全相同（纯视觉档不读原声），无需选片；如需对比原声差异请使用含声模型。"
+                )
+                raise _HttpError(400, msg_same, err_code="equivalent_5s_inputs")
+            modality = ("native_video_5s" if use_gemini else "vision_10frame_strip_5s_no_audio")
+            sig = (scope, trk, provider, model, endpoint, modality, sent_sha_a, sent_sha_b, key)
+            inflight_key = ("compare-5s", scope, trk, provider, model, endpoint, sent_sha_a, sent_sha_b)
+            with lock:
+                st = _state(h)
                 previews = st.setdefault("pk5s_previews", {})
-                if body.get("dry_run") is True:
+                running = st.setdefault("five_sec_running", set())
+                now_ts = time.time()
+                for old_k in [k for k, v in previews.items() if v[1] <= now_ts]:
+                    previews.pop(old_k, None)
+                if is_dry:
                     tok = secrets.token_hex(20)
-                    previews[tok] = (sig, time.time() + 180.0)
+                    previews[tok] = (sig, now_ts + 180.0, sent_a, sent_b, aud_a, aud_b, sent_sha_a, sent_sha_b)
                     _prune_old(previews, 32)
                     return h.send({
                         "dry_run": True,
                         "preview_token": tok,
                         "provider": provider,
                         "model": model,
-                        "modality": ("native_video_5s" if use_gemini else "vision_10frame_strip_5s_no_audio"),
+                        "destination_host": dest_host,
+                        "is_custom_endpoint": is_custom_ep,
+                        "modality": modality,
+                        "source_has_audio_a": aud_a,
+                        "source_has_audio_b": aud_b,
+                        "audio_sent_a": bool(use_gemini and aud_a),
+                        "audio_sent_b": bool(use_gemini and aud_b),
+                        "sent_payload_sha_a": sent_sha_a,
+                        "sent_payload_sha_b": sent_sha_b,
+                        "protocol_version": "shine-pk-5s-swapped-v1",
                         "max_requests": 2,
                         "outbound_calls": 0,
-                        "notice": ("发送两条视频严格截断的前 5 秒原生片段，正反换序各读 1 次（最多 2 次请求），同时核验 0–2s 防卖课与 2–5s 同指标兑现。" if use_gemini
-                                   else "发送两条视频的前 5 秒 10 格关键帧拼图（不含原声），正反换序各读 1 次（最多 2 次请求），同时核验 0–2s 防卖课与 2–5s 同指标兑现。") + "可能计费，没有自动重试。",
+                        "notice": (
+                            f"将向 {dest_host} 发送两条严格截断的前五秒原生片段（A{'含原声' if aud_a else '静音'}、B{'含原声' if aud_b else '静音'}），正反换序各读 1 次（最多 2 次请求）。" if use_gemini
+                            else f"将向 {dest_host} 发送两条前五秒 10 格关键帧拼图（不含原声），正反换序各读 1 次（最多 2 次请求）。"
+                        ) + "可能计费，没有自动重试，不写入前两秒官方账本。",
                     })
+                if inflight_key in running:
+                    raise _HttpError(409, "正在执行相同素材的前五秒双窗选片，请稍候，未重复发送请求。", err_code="five_sec_in_flight")
                 ptok = str(body.get("preview_token") or "").strip()
                 rec_tok = previews.pop(ptok, None) if ptok else None
-                if not rec_tok or rec_tok[0] != sig or rec_tok[1] <= time.time() or body.get("consent") != "pk-5s-once":
+                if not rec_tok or rec_tok[0] != sig or rec_tok[1] <= now_ts or body.get("consent") != "pk-5s-once":
                     raise _HttpError(409, "预览已过期或参数变化，请重新预览确认。", err_code="preview_token_mismatch")
-                b_a, b_b = ca["bytes_5s"], cb["bytes_5s"]
-                aud_a, aud_b = bool(ca.get("has_audio_5s")), bool(cb.get("has_audio_5s"))
-                op_a, op_b = ca["opening_sha16"], cb["opening_sha16"]
+                fr_a, fr_b, fr_aud_a, fr_aud_b, fr_sha_a, fr_sha_b = rec_tok[2], rec_tok[3], rec_tok[4], rec_tok[5], rec_tok[6], rec_tok[7]
+                running.add(inflight_key)
             try:
-                sa_jpg = sb_jpg = None
-                if not use_gemini:
-                    with tempfile.TemporaryDirectory() as td:
-                        pa, pb = Path(td) / "a5.mp4", Path(td) / "b5.mp4"
-                        pa.write_bytes(b_a); pb.write_bytes(b_b)
-                        sa_jpg = mm_engine.make_visual_strip_jpg(pa, Path(td) / "a5.jpg", start_s=0.0, dur_s=5.0, fps=2.0, tile="5x2")
-                        sb_jpg = mm_engine.make_visual_strip_jpg(pb, Path(td) / "b5.jpg", start_s=0.0, dur_s=5.0, fps=2.0, tile="5x2")
                 raw_5s = mm_engine.call_pk_5s_swapped_pair(
                     key, provider=provider, model=model, base_url=base_url,
-                    mp4_a_5s=(b_a if use_gemini else None), mp4_b_5s=(b_b if use_gemini else None),
-                    strip_a_5s=sa_jpg, strip_b_5s=sb_jpg,
-                    has_audio_a=aud_a, has_audio_b=aud_b,
+                    mp4_a_5s=(fr_a if use_gemini else None), mp4_b_5s=(fr_b if use_gemini else None),
+                    strip_a_5s=(None if use_gemini else fr_a), strip_b_5s=(None if use_gemini else fr_b),
+                    has_audio_a=fr_aud_a, has_audio_b=fr_aud_b,
                 )
+                # P0-1: Dedup strictly by THIS 5s sent-payload identity (NEVER 2s opening_sha16!)
                 comb = mm_engine.combine_swapped_pk(
                     float(raw_5s["p_a_when_first"]), float(raw_5s["p_b_when_first"]),
-                    id_a="A", id_b="B", opening_a=op_a, opening_b=op_b, min_margin=mm_engine.OFFICIAL_PK_MIN_MARGIN,
+                    id_a="A", id_b="B",
+                    opening_a=fr_sha_a[:16], opening_b=fr_sha_b[:16],
+                    min_margin=mm_engine.OFFICIAL_PK_MIN_MARGIN,
+                    window_label="前 5 秒",
                 )
             except Exception as exc:
                 if isinstance(exc, TimeoutError) or "超时" in str(exc):
-                    raise _HttpError(504, "5 秒双窗 PK 超时，服务商可能已计费。没有自动重试。") from None
-                raise _HttpError(502, f"5 秒双窗 PK 失败：{exc}") from None
+                    raise _HttpError(
+                        504,
+                        "前五秒双窗选片超时，服务商可能已计费。没有自动重试。",
+                        err_code="five_sec_pk_timeout",
+                        extra={"attempted_requests": 2, "may_have_billed": True, "destination_host": dest_host},
+                    ) from None
+                raise _HttpError(
+                    502,
+                    "前五秒双窗选片未完成，服务商可能已计费。没有自动重试。",
+                    err_code="five_sec_pk_error",
+                    extra={"attempted_requests": 2, "may_have_billed": True, "destination_host": dest_host},
+                ) from None
+            finally:
+                with lock:
+                    (_state(h).get("five_sec_running") or set()).discard(inflight_key)
             return h.send({
                 "dry_run": False,
-                "opening_a": op_a,
-                "opening_b": op_b,
+                "sent_payload_sha_a": fr_sha_a,
+                "sent_payload_sha_b": fr_sha_b,
+                "destination_host": dest_host,
+                "is_custom_endpoint": is_custom_ep,
                 "official_recommendation": bool(comb.get("verdict") == "decided"),
+                "attempted_requests": 2,
                 **comb,
                 **raw_5s,
             })

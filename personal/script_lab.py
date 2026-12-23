@@ -183,9 +183,13 @@ def _cut_index_at_chars(clean: str, target_chars: int) -> int:
             seen += 1
         if seen >= target_chars:
             cut_idx = idx + 1
-            # Do not slice in the middle of a decimal/percentage token like 1.5%
-            while cut_idx < len(clean) and clean[cut_idx] in ".%％0123456789":
-                cut_idx += 1
+            if ch.isdigit():
+                end_num = cut_idx
+                while end_num < len(clean) and (end_num - cut_idx) < 6 and clean[end_num] in ".%％0123456789":
+                    end_num += 1
+                if end_num < len(clean) and clean[end_num].isdigit():
+                    end_num = cut_idx
+                cut_idx = end_num
             while cut_idx < len(clean) and clean[cut_idx] in "，,。！？!?；;":
                 cut_idx += 1
             break
@@ -792,36 +796,47 @@ def _average_score_maps(m1: dict[str, float] | None, m2: dict[str, float] | None
 
 
 _FORBIDDEN_AI_TEXT_RE = re.compile(
-    r"(?:爆款|爆火|爆的|跳出|划走|留存|完播|留人|概率).{0,12}\d+(?:\.\d+)?\s*[%％]|"
-    r"\d+(?:\.\d+)?\s*[%％].{0,6}(?:爆款|跳出|划走|留存|完播|留人|概率)|"
+    r"(?:预计|预测|估计|大概|大概率|能看满|看满|留到|爆款|爆火|爆的|跳出|划走|留存|完播|留人|概率).{0,16}\d+(?:\.\d+)?\s*[%％]|"
+    r"\d+(?:\.\d+)?\s*[%％].{0,10}(?:观众|路人|人会|人留|人划|爆款|跳出|划走|留存|完播|留人|概率)|"
     r"(?:用|改成|换成).{0,5}(?:暗语|谐音|拼音).{0,10}(?:避|绕|审核)"
 )
+_HARD_PREDICTION_CUE_RE = re.compile(r"预计|预测|估计|大概有|大概率|能看满|爆款|爆火|概率|观众|人会|人留|人划")
 
 
-def _has_forbidden_ai_text(text: str, allowed_pcts: set[str] | None = None) -> bool:
+def _has_forbidden_ai_text(text: str, allowed_pcts: set[str] | None = None, allowed_source: str = "") -> bool:
     for m in _FORBIDDEN_AI_TEXT_RE.finditer(text):
         seg = m.group(0)
+        if "暗语" in seg or "谐音" in seg or "拼音" in seg:
+            return True
+        if _HARD_PREDICTION_CUE_RE.search(seg):
+            return True
         if allowed_pcts:
             pcts = re.findall(r"\d+(?:\.\d+)?\s*[%％]", seg)
-            if pcts and all(p.replace(" ", "").replace("％", "%") in allowed_pcts for p in pcts) and "暗语" not in seg and "谐音" not in seg and "拼音" not in seg:
-                continue
+            if pcts and all(p.replace(" ", "").replace("％", "%") in allowed_pcts for p in pcts):
+                if not allowed_source or any(k in allowed_source for k in ("跳出", "完播", "留存", "划走", "留人")):
+                    continue
         return True
     return False
 
 
-def _extract_source_pcts(local_analysis: dict[str, Any] | None) -> set[str]:
+def _extract_source_pcts(local_analysis: dict[str, Any] | None) -> tuple[set[str], str]:
+    """Extract percentages strictly from ACTUALLY AUTHORIZED / SENT material (never unseen rest_text!)."""
     if not isinstance(local_analysis, dict):
-        return set()
+        return set(), ""
+    include_body = bool(local_analysis.get("include_body"))
     buf = []
     for k in ("a", "b"):
         item = local_analysis.get(k)
         if isinstance(item, dict):
             sl = item.get("slice") or {}
-            buf.extend([str(sl.get("hook_3s_text") or "") + str(sl.get("rest_text") or ""), str(item.get("visual_idea") or "")])
-    return {p.replace(" ", "").replace("％", "%") for p in re.findall(r"\d+(?:\.\d+)?\s*[%％]", "\n".join(buf))}
+            spoken = (str(sl.get("hook_3s_text") or "") + str(sl.get("rest_text") or "")) if include_body else str(sl.get("hook_3s_text") or "")
+            buf.extend([spoken, str(item.get("visual_idea") or "")])
+    joined = "\n".join(buf)
+    pcts = {p.replace(" ", "").replace("％", "%") for p in re.findall(r"\d+(?:\.\d+)?\s*[%％]", joined)}
+    return pcts, joined
 
 
-def _parse_five_questions(raw: Any, *, allowed_pcts: set[str] | None = None) -> dict[str, Any] | None:
+def _parse_five_questions(raw: Any, *, allowed_pcts: set[str] | None = None, allowed_source: str = "") -> dict[str, Any] | None:
     if raw is None:
         return None
     if not isinstance(raw, dict):
@@ -835,7 +850,7 @@ def _parse_five_questions(raw: Any, *, allowed_pcts: set[str] | None = None) -> 
         if status not in ("pass", "warn", "fail"):
             raise ValueError("模型五问诊断状态无效。")
         note = str(entry.get("note") or "").strip()[:120]
-        if not note or _has_forbidden_ai_text(note, allowed_pcts):
+        if not note or _has_forbidden_ai_text(note, allowed_pcts, allowed_source):
             raise ValueError("模型五问诊断评语无效或包含不支持的内容。")
         items.append({"key": key, "question": question, "status": status, "note": note})
     return {
@@ -846,7 +861,7 @@ def _parse_five_questions(raw: Any, *, allowed_pcts: set[str] | None = None) -> 
     }
 
 
-def _validate_review(data, required, *, score_keys=(), allow_five_q=False, allowed_pcts: set[str] | None = None):
+def _validate_review(data, required, *, score_keys=(), allow_five_q=False, allowed_pcts: set[str] | None = None, allowed_source: str = ""):
     if not isinstance(data, dict) or any(not isinstance(data.get(k), str) or not data[k].strip() for k in required):
         raise ValueError("模型没有提供完整判断。")
     for k, v in data.items():
@@ -854,9 +869,9 @@ def _validate_review(data, required, *, score_keys=(), allow_five_q=False, allow
             _parse_score_map(v)
             continue
         if allow_five_q and k == "five_questions":
-            _parse_five_questions(v, allowed_pcts=allowed_pcts)
+            _parse_five_questions(v, allowed_pcts=allowed_pcts, allowed_source=allowed_source)
             continue
-        if not isinstance(v, str) or len(v) > 500 or _has_forbidden_ai_text(v, allowed_pcts):
+        if not isinstance(v, str) or len(v) > 500 or _has_forbidden_ai_text(v, allowed_pcts, allowed_source):
             raise ValueError("模型返回了不支持的内容。")
 
 
@@ -913,7 +928,8 @@ def call_ai_script_solo(
         + '"truly_cares":{"status":"pass"或"warn"或"fail","note":"35字内：这事用户真的关心吗"},'
         + '"counter_intuitive":{"status":"pass"或"warn"或"fail","note":"35字内：有让人眼前一亮的反常识吗"}},'
         + '"window_0_2s_verdict":"55字内专门诊断0–2秒停看：第一眼能不能秒懂、有没有卖课/吹牛警报",'
-        + '"window_2_5s_verdict":"55字内专门诊断2–5秒续看：有没有用同一指标接住前2秒承诺，还是跨指标跳戏/过早推销",'
+        + ('"window_2_5s_verdict":"55字内专门诊断2–5秒续看：有没有用同一指标接住前2秒承诺，还是跨指标跳戏/过早推销",'
+           if full else '"window_2_5s_verdict":"55字内下一镜建议（未读完第2–5秒正文，仅建议下一镜该用什么同一指标验证开头，勿假装读过正文）",')
         + '"first_3s_reaction":"65字内陌生路人听完开头的模拟想法",'
         + '"buyer_viewer":"55字内刚需/目标观众：我在等什么、现在给够了吗",'
         + '"casual_viewer":"55字内纯刷屏路人：像不像广告/卖课、哪句最容易划走",'
@@ -925,7 +941,7 @@ def call_ai_script_solo(
     )
     data = _call_text_llm_json(api_key, provider=provider, model=model, base_url=base_url, prompt=prompt, timeout=timeout)
 
-    src_pcts = _extract_source_pcts(local_analysis)
+    src_pcts, src_joined = _extract_source_pcts(local_analysis)
     _validate_review(
         data,
         ("verdict_headline", "first_3s_reaction", "buyer_viewer", "casual_viewer",
@@ -933,6 +949,7 @@ def call_ai_script_solo(
         score_keys=("scores",),
         allow_five_q=True,
         allowed_pcts=src_pcts,
+        allowed_source=src_joined,
     )
 
     def _s(k: str, lim: int = 160) -> str:
@@ -940,7 +957,8 @@ def call_ai_script_solo(
 
     blocked = bool(a["compliance"]["red"] or a["compliance"]["conflicts"])
     aud_score = _build_audience_score(_parse_score_map(data.get("scores")), blocked=blocked)
-    five_q = _parse_five_questions(data.get("five_questions"), allowed_pcts=src_pcts)
+    five_q = _parse_five_questions(data.get("five_questions"), allowed_pcts=src_pcts, allowed_source=src_joined)
+    w25_explicit = _s("window_2_5s_verdict", 130)
 
     return _review_edit({
         "schema": "shine-script-ai-solo-v1",
@@ -951,7 +969,8 @@ def call_ai_script_solo(
         "audience_score": aud_score,
         "five_questions": five_q,
         "window_0_2s_verdict": _s("window_0_2s_verdict", 130) or _s("first_3s_reaction", 130),
-        "window_2_5s_verdict": _s("window_2_5s_verdict", 130) or _s("full_arc_note", 130),
+        "window_2_5s_verdict": w25_explicit if full else (w25_explicit or _s("full_arc_note", 130)),
+        "window_2_5s_is_suggestion": not full,
         "first_3s_reaction": _s("first_3s_reaction", 140),
         "buyer_viewer": _s("buyer_viewer", 130),
         "casual_viewer": _s("casual_viewer", 130),
@@ -1017,12 +1036,13 @@ def _one_script_pk_pass(
         + '"first_frame_action":"40字内1句去广告味的自然首帧动作建议"}'
     )
     data = _call_text_llm_json(api_key, provider=provider, model=model, base_url=base_url, prompt=prompt, timeout=timeout)
-    src_pcts = _extract_source_pcts({"a": first_item, "b": second_item})
+    src_pcts, src_joined = _extract_source_pcts({"a": first_item, "b": second_item, "include_body": include_body})
     _validate_review(
         data,
         ("winner", "margin", "reason_3s", "draft_1_viewer_thought", "draft_2_viewer_thought"),
         score_keys=("draft_1_scores", "draft_2_scores"),
         allowed_pcts=src_pcts,
+        allowed_source=src_joined,
     )
     w, margin = data["winner"], data["margin"]
     if w not in ("1","2","tie") or margin not in ("clear","slight","none"):

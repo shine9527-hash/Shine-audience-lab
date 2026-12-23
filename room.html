@@ -3166,7 +3166,7 @@ dialog h2{padding-right:31px;margin-bottom:16px}
       <div id="scope" class="scope"><button id="account" data-icon="user"><span id="name">我的账号</span></button><i></i><select aria-label="内容类型" id="track"><option value="other">其他通用</option><option value="talk">真人口播</option><option value="animation">代码动画</option><option value="huaguxi">戏曲歌唱</option><option value="lifestyle">生活</option><option value="shop">探店团购</option></select></div>
       <button class="primary" id="next">下一步，确认发送内容</button>
     </div>
-    <div id="pk5sBar" class="pk5sBar" hidden><button type="button" class="line" id="pk5sBtn" data-icon="spark">0–5 秒双窗 PK（测 5 秒完播）</button><span class="hint" id="pk5sHint">同时核验 0–2s 防卖课与 2–5s 同指标兑现 · 支持豆包 / Gemini</span></div>
+    <div id="pk5sBar" class="pk5sBar" hidden><button type="button" class="line" id="pk5sBtn" data-icon="spark">0–5 秒双窗 PK（比较哪条更想看下去）</button><span class="hint" id="pk5sHint">同时核验 0–2s 防卖课与 2–5s 兑现 · 支持豆包（纯视觉）/ Gemini（含原声）</span></div>
     <p class="lock" id="privacy" data-icon="lock">确认前，视频只留在本机</p>
     <div class="more" id="more" data-icon="circle"><b>只有一条视频？</b><span>先看看 5 种模拟反应，再试自己的开头。</span><button id="jump">单条试映 →</button></div>
   </div>
@@ -7909,14 +7909,18 @@ function mountShineStudio(auth) {
       if(d.five_sec_summary&&d.five_sec_summary.n_with_5s>0){
         const fs=d.five_sec_summary,fbox=node('section','','fiveSecBox');
         const fhead=node('div','','fiveSecHead');
-        fhead.append(node('h3','本号 5 秒完播水位 · 已录 '+fs.n_with_5s+' 条'),
-          node('span',fs.ready_for_5s_ref?'已满 5 条参考水位':'还差 '+(5-fs.n_with_5s)+' 条满参考水位','scBadge '+(fs.ready_for_5s_ref?'green':'yellow')));
+        const validN=fs.n_valid_5s??fs.n_with_5s;
+        const badN=fs.n_incompatible_5s||0;
+        const titleTxt='本号 5 秒历史对照 · 当前配置已录 '+fs.n_with_5s+' 条'+(badN?'（'+badN+' 条口径异常待核对）':'');
+        fhead.append(node('h3',titleTxt),
+          node('span',fs.ready_for_5s_ref?'当前配置已满 5 条':'有效 '+validN+' / 5 条','scBadge '+(fs.ready_for_5s_ref?'green':'yellow')));
         const fgrid=node('div','','fiveSecMetrics');
-        const m1=node('div','','fiveSecMetric');m1.append(node('small','5 秒完播均值'),node('b',fs.mean_5s_pct!=null?fs.mean_5s_pct+'%':'—'));
-        const m2=node('div','','fiveSecMetric');m2.append(node('small','2 秒跳出均值'),node('b',fs.mean_2s_pct!=null?fs.mean_2s_pct+'%':'—'));
-        const m3=node('div','','fiveSecMetric');m3.append(node('small','2→5 秒续看率'),node('b',fs.mean_2s_to_5s_survival_pct!=null?fs.mean_2s_to_5s_survival_pct+'%':'—'));
+        const m1=node('div','','fiveSecMetric');m1.append(node('small','5 秒完播等权均值'),node('b',fs.mean_5s_pct!=null?fs.mean_5s_pct+'%':'无法计算，请核对'));
+        const m2=node('div','','fiveSecMetric');m2.append(node('small','2 秒跳出等权均值'),node('b',fs.mean_2s_pct!=null?fs.mean_2s_pct+'%':'—'));
+        const m3=node('div','','fiveSecMetric');m3.append(node('small','2→5 秒续看率（有效 '+fs.n_valid_survival+' 条）'),node('b',fs.mean_2s_to_5s_survival_pct!=null?fs.mean_2s_to_5s_survival_pct+'%':(badN?'无法计算，请核对':'—')));
         fgrid.append(m1,m2,m3);
-        fbox.append(fhead,fgrid,node('p','2→5 秒续看率 = 5 秒完播率 ÷ (100% − 2 秒跳出率)，用来判断留过第 2 秒的观众在第 3–5 秒有没有掉崖。','hint'));
+        const note5=(fs.weighting_note||'各作品等权平均（无播放量加权），仅作本号历史对照，不参与 AI 单条评分。')+(fs.cohort_count>1?'（本账号存在 '+fs.cohort_count+' 种试映配置，当前仅统计样本最多的同配置分组，避免混算。）':'');
+        fbox.append(fhead,fgrid,node('p',note5,'hint'));
         slot.append(fbox);
       }
       const g=d.paired_vs_mean_baseline,delta=g?.paired_gain_vs_mean_pp,m=d.recent_error_change,sb=d.same_batch_comparison;
@@ -8515,6 +8519,30 @@ function mountShineStudio(auth) {
   };
 
 
+  function destLabel(p){
+    const host=p.destination_host||'未知地址';
+    if(p.provider==='gemini')return 'Google Gemini（'+host+'）· '+p.model;
+    return (p.is_custom_endpoint?'自定义兼容服务（'+host+'）':'火山方舟（'+host+'）')+' · '+p.model;
+  }
+
+  function updateResultLead(r){
+    const type=scope==='default'?'我的账号':scope;
+    const base2s=r.reused?'前 2 秒已复用本机记录（本次未外发）':r.outbound_calls?'前 2 秒已请求 '+r.outbound_calls+' 次':'前 2 秒本机未外发';
+    if(r._mode5sPk){
+      el('lead').textContent=type+' · '+trackText()+' · 前 5 秒双窗已向 '+(r.destination_host||'模型服务')+' 请求 '+(r.outbound_calls||2)+' 次';
+      return;
+    }
+    const u5=r._diag5sUsage;
+    if(!u5){
+      el('lead').textContent=type+' · '+trackText()+' · '+(r.reused?'已复用本机记录，本次未外发':r.outbound_calls?'本次已请求 '+r.outbound_calls+' 次':'本次未外发');
+      return;
+    }
+    const part5=u5.status==='ok'
+      ?('5 秒加测：已向 '+u5.host+' 请求 '+u5.attempted+' 次')
+      :('5 秒加测：已向 '+u5.host+' 尝试 '+u5.attempted+' 次（未完成/可能已计费，未自动重试）');
+    el('lead').textContent=type+' · '+trackText()+' · '+base2s+' · '+part5;
+  }
+
   el('pk5sBtn').onclick=()=>{
     if(locked||mode!=='pk')return;
     const missing=files.findIndex(x=>!x);
@@ -8525,13 +8553,20 @@ function mountShineStudio(auth) {
       if(!config.gemini_key_loaded&&!config.ark_key_loaded){settings();return}
       const staged=[];
       for(const item of files)staged.push(await post('pk/stage',{...fields(item.file),include_5s:'1'},item.file));
-      if(staged[0].payload_sha_5s&&staged[0].payload_sha_5s===staged[1].payload_sha_5s)throw Error('两条视频的前 5 秒完全相同，无需 PK。');
-      const basePayload={stage_a:staged[0].stage_id,stage_b:staged[1].stage_id,account_scope:scope,track:track()};
+      for(const [i,st] of staged.entries()){
+        if(!st.has_5s_slice)throw Error('视频 '+(i?'B':'A')+'：'+(st.five_sec_unavailable_reason||'画面不足 5 秒，无法做前 5 秒双窗 PK（前 2 秒流程仍可用）。'));
+      }
+      const reqProv=(config.gemini_key_loaded&&!config.ark_key_loaded)?'gemini':undefined;
+      const basePayload={stage_a:staged[0].stage_id,stage_b:staged[1].stage_id,account_scope:scope,track:track(),...(reqProv?{provider:reqProv}:{})};
       const p=await post('pk/compare-5s',{...basePayload,dry_run:true});
+      if(!p.dry_run||!p.preview_token||!p.destination_host||!p.model||p.outbound_calls!==0||p.max_requests!==2)
+        throw Error('没有取得完整的前五秒发送清单，已中止，未发送任何内容。');
       modal('确认发送 0–5 秒双窗 PK');
       const list=node('div','','list'),isGem=p.provider==='gemini';
-      addRow(list,'film',isGem?'A 与 B 严格截断前 5 秒原生片段':'A 与 B 前 5 秒 10 格关键帧拼图（不含原声）');
-      addRow(list,'circle',(isGem?'Google Gemini':'豆包 · 火山方舟')+' · '+p.model);
+      addRow(list,'film',isGem
+        ?('A 前 5 秒（'+(p.audio_sent_a?'含原声':'片段静音')+'）与 B 前 5 秒（'+(p.audio_sent_b?'含原声':'片段静音')+'）')
+        :'A 与 B 前 5 秒 10 格关键帧拼图（纯视觉 · 不传原声）');
+      addRow(list,'circle','实际接收服务：'+destLabel(p));
       addRow(list,'eye','同时核验：0–2 秒防卖课警报 + 2–5 秒同指标兑现（正反换序 2 次）');
       addRow(list,'swap','最多 2 次请求，可能产生费用，不写入 2 秒官方账本');
       body.append(list,node('p',p.notice,'hint note'));
@@ -8541,6 +8576,7 @@ function mountShineStudio(auth) {
         run(async()=>{
           const reply=await post('pk/compare-5s',{...basePayload,dry_run:false,preview_token:p.preview_token,consent:'pk-5s-once'});
           reply._mode5sPk=true;
+          playWindow=5;
           result=reply;render();window.scrollTo(0,0);
         },'正在正反换序做 0–5 秒双窗 PK（通常 8–16 秒）…',true);
       },'primary'));
@@ -8581,38 +8617,52 @@ function mountShineStudio(auth) {
       if(!config.gemini_key_loaded&&!config.ark_key_loaded){settings();return}
       const f=one.file;
       const st=await post('pk/stage',{...fields(f),include_5s:'1'},f);
-      const basePayload={stage_id:st.stage_id,account_scope:scope,track:track()};
+      if(!st.has_5s_slice)throw Error(st.five_sec_unavailable_reason||'视频画面不足 5 秒，无法做 2–5 秒续看诊断（前 2 秒结果仍有效）。');
+      // Respect user's current solo tier choice when that provider key is loaded
+      const prefProv=(tier===2&&config.gemini_key_loaded)?'gemini':((tier===1&&config.ark_key_loaded)?'openai_compat':undefined);
+      const basePayload={stage_id:st.stage_id,account_scope:scope,track:track(),...(prefProv?{provider:prefProv}:{})};
       const p=await post('mm/diagnose-5s',{...basePayload,dry_run:true});
+      if(!p.dry_run||!p.preview_token||!p.destination_host||!p.model||p.outbound_calls!==0||p.max_requests!==1)
+        throw Error('没有取得完整的前五秒发送清单，已中止，未发送任何内容。');
       modal('确认发送 2–5 秒续看诊断');
       const list=node('div','','list'),isGem=p.provider==='gemini';
-      addRow(list,'film',isGem?'前 5 秒严格截断原生视频（约 '+(p.duration_5s||5)+'s）':'前 5 秒 10 格关键帧拼图（不含原声）');
-      addRow(list,'circle',(isGem?'Google Gemini':'豆包 · 火山方舟')+' · '+p.model);
+      addRow(list,'film',isGem
+        ?('前 5 秒严格截断原生视频（约 '+(p.duration_5s||5)+'s · '+(p.audio_sent?'含已有原声':'片段静音')+'）')
+        :'前 5 秒 10 格关键帧拼图（纯视觉 · 不传原声）');
+      addRow(list,'circle','实际接收服务：'+destLabel(p));
       addRow(list,'swap','最多 1 次请求，可能产生费用，不改动上方 2 秒官方试映票');
       body.append(list,node('p',p.notice,'hint note'));
       const acts=node('div','','actions');
       acts.append(btn('取消',()=>pop.close()),btn('确认诊断 2–5 秒',()=>{
         pop.close();
         run(async()=>{
-          const res=await post('mm/diagnose-5s',{...basePayload,dry_run:false,preview_token:p.preview_token,consent:'diagnose-5s-once'});
-          const c=res.five_sec_card;
-          hostOut.replaceChildren();
-          const wrap=node('div','','audStage');
-          wrap.append(node('small','2–5 秒续看诊断 · '+c.model+' · '+c.audio_note),node('h2',c.verdict_headline||'2–5 秒诊断完成'));
-          const scEl=renderFiveSecScoreCard(c.score);if(scEl)wrap.append(scEl);
-          const dual1=node('div','','audDual');
-          const c1=node('div','','audCard');c1.append(node('b','前 2 秒观众在等什么'),node('p',c.hook_expectation_0_2s||'—'));
-          const c2=node('div','','audCard');c2.append(node('b','2–5 秒实际演了什么'),node('p',c.what_happens_2_5s||'—'));
-          dual1.append(c1,c2);wrap.append(dual1);
-          const dual2=node('div','','audDual');
-          const c3=node('div','','audCard');c3.append(node('b','2–5 秒最易划走的一下'),node('p',c.drop_risk_moment||'—'));
-          const c4=node('div','','audCard');c4.append(node('b','2–5 秒只改一处'),node('p',c.one_line_fix_2_5s||'—'));
-          dual2.append(c3,c4);wrap.append(dual2);
-          const fs=res.five_sec_summary;
-          if(fs&&fs.n_with_5s>0){
-            wrap.append(node('p','本号已录 '+fs.n_with_5s+' 条 5s 完播：均值 '+fs.mean_5s_pct+'% · 2→5s 续看率 '+(fs.mean_2s_to_5s_survival_pct!=null?fs.mean_2s_to_5s_survival_pct+'%':'—')+(fs.ready_for_5s_ref?'（已满参考水位）':'（满 5 条启用正式水位参照）'),'hint'));
+          const curRes=result;
+          try{
+            const res=await post('mm/diagnose-5s',{...basePayload,dry_run:false,preview_token:p.preview_token,consent:'diagnose-5s-once'});
+            if(curRes){curRes._diag5sUsage={status:'ok',host:res.destination_host||p.destination_host,attempted:res.attempted_requests||1};if(result===curRes)updateResultLead(curRes);}
+            const c=res.five_sec_card;
+            hostOut.replaceChildren();
+            const wrap=node('div','','audStage');
+            wrap.append(node('small','2–5 秒续看诊断 · '+(res.destination_host||p.destination_host)+' · '+c.model+' · '+c.audio_note),node('h2',c.verdict_headline||'2–5 秒诊断完成'));
+            const scEl=renderFiveSecScoreCard(c.score);if(scEl)wrap.append(scEl);
+            const dual1=node('div','','audDual');
+            const c1=node('div','','audCard');c1.append(node('b','前 2 秒观众在等什么'),node('p',c.hook_expectation_0_2s||'—'));
+            const c2=node('div','','audCard');c2.append(node('b','2–5 秒实际演了什么'),node('p',c.what_happens_2_5s||'—'));
+            dual1.append(c1,c2);wrap.append(dual1);
+            const dual2=node('div','','audDual');
+            const c3=node('div','','audCard');c3.append(node('b','2–5 秒最易划走的一下'),node('p',c.drop_risk_moment||'—'));
+            const c4=node('div','','audCard');c4.append(node('b','2–5 秒只改一处'),node('p',c.one_line_fix_2_5s||'—'));
+            dual2.append(c3,c4);wrap.append(dual2);
+            const fs=res.five_sec_summary;
+            if(fs&&fs.n_with_5s>0){
+              wrap.append(node('p','本号历史对照（未参与本次 AI 评分 · 等权均值）：当前配置已录 '+fs.n_with_5s+' 条（有效 '+fs.n_valid_5s+' 条）· 5s 均值 '+(fs.mean_5s_pct!=null?fs.mean_5s_pct+'%':'—')+' · 2→5s 续看率 '+(fs.mean_2s_to_5s_survival_pct!=null?fs.mean_2s_to_5s_survival_pct+'%':'无法计算'),'hint'));
+            }
+            hostOut.append(wrap);
+            hostOut.scrollIntoView({block:'nearest'});
+          }catch(err){
+            if(curRes){curRes._diag5sUsage={status:'error',host:p.destination_host,attempted:1};if(result===curRes)updateResultLead(curRes);}
+            throw err;
           }
-          hostOut.append(wrap);
-          hostOut.scrollIntoView({block:'nearest'});
         },'正在让陌生观众诊断 2–5 秒续看（通常 5–10 秒）…',true);
       },'primary'));
       body.append(acts);
@@ -8641,30 +8691,35 @@ function mountShineStudio(auth) {
   function showResult(){
     const r=result,pk=mode==='pk',box=el('verdict'),feedback=el('feedback');
     box.replaceChildren();feedback.replaceChildren();
-    const type=scope==='default'?'我的账号':scope;
-    el('lead').textContent=type+' · '+trackText()+' · '+(r.reused?'已复用本机记录，本次未外发':r.outbound_calls?'本次已请求 '+r.outbound_calls+' 次':'本次未外发');
+    updateResultLead(r);
     if(pk&&r._mode5sPk){
       const yes=r.verdict==='decided'&&['A','B'].includes(r.winner);
-      box.append(node('h2',yes?'0–5 秒双窗 PK：推荐开头 '+r.winner:r.verdict==='too_close'?'0–5 秒差距太小，暂不推荐':'0–5 秒两次换序不一致，暂不推荐'));
-      box.append(node('p',yes?'正反换序两次都偏向 '+r.winner+' 片（置信差 '+Math.round(Number(r.margin||0)*200)+'%）。':'建议把上方回看切到「前 5 秒」，对照看第 2–5 秒的承接差异。'));
-      const modNote=r.provider==='gemini'?'已看前 5 秒原生片段（含已有原声）':'当前看前 5 秒 10 格关键帧（不含原声）';
-      feedback.append(node('h2','0–5 秒双窗对照（防卖课 + 2–5s 兑现）'),node('p',r.model+' · '+modNote+' · 仅作剪辑选片参考，不写入 2 秒官方账本。','hint'));
+      box.append(node('h2',yes?'0–5 秒双窗 PK：两轮都更倾向开头 '+r.winner:r.verdict==='too_close'?'0–5 秒差距太小，暂不推荐':'0–5 秒两次换序不一致，暂不推荐'));
+      box.append(node('p',yes?'正反换序两次判断一致偏向 '+r.winner+' 片（未校准胜率，请结合回看自决）。':'建议把上方回看切到「前 5 秒」，对照看第 2–5 秒的承接差异。'));
+      const modNote=r.provider==='gemini'
+        ?('已看前 5 秒原生片段（A '+(r.audio_observed_a?'含原声':'静音')+' · B '+(r.audio_observed_b?'含原声':'静音')+'）')
+        :'当前看前 5 秒 10 格关键帧（纯视觉 · 不含原声）';
+      feedback.append(node('h2','0–5 秒双窗对照（防卖课 + 2–5s 兑现）'),node('p',(r.destination_host?r.destination_host+' · ':'')+r.model+' · '+modNote+(r.scores_incomplete?' · 部分子项未返回':'')+' · 仅作剪辑选片参考，不写入 2 秒官方账本。','hint'));
       const dual=node('div','','audDual');
       for(const [lbl,c] of [['开头 A',r.card_a],['开头 B',r.card_b]]){
         if(!c)continue;
         const card=node('div','','scScoreBox');
         const head=node('div','','scScoreHead');
-        const alarm=Number(c.ad_alarm_0_2s??5),pay=Number(c.payoff_2_5s??5);
-        head.append(node('b',lbl),node('span',yes&&r.winner===lbl.slice(-1)?'本轮胜出':'对比候选','scBadge '+(yes&&r.winner===lbl.slice(-1)?'green':'yellow')));
+        const alarm=(typeof c.ad_alarm_0_2s==='number'&&Number.isFinite(c.ad_alarm_0_2s))?c.ad_alarm_0_2s:null;
+        const pay=(typeof c.payoff_2_5s==='number'&&Number.isFinite(c.payoff_2_5s))?c.payoff_2_5s:null;
+        head.append(node('b',lbl),node('span',yes&&r.winner===lbl.slice(-1)?'两轮偏选':'对比候选','scBadge '+(yes&&r.winner===lbl.slice(-1)?'green':'yellow')));
         card.append(head);
         const dims=node('div','','scDimList');
         const mkRow=(name,val,badHigh)=>{
           const rr=node('div','','scDimRow'),mt=node('div','','scDimMeta');
-          mt.append(node('span',name),node('b',val+' / 10'));
+          mt.append(node('span',name),node('b',val!=null?(val+' / 10'):'未返回'));
           const tk=node('div','','scDimTrack');
-          const tone=badHigh?(val>=7?'red':val<=3?'green':''):(val>=7?'green':val<=4?'red':'');
-          const fl=node('div','','scDimFill '+tone);fl.style.width=Math.max(4,Math.min(100,val*10))+'%';
-          tk.append(fl);rr.append(mt,tk);return rr;
+          if(val!=null){
+            const tone=badHigh?(val>=7?'red':val<=3?'green':''):(val>=7?'green':val<=4?'red':'');
+            const fl=node('div','','scDimFill '+tone);fl.style.width=Math.max(4,Math.min(100,val*10))+'%';
+            tk.append(fl);
+          }
+          rr.append(mt,tk);return rr;
         };
         dims.append(mkRow('0–2s 防卖课警报（越低越干净）',alarm,true),mkRow('2–5s 同指标兑现（越高越稳）',pay,false));
         card.append(dims);
@@ -9166,7 +9221,8 @@ function mountShineStudio(auth) {
         if(scLastAi.window_0_2s_verdict||scLastAi.window_2_5s_verdict){
           const segAi=node('div','','audDual');
           const w2=node('div','','audCard');w2.append(node('b','0–2 秒停看诊断（防卖课 / 第一眼抓手）'),node('p',scLastAi.window_0_2s_verdict||scLastAi.first_3s_reaction||'—'));
-          const w5=node('div','','audCard');w5.append(node('b','2–5 秒续看诊断（同指标兑现 / 防掉崖）'),node('p',scLastAi.window_2_5s_verdict||scLastAi.full_arc_note||'—'));
+          const isSug=!!scLastAi.window_2_5s_is_suggestion||!d.include_body;
+          const w5=node('div','','audCard');w5.append(node('b',isSug?'2–5 秒下一镜建议（未读完 5 秒正文）':'2–5 秒续看诊断（同指标兑现 / 防掉崖）'),node('p',scLastAi.window_2_5s_verdict||(isSug?scLastAi.full_arc_note:'未返回')||'—'));
           segAi.append(w2,w5);stage.append(segAi);
         }else if(scLastAi.first_3s_reaction){
           stage.append(node('p','第一反应 · '+scLastAi.first_3s_reaction,'audLead'));

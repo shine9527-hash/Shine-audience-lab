@@ -688,6 +688,7 @@ def combine_swapped_pk(
     opening_a: str | None = None,
     opening_b: str | None = None,
     min_margin: float = 0.03,
+    window_label: str = "前 2 秒",
 ) -> dict:
     """Combine forward (A first) and reverse (B first) pairwise retention probabilities.
     Rejects duplicate IDs/openings & invalid margins; NEVER emits a fake winner/forced_pick on abstain!
@@ -697,7 +698,7 @@ def combine_swapped_pk(
     if not ca or not cb or ca == cb:
         raise ValueError("两条待比较候选的编号必须非空且互不相同。")
     if opening_a and opening_b and str(opening_a).strip().lower() == str(opening_b).strip().lower():
-        raise ValueError("两条待比较视频的前 2 秒开头指纹完全相同，无需选片 PK。")
+        raise ValueError(f"两条待比较视频的{window_label}素材指纹完全相同，无需选片 PK。")
     pf = _check_finite_number(p_a_when_first, "p_a_when_first", 0.0, 1.0)
     pb_first = _check_finite_number(p_b_when_first, "p_b_when_first", 0.0, 1.0)
     mm = _check_finite_number(min_margin, "min_margin", 0.0, 0.49)
@@ -717,7 +718,7 @@ def combine_swapped_pk(
             "p_ab": round(pf, 4),
             "p_ba_for_a": round(pr_a, 4),
             "margin": round(margin, 4),
-            "reason": "交换顺序后两次判断方向相反，按反偏差规则暂不推荐，建议并排回看前 2 秒。",
+            "reason": f"交换顺序后两次判断方向相反，按反偏差规则暂不推荐，建议并排回看{window_label}。",
         }
     if margin + 1e-12 < mm or abs(p_avg - 0.5) < 1e-9:
         return {
@@ -732,6 +733,7 @@ def combine_swapped_pk(
             "reason": "两条开头留人信号过于接近，暂不强推，建议结合题材与评论互动目标决定。",
         }
     winner = ca if p_avg > 0.5 else cb
+    tail_note = "（前 2 秒跳出风险更低）" if window_label == "前 2 秒" else f"（{window_label}更留人）"
     return {
         "verdict": "decided",
         "winner": winner,
@@ -741,7 +743,7 @@ def combine_swapped_pk(
         "p_ab": round(pf, 4),
         "p_ba_for_a": round(pr_a, 4),
         "margin": round(margin, 4),
-        "reason": f"正反两次盲比方向一致且差距达标，更推荐 {winner}（前 2 秒跳出风险更低）。",
+        "reason": f"正反两次盲比方向一致且差距达标，更推荐 {winner}{tail_note}。",
     }
 
 
@@ -1194,14 +1196,11 @@ def call_gemini_pk_swapped_pair(
         else:
             media_note = f"两条候选均严格截断前 2.0 秒（第1条{'含原声' if aud1 else '片段静音'}，第2条{'含原声' if aud2 else '片段静音'}）。严禁编造静音片段的声音或 2 秒后的内容。"
         prompt = (
-            f"你是抖音公域自然流选片盲测裁判，请站在「刚下班刷手机、对广告和卖课高度防备的疲惫陌生路人」视角判断。{media_note}{gepa_block}"
-            "请比较【第一条视频】与【第二条视频】，判断哪一条在公域冷启下前 2 秒跳出率更低、更能让陌生路人放下防备停下来看第 3 秒。\n"
-            "必须遵守两条公域物理纠偏：\n"
-            "1. 严防「高级发布会/精致模板偏置」：不要因为某条画面更像黑金科技大字、抽象仪表盘或发布会排版就判它更留人；缺少具体人味、真实生活/故事场景的冷峻模板更容易被路人当成广告或批量模板一秒划走。\n"
-            "2. 严扣「承诺/卖课/炫战绩防御税」：凡前 2 秒主打承诺教你火、吹嘘数据战绩、推销工具方法或免费送资料的表达，即便逻辑工整，在陌生公域也会触发强烈防卖课警报；相反，具体、真诚、像在分享一件反常经历或真实实验的开场，防御税远低得多。\n"
+            f"你是抖音自然流选片盲测裁判。{media_note}{gepa_block}"
+            "请比较【第一条视频】与【第二条视频】，判断哪一条前 2 秒跳出率更低、更能让真实观众留下来看第 3 秒，"
             "给出 `p_first_better`（0.0 到 1.0，>0.5 表示第一条更留人，<0.5 表示第二条更留人），"
             "并分别输出两条视频简洁的「看到啥/听到啥/感受到啥/谁留谁划/怎么改」结构化对照。\n"
-            '请只输出严格 JSON：{"p_first_better": 0.55, "diff_reason": "45字内核心胜负差异（明确点出防广告/卖课警报或人味好奇差异）", '
+            '请只输出严格 JSON：{"p_first_better": 0.55, "diff_reason": "45字内核心胜负差异", '
             '"first_card": {"seen_0_2s": "", "heard_0_2s": "", "felt_first_reaction": "", "behavior_who_stays": "", "behavior_who_leaves": "", "one_line_edit_tip": ""}, '
             '"second_card": {"seen_0_2s": "", "heard_0_2s": "", "felt_first_reaction": "", "behavior_who_stays": "", "behavior_who_leaves": "", "one_line_edit_tip": ""}}'
         )
@@ -2965,17 +2964,37 @@ def slice_strict_5s_mp4(src_video: pathlib.Path, dst_mp4: pathlib.Path) -> dict:
             raise ValueError("严格前 5 秒原生视频切片失败。")
 
     out_meta = json.loads(subprocess.check_output(
-        [ffprobe, "-v", "error", "-show_entries", "format=duration:format_tags=title,comment", "-of", "json", str(tmp)],
+        [ffprobe, "-v", "error", "-show_entries", "format=duration:format_tags=title,comment:stream=codec_type,duration,nb_frames", "-of", "json", str(tmp)],
         timeout=30,
     ).decode("utf-8"))
     tags = (out_meta.get("format") or {}).get("tags") or {}
     if tags.get("title") or tags.get("comment"):
         tmp.unlink(missing_ok=True)
         raise ValueError("输出 5 秒切片仍残留元数据，已拦截。")
-    dur = float((out_meta.get("format") or {}).get("duration") or 0.0)
-    if not (0.5 <= dur <= 5.25):
+    container_dur = float((out_meta.get("format") or {}).get("duration") or 0.0)
+    if not (0.5 <= container_dur <= 5.25):
         tmp.unlink(missing_ok=True)
-        raise ValueError(f"输出 5 秒切片时长异常（{dur:.3f}s）。")
+        raise ValueError(f"输出 5 秒切片时长异常（{container_dur:.3f}s）。")
+    v_streams = [s for s in (out_meta.get("streams") or []) if s.get("codec_type") == "video"]
+    if not v_streams:
+        tmp.unlink(missing_ok=True)
+        raise ValueError("输出 5 秒切片缺少有效视频流。")
+    vs0 = v_streams[0]
+    v_dur = None
+    try:
+        if vs0.get("duration") not in (None, "N/A", ""):
+            v_dur = float(vs0["duration"])
+    except (TypeError, ValueError):
+        v_dur = None
+    if v_dur is None or not math.isfinite(v_dur):
+        try:
+            nb = int(vs0.get("nb_frames") or 0)
+            v_dur = nb / 15.0 if nb > 0 else 0.0
+        except (TypeError, ValueError):
+            v_dur = 0.0
+    if v_dur < 4.85:
+        tmp.unlink(missing_ok=True)
+        raise ValueError(f"视频画面仅覆盖约 {v_dur:.2f} 秒，不足 5 秒完整窗口（至少需 4.85 秒画面）。")
 
     decoded = subprocess.check_output([
         ffmpeg, "-nostdin", "-v", "error", "-xerror", "-i", str(tmp),
@@ -2989,7 +3008,9 @@ def slice_strict_5s_mp4(src_video: pathlib.Path, dst_mp4: pathlib.Path) -> dict:
         "bytes": len(raw),
         "sha256": hashlib.sha256(raw).hexdigest(),
         "has_audio": has_audio,
-        "duration_s": round(dur, 3),
+        "duration_s": round(v_dur, 3),
+        "video_duration_s": round(v_dur, 3),
+        "container_duration_s": round(container_dur, 3),
     }
 
 
@@ -3018,6 +3039,16 @@ def make_visual_strip_jpg(
     return dst_jpg.read_bytes()
 
 
+_FORBIDDEN_PRED_PCT_RE = re.compile(
+    r"(?:预计|预测|估计|大概|大概率|能看满|看满|留到|留存|完播|跳出|划走|留人|爆款|爆火|概率).{0,16}\d+(?:\.\d+)?\s*[%％]|"
+    r"\d+(?:\.\d+)?\s*[%％].{0,10}(?:观众|路人|人会|人留|人划|留存|完播|跳出|划走|留人|爆款|概率)"
+)
+
+
+def _has_forbidden_pred_pct(text: str) -> bool:
+    return bool(_FORBIDDEN_PRED_PCT_RE.search(str(text or "")))
+
+
 def _relabel_pk_ab(text: str, first_lbl: str, second_lbl: str) -> str:
     s = str(text or "").strip()
     if not s:
@@ -3025,7 +3056,11 @@ def _relabel_pk_ab(text: str, first_lbl: str, second_lbl: str) -> str:
     def _rep(m: re.Match[str]) -> str:
         tok = m.group(0)
         return first_lbl if ("一" in tok or "1" in tok) else second_lbl
-    return re.sub(r"(?:第一|第二|第1|第2)(?:条|个)?(?:视频|候选)?|稿件?[一二12]", _rep, s)
+    return re.sub(
+        r"(?:第一|第二|第1|第2)(?:条(?:视频|候选)?|个(?:视频|候选)|候选)|稿件?[一二12](?![秒帧镜幕步句次轮遍种点项])",
+        _rep,
+        s,
+    )
 
 
 def call_continuity_2_5s(
@@ -3140,6 +3175,8 @@ def call_continuity_2_5s(
         s = str(data.get(k) or "").strip()[:lim]
         if not audio_observed and _has_ungrounded_audio_claim(s):
             return ""
+        if _has_forbidden_pred_pct(s):
+            raise ValueError("模型输出包含未验证的留存或完播百分比预测，已拦截。")
         return s
 
     return {
@@ -3261,20 +3298,31 @@ def call_pk_5s_swapped_pair(
         data = _parse_json_relaxed(txt)
         p_first = _check_finite_number(data.get("p_first_better"), "p_first_better", 0.0, 1.0)
         reason = str(data.get("diff_reason") or "").strip()[:160]
-        if both_no_audio and _has_ungrounded_audio_claim(reason):
+        if _has_forbidden_pred_pct(reason):
+            raise ValueError("模型输出包含未验证的留存或完播百分比预测，已拦截。")
+        mixed_audio = (aud1 != aud2)
+        if (both_no_audio or mixed_audio) and _has_ungrounded_audio_claim(reason):
             reason = ""
 
         def _f(k: str, aud: bool, lim: int = 120) -> str:
             s = str(data.get(k) or "").strip()[:lim]
+            if _has_forbidden_pred_pct(s):
+                raise ValueError("模型输出包含未验证的留存或完播百分比预测，已拦截。")
             return "" if (not aud and _has_ungrounded_audio_claim(s)) else s
+
+        def _opt_score(k: str) -> float | None:
+            raw_v = data.get(k)
+            if raw_v is None or raw_v == "":
+                return None
+            return round(_check_finite_number(raw_v, k, 0.0, 10.0), 1)
 
         return {
             "p_first_better": p_first,
             "diff_reason": reason,
-            "first_ad_alarm": round(_check_finite_number(data.get("first_ad_alarm", 5), "first_ad_alarm", 0.0, 10.0), 1),
-            "second_ad_alarm": round(_check_finite_number(data.get("second_ad_alarm", 5), "second_ad_alarm", 0.0, 10.0), 1),
-            "first_payoff": round(_check_finite_number(data.get("first_payoff_2_5s", 5), "first_payoff_2_5s", 0.0, 10.0), 1),
-            "second_payoff": round(_check_finite_number(data.get("second_payoff_2_5s", 5), "second_payoff_2_5s", 0.0, 10.0), 1),
+            "first_ad_alarm": _opt_score("first_ad_alarm"),
+            "second_ad_alarm": _opt_score("second_ad_alarm"),
+            "first_payoff": _opt_score("first_payoff_2_5s"),
+            "second_payoff": _opt_score("second_payoff_2_5s"),
             "first_summary": _f("first_summary", aud1),
             "second_summary": _f("second_summary", aud2),
             "first_edit_tip": _f("first_edit_tip", aud1, 100),
@@ -3288,6 +3336,19 @@ def call_pk_5s_swapped_pair(
     fwd = _one_pass(m_a, m_b, audio_obs_a, audio_obs_b)
     rev = _one_pass(m_b, m_a, audio_obs_b, audio_obs_a)
 
+    def _avg_opt(v1: float | None, v2: float | None) -> float | None:
+        vals = [x for x in (v1, v2) if x is not None]
+        if not vals:
+            return None
+        return round(sum(vals) / len(vals), 1)
+
+    all_scores = (
+        fwd["first_ad_alarm"], rev["second_ad_alarm"],
+        fwd["first_payoff"], rev["second_payoff"],
+        fwd["second_ad_alarm"], rev["first_ad_alarm"],
+        fwd["second_payoff"], rev["first_payoff"],
+    )
+
     return {
         "schema": "shine-pk-5s-swapped-v1",
         "model": model,
@@ -3300,15 +3361,16 @@ def call_pk_5s_swapped_pair(
         "p_b_when_first": rev["p_first_better"],
         "diff_reason_ab": _relabel_pk_ab(fwd["diff_reason"], "A 片", "B 片"),
         "diff_reason_ba": _relabel_pk_ab(rev["diff_reason"], "B 片", "A 片"),
+        "scores_incomplete": any(x is None for x in all_scores),
         "card_a": {
-            "ad_alarm_0_2s": round((fwd["first_ad_alarm"] + rev["second_ad_alarm"]) / 2.0, 1),
-            "payoff_2_5s": round((fwd["first_payoff"] + rev["second_payoff"]) / 2.0, 1),
+            "ad_alarm_0_2s": _avg_opt(fwd["first_ad_alarm"], rev["second_ad_alarm"]),
+            "payoff_2_5s": _avg_opt(fwd["first_payoff"], rev["second_payoff"]),
             "summary": fwd["first_summary"] or rev["second_summary"],
             "one_line_edit_tip": fwd["first_edit_tip"] or rev["second_edit_tip"],
         },
         "card_b": {
-            "ad_alarm_0_2s": round((fwd["second_ad_alarm"] + rev["first_ad_alarm"]) / 2.0, 1),
-            "payoff_2_5s": round((fwd["second_payoff"] + rev["first_payoff"]) / 2.0, 1),
+            "ad_alarm_0_2s": _avg_opt(fwd["second_ad_alarm"], rev["first_ad_alarm"]),
+            "payoff_2_5s": _avg_opt(fwd["second_payoff"], rev["first_payoff"]),
             "summary": fwd["second_summary"] or rev["first_summary"],
             "one_line_edit_tip": fwd["second_edit_tip"] or rev["first_edit_tip"],
         },

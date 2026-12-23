@@ -748,6 +748,7 @@ def settle_actual(
         late_entry = {
             "source": "late_settle_submission",
             "actual_pct": act,
+            **({"actual_5s_pct": act5} if act5 is not None else {}),
             "observed_at_epoch": obs_ep,
             "observation_time_source": obs_src,
             "hours_since_publish": round(hours_since_pub, 2),
@@ -765,6 +766,7 @@ def settle_actual(
         target["maturity"] = "late_archive"
         target["observation_age_bucket"] = "settled_24h_plus"
         target["actual_pct"] = None
+        target["actual_5s_pct"] = None
         target["err_pp"] = None
         target["abs_err_pp"] = None
         target["expert_abs_errors_18"] = None
@@ -1429,26 +1431,76 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
     opening_diagnosis.update(cohort_count=len(cohorts), cohort_tier=next(
         (x.get("tier") for x in selected.values()), None))
 
-    # v1.4.0: Dual-metric 5s completion & 2s->5s survival summary across scope (strictly additive)
-    five_by_op = {}
+    # v1.4.0 (P1-2 & P1-3 hardened): Order-invariant, config-scoped 5s completion & 2s->5s survival summary.
+    five_cohorts: dict[tuple[str, str, bool], dict[str, tuple[tuple[str, str], dict]]] = {}
     for row in (imported_refs + official_settled):
         op = str(row.get("opening_sha16") or "").lower()
-        v5 = row.get("actual_5s_pct")
-        v2 = row.get("actual_pct")
-        if op and _valid_pct_num(v5) and _valid_pct_num(v2):
-            f2, f5 = float(v2), float(v5)
-            surv = round(min(100.0, max(0.0, f5 / (100.0 - f2) * 100.0)), 1) if f2 < 99.9 else None
-            five_by_op[op] = {"opening_sha16": op, "actual_pct": round(f2, 2), "actual_5s_pct": round(f5, 2), "survival_2s_to_5s_pct": surv}
-    five_rows = list(five_by_op.values())
-    surv_vals = [x["survival_2s_to_5s_pct"] for x in five_rows if x["survival_2s_to_5s_pct"] is not None]
+        v5 = _valid_pct_num(row.get("actual_5s_pct"))
+        v2 = _valid_pct_num(row.get("actual_pct"))
+        if not op or v5 is None or v2 is None:
+            continue
+        f2, f5 = round(v2, 2), round(v5, 2)
+        cfg_key = (str(row.get("tier") or ""), str(row.get("modality") or ""), bool(row.get("source_has_audio")))
+        ts_key = (
+            str(row.get("corrected_at") or row.get("settled_at") or row.get("imported_at") or ""),
+            str(row.get("ticket_id") or row.get("id") or _canonical_sha(row)),
+        )
+        max_5s = 100.0 - f2
+        if f2 >= 100.0:
+            compatible = (f5 == 0.0)
+            surv = None
+        elif f5 > max_5s + 0.5:
+            compatible = False
+            surv = None
+        else:
+            compatible = True
+            surv = round(min(100.0, max(0.0, f5 / max_5s * 100.0)), 1)
+        entry = {
+            "opening_sha16": op,
+            "actual_pct": f2,
+            "actual_5s_pct": f5,
+            "survival_2s_to_5s_pct": surv,
+            "compatible": compatible,
+        }
+        bucket = five_cohorts.setdefault(cfg_key, {})
+        prev = bucket.get(op)
+        if prev is None or ts_key >= prev[0]:
+            bucket[op] = (ts_key, entry)
+
+    def _summarize_five_cohort(cfg_key: tuple[str, str, bool], bucket: dict[str, tuple[tuple[str, str], dict]]) -> dict:
+        rows_all = [item[1] for _, item in sorted(bucket.items())]
+        rows_ok = [x for x in rows_all if x["compatible"]]
+        rows_bad = [x for x in rows_all if not x["compatible"]]
+        surv_vals = [x["survival_2s_to_5s_pct"] for x in rows_ok if x["survival_2s_to_5s_pct"] is not None]
+        return {
+            "tier": cfg_key[0],
+            "modality": cfg_key[1],
+            "source_has_audio": cfg_key[2],
+            "n_with_5s": len(rows_all),
+            "n_valid_5s": len(rows_ok),
+            "n_valid_survival": len(surv_vals),
+            "n_incompatible_5s": len(rows_bad),
+            "ready_for_5s_ref": len(rows_ok) >= 5,
+            "mean_5s_pct": round(statistics.mean(x["actual_5s_pct"] for x in rows_ok), 2) if rows_ok else None,
+            "mean_2s_pct": round(statistics.mean(x["actual_pct"] for x in rows_ok), 2) if rows_ok else None,
+            "mean_2s_to_5s_survival_pct": round(statistics.mean(surv_vals), 1) if surv_vals else None,
+            "best_5s": max(rows_ok, key=lambda x: (x["actual_5s_pct"], x["opening_sha16"])) if rows_ok else None,
+            "worst_5s": min(rows_ok, key=lambda x: (x["actual_5s_pct"], x["opening_sha16"])) if rows_ok else None,
+        }
+
+    cohort_summaries = [_summarize_five_cohort(k, b) for k, b in sorted(five_cohorts.items())]
+    cohort_summaries.sort(key=lambda s: (-s["n_valid_5s"], -s["n_with_5s"], s["tier"], s["modality"], s["source_has_audio"]))
+    primary_5s = cohort_summaries[0] if cohort_summaries else {
+        "tier": None, "modality": None, "source_has_audio": None,
+        "n_with_5s": 0, "n_valid_5s": 0, "n_valid_survival": 0, "n_incompatible_5s": 0,
+        "ready_for_5s_ref": False, "mean_5s_pct": None, "mean_2s_pct": None,
+        "mean_2s_to_5s_survival_pct": None, "best_5s": None, "worst_5s": None,
+    }
     five_sec_summary = {
-        "n_with_5s": len(five_rows),
-        "ready_for_5s_ref": len(five_rows) >= 5,
-        "mean_5s_pct": round(statistics.mean(x["actual_5s_pct"] for x in five_rows), 2) if five_rows else None,
-        "mean_2s_pct": round(statistics.mean(x["actual_pct"] for x in five_rows), 2) if five_rows else None,
-        "mean_2s_to_5s_survival_pct": round(statistics.mean(surv_vals), 1) if surv_vals else None,
-        "best_5s": max(five_rows, key=lambda x: x["actual_5s_pct"]) if five_rows else None,
-        "worst_5s": min(five_rows, key=lambda x: x["actual_5s_pct"]) if five_rows else None,
+        **primary_5s,
+        "cohort_count": len(cohort_summaries),
+        "total_recorded_across_configs": sum(s["n_with_5s"] for s in cohort_summaries),
+        "weighting_note": "各作品等权平均（无播放量加权），仅作本号历史对照，不参与 AI 单条评分。",
     }
 
     return {

@@ -1,4 +1,4 @@
-"""Shine v1.4.0 Dual-Window (0-2s + 2-5s) & Hook 5-Question Unit + HTTP E2E Tests."""
+"""Shine v1.4.0 Dual-Window (0-2s + 2-5s) & Hook 5-Question Unit + HTTP E2E Tests (Codex Red-Team Hardened)."""
 from __future__ import annotations
 
 import http.client
@@ -20,16 +20,43 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 HAS_FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
 
 
-def _make_test_mp4(dst: pathlib.Path, *, color: str = "0x1a2233", dur: float = 6.2, freq: int = 440, silent: bool = False) -> pathlib.Path:
+def _make_test_mp4(
+    dst: pathlib.Path,
+    *,
+    color: str = "0x1a2233",
+    dur: float = 6.0,
+    audio_dur: float | None = None,
+    freq: int = 440,
+    silent: bool = False,
+) -> pathlib.Path:
+    ffmpeg = shutil.which("ffmpeg")
+    assert ffmpeg, "ffmpeg required"
+    adur = dur if audio_dur is None else audio_dur
+    cmd = [
+        ffmpeg, "-v", "error", "-y", "-nostdin",
+        "-f", "lavfi", "-i", f"color=c={color}:s=320x420:r=24:d={dur}",
+        "-f", "lavfi", "-i", (f"anullsrc=r=48000:cl=mono:d={adur}" if silent else f"sine=frequency={freq}:sample_rate=48000:duration={adur}"),
+        "-metadata", "title=SECRET_TITLE",
+        "-metadata", "comment=SECRET_COMMENT",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "ultrafast",
+        "-c:a", "aac", "-b:a", "64k",
+        str(dst),
+    ]
+    subprocess.run(cmd, check=True, timeout=30)
+    return dst
+
+
+def _make_split_color_mp4(dst: pathlib.Path, *, tail_color: str) -> pathlib.Path:
+    """Identical 0-2.5s blue opening, diverging tail_color in 2.5-6.0s (Codex P0-1A counterexample)."""
     ffmpeg = shutil.which("ffmpeg")
     assert ffmpeg, "ffmpeg required"
     cmd = [
         ffmpeg, "-v", "error", "-y", "-nostdin",
-        "-f", "lavfi", "-i", f"color=c={color}:s=320x420:r=24:d={dur}",
-        "-f", "lavfi", "-i", ("anullsrc=r=48000:cl=mono" if silent else f"sine=frequency={freq}:sample_rate=48000:duration={dur}"),
-        "-metadata", "title=SECRET_TITLE",
-        "-metadata", "comment=SECRET_COMMENT",
-        "-t", str(dur),
+        "-f", "lavfi", "-i", "color=c=blue:s=320x420:r=24:d=2.5",
+        "-f", "lavfi", "-i", f"color=c={tail_color}:s=320x420:r=24:d=3.5",
+        "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono:d=6.0",
+        "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0[v]",
+        "-map", "[v]", "-map", "2:a",
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "ultrafast",
         "-c:a", "aac", "-b:a", "64k",
         str(dst),
@@ -52,37 +79,49 @@ class TestV14UnitContracts(unittest.TestCase):
             "actual_5s_pct",
             "Hook 5 秒防自嗨五问诊断",
             "2–5 秒续看诊断",
-            "本号 5 秒完播水位",
+            "本号 5 秒历史对照",
+            "destination_host",
         ]:
             self.assertIn(token, html)
 
     @unittest.skipUnless(HAS_FFMPEG, "requires ffmpeg/ffprobe")
-    def test_slice_strict_5s_mp4_and_strip(self):
+    def test_slice_strict_5s_mp4_short_clip_and_audio_longer_than_video(self):
         with tempfile.TemporaryDirectory() as td:
             p = pathlib.Path(td)
-            src = _make_test_mp4(p / "src.mp4", dur=6.5, freq=520, silent=False)
-            out = p / "strict5.mp4"
-            res = mm_engine.slice_strict_5s_mp4(src, out)
-            self.assertTrue(out.is_file())
-            self.assertLessEqual(res["duration_s"], 5.25)
-            self.assertGreaterEqual(res["duration_s"], 4.7)
+            # Valid 6.0s clip passes
+            src_ok = _make_test_mp4(p / "src_ok.mp4", dur=6.0, freq=520, silent=False)
+            res = mm_engine.slice_strict_5s_mp4(src_ok, p / "strict5.mp4")
+            self.assertGreaterEqual(res["video_duration_s"], 4.85)
+            self.assertLessEqual(res["video_duration_s"], 5.25)
             self.assertTrue(res["has_audio"])
-            strip = mm_engine.make_visual_strip_jpg(out, p / "strip.jpg", start_s=0.0, dur_s=5.0, fps=2.0, tile="5x2")
-            self.assertGreater(len(strip), 1000)
 
-    def test_call_continuity_2_5s_doubao_shortboard_and_audio_guard(self):
+            # Valid 4.95s clip passes within explicit 150ms tolerance
+            src_495 = _make_test_mp4(p / "src_495.mp4", dur=4.95, silent=True)
+            res495 = mm_engine.slice_strict_5s_mp4(src_495, p / "strict495.mp4")
+            self.assertGreaterEqual(res495["video_duration_s"], 4.85)
+
+            # P1-1: 2.1s silent clip MUST be rejected (no silent-audio padding disguise)
+            src_21 = _make_test_mp4(p / "src_21.mp4", dur=2.1, silent=True)
+            with self.assertRaises(ValueError):
+                mm_engine.slice_strict_5s_mp4(src_21, p / "out21.mp4")
+
+            # P1-1: 2.1s video + 5.5s audio MUST also be rejected
+            src_av = _make_test_mp4(p / "src_av.mp4", dur=2.1, audio_dur=5.5, freq=440)
+            with self.assertRaises(ValueError):
+                mm_engine.slice_strict_5s_mp4(src_av, p / "outav.mp4")
+
+    def test_call_continuity_2_5s_doubao_shortboard_audio_and_pred_pct_guard(self):
         captured = {}
 
         def _fake_post(url, payload, headers, timeout=90.0):
-            captured["url"] = url
             captured["payload"] = payload
             return {
                 "choices": [{
                     "message": {
                         "content": json.dumps({
                             "verdict_headline": "前2秒说数据，第3秒突然推销",
-                            "hook_expectation_0_2s": "观众等看2秒跳出结果",
-                            "what_happens_2_5s": "第3秒背景音乐很燃，并切去免费开源卖工具",
+                            "hook_expectation_0_2s": "观众等看数据对比",
+                            "what_happens_2_5s": "第3秒背景音乐很燃，并切去卖工具",
                             "drop_risk_moment": "第3秒切白底密字表",
                             "one_line_fix_2_5s": "把同一指标对比提前到第3秒",
                             "scores": {
@@ -106,163 +145,177 @@ class TestV14UnitContracts(unittest.TestCase):
             )
         self.assertEqual(captured["payload"].get("reasoning_effort"), "minimal")
         self.assertFalse(card["audio_observed"])
-        self.assertEqual(card["score"]["overall_10"], 6.0)
-        # Shortboard rule: same_metric_payoff=3 <= 4 forces red rewrite tier
         self.assertEqual(card["score"]["tone"], "red")
         self.assertTrue(card["score"]["capped_by_shortboard"])
-        # Ungrounded audio claim ("背景音乐很燃") must be scrubbed in vision-only mode
         self.assertEqual(card["what_happens_2_5s"], "")
 
-    def test_call_pk_5s_swapped_pair_relabels_and_averages(self):
-        replies = [
-            {
+        # P1-4: Fabricated 5s completion % in video diagnosis MUST be rejected
+        def _fake_bad_pct(*args, **kwargs):
+            return {
                 "choices": [{
                     "message": {
                         "content": json.dumps({
-                            "p_first_better": 0.78,
-                            "diff_reason": "第一条前2秒干净，第3秒直接兑现；第二条像卖课发布会。",
-                            "first_ad_alarm": 2,
-                            "second_ad_alarm": 8,
-                            "first_payoff_2_5s": 8,
-                            "second_payoff_2_5s": 4,
-                            "first_summary": "真实自然",
-                            "second_summary": "防卖课警报高",
-                            "first_edit_tip": "保留现节奏",
-                            "second_edit_tip": "去掉前2秒卖课腔",
+                            "verdict_headline": "这条预计完播率81%",
+                            "hook_expectation_0_2s": "等看结果",
+                            "what_happens_2_5s": "直接出结果",
+                            "drop_risk_moment": "无",
+                            "one_line_fix_2_5s": "保留",
+                            "scores": {"same_metric_payoff": 7, "wait_vs_doubt": 7, "no_early_pitch": 7, "visual_continuity": 7},
                         }, ensure_ascii=False)
                     }
                 }]
-            },
-            {
-                "choices": [{
-                    "message": {
-                        "content": json.dumps({
-                            "p_first_better": 0.24,
-                            "diff_reason": "第二条第3秒顺着指标演，第一条切了无关数据。",
-                            "first_ad_alarm": 7,
-                            "second_ad_alarm": 3,
-                            "first_payoff_2_5s": 3,
-                            "second_payoff_2_5s": 9,
-                            "first_summary": "2-5s跨指标跳",
-                            "second_summary": "同指标兑现稳",
-                            "first_edit_tip": "补齐同一指标验证",
-                            "second_edit_tip": "字再大一点",
-                        }, ensure_ascii=False)
-                    }
-                }]
-            },
-        ]
-        with mock.patch.object(mm_engine, "_http_post_json", side_effect=replies) as m_post:
-            out = mm_engine.call_pk_5s_swapped_pair(
-                "fake-ark-key",
-                provider="openai_compat",
-                model="doubao-seed-2-2-turbo-261215",
-                strip_a_5s=b"\xff\xd8a\xff\xd9",
-                strip_b_5s=b"\xff\xd8b\xff\xd9",
-            )
-        self.assertEqual(m_post.call_count, 2)
-        self.assertEqual(out["card_a"]["ad_alarm_0_2s"], 2.5)
-        self.assertEqual(out["card_b"]["ad_alarm_0_2s"], 7.5)
-        self.assertEqual(out["card_a"]["payoff_2_5s"], 8.5)
-        self.assertEqual(out["card_b"]["payoff_2_5s"], 3.5)
-        self.assertIn("A 片", out["diff_reason_ab"])
-        self.assertIn("B 片", out["diff_reason_ab"])
-        self.assertIn("A 片", out["diff_reason_ba"])
-        comb = mm_engine.combine_swapped_pk(out["p_a_when_first"], out["p_b_when_first"], id_a="A", id_b="B")
-        self.assertEqual(comb["verdict"], "decided")
-        self.assertEqual(comb["winner"], "A")
+            }
 
-    def test_loop_memory_optional_actual_5s_pct_and_survival_summary(self):
+        with mock.patch.object(mm_engine, "_http_post_json", side_effect=_fake_bad_pct):
+            with self.assertRaises(ValueError):
+                mm_engine.call_continuity_2_5s(
+                    "fake-ark-key",
+                    provider="openai_compat",
+                    model="doubao-seed-2-2-turbo-261215",
+                    strip_5s_jpg=b"\xff\xd8\xff\xd9",
+                )
+
+    def test_p1_6_relabel_no_time_mangle_missing_scores_and_mixed_audio(self):
+        # "第二秒" must NEVER become "B 片秒"!
+        self.assertEqual(
+            mm_engine._relabel_pk_ab("第一条在第二秒比第二条清楚", "A 片", "B 片"),
+            "A 片在第二秒比B 片清楚",
+        )
+
+        # Missing sub-scores stay None (NEVER fabricated as 5.0) + mixed audio hides unattributed sound
+        replies = [
+            {"candidates": [{"content": {"parts": [{"text": json.dumps({
+                "p_first_better": 0.72,
+                "diff_reason": "第一条配乐鼓点清楚，在第二秒比第二条清楚。",
+                "first_summary": "背景音乐很燃",
+                "second_summary": "人声自然清楚",
+                "first_edit_tip": "保留",
+                "second_edit_tip": "保留",
+            }, ensure_ascii=False)}]}}]},
+            {"candidates": [{"content": {"parts": [{"text": json.dumps({
+                "p_first_better": 0.28,
+                "diff_reason": "第二条节奏更好",
+                "first_summary": "声音清楚",
+                "second_summary": "画面利落",
+                "first_edit_tip": "保留",
+                "second_edit_tip": "保留",
+            }, ensure_ascii=False)}]}}]},
+        ]
+        with mock.patch.object(mm_engine, "_http_post_json", side_effect=replies):
+            out = mm_engine.call_pk_5s_swapped_pair(
+                "fake-gkey",
+                provider="gemini",
+                model="gemini-4-neon",
+                mp4_a_5s=b"a5",
+                mp4_b_5s=b"b5",
+                has_audio_a=False,
+                has_audio_b=True,
+            )
+        self.assertTrue(out["scores_incomplete"])
+        self.assertIsNone(out["card_a"]["ad_alarm_0_2s"])
+        self.assertIsNone(out["card_b"]["payoff_2_5s"])
+        # Mixed audio: silent A must have audio claim scrubbed & unattributed mixed diff_reason hidden
+        self.assertNotIn("音乐", out["card_a"]["summary"])
+        self.assertEqual(out["diff_reason_ab"], "")
+
+    def test_p1_2_p1_3_p1_9_loop_memory_zero_impossible_config_and_late(self):
         with tempfile.TemporaryDirectory() as td:
             data_dir = pathlib.Path(td)
-            # 1) Backward-compatible import without actual_5s_pct
-            loop_memory.import_history_references(
-                data_dir,
-                account_scope="acct5s",
-                track="talk",
-                tier="tier1_local",
-                model_id="local_fixed",
-                modality="local_only",
-                source_has_audio=False,
-                bank_sha=None,
-                items=[{"opening_sha16": "0000000000000001", "actual_pct": 35.0, "confirmed_24h": True}],
-            )
-            dash0 = loop_memory.get_loop_dashboard(data_dir, account_scope="acct5s", track="talk")
-            self.assertEqual(dash0["five_sec_summary"]["n_with_5s"], 0)
-            self.assertFalse(dash0["five_sec_summary"]["ready_for_5s_ref"])
-
-            # 2) Import 5 clips with actual_5s_pct (including EP01 33.67/46.99 & EP02 41.16/35.07)
-            items5 = [
-                {"opening_sha16": "0000000000000002", "actual_pct": 33.67, "actual_5s_pct": 46.99, "confirmed_24h": True},
-                {"opening_sha16": "0000000000000003", "actual_pct": 41.16, "actual_5s_pct": 35.07, "confirmed_24h": True},
-                {"opening_sha16": "0000000000000004", "actual_pct": 30.0, "actual_5s_pct": 52.0, "confirmed_24h": True},
-                {"opening_sha16": "0000000000000005", "actual_pct": 38.0, "actual_5s_pct": 42.0, "confirmed_24h": True},
-                {"opening_sha16": "0000000000000006", "actual_pct": 36.0, "actual_5s_pct": 44.0, "confirmed_24h": True},
-            ]
+            # P1-2: 10/0 and 0/40 (zero values!) must NOT be dropped as falsy
             loop_memory.import_history_references(
                 data_dir, account_scope="acct5s", track="talk", tier="tier1_local",
                 model_id="local_fixed", modality="local_only", source_has_audio=False, bank_sha=None,
-                items=items5,
+                items=[
+                    {"opening_sha16": "0000000000000001", "actual_pct": 10.0, "actual_5s_pct": 0.0, "confirmed_24h": True},
+                    {"opening_sha16": "0000000000000002", "actual_pct": 0.0, "actual_5s_pct": 40.0, "confirmed_24h": True},
+                    # Impossible pairs: 60/70 (70 > 40) and 100/2 (denom 0)
+                    {"opening_sha16": "0000000000000003", "actual_pct": 60.0, "actual_5s_pct": 70.0, "confirmed_24h": True},
+                    {"opening_sha16": "0000000000000004", "actual_pct": 100.0, "actual_5s_pct": 2.0, "confirmed_24h": True},
+                ],
             )
             dash = loop_memory.get_loop_dashboard(data_dir, account_scope="acct5s", track="talk")
             fs = dash["five_sec_summary"]
-            self.assertEqual(fs["n_with_5s"], 5)
-            self.assertTrue(fs["ready_for_5s_ref"])
-            self.assertAlmostEqual(fs["mean_5s_pct"], 44.01, places=1)
-            self.assertIsNotNone(fs["mean_2s_to_5s_survival_pct"])
-            self.assertEqual(fs["best_5s"]["opening_sha16"], "0000000000000004")
-            self.assertEqual(fs["worst_5s"]["opening_sha16"], "0000000000000003")
+            self.assertEqual(fs["n_with_5s"], 4)
+            self.assertEqual(fs["n_valid_5s"], 2)
+            self.assertEqual(fs["n_incompatible_5s"], 2)
+            self.assertAlmostEqual(fs["mean_5s_pct"], 20.0, places=2)
+            self.assertAlmostEqual(fs["mean_2s_to_5s_survival_pct"], 20.0, places=1)
+            self.assertFalse(fs["ready_for_5s_ref"])
 
-            # 3) Invalid actual_5s_pct rejected
-            with self.assertRaises(ValueError):
-                loop_memory.import_history_references(
-                    data_dir,
-                    account_scope="acct5s",
-                    track="talk",
-                    tier="tier1_local",
-                    model_id="local_fixed",
-                    modality="local_only",
-                    source_has_audio=False,
-                    bank_sha=None,
-                    items=[{"opening_sha16": "0000000000000099", "actual_pct": 35.0, "actual_5s_pct": 105.0, "confirmed_24h": True}],
-                )
+            # P1-3: Mixing 2 more clips in a DIFFERENT config must NOT reach ready_for_5s_ref
+            loop_memory.import_history_references(
+                data_dir, account_scope="acct5s", track="talk", tier="tier2_multimodal",
+                model_id="doubao", modality="vision_6frame", source_has_audio=False, bank_sha=None,
+                items=[
+                    {"opening_sha16": "0000000000000005", "actual_pct": 30.0, "actual_5s_pct": 50.0, "vec": [0.5] * 18, "confirmed_24h": True},
+                    {"opening_sha16": "0000000000000006", "actual_pct": 35.0, "actual_5s_pct": 45.0, "vec": [0.5] * 18, "confirmed_24h": True},
+                    {"opening_sha16": "0000000000000007", "actual_pct": 25.0, "actual_5s_pct": 55.0, "vec": [0.5] * 18, "confirmed_24h": True},
+                ],
+            )
+            dash2 = loop_memory.get_loop_dashboard(data_dir, account_scope="acct5s", track="talk")
+            fs2 = dash2["five_sec_summary"]
+            self.assertEqual(fs2["cohort_count"], 2)
+            self.assertFalse(fs2["ready_for_5s_ref"])
+            self.assertEqual(fs2["n_valid_5s"], 3)  # Largest single cohort has 3 valid clips
 
-    def test_script_lab_five_questions_and_source_pct_allowlist(self):
-        analysis = script_lab.analyze_script_local({
-            "mode": "solo",
-            "include_body": True,
-            "script_a": "每条只靠运气？我把43%跳出拆成了1.5%的差距。",
-            "visual_a": "直接给前后曲线同框对照",
+            # P1-9: Late settlement (>90000s) preserves actual_5s_pct in late_archive, NOT in official/five_sec_summary
+            pub_ts = time.time() - 95000.0
+            tix = loop_memory.record_prepublish(
+                data_dir, account_scope="acct5s", track="talk", tier="tier1_local",
+                model_id="local_fixed", modality="local_only", source_has_audio=False, bank_sha=None,
+                opening_sha16="00000000000000aa", predicted_pct=35.0, now_epoch=pub_ts - 60.0,
+            )
+            tid = tix["record"]["ticket_id"]
+            late_res = loop_memory.settle_actual(
+                data_dir, ticket_id=tid, account_scope="acct5s", opening_sha16="00000000000000aa",
+                actual_pct=40.0, actual_5s_pct=24.0,
+                published_at_epoch=pub_ts, observed_at_epoch=pub_ts + 90001.0,
+            )
+            self.assertTrue(late_res["late_archived"])
+            self.assertFalse(late_res["settled_24h"])
+            self.assertEqual(late_res["record"]["late_archive"]["actual_5s_pct"], 24.0)
+            self.assertIsNone(late_res["record"]["actual_5s_pct"])
+            # Backfill within 24-25h window stores official 5s separately
+            ok_res = loop_memory.settle_actual(
+                data_dir, ticket_id=tid, account_scope="acct5s", opening_sha16="00000000000000aa",
+                actual_pct=38.0, actual_5s_pct=41.0,
+                published_at_epoch=pub_ts, observed_at_epoch=pub_ts + 86500.0,
+            )
+            self.assertTrue(ok_res["settled_24h"])
+            self.assertEqual(ok_res["record"]["actual_5s_pct"], 41.0)
+            self.assertEqual(ok_res["record"]["late_archive"]["actual_5s_pct"], 24.0)
+
+    def test_p1_4_p1_5_script_lab_pct_and_opening_only_guards(self):
+        # P1-5: 20-digit number after 16 chars MUST NOT be swallowed into hook_3s_text
+        sl = script_lab.slice_first_3s_hook("一二三四五六七八九十一二三四五六12345678901234567890")
+        self.assertNotIn("12345678901234567890", sl["hook_3s_text"])
+
+        # P1-4: Source "折扣43%" MUST NOT allow "这条预计完播率43%"; unseen "67%" MUST NOT be whitelisted
+        an_short = script_lab.analyze_script_local({
+            "mode": "solo", "include_body": False,
+            "script_a": "今天给大家看全场折扣43%的实测对比，后面还有隐藏67%数据。",
+            "visual_a": "直接拿样品测试",
         })
-        fake_ai = {
-            "verdict_headline": "把43%和1.5%摆在同一把尺子上，够直白",
-            "first_3s_reaction": "想看43%怎么缩成1.5%",
-            "buyer_viewer": "做号的人会被真实数字留住",
-            "casual_viewer": "节奏够快，不会觉得像卖课",
-            "authentic_vs_ad": "拿真实数据说话，去广告味高",
-            "full_arc_note": "后半句同指标接住了",
-            "rewrite_hook_3s": "发视频靠运气？我把43%跳出拆成1.5%差距。",
-            "first_frame_action": "双曲线直接贴屏",
+        base_ai = {
+            "verdict_headline": "直奔对比主题，够干脆",
+            "first_3s_reaction": "想看实测怎么比",
+            "buyer_viewer": "刚需会留",
+            "casual_viewer": "不啰嗦",
+            "authentic_vs_ad": "有实测动作",
+            "full_arc_note": "下一镜给实测对比",
+            "rewrite_hook_3s": "全场直降，先测耐不耐用。",
+            "first_frame_action": "双手直接拉测试",
             "scores": {"instant_clarity": 8, "relevance": 8, "low_ad_smell": 8, "want_next_sec": 8},
-            "five_questions": {
-                "instant_grasp": {"status": "pass", "note": "一听就懂"},
-                "self_immersion": {"status": "pass", "note": "发过视频的人立刻代入"},
-                "pain_point": {"status": "pass", "note": "直击发视频没播放痛点"},
-                "truly_cares": {"status": "pass", "note": "关心如何提高留存"},
-                "counter_intuitive": {"status": "warn", "note": "反常识感还可以更尖锐"},
-            },
         }
-        with mock.patch.object(script_lab, "_call_text_llm_json", return_value=fake_ai):
-            res = script_lab.call_ai_script_solo("fake-key", local_analysis=analysis)
-        self.assertEqual(res["five_questions"]["total"], 5)
-        self.assertEqual(res["five_questions"]["pass_count"], 4)
-        self.assertEqual(res["five_questions"]["fail_count"], 0)
+        with mock.patch.object(script_lab, "_call_text_llm_json", return_value=base_ai):
+            res_ok = script_lab.call_ai_script_solo("fake-key", local_analysis=an_short)
+        self.assertTrue(res_ok["window_2_5s_is_suggestion"])
 
-        # Fabricated percentage not in source script must still be blocked
-        bad_ai = dict(fake_ai, verdict_headline="这条预计有 78.5% 完播率")
-        with mock.patch.object(script_lab, "_call_text_llm_json", return_value=bad_ai):
-            with self.assertRaises(ValueError):
-                script_lab.call_ai_script_solo("fake-key", local_analysis=analysis)
+        for bad_headline in ("这条预计完播率43%", "跳出67%", "预计能看满五秒的有81%"):
+            bad = dict(base_ai, verdict_headline=bad_headline)
+            with mock.patch.object(script_lab, "_call_text_llm_json", return_value=bad):
+                with self.assertRaises(ValueError, msg=f"Should reject: {bad_headline}"):
+                    script_lab.call_ai_script_solo("fake-key", local_analysis=an_short)
 
 
 @unittest.skipUnless(HAS_FFMPEG, "requires ffmpeg/ffprobe")
@@ -302,111 +355,142 @@ class TestV14HttpEndToEnd(unittest.TestCase):
         conn.close()
         return resp.status, data
 
-    def test_diagnose_5s_and_compare_5s_http_consent_and_replay_guard(self):
-        st_a, da = self._req(
-            "/personal/pk/stage",
-            self.clip_a.read_bytes(),
-            content_type="application/octet-stream",
-            x_fields="account_scope=u14&track=talk&ext=mp4&include_5s=1",
-        )
-        self.assertEqual(st_a, 200, da)
-        self.assertTrue(da["has_5s_slice"])
-        self.assertLessEqual(da["duration_5s"], 5.25)
-
-        st_b, db = self._req(
-            "/personal/pk/stage",
-            self.clip_b.read_bytes(),
-            content_type="application/octet-stream",
-            x_fields="account_scope=u14&track=talk&ext=mp4&include_5s=1",
-        )
-        self.assertEqual(st_b, 200, db)
-        self.assertNotEqual(da["payload_sha_5s"], db["payload_sha_5s"])
+    def test_p0_1_same_2s_diff_3s_succeeds_and_same_visual_diff_audio_blocked_on_vision(self):
+        # P0-1A: Same 0-2.5s blue, different 2.5-6s red vs green
+        c1 = _make_split_color_mp4(self.root / "split_red.mp4", tail_color="red")
+        c2 = _make_split_color_mp4(self.root / "split_green.mp4", tail_color="green")
+        _, d1 = self._req("/personal/pk/stage?include_5s=1", c1.read_bytes(), content_type="application/octet-stream", x_fields="account_scope=u14&track=talk&ext=mp4")
+        _, d2 = self._req("/personal/pk/stage?include_5s=1", c2.read_bytes(), content_type="application/octet-stream", x_fields="account_scope=u14&track=talk&ext=mp4")
+        self.assertEqual(d1["opening_sha16"], d2["opening_sha16"])
+        self.assertTrue(d1["has_5s_slice"] and d2["has_5s_slice"])
+        self.assertNotEqual(d1["payload_sha_5s"], d2["payload_sha_5s"])
 
         with mock.patch.dict(os.environ, {"ARK_API_KEY": "fake-ark-v14", "GEMINI_API_KEY": ""}, clear=False):
-            # 1) Single-clip 2-5s diagnosis dry_run -> confirm -> replay blocked
-            c1, pv = self._req("/personal/mm/diagnose-5s", {
-                "stage_id": da["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True
+            sc, pv = self._req("/personal/pk/compare-5s", {
+                "stage_a": d1["stage_id"], "stage_b": d2["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True
             })
-            self.assertEqual(c1, 200, pv)
-            self.assertTrue(pv["dry_run"])
-            self.assertEqual(pv["outbound_calls"], 0)
-            self.assertEqual(pv["provider"], "openai_compat")
-
-            # Bad consent -> 409
-            c_bad, _ = self._req("/personal/mm/diagnose-5s", {
-                "stage_id": da["stage_id"], "account_scope": "u14", "track": "talk",
-                "dry_run": False, "preview_token": pv["preview_token"], "consent": "wrong"
-            })
-            self.assertEqual(c_bad, 409)
-
-            # Need fresh token after popped mismatch
-            _, pv2 = self._req("/personal/mm/diagnose-5s", {
-                "stage_id": da["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True
-            })
-            fake_5s_card = {
-                "schema": "shine-5s-continuity-v1",
-                "model": "doubao-seed-2-2-turbo-261215",
-                "provider": "openai_compat",
-                "modality": "vision_10frame_strip_5s_no_audio",
-                "audio_observed": False,
-                "audio_note": "仅看前5秒画面",
-                "verdict_headline": "2-5秒同指标接住",
-                "hook_expectation_0_2s": "等结果",
-                "what_happens_2_5s": "直接出结果",
-                "drop_risk_moment": "无明显掉点",
-                "one_line_fix_2_5s": "字放大一点",
-                "score": {"overall_10": 8.0, "scale": 10, "tier": "ready", "tone": "green", "label": "前 5 秒承接扎实", "capped_by_shortboard": False, "dims": []},
-                "outbound_calls": 1,
-            }
-            with mock.patch.object(mm_engine, "call_continuity_2_5s", return_value=fake_5s_card):
-                c2, r2 = self._req("/personal/mm/diagnose-5s", {
-                    "stage_id": da["stage_id"], "account_scope": "u14", "track": "talk",
-                    "dry_run": False, "preview_token": pv2["preview_token"], "consent": "diagnose-5s-once"
-                })
-            self.assertEqual(c2, 200, r2)
-            self.assertEqual(r2["outbound_calls"], 1)
-            self.assertEqual(r2["five_sec_card"]["score"]["overall_10"], 8.0)
-            # Replay same preview token must fail with 409
-            c_rep, _ = self._req("/personal/mm/diagnose-5s", {
-                "stage_id": da["stage_id"], "account_scope": "u14", "track": "talk",
-                "dry_run": False, "preview_token": pv2["preview_token"], "consent": "diagnose-5s-once"
-            })
-            self.assertEqual(c_rep, 409)
-
-            # 2) Swapped 0-5s PK dry_run -> confirm -> replay blocked
-            cp1, pkp = self._req("/personal/pk/compare-5s", {
-                "stage_a": da["stage_id"], "stage_b": db["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True
-            })
-            self.assertEqual(cp1, 200, pkp)
-            self.assertEqual(pkp["max_requests"], 2)
-            self.assertEqual(pkp["outbound_calls"], 0)
+            self.assertEqual(sc, 200, pv)
+            self.assertEqual(pv["destination_host"], "ark.cn-beijing.volces.com")
             fake_pk = {
-                "schema": "shine-pk-5s-swapped-v1",
-                "model": "doubao-seed-2-2-turbo-261215",
-                "provider": "openai_compat",
-                "modality": "vision_10frame_strip_5s_no_audio",
-                "audio_observed_a": False,
-                "audio_observed_b": False,
-                "outbound_calls": 2,
-                "p_a_when_first": 0.80,
-                "p_b_when_first": 0.22,
-                "diff_reason_ab": "A 片更干净",
-                "diff_reason_ba": "A 片兑现更稳",
+                "schema": "shine-pk-5s-swapped-v1", "model": "doubao-seed-2-2-turbo-261215", "provider": "openai_compat",
+                "modality": "vision_10frame_strip_5s_no_audio", "audio_observed_a": False, "audio_observed_b": False,
+                "outbound_calls": 2, "p_a_when_first": 0.80, "p_b_when_first": 0.22,
+                "diff_reason_ab": "A 片更稳", "diff_reason_ba": "A 片更稳", "scores_incomplete": False,
                 "card_a": {"ad_alarm_0_2s": 2.0, "payoff_2_5s": 8.5, "summary": "自然", "one_line_edit_tip": "保留"},
-                "card_b": {"ad_alarm_0_2s": 7.5, "payoff_2_5s": 4.0, "summary": "卖课味重", "one_line_edit_tip": "去推销"},
+                "card_b": {"ad_alarm_0_2s": 7.5, "payoff_2_5s": 4.0, "summary": "偏弱", "one_line_edit_tip": "改第3秒"},
                 "gepa_criteria_used": [],
             }
             with mock.patch.object(mm_engine, "call_pk_5s_swapped_pair", return_value=fake_pk):
-                cp2, pkr = self._req("/personal/pk/compare-5s", {
-                    "stage_a": da["stage_id"], "stage_b": db["stage_id"], "account_scope": "u14", "track": "talk",
-                    "dry_run": False, "preview_token": pkp["preview_token"], "consent": "pk-5s-once"
+                sc2, r2 = self._req("/personal/pk/compare-5s", {
+                    "stage_a": d1["stage_id"], "stage_b": d2["stage_id"], "account_scope": "u14", "track": "talk",
+                    "dry_run": False, "preview_token": pv["preview_token"], "consent": "pk-5s-once"
                 })
-            self.assertEqual(cp2, 200, pkr)
-            self.assertEqual(pkr["winner"], "A")
-            self.assertEqual(pkr["verdict"], "decided")
-            self.assertEqual(pkr["outbound_calls"], 2)
-            # Ledger must remain untouched (0 files written by 5s exploratory PK/diagnosis)
-            self.assertFalse((web.t.DATA / "loop_experience_ledger.json").exists())
+            self.assertEqual(sc2, 200, r2)
+            self.assertEqual(r2["winner"], "A")
+            self.assertIn("前 5 秒", r2["reason"])
+            self.assertNotIn("前 2 秒", r2["reason"])
+
+        # P0-1B: Same visual frames, different audio -> Doubao vision-only blocked at 0 cost; Gemini allowed
+        va1 = _make_test_mp4(self.root / "va1.mp4", color="0x223344", dur=6.0, freq=440)
+        va2 = _make_test_mp4(self.root / "va2.mp4", color="0x223344", dur=6.0, freq=880)
+        _, da1 = self._req("/personal/pk/stage", va1.read_bytes(), content_type="application/octet-stream", x_fields="account_scope=u14&track=talk&ext=mp4&include_5s=1")
+        _, da2 = self._req("/personal/pk/stage", va2.read_bytes(), content_type="application/octet-stream", x_fields="account_scope=u14&track=talk&ext=mp4&include_5s=1")
+        with mock.patch.dict(os.environ, {"ARK_API_KEY": "fake-ark-v14", "GEMINI_API_KEY": "fake-gem-v14"}, clear=False):
+            sc_v, dv = self._req("/personal/pk/compare-5s", {
+                "stage_a": da1["stage_id"], "stage_b": da2["stage_id"], "account_scope": "u14", "track": "talk",
+                "provider": "openai_compat", "dry_run": True
+            })
+            self.assertEqual(sc_v, 400, dv)
+            self.assertEqual(dv.get("code"), "equivalent_5s_inputs")
+            sc_g, dg = self._req("/personal/pk/compare-5s", {
+                "stage_a": da1["stage_id"], "stage_b": da2["stage_id"], "account_scope": "u14", "track": "talk",
+                "provider": "gemini", "dry_run": True
+            })
+            self.assertEqual(sc_g, 200, dg)
+            self.assertEqual(dg["destination_host"], "generativelanguage.googleapis.com")
+
+    def test_p0_2_p0_3_p1_1_p1_7_endpoint_errors_short_clip_and_concurrency(self):
+        # P1-1: Short 2.1s clip preserves valid 2s stage, disables 5s
+        short_clip = _make_test_mp4(self.root / "short21.mp4", color="0x112233", dur=2.1, silent=True)
+        sc_s, ds = self._req("/personal/pk/stage", short_clip.read_bytes(), content_type="application/octet-stream", x_fields="account_scope=u14&track=talk&ext=mp4&include_5s=1")
+        self.assertEqual(sc_s, 200, ds)
+        self.assertFalse(ds["has_5s_slice"])
+        self.assertTrue(bool(ds.get("five_sec_unavailable_reason")))
+
+        _, da = self._req("/personal/pk/stage", self.clip_a.read_bytes(), content_type="application/octet-stream", x_fields="account_scope=u14&track=talk&ext=mp4&include_5s=1")
+
+        # P0-2: Plain HTTP ARK_BASE_URL rejected (400, 0 calls); custom HTTPS disclosed
+        with mock.patch.dict(os.environ, {"ARK_API_KEY": "fake-ark", "ARK_BASE_URL": "http://insecure.example/v1"}, clear=False):
+            c_http, d_http = self._req("/personal/mm/diagnose-5s", {"stage_id": da["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True})
+            self.assertEqual(c_http, 400, d_http)
+
+        with mock.patch.dict(os.environ, {"ARK_API_KEY": "fake-ark", "ARK_BASE_URL": "https://proxy.example.test/v1"}, clear=False):
+            c_cust, d_cust = self._req("/personal/mm/diagnose-5s", {"stage_id": da["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True})
+            self.assertEqual(c_cust, 200, d_cust)
+            self.assertEqual(d_cust["destination_host"], "proxy.example.test")
+            self.assertTrue(d_cust["is_custom_endpoint"])
+
+        # P1-7: String "false" for dry_run rejected (400)
+        with mock.patch.dict(os.environ, {"ARK_API_KEY": "fake-ark", "ARK_BASE_URL": "https://ark.cn-beijing.volces.com/api/v3"}, clear=False):
+            c_str, _ = self._req("/personal/mm/diagnose-5s", {
+                "stage_id": da["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": "false",
+                "preview_token": d_cust["preview_token"], "consent": "diagnose-5s-once"
+            })
+            self.assertEqual(c_str, 400)
+
+            # P0-3: Timeout 504 preserves exact Chinese billing warning (NOT overwritten by sanitizer!)
+            _, pv = self._req("/personal/mm/diagnose-5s", {"stage_id": da["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True})
+            with mock.patch.object(mm_engine, "call_continuity_2_5s", side_effect=TimeoutError("read timed out")):
+                c_504, d_504 = self._req("/personal/mm/diagnose-5s", {
+                    "stage_id": da["stage_id"], "account_scope": "u14", "track": "talk",
+                    "dry_run": False, "preview_token": pv["preview_token"], "consent": "diagnose-5s-once"
+                })
+            self.assertEqual(c_504, 504, d_504)
+            self.assertIn("可能已计费", d_504["error"])
+            self.assertTrue(d_504.get("may_have_billed"))
+            self.assertEqual(d_504.get("attempted_requests"), 1)
+
+            # P1-7: Concurrent in-flight lock blocks 2nd valid token for identical material (409, only 1 call!)
+            _, pv1 = self._req("/personal/mm/diagnose-5s", {"stage_id": da["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True})
+            _, pv2 = self._req("/personal/mm/diagnose-5s", {"stage_id": da["stage_id"], "account_scope": "u14", "track": "talk", "dry_run": True})
+            entered = threading.Event()
+            release = threading.Event()
+            calls = {"n": 0}
+
+            def _slow_diag(*args, **kwargs):
+                calls["n"] += 1
+                entered.set()
+                release.wait(timeout=5.0)
+                return {
+                    "schema": "shine-5s-continuity-v1", "model": "doubao", "provider": "openai_compat",
+                    "modality": "vision_10frame_strip_5s_no_audio", "audio_observed": False, "audio_note": "仅看画面",
+                    "verdict_headline": "接住", "hook_expectation_0_2s": "等", "what_happens_2_5s": "演",
+                    "drop_risk_moment": "无", "one_line_fix_2_5s": "保留",
+                    "score": {"overall_10": 8.0, "scale": 10, "tier": "ready", "tone": "green", "label": "好", "capped_by_shortboard": False, "dims": []},
+                    "outbound_calls": 1,
+                }
+
+            res_box = {}
+            def _worker(tag, tok):
+                res_box[tag] = self._req("/personal/mm/diagnose-5s", {
+                    "stage_id": da["stage_id"], "account_scope": "u14", "track": "talk",
+                    "dry_run": False, "preview_token": tok, "consent": "diagnose-5s-once"
+                })
+
+            with mock.patch.object(mm_engine, "call_continuity_2_5s", side_effect=_slow_diag):
+                t1 = threading.Thread(target=_worker, args=("r1", pv1["preview_token"]))
+                t1.start()
+                self.assertTrue(entered.wait(timeout=3.0))
+                t2 = threading.Thread(target=_worker, args=("r2", pv2["preview_token"]))
+                t2.start()
+                t2.join(timeout=5.0)
+                release.set()
+                t1.join(timeout=5.0)
+
+            self.assertEqual(calls["n"], 1)
+            self.assertEqual(res_box["r1"][0], 200)
+            self.assertEqual(res_box["r2"][0], 409)
+            self.assertEqual(res_box["r2"][1].get("code"), "five_sec_in_flight")
 
 
 if __name__ == "__main__":
