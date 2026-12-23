@@ -16,7 +16,7 @@
 
 ![Shine opening PK home screen comparing Hook A and Hook B](examples/v1-creator-home.png)
 
-> **Privacy & local-first design**: Your database (`shine-local.sqlite`), reference archive, and full videos stay on your own machine (`127.0.0.1:8800`) and are never uploaded to any author server. Optional AI checks only send the strictly trimmed `<2s` clip (or 6-frame strip) directly to your chosen model provider **after** explicit per-request confirmation.
+> **Privacy & local-first design**: Your database (`shine-local.sqlite`), reference archive, and full videos stay on your own machine (`127.0.0.1:8800`) and are never uploaded to any author server. Optional AI checks only send the strictly trimmed `<2s` clip / 6-frame strip (or optional `<5s` clip / 10-frame strip for 5-second dual-window checks) directly to your chosen model provider **after** explicit per-request confirmation.
 > **Language note**: The local web UI (`room.html`) is currently in Simplified Chinese (an English UI toggle is planned); all CLI workflows, offline verification, and agent setup instructions work smoothly in English.
 
 ---
@@ -31,10 +31,10 @@ Please download/install and launch Shine-audience-lab (https://github.com/shine9
 1. Read AI_SETUP.md first and verify Python 3.10+, ffmpeg, and ffprobe. If anything is missing, tell me how to install it. Do not upload my videos or read/ask for my API keys.
 2. Start room.py strictly on loopback 127.0.0.1 port 8800 (`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`), confirm the page loads, and give me the local URL. Do not call paid models automatically.
 3. Once running, briefly explain in plain English how to use the 4 tabs:
-   - Script Screening (脚本试映): test a single draft or run order-swapped A/B script PK from a cold stranger's perspective before filming, with an optional quiet compliance & merchant-constraint guardrail;
-   - Opening PK (开头 PK): compare two candidate 0–2s hooks side by side for free, and optionally run order-swapped A/B + B/A audio-video PK;
-   - My Audience (我的观众): import 4–6 past videos (both strong and weak hooks) with their 2s swipe-away rates to unlock Account Opening Review, copy the zero-key analysis prompt, and log real 24–25h outcomes after posting;
-   - Single-Clip Preview (单条试映): inspect a draft's first 2 seconds with 4+1 dual-motive viewer feedback before publishing.
+   - Script Screening (脚本试映): run 0–2s + 2–5s segmented checks, the 5-Question Anti-Self-Indulgence Hook Check, or order-swapped A/B script PK from a cold stranger's perspective before filming, with an optional quiet compliance & merchant-constraint guardrail;
+   - Opening PK (开头 PK): compare two candidate hooks side by side for free across First 2s or First 5s, and optionally run 2s official audio-video PK (Gemini) or 0–5s dual-window PK (both Doubao/Ark and Gemini);
+   - My Audience (我的观众): import 4–6 past videos (both strong and weak hooks) with their 2s swipe-away rates and optional 5s completion % to unlock Account Opening Review and 2s→5s survival tracking, copy the zero-key analysis prompt, and log real 24–25h outcomes after posting;
+   - Single-Clip Preview (单条试映): inspect a draft's first 2 seconds with 4+1 dual-motive viewer feedback and optionally add a 2–5s continuity check before publishing.
 ```
 
 ### Option 2: Manual Launch
@@ -48,11 +48,11 @@ Please download/install and launch Shine-audience-lab (https://github.com/shine9
 
 | Goal | How to run it | What you get |
 | :--- | :--- | :--- |
-| **Test scripts before filming (`v1.3.1`)** | Open Script Screening (`脚本试映`) and paste one or two drafts | Free 4-check local scan + copyable zero-key prompt, or confirmed AI review (1 solo call / up to 2 order-swapped PK calls) with 4-dimension 0–10 simulated audience scores, A/B comparison, and concrete opening rewrites. Visual plans remain unverified until filming |
-| **Pick the better hook** | Open **Opening PK (`开头 PK`)**, drop Hook A & Hook B | Free side-by-side 0–2s playback; optional order-swapped (`A→B` and `B→A`) audio-video PK with Gemini (max 2 requests) that **abstains** whenever directions conflict or margins are tiny |
-| **Audit your channel's own hooks (`v1.2.0`)** | Open **My Audience (`我的观众`)**, import 4–6 past videos (mix of low & high 2s swipe-away) | Side-by-side "holds viewers vs. loses viewers" opening frames & observations, counterexample-aware checklist, zero-key copy prompt for external AI assistants, or 1-click confirmed AI synthesis |
-| **Diagnose a single draft** | Open **Single-Clip Preview (`单条试映`)** — Local (free), Doubao (6-frame vision), or Gemini (native `<1.92s` audio + video) | 4+1 dual-motive viewer card (*saw/heard → waiting for [practical buyer vs. casual browser] → swipe trigger → 1 concrete edit*) plus up to 2 most similar clips from your own history |
-| **Calibrate to your account** | Import 5+ same-account, same-genre past clips, then log new drafts at **24–25h** post-publish | Strict separation between imported historical references and prospective 24–25h settled predictions, plus same-batch comparison against your historical average |
+| **Test scripts before filming (`v1.4.0`)** | Open Script Screening (`脚本试映`) and paste one or two drafts | Free 4-check local scan (`0–2s + 2–5s` pacing) + copyable zero-key prompt, or confirmed AI review (1 solo call / up to 2 order-swapped PK calls) with 4-dimension 0–10 simulated audience scores, **5-Question Anti-Self-Indulgence Hook Check**, A/B comparison, and concrete opening rewrites. Visual plans remain unverified until filming |
+| **Pick the better hook (`v1.4.0`)** | Open **Opening PK (`开头 PK`)**, drop Hook A & Hook B | Free side-by-side **First 2s / First 5s** playback; optional order-swapped (`A→B` and `B→A`) **2s official PK** (Gemini) or **0–5s dual-window PK** (**both Doubao & Gemini**, max 2 requests) that **abstains** whenever directions conflict or margins are tiny |
+| **Audit your channel's own hooks (`v1.2.0` + `v1.4.0`)** | Open **My Audience (`我的观众`)**, import 4–6 past videos (mix of low & high 2s swipe-away, plus optional 5s completion %) | Side-by-side "holds viewers vs. loses viewers" opening frames & observations, channel `mean_5s_pct` & `2s→5s` survival stats, counterexample-aware checklist, zero-key copy prompt for external AI assistants, or 1-click confirmed AI synthesis |
+| **Diagnose a single draft (`v1.4.0`)** | Open **Single-Clip Preview (`单条试映`)** — Local (free), Doubao (6-frame 2s / 10-frame 5s vision), or Gemini (native audio + video) | Official `<2.0s` forecast + 4+1 dual-motive viewer card + optional **2–5s Continuity Diagnosis** (4D 0–10 score & one concrete edit) + up to 2 most similar clips from your own history |
+| **Calibrate to your account (`v1.4.0`)** | Import 5+ same-account, same-genre past clips, then log new drafts at **24–25h** post-publish (2s swipe + optional 5s completion %) | Strict separation between imported historical references and prospective 24–25h settled predictions, same-batch comparison against your historical average, and honest non-fabricated 5s channel benchmarks |
 
 ### What's New in `v1.1` & Local-Shop Vertical Research Progress (R114–R154)
 

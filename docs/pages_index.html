@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shine · AI 虚拟观众实验室 v1.1 静态预览</title>
+<title>Shine · AI 虚拟观众实验室 v1.4.0 静态预览</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -76,14 +76,15 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="eyebrow"><span class="dot"></span>SHINE AUDIENCE LAB v1.1 · 静态预览页（完整版需本机启动）</div>
+  <div class="eyebrow"><span class="dot"></span>SHINE AUDIENCE LAB v1.4.0 · 静态预览页（完整版需本机启动）</div>
   <div class="nav-pills" aria-label="本机放映厅同名导航预览">
     <span class="pill active">开头 PK</span>
     <span class="pill">单条试映</span>
+    <span class="pill">脚本试映</span>
     <span class="pill">我的观众</span>
   </div>
   <h1>两条开头，哪条更值得发？</h1>
-  <p class="lead">把两条视频放进本机浏览器，先免费并排慢放前 2 秒；需要第二个意见时，让 AI 换个顺序再看一遍。本页为公开静态介绍，不收集 API 密钥，也不上传你的任何视频。</p>
+  <p class="lead">从开拍前脚本试映，到成片前 2 秒 / 前 5 秒双窗并排回看与换序 PK，再用自己发后 24–25 小时的真实数据持续核对。本页为公开静态介绍，不收集 API 密钥，也不上传你的任何视频。</p>
 
   <div class="cta-row">
     <a class="btn btn-primary" href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest">下载最新版创作者安装包（ZIP）</a>
@@ -93,7 +94,7 @@
 
   <div class="shot">
     <img src="./examples/v1-creator-home.png" alt="Shine v1.0 开头选片暗黑放映厅界面">
-    <div class="shot-cap">▲ 新版 v1.0 暗黑放映厅首页（内置示例图）。本机启动后顶部可见同名导航：开头 PK · 单条试映 · 我的观众。</div>
+    <div class="shot-cap">▲ 新版暗黑放映厅首页示意（内置示例图）。v1.4.0 本机启动后顶部可见四个同名入口：开头 PK · 单条试映 · 脚本试映 · 我的观众。</div>
   </div>
 
   <div class="sample-box">
@@ -106,16 +107,20 @@
 
   <div class="grid3">
     <div class="card">
-      <h2>① 开头 PK（本机启动可用）</h2>
-      <p>免费并排拖动同一条时间轴回看前 2 秒；确认后才向 Gemini 发送两条开头做双向互换有声盲测，冲突或差距过小直接留给你决定。</p>
+      <h2>① 开头 PK · 2s / 5s 双窗</h2>
+      <p>免费并排回看「前 2 秒 | 前 5 秒」；按需跑 2s 官方选片（Gemini）或 0–5s 双窗换序 PK（豆包 / Gemini 均可用），冲突或差距过小直接留给你决定。</p>
     </div>
     <div class="card">
-      <h2>② 单条试映 · 双动机反馈卡</h2>
-      <p>如实区分「旧片参考」与「单条内容修正」；升级 R154 双动机观众反馈（想实用/消费 vs 看热闹路人），同批零额外请求记录联合回归研究旁路。</p>
+      <h2>② 单条试映 · 2s 预估 + 2–5s 续看</h2>
+      <p>保留原 2 秒官方预估与 R154 双动机观众反馈，并可按需追加「2–5 秒续看诊断（5 秒完播体检）」，定位第 3–5 秒掉崖原因与「只改一处」。</p>
     </div>
     <div class="card">
-      <h2>③ 我的观众 · 24h 同批对账</h2>
-      <p>导入近期同类 5–30 条旧片与真实 2 秒跳出率，无需手填日期；发后 24–25h 在同一批新片上公平对账旧片平均、正式预估与研究旁路。</p>
+      <h2>③ 脚本试映 · Hook 五问防自嗨</h2>
+      <p>拍前贴入一稿或 A/B 两稿，0 元看本机 0–2s + 2–5s 体检与红黄蓝合规护栏；直连 AI 输出 4 维 10 分制停看分、Hook 5 秒防自嗨五问与改写台词。</p>
+    </div>
+    <div class="card">
+      <h2>④ 我的观众 · 开头体检与 5s 回流</h2>
+      <p>导入近期同类旧片（2 秒跳出率 + 选填 5 秒完播率），并排对照好坏开头、看本号 2→5 秒续看率，并支持免 Key 复制给豆包办公分析与 24–25h 同批对账。</p>
     </div>
   </div>
 
@@ -125,15 +130,16 @@
     <pre>请帮我下载/安装并启动 Shine-audience-lab（https://github.com/shine9527-hash/Shine-audience-lab），在本机建立属于我的「观众实验室」（如果我当前文件夹已解压好，直接在这里启动即可）。
 1. 先读仓库里的 AI_SETUP.md，检查 Python 3.10+、ffmpeg 和 ffprobe；缺依赖先告诉我怎么装，不要上传我的视频，也不要读取或索要我的 API 密钥。
 2. 只在本机 127.0.0.1 的空闲端口 8800 启动 room.py，确认页面能打开并看到“哪条开头更留人？”，把可点击的本机网址发给我；不要替我选作品，也不要私自调用付费模型。
-3. 启动完成后，结合界面里的三个入口，用大白话教我怎么长期用好它：
-   - 【开头 PK】当我有多个待发视频开头（hook）拿不准时，如何先免费并排回看前 2 秒，再按需挑出更留人的版本；
-   - 【我的观众】如何建立我自己的历史视频数据档案（先导入 5 条同类型近期旧片与真实 2 秒跳出率），并在每次发完满 24 小时后回来填真实数据，让每次发布都成为下一次判断的养料；
-   - 【单条试映】如何持续迭代我的作品、看 4+1 观众视角改片建议，让 2 秒跳出预估更准、短视频内容越来越好。</pre>
+3. 启动完成后，结合界面里的四个入口，用大白话教我怎么长期用好它：
+   - 【脚本试映】开机拍摄前，如何用陌生观众视角做 0–2s + 2–5s 分段诊断与「Hook 5 秒防自嗨五问」、跑双稿 A/B 双向 PK，并用折叠的合规与商家约束护栏（如产品出镜、备案号、禁词）做拍前核对；
+   - 【开头 PK】当我有多个待发视频开头（hook）拿不准时，如何先免费并排回看「前 2 秒 / 前 5 秒」，再按需跑 2s 官方选片（Gemini）或 0–5s 双窗 PK（豆包 / Gemini 均可用）挑出更留人的版本；
+   - 【我的观众】如何建立我自己的历史视频数据档案（先导入 5 条有好有差的近期旧片与真实 2 秒跳出率，选填 5 秒完播率），立刻查看「本号开头体检」、2→5 秒续看率、用「复制给豆包办公分析」或「让 AI 拆解这些开头」拿到下一条创作建议，并在每次发完满 24–25 小时后回来填真实数据，让每次发布都成为下一次判断的养料；
+   - 【单条试映】如何持续迭代我的作品、看前 2 秒官方预估与 4+1 双动机改片建议，并按需追加「2–5 秒续看诊断（5 秒完播体检）」，让开头留人与 5 秒完播越来越稳。</pre>
   </div>
 
   <p class="note">
-    <strong>v1.1 研究进展</strong>：在单个探店账号 97 条筛选样本的按时间历史回放（假设满 25h 模拟入账，已用于多轮研究选法，完整筛选漏斗见 <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/CAPABILITY_MATRIX.md">能力边界</a> 与 <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/README.md">README</a>）上，专项研究线完整对照 R117 达到末 30 条 2 秒 <code>4.93</code> / 5 秒 <code>3.49</code> 点（探索版 R118 为 <code>4.67</code> / <code>3.38</code> 点）；该专项引擎暂未默认上线，欢迎本地探店博主联系 <a href="mailto:ts2011nirvana@qq.com">ts2011nirvana@qq.com</a> 抢先内测与跨号联合攻克。<br>
-    说明：完整版运行在你自己的电脑 <code>http://127.0.0.1:8800/</code>，本地档案不上传作者服务器（仅在你明确确认 AI 试映或 PK 时，将裁剪后的前 2 秒片段发送给所选模型服务）。旧版静态练习页位于 <a href="./classic.html">classic.html</a>（离线单条粗估体验，与新版多标签放映厅不同）。
+    <strong>研究与能力边界</strong>：完整功能说明与探店赛道专项回放边界见 <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/CAPABILITY_MATRIX.md">能力边界</a> 与 <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/README.md">README</a>；欢迎创作者联系 <a href="mailto:ts2011nirvana@qq.com">ts2011nirvana@qq.com</a> 参与赛道共创。<br>
+    说明：完整版运行在你自己的电脑 <code>http://127.0.0.1:8800/</code>，本地档案不上传作者服务器（仅在你明确确认 AI 试映或 PK 时，将严格裁剪后的前 2 秒或前 5 秒片段发送给所选模型服务）。旧版静态练习页位于 <a href="./classic.html">classic.html</a>（离线单条粗估体验，与新版多标签放映厅不同）。
   </p>
 </div>
 </body>
