@@ -2671,7 +2671,7 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 #importer label{color:var(--dim);font-size:14px}
 #importer select,#importer input{color:var(--ink);min-width:0;max-width:100%;padding:9px;font-size:16px}
 #importer .fields{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:15px 0}
-.refRow{display:grid;align-items:center;gap:12px;grid-template-columns:minmax(0,1fr) 132px auto;border-top:1px solid var(--line);padding:12px 0}
+.refRow{display:grid;align-items:center;gap:12px;grid-template-columns:minmax(0,1fr) 120px 136px auto;border-top:1px solid var(--line);padding:12px 0}
 .refRow b,.matches b{overflow-wrap:anywhere}
 .refRow label{display:grid;gap:4px;min-width:0}
 #importer .removeOne{padding:9px 6px;color:var(--dim);font-size:14px;width:auto;min-height:42px}
@@ -2908,7 +2908,7 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 #prep p+p{margin-top:5px}
 #startHere .oldSteps{gap:8px 22px;margin-top:28px}
 #startHere .link{color:#f3f3f6;font-size:15px;min-height:44px}
-#review #newImport{min-height:46px;padding-inline:22px}
+#review #newImport{min-height:46px;padding:0 24px}
 #growOld details{padding:15px 0;border-top:1px solid var(--line);margin-top:22px}
 #growOld summary{color:#d2d3da;min-height:32px;line-height:32px;font-size:15px}
 #growth{margin:0 0 18px;order:-1}
@@ -3121,7 +3121,20 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 .compHit.red{background:#ff4d4f16;border:1px solid #ff4d4f4a;color:#ffd3d3}
 .compHit.yellow{background:#f5b83d16;border:1px solid #f5b83d4a;color:#fae3b4}
 .compBlue{margin:10px 0 0;padding-left:18px;color:#aeb1bc;line-height:1.65}
-@media(max-width:760px){.scriptGrid.pk,.audDual{grid-template-columns:1fr}}
+.winSeg{display:inline-flex;background:#16171b;border:1px solid #ffffff1a;border-radius:999px;padding:3px;gap:3px;flex-shrink:0}
+.winSeg button{background:transparent;border:0;color:#b8bac4;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;min-height:0}
+.winSeg button[aria-pressed="true"]{background:#f0c475;color:#111}
+.pk5sBar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding:12px 16px;border-radius:14px;background:#f0c47510;border:1px solid #f0c4753a}
+.pk5sBar button{flex-shrink:0}
+.pk5sBar .hint{margin:0;font-size:13px}
+.fiveSecBox{margin-top:18px;padding:18px;border-radius:16px;background:linear-gradient(155deg,#18191e,#121317);border:1px solid #f0c47538}
+.fiveSecBox h3{margin:0 0 6px;font-size:17px;color:#fff}
+.fiveSecHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fiveSecMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 8px}
+.fiveSecMetric{background:#ffffff07;border:1px solid #ffffff14;border-radius:12px;padding:10px 12px}
+.fiveSecMetric small{display:block;color:#a8aab5;font-size:12px}
+.fiveSecMetric b{display:block;font-size:20px;color:#f5d59c;margin-top:3px}
+@media(max-width:760px){.scriptGrid.pk,.audDual,.fiveSecMetrics{grid-template-columns:1fr}}
 
 
 </style>
@@ -3135,7 +3148,7 @@ dialog h2{padding-right:31px;margin-bottom:16px}
   <div id="verdict" class="verdict" hidden></div>
   <div id="work">
     <div class="deck"><div id="slotA" class="slot"></div><button class="swap" id="swap" data-icon="swap" aria-label="交换两条视频"></button><div id="slotB" class="slot b"></div></div>
-    <div id="playback" class="row" hidden><button class="line" id="replay" data-icon="play">并排回看前 2 秒</button><div id="scrub"><input type="range" min="0" max="1.98" value="0" step="0.01" id="playhead" aria-label="同步查看两个开头的同一时刻（秒）"><output id="clock" for="playhead">0.00 / 2.00 s</output></div></div>
+    <div id="playback" class="row" hidden><button class="line" id="replay" data-icon="play">并排回看前 5 秒</button><span class="winSeg" role="group" aria-label="回看时长"><button type="button" id="win2s" aria-pressed="false">前 2 秒</button><button type="button" id="win5s" aria-pressed="true">前 5 秒</button></span><div id="scrub"><input type="range" min="0" max="4.98" value="0" step="0.01" id="playhead" aria-label="同步查看两个开头的同一时刻（秒）"><output id="clock" for="playhead">0.00 / 5.00 s · 0–2s 停看区</output></div></div>
     <div id="modeBox" hidden>
       <button data-tier="tier1_local"><b>本机参考</b><small>免费 · 不外发</small></button>
       <button data-tier="tier2_multimodal"><b>豆包看画面</b><small>6 帧 · 不传音频</small></button>
@@ -3145,6 +3158,7 @@ dialog h2{padding-right:31px;margin-bottom:16px}
       <div id="scope" class="scope"><button id="account" data-icon="user"><span id="name">我的账号</span></button><i></i><select aria-label="内容类型" id="track"><option value="other">其他通用</option><option value="talk">真人口播</option><option value="animation">代码动画</option><option value="huaguxi">戏曲歌唱</option><option value="lifestyle">生活</option><option value="shop">探店团购</option></select></div>
       <button class="primary" id="next">下一步，确认发送内容</button>
     </div>
+    <div id="pk5sBar" class="pk5sBar" hidden><button type="button" class="line" id="pk5sBtn" data-icon="spark">0–5 秒双窗 PK（测 5 秒完播）</button><span class="hint" id="pk5sHint">同时核验 0–2s 防卖课与 2–5s 同指标兑现 · 支持豆包 / Gemini</span></div>
     <p class="lock" id="privacy" data-icon="lock">确认前，视频只留在本机</p>
     <div class="more" id="more" data-icon="circle"><b>只有一条视频？</b><span>先看看 5 种模拟反应，再试自己的开头。</span><button id="jump">单条试映 →</button></div>
   </div>
@@ -3216,7 +3230,7 @@ dialog h2{padding-right:31px;margin-bottom:16px}
   <section id="importer" hidden>
 <h2>把旧片带进下一次试映</h2><p id="refScope"></p>
 <div class="fields"><label>新旧片用同一种方式　<select id="refTier" aria-label="旧片参考方式"><option value="0">本机参考 · 免费</option><option value="1">豆包看画面</option><option value="2">Gemini 试映</option></select></label><button class="line" id="chooseRefs">选择旧片，可多选</button><input id="refs" type="file" accept="video/*,.mkv" multiple hidden></div>
-<p class="hint" id="refHint"></p><p class="hint">每条只填后台的 2 秒跳出率。每批最多 12 条，建议从旧到新添加。首帧保存在本机浏览器，有声和无声分开参考。</p>
+<p class="hint" id="refHint"></p><p class="hint">每条必填后台 2 秒跳出率，5 秒完播率选填（满 5 条可看本号 5s 水位与 2→5s 续看率）。每批最多 12 条，建议从旧到新添加。首帧保存在本机浏览器，有声和无声分开参考。</p>
 <details><summary>为什么要选表现不同的旧片？</summary><p class="hint">只选爆款，平时的跳出率看起来就会偏低。尽量连续选，换题材后从新系列开始。单条 AI 试映还能找相似开头。</p><p class="hint">一次探店账号的历史回放中，通用选片选对 7/15，对照本号专属留人规律选对 12/15，另一套加看 4 条旧片的方案也选对 12/15。三组都要求必须选，配置不同。当前开头 PK 不会重发旧片，以上是研究记录。</p></details>
 <div id="refRows"></div>
 <label id="ageLabel" hidden><input type="checkbox" id="ageCheck" autocomplete="off"><span>我确认这些旧片都已发布满 24 小时</span></label>
@@ -7125,7 +7139,7 @@ function mountShineStudio(auth) {
   const tiers=['tier1_local','tier2_multimodal','tier3_flagship'];
   const tierName=['本机参考','豆包看画面','Gemini 试映'];
   const tabs=['pk','solo','script','loop'];
-  let mode='pk',tier=0,locked=false,files=[null,null],one=null,result=null;
+  let mode='pk',tier=0,locked=false,files=[null,null],one=null,result=null,playWindow=5;
   let config={},timer,playSeq=0;
   const receiptsKey='shine.published.v097';
   function read(key,fallback){
@@ -7148,7 +7162,7 @@ function mountShineStudio(auth) {
     const x=await r.json();
     if(!r.ok){
       const known={legacy_pk_reconfirm_required:'这条旧记录不能按新门槛重算。请用原门槛查看。',already_settled:'这条记录已核对，不能重复提交。',publish_time_locked:'发布时间已经确认，请填回原来的时间。'};
-      throw new Error(known[x.code]||((route==='/personal/loop/diagnose-ai'||route.startsWith('/personal/script/'))&&x.error)||(r.status===502?'模型没有完整返回结果，可能已有请求计费。未自动重试。':x.error||'请重新选择视频，再试一次。'));
+      throw new Error(known[x.code]||((route==='/personal/loop/diagnose-ai'||route.startsWith('/personal/script/')||route==='/personal/mm/diagnose-5s'||route==='/personal/pk/compare-5s')&&x.error)||(r.status===502?'模型没有完整返回结果，可能已有请求计费。未自动重试。':x.error||'请重新选择视频，再试一次。'));
     }
     return x;
   }
@@ -7214,17 +7228,31 @@ function mountShineStudio(auth) {
     ++playSeq;clearTimeout(timer);
     root.querySelectorAll('video').forEach(v=>v.pause());
   }
-  // Both streams are local. Scrubbing is capped to their common opening.
+  // Both streams are local. Scrubbing is capped to their common opening window (2s or 5s).
+  const winLimit=()=>playWindow-0.02;
   const showTime=t=>{
-    el('playhead').value=String(t);
-    el('clock').textContent=Number(el('playhead').value).toFixed(2)+' / 2.00 s';
+    const v=Math.max(0,Math.min(Number(el('playhead').max||winLimit()),Number(t)||0));
+    el('playhead').value=String(v);
+    const zone=playWindow===5?(v<2?' · 0–2s 停看区':' · 2–5s 续看区'):'';
+    el('clock').textContent=v.toFixed(2)+' / '+playWindow.toFixed(2)+' s'+zone;
   };
   function syncLimit(){
     const clips=[...root.querySelectorAll('.deck video')];
     const disabled=clips.length!==2||clips.some(v=>!(v.readyState>=1&&v.duration>0));
     el('playhead').disabled=disabled;
-    if(!disabled)el('playhead').max=String(Math.max(0,Math.min(1.98,...clips.map(v=>v.duration-.01))));
+    if(!disabled)el('playhead').max=String(Math.max(0,Math.min(winLimit(),...clips.map(v=>v.duration-.01))));
+    else el('playhead').max=String(winLimit());
   }
+  function setPlayWindow(sec){
+    stop();playWindow=sec===2?2:5;
+    el('win2s').setAttribute('aria-pressed',String(playWindow===2));
+    el('win5s').setAttribute('aria-pressed',String(playWindow===5));
+    el('replay').lastChild.textContent='并排回看前 '+playWindow+' 秒 · 静音';
+    syncLimit();showTime(0);
+    for(const v of root.querySelectorAll('.deck video'))v.currentTime=0;
+  }
+  el('win2s').onclick=()=>setPlayWindow(2);
+  el('win5s').onclick=()=>setPlayWindow(5);
   el('playhead').oninput=e=>{
     stop();
     const t=Number(e.target.value);
@@ -7236,11 +7264,12 @@ function mountShineStudio(auth) {
     const vs=[...root.querySelectorAll('.deck video')].filter(v=>index==null||v.dataset.index===String(index));
     if(!vs.length)return;
     tell();
+    const cap=winLimit(),capMs=playWindow*1000;
     for(const v of vs){v.muted=index==null&&vs.length>1;v.currentTime=0}
     Promise.all(vs.map(v=>v.play())).then(()=>{
       if(seq!==playSeq)return;
-      const tick=()=>{if(seq!==playSeq)return;if(index==null&&vs.length===2)showTime(vs[0].currentTime);if(vs.some(v=>v.currentTime>=1.98)){stop();vs.forEach(v=>{if(v.currentTime>=2)v.currentTime=1.98})}else if(vs.some(v=>!v.paused))requestAnimationFrame(tick)};
-      requestAnimationFrame(tick);timer=setTimeout(()=>{if(seq===playSeq)stop()},2000);
+      const tick=()=>{if(seq!==playSeq)return;if(index==null&&vs.length===2)showTime(vs[0].currentTime);if(vs.some(v=>v.currentTime>=cap)){stop();vs.forEach(v=>{if(v.currentTime>=playWindow)v.currentTime=cap})}else if(vs.some(v=>!v.paused))requestAnimationFrame(tick)};
+      requestAnimationFrame(tick);timer=setTimeout(()=>{if(seq===playSeq)stop()},capMs);
     }).catch(()=>{if(seq===playSeq){stop();tell('浏览器无法播放这个格式。可继续预检，或换用 H.264 编码的 MP4。')}});
   }
   function assign(i,list){
@@ -7282,7 +7311,7 @@ function mountShineStudio(auth) {
     const v=node('video');v.src=obj.url;v.preload='auto';v.playsInline=true;v.dataset.index=i;
     v.onloadedmetadata=syncLimit;
     v.setAttribute('aria-label','预览 '+id);
-    v.ontimeupdate=()=>{if(v.currentTime>=2)v.pause()};
+    v.ontimeupdate=()=>{if(v.currentTime>=playWindow)v.pause()};
     v.onclick=()=>v.paused?play(i):stop();
     const bar=node('div','','clipbar');
     bar.append(node('span',obj.file.name),btn('播放',()=>play(i),''),btn('替换',()=>input.click(),''),btn('移除',()=>{
@@ -7441,7 +7470,7 @@ function mountShineStudio(auth) {
     el('recentPk').textContent=waiting?'选片记录 · '+waiting+' 条待核对':'回看选片记录';
     el('proof').hidden=!pk;
     el('demoBtn').hidden=!single||(tier===0&&!one);
-    el('why').textContent=pk?'并排回看免费 · AI 需自备 Gemini 密钥，最多 2 次请求，可能收费':tier===0?'无需密钥。只看历史，未满 5 条时固定显示 35%。':tier===1?'自备豆包密钥 · 仅读画面，试映 1 次，可能收费':'自备 Gemini 密钥 · 试映 1 次，可能收费';
+    el('why').textContent=pk?'并排回看前 2/5 秒免费 · 2s 官方选片需 Gemini；0–5s 双窗 PK 支持豆包 / Gemini（最多 2 次请求，可能收费）':tier===0?'无需密钥。只看历史，未满 5 条时固定显示 35%。':tier===1?'自备豆包密钥 · 仅读画面，试映 1 次，可能收费':'自备 Gemini 密钥 · 试映 1 次，可能收费';
   }
 
 
@@ -7864,6 +7893,19 @@ function mountShineStudio(auth) {
       },'primary'):btn('试映新片',()=>go('solo'),'primary');
       top.append(summary);if(el('importer').hidden)top.append(next);slot.append(top);
       drawOpeningDiagnosis(slot,d.opening_diagnosis,s,t);
+      if(d.five_sec_summary&&d.five_sec_summary.n_with_5s>0){
+        const fs=d.five_sec_summary,fbox=node('section','','fiveSecBox');
+        const fhead=node('div','','fiveSecHead');
+        fhead.append(node('h3','本号 5 秒完播水位 · 已录 '+fs.n_with_5s+' 条'),
+          node('span',fs.ready_for_5s_ref?'已满 5 条参考水位':'还差 '+(5-fs.n_with_5s)+' 条满参考水位','scBadge '+(fs.ready_for_5s_ref?'green':'yellow')));
+        const fgrid=node('div','','fiveSecMetrics');
+        const m1=node('div','','fiveSecMetric');m1.append(node('small','5 秒完播均值'),node('b',fs.mean_5s_pct!=null?fs.mean_5s_pct+'%':'—'));
+        const m2=node('div','','fiveSecMetric');m2.append(node('small','2 秒跳出均值'),node('b',fs.mean_2s_pct!=null?fs.mean_2s_pct+'%':'—'));
+        const m3=node('div','','fiveSecMetric');m3.append(node('small','2→5 秒续看率'),node('b',fs.mean_2s_to_5s_survival_pct!=null?fs.mean_2s_to_5s_survival_pct+'%':'—'));
+        fgrid.append(m1,m2,m3);
+        fbox.append(fhead,fgrid,node('p','2→5 秒续看率 = 5 秒完播率 ÷ (100% − 2 秒跳出率)，用来判断留过第 2 秒的观众在第 3–5 秒有没有掉崖。','hint'));
+        slot.append(fbox);
+      }
       const g=d.paired_vs_mean_baseline,delta=g?.paired_gain_vs_mean_pp,m=d.recent_error_change,sb=d.same_batch_comparison;
       const lateCnt=d.total_late_archived||0;
       if(!n&&!lateCnt)return;
@@ -8241,27 +8283,32 @@ function mountShineStudio(auth) {
       const row=node('div','','refRow'),rate=node('input'),b=node('label','2 秒跳出率 %');
       rate.type='number';rate.min=0;rate.max=100;rate.step='0.01';rate.placeholder='如 32.8';rate.inputMode='decimal';
       rate.required=true;rate.setAttribute('aria-label',f.name+' 的 2 秒跳出率（%）');b.append(rate);
+      const rate5=node('input'),b5=node('label','5 秒完播 %（选填）');
+      rate5.type='number';rate5.min=0;rate5.max=100;rate5.step='0.01';rate5.placeholder='选填，如 46.9';rate5.inputMode='decimal';
+      rate5.setAttribute('aria-label',f.name+' 的 5 秒完播率（%，选填）');b5.append(rate5);
       const label=node('div','','clipID'),tile=frameTile(),controller=new AbortController();
       const preview=captureFrame(f,controller.signal);
       preview.then(url=>displayFrame(tile,url));
       label.append(tile,node('b',f.name));
-      const item={f,rate,row,controller,preview};
+      const item={f,rate,rate5,row,controller,preview};
       const remove=btn('移除',()=>removeOne(item),'removeOne');
       remove.setAttribute('aria-label','移除 '+f.name);
-      row.append(label,b,remove);el('refRows').append(row);selection.push(item);
+      row.append(label,b,b5,remove);el('refRows').append(row);selection.push(item);
     }
     checkBatch();
   };
   el('prepare').onclick=()=>{
     if(locked||!selection.length||!el('ageCheck').checked)return;
-    for(const {rate} of selection)if(!rate.reportValidity())return;
+    for(const {rate,rate5} of selection){if(!rate.reportValidity())return;if(rate5.value.trim()&&!rate5.reportValidity())return}
     run(prepareReferences,'正在本机检查旧片…');
   };
   async function prepareReferences(){
     const ix=Number(el('refTier').value),status=el('refProgress');
-    const rows=selection.map(({f,rate,preview})=>({f,preview,data:{
-      account_scope:scope,track:track(),tier:tiers[ix],confirmed_24h:true,actual_pct:rate.valueAsNumber
-    }}));
+    const rows=selection.map(({f,rate,rate5,preview})=>{
+      const d={account_scope:scope,track:track(),tier:tiers[ix],confirmed_24h:true,actual_pct:rate.valueAsNumber};
+      if(rate5.value.trim()!=='')d.actual_5s_pct=rate5.valueAsNumber;
+      return {f,preview,data:d};
+    });
     const who=[scope,track()];
     await capabilities();
     if(ix===2&&!config.gemini_key_loaded||ix===1&&!config.ark_key_loaded){settings();return}
@@ -8347,7 +8394,7 @@ function mountShineStudio(auth) {
     for(const t of tabs){if(mode===t)el(t).setAttribute('aria-current','page');else el(t).removeAttribute('aria-current')}
     guide(pk,single,loop,scr);el('box').className='wrap'+(single?' single':'')+(result?' finished':pk?' cutting':'');
     el('title').textContent=pk?'哪条开头更留人？':single?'单条试映':scr?'你的稿子，是自嗨，还是有人真的愿意听下去？':'让 Shine 更懂你的观众';
-    el('lead').textContent=pk?'前 2 秒换序看两遍。意见不一致就不推荐。':single?'没有旧片也能试。选 AI 看开头，选本机看历史。':scr?'先读前 3 秒，看看谁会想等下去，下一镜该拍什么。':'先选 5 条近期同类旧片，留得住人和容易划走的都选。下次试映，就能看新片比你平时高还是低。';
+    el('lead').textContent=pk?'支持前 2 秒与 0–5 秒双窗换序 PK。意见不一致就不推荐。':single?'没有旧片也能试。前 2 秒官方试映 + 可选 2–5 秒续看诊断。':scr?'先读前 3 秒，看看谁会想等下去，下一镜该拍什么。':'先选 5 条近期同类旧片，留得住人和容易划走的都选。下次试映，就能看新片比你平时高还是低。';
     el('verdict').hidden=el('feedback').hidden=!result||scr;
     el('work').hidden=loop||scr;el('review').hidden=!loop;el('scriptLab').hidden=!scr;
     el(scr?'scAccount':loop?'scopeHome':'tools').prepend(el('scope'));
@@ -8359,11 +8406,15 @@ function mountShineStudio(auth) {
     growth();
     slot(0,slots()[0]);if(pk)slot(1,files[1]);
     el('playback').hidden=!(pk&&files.every(Boolean));
+    el('win2s').setAttribute('aria-pressed',String(playWindow===2));
+    el('win5s').setAttribute('aria-pressed',String(playWindow===5));
     syncLimit();showTime(0);
-    el('replay').lastChild.textContent='并排回看前 2 秒 · 静音';
+    el('replay').lastChild.textContent='并排回看前 '+playWindow+' 秒 · 静音';
     el('modeBox').hidden=!single||!!result;
     for(const [i,x] of [...el('modeBox').children].entries())x.setAttribute('aria-pressed',String(tier===i));
     el('tools').hidden=el('privacy').hidden=!!result;
+    el('pk5sBar').hidden=!pk||!!result;
+    el('pk5sBtn').disabled=!files.every(Boolean);
     el('more').hidden=!pk||!!result;
     el('swap').hidden=!!result;
     el('deckSpacer')?.remove();
@@ -8451,6 +8502,110 @@ function mountShineStudio(auth) {
   };
 
 
+  el('pk5sBtn').onclick=()=>{
+    if(locked||mode!=='pk')return;
+    const missing=files.findIndex(x=>!x);
+    if(missing>=0){tell('请先放入视频 '+(missing?'B':'A')+'。');el(missing?'slotB':'slotA').querySelector('button')?.focus();return}
+    stop();
+    run(async()=>{
+      await capabilities();
+      if(!config.gemini_key_loaded&&!config.ark_key_loaded){settings();return}
+      const staged=[];
+      for(const item of files)staged.push(await post('pk/stage',{...fields(item.file),include_5s:'1'},item.file));
+      if(staged[0].payload_sha_5s&&staged[0].payload_sha_5s===staged[1].payload_sha_5s)throw Error('两条视频的前 5 秒完全相同，无需 PK。');
+      const basePayload={stage_a:staged[0].stage_id,stage_b:staged[1].stage_id,account_scope:scope,track:track()};
+      const p=await post('pk/compare-5s',{...basePayload,dry_run:true});
+      modal('确认发送 0–5 秒双窗 PK');
+      const list=node('div','','list'),isGem=p.provider==='gemini';
+      addRow(list,'film',isGem?'A 与 B 严格截断前 5 秒原生片段':'A 与 B 前 5 秒 10 格关键帧拼图（不含原声）');
+      addRow(list,'circle',(isGem?'Google Gemini':'豆包 · 火山方舟')+' · '+p.model);
+      addRow(list,'eye','同时核验：0–2 秒防卖课警报 + 2–5 秒同指标兑现（正反换序 2 次）');
+      addRow(list,'swap','最多 2 次请求，可能产生费用，不写入 2 秒官方账本');
+      body.append(list,node('p',p.notice,'hint note'));
+      const acts=node('div','','actions');
+      acts.append(btn('取消',()=>pop.close()),btn('确认发送 5 秒 PK',()=>{
+        pop.close();
+        run(async()=>{
+          const reply=await post('pk/compare-5s',{...basePayload,dry_run:false,preview_token:p.preview_token,consent:'pk-5s-once'});
+          reply._mode5sPk=true;
+          result=reply;render();window.scrollTo(0,0);
+        },'正在正反换序做 0–5 秒双窗 PK（通常 8–16 秒）…',true);
+      },'primary'));
+      body.append(acts);
+    },'正在本机截取前 5 秒片段，尚未发送给模型…');
+  };
+
+  function renderFiveSecScoreCard(sc){
+    if(!sc)return null;
+    const box=node('div','','scScoreBox');
+    const head=node('div','','scScoreHead');
+    const left=node('div','');
+    left.append(node('small','2–5 秒续看分  ·  '));
+    const num=node('span',String(sc.overall_10),'scScoreNum');
+    num.append(node('small','/ 10'));
+    left.append(num);
+    head.append(left,node('span',sc.label,'scBadge '+(sc.tone||'yellow')));
+    box.append(head);
+    const grid=node('div','','scDimList');
+    for(const dm of (sc.dims||[])){
+      const row=node('div','','scDimRow');
+      const meta=node('div','','scDimMeta');
+      meta.append(node('span',dm.label),node('b',dm.score+' / 10'));
+      const trk=node('div','','scDimTrack');
+      const fill=node('div','','scDimFill '+(dm.score>=7.5?'green':dm.score<=4?'red':''));
+      fill.style.width=Math.max(4,Math.min(100,dm.score*10))+'%';
+      trk.append(fill);row.append(meta,trk);grid.append(row);
+    }
+    box.append(grid,node('p',(sc.disclaimer||'模拟观众 2–5 秒续看参考分（满分 10 分）')+(sc.capped_by_shortboard?' · 存在断崖短板，已按木桶规则降档。':''),'scScoreFoot'));
+    return box;
+  }
+
+  function runSingle5sDiagnosis(hostOut){
+    if(locked||mode!=='solo'||!one)return;
+    stop();
+    run(async()=>{
+      await capabilities();
+      if(!config.gemini_key_loaded&&!config.ark_key_loaded){settings();return}
+      const f=one.file;
+      const st=await post('pk/stage',{...fields(f),include_5s:'1'},f);
+      const basePayload={stage_id:st.stage_id,account_scope:scope,track:track()};
+      const p=await post('mm/diagnose-5s',{...basePayload,dry_run:true});
+      modal('确认发送 2–5 秒续看诊断');
+      const list=node('div','','list'),isGem=p.provider==='gemini';
+      addRow(list,'film',isGem?'前 5 秒严格截断原生视频（约 '+(p.duration_5s||5)+'s）':'前 5 秒 10 格关键帧拼图（不含原声）');
+      addRow(list,'circle',(isGem?'Google Gemini':'豆包 · 火山方舟')+' · '+p.model);
+      addRow(list,'swap','最多 1 次请求，可能产生费用，不改动上方 2 秒官方试映票');
+      body.append(list,node('p',p.notice,'hint note'));
+      const acts=node('div','','actions');
+      acts.append(btn('取消',()=>pop.close()),btn('确认诊断 2–5 秒',()=>{
+        pop.close();
+        run(async()=>{
+          const res=await post('mm/diagnose-5s',{...basePayload,dry_run:false,preview_token:p.preview_token,consent:'diagnose-5s-once'});
+          const c=res.five_sec_card;
+          hostOut.replaceChildren();
+          const wrap=node('div','','audStage');
+          wrap.append(node('small','2–5 秒续看诊断 · '+c.model+' · '+c.audio_note),node('h2',c.verdict_headline||'2–5 秒诊断完成'));
+          const scEl=renderFiveSecScoreCard(c.score);if(scEl)wrap.append(scEl);
+          const dual1=node('div','','audDual');
+          const c1=node('div','','audCard');c1.append(node('b','前 2 秒观众在等什么'),node('p',c.hook_expectation_0_2s||'—'));
+          const c2=node('div','','audCard');c2.append(node('b','2–5 秒实际演了什么'),node('p',c.what_happens_2_5s||'—'));
+          dual1.append(c1,c2);wrap.append(dual1);
+          const dual2=node('div','','audDual');
+          const c3=node('div','','audCard');c3.append(node('b','2–5 秒最易划走的一下'),node('p',c.drop_risk_moment||'—'));
+          const c4=node('div','','audCard');c4.append(node('b','2–5 秒只改一处'),node('p',c.one_line_fix_2_5s||'—'));
+          dual2.append(c3,c4);wrap.append(dual2);
+          const fs=res.five_sec_summary;
+          if(fs&&fs.n_with_5s>0){
+            wrap.append(node('p','本号已录 '+fs.n_with_5s+' 条 5s 完播：均值 '+fs.mean_5s_pct+'% · 2→5s 续看率 '+(fs.mean_2s_to_5s_survival_pct!=null?fs.mean_2s_to_5s_survival_pct+'%':'—')+(fs.ready_for_5s_ref?'（已满参考水位）':'（满 5 条启用正式水位参照）'),'hint'));
+          }
+          hostOut.append(wrap);
+          hostOut.scrollIntoView({block:'nearest'});
+        },'正在让陌生观众诊断 2–5 秒续看（通常 5–10 秒）…',true);
+      },'primary'));
+      body.append(acts);
+    },'正在本机截取前 5 秒片段，尚未发送给模型…');
+  }
+
   // The service owns the sealed prediction. The browser only indexes receipts.
   let saved=read(receiptsKey,[]);
   if(!Array.isArray(saved))saved=[];
@@ -8475,6 +8630,43 @@ function mountShineStudio(auth) {
     box.replaceChildren();feedback.replaceChildren();
     const type=scope==='default'?'我的账号':scope;
     el('lead').textContent=type+' · '+trackText()+' · '+(r.reused?'已复用本机记录，本次未外发':r.outbound_calls?'本次已请求 '+r.outbound_calls+' 次':'本次未外发');
+    if(pk&&r._mode5sPk){
+      const yes=r.verdict==='decided'&&['A','B'].includes(r.winner);
+      box.append(node('h2',yes?'0–5 秒双窗 PK：推荐开头 '+r.winner:r.verdict==='too_close'?'0–5 秒差距太小，暂不推荐':'0–5 秒两次换序不一致，暂不推荐'));
+      box.append(node('p',yes?'正反换序两次都偏向 '+r.winner+' 片（置信差 '+Math.round(Number(r.margin||0)*200)+'%）。':'建议把上方回看切到「前 5 秒」，对照看第 2–5 秒的承接差异。'));
+      const modNote=r.provider==='gemini'?'已看前 5 秒原生片段（含已有原声）':'当前看前 5 秒 10 格关键帧（不含原声）';
+      feedback.append(node('h2','0–5 秒双窗对照（防卖课 + 2–5s 兑现）'),node('p',r.model+' · '+modNote+' · 仅作剪辑选片参考，不写入 2 秒官方账本。','hint'));
+      const dual=node('div','','audDual');
+      for(const [lbl,c] of [['开头 A',r.card_a],['开头 B',r.card_b]]){
+        if(!c)continue;
+        const card=node('div','','scScoreBox');
+        const head=node('div','','scScoreHead');
+        const alarm=Number(c.ad_alarm_0_2s??5),pay=Number(c.payoff_2_5s??5);
+        head.append(node('b',lbl),node('span',yes&&r.winner===lbl.slice(-1)?'本轮胜出':'对比候选','scBadge '+(yes&&r.winner===lbl.slice(-1)?'green':'yellow')));
+        card.append(head);
+        const dims=node('div','','scDimList');
+        const mkRow=(name,val,badHigh)=>{
+          const rr=node('div','','scDimRow'),mt=node('div','','scDimMeta');
+          mt.append(node('span',name),node('b',val+' / 10'));
+          const tk=node('div','','scDimTrack');
+          const tone=badHigh?(val>=7?'red':val<=3?'green':''):(val>=7?'green':val<=4?'red':'');
+          const fl=node('div','','scDimFill '+tone);fl.style.width=Math.max(4,Math.min(100,val*10))+'%';
+          tk.append(fl);rr.append(mt,tk);return rr;
+        };
+        dims.append(mkRow('0–2s 防卖课警报（越低越干净）',alarm,true),mkRow('2–5s 同指标兑现（越高越稳）',pay,false));
+        card.append(dims);
+        if(c.summary)card.append(node('p',c.summary));
+        if(c.one_line_edit_tip)card.append(node('p','只改一处：'+c.one_line_edit_tip,'hint'));
+        dual.append(card);
+      }
+      feedback.append(dual);
+      if(r.diff_reason_ab)feedback.append(node('p','第一次（A→B）· '+r.diff_reason_ab,'hint'));
+      if(r.diff_reason_ba&&r.diff_reason_ba!==r.diff_reason_ab)feedback.append(node('p','换序后（B→A）· '+r.diff_reason_ba,'hint'));
+      const row5=node('div','','row');
+      row5.append(btn('重新选片',()=>{reset();window.scrollTo(0,0)}));
+      feedback.append(row5);
+      return;
+    }
     if(pk){
       const yes=r.verdict==='decided'&&r.official_recommendation===true&&['A','B'].includes(r.winner);
       box.append(node('h2',yes?'推荐开头 '+r.winner:r.verdict==='too_close'?'差距太小，暂不推荐':'两次选择不一致，暂不推荐'));
@@ -8592,6 +8784,12 @@ function mountShineStudio(auth) {
         nextStep.append(node('span',prev?.done?'已经核对过这条试映。':'查看这条记录，若将重新发布可恢复待核对。'),btn('查看试映记录',()=>go('loop'),'primary'));
       }else nextStep.append(node('span','发布满 24 小时后，回来填真实跳出率。'),check);
       feedback.append(nextStep);
+      const diag5sSec=node('section','','fiveSecBox');diag5sSec.id='diag5sBox';
+      const d5Head=node('div','','fiveSecHead');
+      d5Head.append(node('h3','2–5 秒续看诊断（5 秒完播体检）'),btn('加测 2–5 秒续看 · 另计费',()=>runSingle5sDiagnosis(d5Out),'line'));
+      const d5Out=node('div');d5Out.id='diag5sOut';
+      diag5sSec.append(d5Head,node('p','独立查验第 2–5 秒是否「同指标兑现」、有没有提前切推销或硬切密字图。支持豆包与 Gemini，不影响上方 2 秒官方票。','hint'),d5Out);
+      feedback.append(diag5sSec);
       const more=node('section');more.id='voiceBox';
       more.append(node('h3',local?'想知道别人为什么划走？':'5 种模拟反应'),
         node('p',local?'本机参考不模拟观众。可以先免费体验一段示例。':'上面汇总了谁可能留下、谁可能划走。想看每种反应，可另请 AI 模拟常看、看腻、静音、好奇和快刷这五种情况。','hint'));
@@ -8645,10 +8843,13 @@ function mountShineStudio(auth) {
       const label=node('label',text),x=node('input');x.type=type;label.append(x);panel.append(label);return x;
     }
     const pub=field('实际发布时间','datetime-local'),obs=field('查看后台数据的时间','datetime-local'),rate=field('后台的 2 秒跳出率（%）','number');
+    const rate5=!rec.plan?field('后台的 5 秒完播率 %（选填）','number'):null;
     let late=false;
     pub.step=obs.step='1';
-    for(const input of [pub,obs,rate])input.oninput=()=>{late=false;submit.textContent='确认核对';tell()};
+    const watchInputs=rate5?[pub,obs,rate,rate5]:[pub,obs,rate];
+    for(const input of watchInputs)input.oninput=()=>{late=false;submit.textContent='确认核对';tell()};
     obs.value=toInput(Date.now());rate.placeholder='例如 28.6';rate.step='0.01';rate.min='0';rate.max='100';
+    if(rate5){rate5.placeholder='选填，例如 46.9';rate5.step='0.01';rate5.min='0';rate5.max='100';}
     const hint=node('p','建议填发布后 24 到 25 小时内看到的数据。提交后不能覆盖，请核对时间和作品。','hint');
     const actions=node('div','','actions');
     const submit=btn('确认核对',()=>{
@@ -8656,21 +8857,24 @@ function mountShineStudio(auth) {
       if(!Number.isFinite(published)||!Number.isFinite(observed)||observed>Date.now()||published>observed){tell('请核对发布时间和查看时间，使用本机时区。');return}
       if(observed-published<86400000){tell('还不满 24 小时。请在 '+timeString(published+86400000)+' 之后重新查看后台。');return}
       if(observed-published>90000000&&!late){late=true;submit.textContent='存为迟录档案';tell('查看时已超过 25 小时。提交后仅存为迟录档案，不计入正式 24–25h 成绩与误差学习；若还有 24–25 小时内截图，仍可按截图时间补录正式核对。');return}
-      if(!rate.value||!rate.validity.valid){tell('请填写 0 到 100 之间的百分数，最多两位小数。');return}
+      if(!rate.value||!rate.validity.valid){tell('请填写 0 到 100 之间的 2 秒跳出率，最多两位小数。');return}
+      if(rate5&&rate5.value.trim()&&!rate5.validity.valid){tell('5 秒完播率请填写 0 到 100 之间的百分数，或留空。');return}
       run(async()=>{
         if(rec.plan){
           const row=await changePlan(rec.id,rec.op,rec.plan.revision,'settle',{actual_pct:Number(rate.value),published_at_epoch:published/1000,observed_at_epoch:observed/1000});
           syncPlan({id:rec.id},row);historyView();tell('选片核对完成。实测 '+row.actual_pct+'%，已存到选片记录。');return;
         }
-        const y=await post('loop/settle',{ticket_id:rec.id,account_scope:rec.scope,opening_sha16:rec.op,
-          actual_pct:Number(rate.value),published_at_epoch:published/1000,observed_at_epoch:observed/1000});
+        const sp={ticket_id:rec.id,account_scope:rec.scope,opening_sha16:rec.op,
+          actual_pct:Number(rate.value),published_at_epoch:published/1000,observed_at_epoch:observed/1000};
+        if(rate5&&rate5.value.trim()!=='')sp.actual_5s_pct=Number(rate5.value);
+        const y=await post('loop/settle',sp);
         if(y.late_archived&&!y.settled_24h){
           rec.late_archive=y.record?.late_archive||null;sync();
           historyView();tell(y.note||'已存为迟录档案（超 25 小时），不计入正式 24–25h 成绩。');return;
         }
         if(!y.settled_24h)throw Error(y.note||'尚未完成核对。');
-        rec.done={actual:y.record.actual_pct,error:y.record.abs_err_pp,late:false};rec.late_archive=null;sync();
-        historyView();tell('核对完成。实测 '+rec.done.actual+'%，与发前记录相差 '+rec.done.error+' 个百分点。');
+        rec.done={actual:y.record.actual_pct,actual_5s:y.record.actual_5s_pct??null,error:y.record.abs_err_pp,late:false};rec.late_archive=null;sync();
+        historyView();tell('核对完成。实测 2s 跳出 '+rec.done.actual+'%'+(rec.done.actual_5s!=null?' · 5s 完播 '+rec.done.actual_5s+'%':'')+'，与发前记录相差 '+rec.done.error+' 个百分点。');
       },'正在本机核对…');
     },'primary');
     if(rec.plan)panel.append(node('p','只记录这一版的实际表现，不计入单条预测成绩。','hint'));
@@ -8930,6 +9134,22 @@ function mountShineStudio(auth) {
         const rwSuffix=hasMerchant?' · 拍前核对商家要求':'';
         const soloScore=renderScorePanel('模拟观众停看分',scLastAi.audience_score);
         if(soloScore)stage.append(soloScore);
+        if(scLastAi.five_questions&&scLastAi.five_questions.items&&scLastAi.five_questions.items.length){
+          const fq=scLastAi.five_questions;
+          const qbox=node('div','','scScoreBox');
+          const qhead=node('div','','scScoreHead');
+          qhead.append(node('b','Hook 5 秒防自嗨五问诊断'),node('span',fq.pass_count+' / '+fq.total+' 项过关','scBadge '+(fq.fail_count>=2?'red':fq.pass_count>=4?'green':'yellow')));
+          qbox.append(qhead);
+          const qgrid=node('div','','scChecks');
+          for(const it of fq.items){
+            const cell=node('div','','scCheck');
+            const b=node('b','');b.append(node('span','','scDot '+it.status),document.createTextNode(it.question));
+            cell.append(b,node('span',it.note));
+            qgrid.append(cell);
+          }
+          qbox.append(qgrid,node('p','🟢 过关　🟡 偏弱（不计过关）　🔴 踩坑劝退','scScoreFoot'));
+          stage.append(qbox);
+        }
         if(scLastAi.first_3s_reaction)stage.append(node('p','第一反应 · '+scLastAi.first_3s_reaction,'audLead'));
         const dual=node('div','','audDual');
         const c1=node('div','','audCard');c1.append(node('b','正好有这个需求，我在等什么？'),node('p',scLastAi.buyer_viewer||'—'));

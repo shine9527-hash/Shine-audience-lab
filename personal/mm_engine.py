@@ -1194,11 +1194,14 @@ def call_gemini_pk_swapped_pair(
         else:
             media_note = f"两条候选均严格截断前 2.0 秒（第1条{'含原声' if aud1 else '片段静音'}，第2条{'含原声' if aud2 else '片段静音'}）。严禁编造静音片段的声音或 2 秒后的内容。"
         prompt = (
-            f"你是抖音自然流选片盲测裁判。{media_note}{gepa_block}"
-            "请比较【第一条视频】与【第二条视频】，判断哪一条前 2 秒跳出率更低、更能让真实观众留下来看第 3 秒，"
+            f"你是抖音公域自然流选片盲测裁判，请站在「刚下班刷手机、对广告和卖课高度防备的疲惫陌生路人」视角判断。{media_note}{gepa_block}"
+            "请比较【第一条视频】与【第二条视频】，判断哪一条在公域冷启下前 2 秒跳出率更低、更能让陌生路人放下防备停下来看第 3 秒。\n"
+            "必须遵守两条公域物理纠偏：\n"
+            "1. 严防「高级发布会/精致模板偏置」：不要因为某条画面更像黑金科技大字、抽象仪表盘或发布会排版就判它更留人；缺少具体人味、真实生活/故事场景的冷峻模板更容易被路人当成广告或批量模板一秒划走。\n"
+            "2. 严扣「承诺/卖课/炫战绩防御税」：凡前 2 秒主打承诺教你火、吹嘘数据战绩、推销工具方法或免费送资料的表达，即便逻辑工整，在陌生公域也会触发强烈防卖课警报；相反，具体、真诚、像在分享一件反常经历或真实实验的开场，防御税远低得多。\n"
             "给出 `p_first_better`（0.0 到 1.0，>0.5 表示第一条更留人，<0.5 表示第二条更留人），"
             "并分别输出两条视频简洁的「看到啥/听到啥/感受到啥/谁留谁划/怎么改」结构化对照。\n"
-            '请只输出严格 JSON：{"p_first_better": 0.55, "diff_reason": "45字内核心胜负差异", '
+            '请只输出严格 JSON：{"p_first_better": 0.55, "diff_reason": "45字内核心胜负差异（明确点出防广告/卖课警报或人味好奇差异）", '
             '"first_card": {"seen_0_2s": "", "heard_0_2s": "", "felt_first_reaction": "", "behavior_who_stays": "", "behavior_who_leaves": "", "one_line_edit_tip": ""}, '
             '"second_card": {"seen_0_2s": "", "heard_0_2s": "", "felt_first_reaction": "", "behavior_who_stays": "", "behavior_who_leaves": "", "one_line_edit_tip": ""}}'
         )
@@ -2879,4 +2882,435 @@ def call_ai_opening_diagnosis(
         "bad_traps": _clean_list(data.get("bad_traps"), 120, 3),
         "next_actions": _clean_list(data.get("next_actions"), 120, 3),
         "caveat": _clean_str(data.get("caveat"), 120),
+    }
+
+
+# ---------------------------------------------------------------------------
+# v1.4.0 Dual-Window 0-2s + 2-5s Continuity Diagnosis & 0-5s Swapped PK
+# (Additive only: zero mutation to v1.1/v1.2 2s official scoring formulas!)
+# ---------------------------------------------------------------------------
+
+FIVE_SEC_DIMS: tuple[tuple[str, str], ...] = (
+    ("same_metric_payoff", "同指标兑现"),
+    ("wait_vs_doubt", "真实续看动力"),
+    ("no_early_pitch", "防早切推销"),
+    ("visual_continuity", "视觉承接减负"),
+)
+
+
+def slice_strict_5s_mp4(src_video: pathlib.Path, dst_mp4: pathlib.Path) -> dict:
+    """Slice strictly [0, 5.000s) metadata-stripped 15fps 360p MP4 for 2-5s / 0-5s review.
+    Mirrors slice_strict_2s_mp4 origin-alignment and metadata-stripping guarantees.
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    ffprobe = shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        raise RuntimeError("未找到 ffmpeg/ffprobe，请先安装 FFmpeg 并加入 PATH。")
+    src = pathlib.Path(src_video).resolve(strict=True)
+    dst = pathlib.Path(dst_mp4)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_suffix(".tmp.mp4")
+
+    opts = ("-protocol_whitelist", "file", "-format_whitelist", "mov,matroska,webm")
+    v_idx, a_idx, v_start, a_rel_s = _probe_av_origin(src, ffprobe, opts)
+
+    active_limit_samples = 78720  # 4.92s @ 16kHz
+    total_samples = 80000         # 5.00s @ 16kHz
+    has_audio = a_idx is not None
+    if not has_audio or not math.isfinite(a_rel_s) or a_rel_s >= 4.92:
+        pcm_5s = b"\0" * (total_samples * 2)
+    elif a_rel_s > 0.0005:
+        lead_samples = int(round(a_rel_s * 16000.0))
+        need_samples = max(0, active_limit_samples - lead_samples)
+        if need_samples == 0:
+            pcm_5s = b"\0" * (total_samples * 2)
+        else:
+            raw_a = subprocess.check_output([
+                ffmpeg, "-v", "error", "-nostdin", *opts, "-i", str(src), "-map", f"0:{a_idx}",
+                "-af", f"asetpts=PTS-STARTPTS,atrim=start=0:end=4.92,aresample=16000:first_pts=0,atrim=end_sample={need_samples}",
+                "-ac", "1", "-f", "s16le", "-",
+            ], timeout=60)
+            body = raw_a[: need_samples * 2].ljust(need_samples * 2, b"\0")
+            pcm_5s = (b"\0" * (lead_samples * 2) + body)[: total_samples * 2].ljust(total_samples * 2, b"\0")
+    else:
+        skip_s = max(0.0, -a_rel_s)
+        raw_a = subprocess.check_output([
+            ffmpeg, "-v", "error", "-nostdin", *opts, "-i", str(src), "-map", f"0:{a_idx}",
+            "-af", f"asetpts=PTS-STARTPTS,atrim=start={skip_s:.6f}:end={skip_s + 4.92:.6f},asetpts=PTS-STARTPTS,aresample=16000:first_pts=0,atrim=end_sample={active_limit_samples}",
+            "-ac", "1", "-f", "s16le", "-",
+        ], timeout=60)
+        pcm_5s = raw_a[: active_limit_samples * 2].ljust(total_samples * 2, b"\0")
+
+    with tempfile.TemporaryDirectory() as td:
+        wav_p = pathlib.Path(td) / "aligned_5s.pcm"
+        wav_p.write_bytes(pcm_5s)
+        vf = f"[0:{v_idx}]setpts=PTS-STARTPTS,trim=start=0:end=4.999,select='lt(t\\,4.999)',setpts=PTS-STARTPTS,fps=15,scale='min(360,iw)':-2:flags=lanczos,format=yuv420p[v]"
+        cmd = [
+            ffmpeg, "-y", "-hide_banner", "-loglevel", "error", "-nostdin", *opts,
+            "-i", str(src),
+            "-f", "s16le", "-ar", "16000", "-ac", "1", "-i", str(wav_p),
+            "-filter_complex", vf,
+            "-map", "[v]", "-map", "1:a",
+            "-map_metadata", "-1", "-map_chapters", "-1",
+            "-metadata", "title=", "-metadata", "comment=", "-metadata", "encoder=",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
+            "-c:a", "aac", "-b:a", "48k", "-ar", "16000", "-ac", "1",
+            "-movflags", "+faststart", "-t", "5.000",
+            str(tmp),
+        ]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if r.returncode != 0 or not tmp.is_file():
+            if tmp.exists():
+                tmp.unlink(missing_ok=True)
+            raise ValueError("严格前 5 秒原生视频切片失败。")
+
+    out_meta = json.loads(subprocess.check_output(
+        [ffprobe, "-v", "error", "-show_entries", "format=duration:format_tags=title,comment", "-of", "json", str(tmp)],
+        timeout=30,
+    ).decode("utf-8"))
+    tags = (out_meta.get("format") or {}).get("tags") or {}
+    if tags.get("title") or tags.get("comment"):
+        tmp.unlink(missing_ok=True)
+        raise ValueError("输出 5 秒切片仍残留元数据，已拦截。")
+    dur = float((out_meta.get("format") or {}).get("duration") or 0.0)
+    if not (0.5 <= dur <= 5.25):
+        tmp.unlink(missing_ok=True)
+        raise ValueError(f"输出 5 秒切片时长异常（{dur:.3f}s）。")
+
+    decoded = subprocess.check_output([
+        ffmpeg, "-nostdin", "-v", "error", "-xerror", "-i", str(tmp),
+        "-map", "0:a:0", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"
+    ], timeout=30)
+    has_audio = any(decoded[: total_samples * 2])
+    tmp.replace(dst)
+    raw = dst.read_bytes()
+    return {
+        "mp4_path": str(dst),
+        "bytes": len(raw),
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "has_audio": has_audio,
+        "duration_s": round(dur, 3),
+    }
+
+
+def make_visual_strip_jpg(
+    mp4_path: pathlib.Path,
+    dst_jpg: pathlib.Path,
+    *,
+    start_s: float = 0.0,
+    dur_s: float = 5.0,
+    fps: float = 2.0,
+    tile: str = "5x2",
+) -> bytes:
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("未找到 ffmpeg。")
+    cmd = [ffmpeg, "-v", "error", "-y", "-nostdin"]
+    if start_s > 0:
+        cmd.extend(["-ss", f"{start_s:.3f}"])
+    cmd.extend([
+        "-i", str(mp4_path),
+        "-t", f"{dur_s:.3f}",
+        "-vf", f"fps={fps},scale=216:384:force_original_aspect_ratio=decrease,pad=216:384:(ow-iw)/2:(oh-ih)/2:black,tile={tile}",
+        "-frames:v", "1", "-q:v", "3", str(dst_jpg),
+    ])
+    subprocess.run(cmd, check=True, timeout=30)
+    return dst_jpg.read_bytes()
+
+
+def _relabel_pk_ab(text: str, first_lbl: str, second_lbl: str) -> str:
+    s = str(text or "").strip()
+    if not s:
+        return ""
+    def _rep(m: re.Match[str]) -> str:
+        tok = m.group(0)
+        return first_lbl if ("一" in tok or "1" in tok) else second_lbl
+    return re.sub(r"(?:第一|第二|第1|第2)(?:条|个)?(?:视频|候选)?|稿件?[一二12]", _rep, s)
+
+
+def call_continuity_2_5s(
+    api_key: str,
+    *,
+    provider: str,
+    model: str,
+    base_url: str = "https://ark.cn-beijing.volces.com/api/v3",
+    mp4_5s_bytes: bytes | None = None,
+    strip_5s_jpg: bytes | None = None,
+    source_has_audio: bool = False,
+    timeout: float = 90.0,
+) -> dict:
+    """Single-clip 0-5s / 2-5s continuity diagnosis for 5s completion rate (Gemini native or Doubao 10-frame strip)."""
+    if not api_key or not api_key.strip():
+        raise ValueError("未提供模型密钥。")
+    audio_observed = (provider == "gemini" and bool(source_has_audio) and mp4_5s_bytes is not None)
+    media_desc = (
+        "这是严格截断的前 5.0 秒原生有声短视频（含画面与已有原声）。" if audio_observed
+        else ("这是严格截断的前 5.0 秒静音视频（无原声，严禁编造任何听觉内容）。" if provider == "gemini"
+              else "这是按时间顺序排列的前 5.0 秒 10 格关键帧（上排 5 格为 0–2.5 秒，下排 5 格为 2.5–5.0 秒；仅画面与字幕，不含原声，严禁编造任何听觉内容）。")
+    )
+    prompt = (
+        f"你是抖音公域 5 秒完播率陌生观众诊断员。{media_desc}\n"
+        "请站在「刚下班刷公域、对卖课/推销高度防备的疲惫陌生路人」视角，专门拆解前 2 秒的预期在 2–5 秒有没有接住。\n"
+        "请对 4 项 2–5 秒续看硬指标打 0–10 整数分（5=平淡，7+=接住了，<=4=明显断崖掉人）：\n"
+        "1. same_metric_payoff（同指标兑现）：2–5 秒有没有用同一把尺子/同一指标验证或反转前 2 秒抛出的问题？（如果前 2 秒说指标 A、第 3 秒突然跳成无关数据/战绩 B，判低分）\n"
+        "2. wait_vs_doubt（真实续看动力）：观众是「想看答案/反转而愿意等」，还是「皱眉质疑/没看懂关系而直接划走」？\n"
+        "3. no_early_pitch（防早切推销）：前 5 秒内有没有急着切到卖工具、晒后台战绩、免费领资料或卖课话术？（越干净越高分）\n"
+        "4. visual_continuity（视觉承接减负）：2–5 秒画面承接顺不顺？还是突然硬切一张异质密字白底截图让人费力读图？\n"
+        "严禁编造 5 秒后的内容，严禁编造精确的 5 秒完播率百分比。\n"
+        '请只输出严格 JSON：{"verdict_headline":"35字内大白话结论：2-5秒接住了还是会断崖掉人",'
+        '"hook_expectation_0_2s":"40字内：看完前2秒，陌生路人脑子里在等什么",'
+        '"what_happens_2_5s":"45字内：2-5秒实际演了什么，和前2秒对得上吗",'
+        '"drop_risk_moment":"40字内：2-5秒里最容易划走的那一下是什么",'
+        '"one_line_fix_2_5s":"45字内：只改一处的2-5秒具体改法",'
+        '"scores":{"same_metric_payoff":7,"wait_vs_doubt":7,"no_early_pitch":7,"visual_continuity":7}}'
+    )
+    if provider == "gemini":
+        if not mp4_5s_bytes:
+            raise ValueError("缺少前 5 秒视频片段。")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key.strip()}"
+        payload = {
+            "contents": [{
+                "parts": [
+                    {"inline_data": {"mime_type": "video/mp4", "data": base64.b64encode(mp4_5s_bytes).decode("ascii")}},
+                    {"text": prompt},
+                ]
+            }],
+            "generationConfig": {
+                "responseMimeType": "application/json",
+                "temperature": 0.15,
+                "maxOutputTokens": 1600,
+                "thinkingConfig": {"thinkingBudget": 1024},
+            },
+        }
+        res = _http_post_json(url, payload, {}, timeout=timeout)
+        cands = res.get("candidates") or []
+        parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
+        txt = "".join(str(p.get("text") or "") for p in parts if not p.get("thought"))
+        modality = "native_video_audio_5s" if audio_observed else "native_video_silent_5s"
+    else:
+        if not strip_5s_jpg:
+            raise ValueError("缺少前 5 秒关键帧拼图。")
+        b64 = base64.b64encode(strip_5s_jpg).decode("ascii")
+        url = base_url.rstrip("/") + "/chat/completions"
+        payload = {
+            "model": model,
+            "temperature": 0.15,
+            "max_tokens": 1200,
+            "messages": [{
+                "role": "user",
+                "content": [
+                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
+                    {"type": "text", "text": prompt},
+                ],
+            }],
+        }
+        if "doubao-seed-2-" in model:
+            payload["reasoning_effort"] = "minimal"
+        res = _http_post_json(url, payload, {"Authorization": f"Bearer {api_key.strip()}"}, timeout=timeout)
+        txt = str((((res.get("choices") or [{}])[0].get("message") or {}).get("content")) or "")
+        modality = "vision_10frame_strip_5s_no_audio"
+
+    data = _parse_json_relaxed(txt)
+    if not isinstance(data, dict):
+        raise ValueError("5 秒续看诊断返回格式无效。")
+    raw_sc = data.get("scores")
+    if not isinstance(raw_sc, dict):
+        raise ValueError("5 秒续看诊断缺少四维评分。")
+    dims = []
+    vals = []
+    for k, lbl in FIVE_SEC_DIMS:
+        v = _check_finite_number(raw_sc.get(k), k, 0.0, 10.0)
+        rv = round(float(v), 1)
+        vals.append(rv)
+        dims.append({"key": k, "label": lbl, "score": rv})
+    overall = round(sum(vals) / len(vals), 1)
+    min_v = min(vals)
+    capped = False
+    if min_v <= 4.0 or overall < 5.0:
+        tier, tone, label = "rewrite", "red", "2–5 秒易断崖掉人，建议先改"
+        capped = overall >= 5.0 and min_v <= 4.0
+    elif overall < 6.5:
+        tier, tone, label = "tweak", "yellow", "2–5 秒承接偏弱，建议微调"
+    elif overall < 8.0:
+        tier, tone, label = "tweak", "yellow", "方向可拍，2–5 秒还能更紧"
+    else:
+        tier, tone, label = "ready", "green", "前 5 秒承接扎实，值得试拍"
+
+    def _c(k: str, lim: int = 140) -> str:
+        s = str(data.get(k) or "").strip()[:lim]
+        if not audio_observed and _has_ungrounded_audio_claim(s):
+            return ""
+        return s
+
+    return {
+        "schema": "shine-5s-continuity-v1",
+        "model": model,
+        "provider": provider,
+        "modality": modality,
+        "audio_observed": audio_observed,
+        "audio_note": "已听原声并看前 5 秒画面。" if audio_observed else "当前仅看前 5 秒画面与字幕，未听原声。",
+        "verdict_headline": _c("verdict_headline", 80) or label,
+        "hook_expectation_0_2s": _c("hook_expectation_0_2s", 120),
+        "what_happens_2_5s": _c("what_happens_2_5s", 140),
+        "drop_risk_moment": _c("drop_risk_moment", 120),
+        "one_line_fix_2_5s": _c("one_line_fix_2_5s", 140),
+        "score": {
+            "overall_10": overall,
+            "scale": 10,
+            "tier": tier,
+            "tone": tone,
+            "label": label,
+            "capped_by_shortboard": capped,
+            "dims": dims,
+            "disclaimer": "模拟观众 2–5 秒续看参考分（满分 10 分，非精确 5 秒完播率预测）",
+        },
+        "outbound_calls": 1,
+    }
+
+
+def call_pk_5s_swapped_pair(
+    api_key: str,
+    *,
+    provider: str,
+    model: str,
+    base_url: str = "https://ark.cn-beijing.volces.com/api/v3",
+    mp4_a_5s: bytes | None = None,
+    mp4_b_5s: bytes | None = None,
+    strip_a_5s: bytes | None = None,
+    strip_b_5s: bytes | None = None,
+    has_audio_a: bool = False,
+    has_audio_b: bool = False,
+    gepa_criteria: list[str] | None = None,
+    timeout: float = 90.0,
+) -> dict:
+    """2-call strictly order-swapped (A->B and B->A) 0-5s dual-window PK (Gemini native or Doubao 10-frame strip)."""
+    if not api_key or not api_key.strip():
+        raise ValueError("未提供模型密钥。")
+    norm_criteria = normalize_gepa_criteria(gepa_criteria)
+    gepa_block = ("\n参考本号已验证历史留人规律：\n" + "\n".join(f"- {c}" for c in norm_criteria) + "\n") if norm_criteria else ""
+    audio_obs_a = (provider == "gemini" and bool(has_audio_a))
+    audio_obs_b = (provider == "gemini" and bool(has_audio_b))
+    both_no_audio = (not audio_obs_a and not audio_obs_b)
+
+    def _one_pass(media1: bytes, media2: bytes, aud1: bool, aud2: bool) -> dict:
+        if provider == "gemini":
+            mnote = (
+                "两条候选均为严格截断前 5.0 秒静音视频，严禁编造任何声音。" if (not aud1 and not aud2)
+                else f"两条候选均严格截断前 5.0 秒（第1条{'含原声' if aud1 else '静音'}，第2条{'含原声' if aud2 else '静音'}），严禁编造静音片段声音或 5 秒后内容。"
+            )
+        else:
+            mnote = "两条候选均为前 5.0 秒 10 格关键帧拼图（上排 0–2.5 秒，下排 2.5–5.0 秒；仅画面与字幕，不含原声，严禁编造声音或 5 秒后内容）。"
+        prompt = (
+            f"你是抖音公域前 5 秒选片盲测裁判，请站在「刚下班刷手机、对卖课和广告高度防备的疲惫陌生路人」视角判断。{mnote}{gepa_block}\n"
+            "请同时比较两条候选的「0–2 秒停看」与「2–5 秒续看」，判断哪一条 5 秒完播率更高、更能让陌生路人留到第 6 秒：\n"
+            "1. 0–2 秒严防黑金科技模板/发布会精致偏置，严扣承诺教你火、吹战绩、推工具的防卖课警报税。\n"
+            "2. 2–5 秒严查「同指标兑现」：谁顺着前 2 秒同一指标直接揭晓/反转（而不是跨指标硬跳或提前切工具推销），谁更稳！\n"
+            "给出 p_first_better（0.0 到 1.0，>0.5 表示第一条前 5 秒更留人，<0.5 表示第二条更留人），以及两条各自的 0–2s 防卖课警报度（0–10，越高越像广告）和 2–5s 同指标兑现度（0–10）。\n"
+            '请只输出严格 JSON：{"p_first_better": 0.55, "diff_reason": "55字内核心胜负差异（说清0-2s防备感或2-5s兑现差距）", '
+            '"first_ad_alarm": 5, "second_ad_alarm": 5, "first_payoff_2_5s": 7, "second_payoff_2_5s": 6, '
+            '"first_summary": "45字内第一条前5秒观众体感与隐患", "second_summary": "45字内第二条前5秒观众体感与隐患", '
+            '"first_edit_tip": "35字内第一条只改一处", "second_edit_tip": "35字内第二条只改一处"}'
+        )
+        if provider == "gemini":
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key.strip()}"
+            payload = {
+                "contents": [{
+                    "parts": [
+                        {"text": "【第一条候选视频前 5 秒】"},
+                        {"inline_data": {"mime_type": "video/mp4", "data": base64.b64encode(media1).decode("ascii")}},
+                        {"text": "【第二条候选视频前 5 秒】"},
+                        {"inline_data": {"mime_type": "video/mp4", "data": base64.b64encode(media2).decode("ascii")}},
+                        {"text": prompt},
+                    ]
+                }],
+                "generationConfig": {
+                    "responseMimeType": "application/json",
+                    "temperature": 0.15,
+                    "maxOutputTokens": 1800,
+                    "thinkingConfig": {"thinkingBudget": 1024},
+                },
+            }
+            res = _http_post_json(url, payload, {}, timeout=timeout)
+            cands = res.get("candidates") or []
+            parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
+            txt = "".join(str(p.get("text") or "") for p in parts if not p.get("thought"))
+        else:
+            url = base_url.rstrip("/") + "/chat/completions"
+            b1 = base64.b64encode(media1).decode("ascii")
+            b2 = base64.b64encode(media2).decode("ascii")
+            payload = {
+                "model": model,
+                "temperature": 0.15,
+                "max_tokens": 1200,
+                "messages": [{
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": "【第一条候选视频前 5 秒（10格关键帧）】"},
+                        {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b1}"}},
+                        {"type": "text", "text": "【第二条候选视频前 5 秒（10格关键帧）】"},
+                        {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b2}"}},
+                        {"type": "text", "text": prompt},
+                    ],
+                }],
+            }
+            if "doubao-seed-2-" in model:
+                payload["reasoning_effort"] = "minimal"
+            res = _http_post_json(url, payload, {"Authorization": f"Bearer {api_key.strip()}"}, timeout=timeout)
+            txt = str((((res.get("choices") or [{}])[0].get("message") or {}).get("content")) or "")
+
+        data = _parse_json_relaxed(txt)
+        p_first = _check_finite_number(data.get("p_first_better"), "p_first_better", 0.0, 1.0)
+        reason = str(data.get("diff_reason") or "").strip()[:160]
+        if both_no_audio and _has_ungrounded_audio_claim(reason):
+            reason = ""
+
+        def _f(k: str, aud: bool, lim: int = 120) -> str:
+            s = str(data.get(k) or "").strip()[:lim]
+            return "" if (not aud and _has_ungrounded_audio_claim(s)) else s
+
+        return {
+            "p_first_better": p_first,
+            "diff_reason": reason,
+            "first_ad_alarm": round(_check_finite_number(data.get("first_ad_alarm", 5), "first_ad_alarm", 0.0, 10.0), 1),
+            "second_ad_alarm": round(_check_finite_number(data.get("second_ad_alarm", 5), "second_ad_alarm", 0.0, 10.0), 1),
+            "first_payoff": round(_check_finite_number(data.get("first_payoff_2_5s", 5), "first_payoff_2_5s", 0.0, 10.0), 1),
+            "second_payoff": round(_check_finite_number(data.get("second_payoff_2_5s", 5), "second_payoff_2_5s", 0.0, 10.0), 1),
+            "first_summary": _f("first_summary", aud1),
+            "second_summary": _f("second_summary", aud2),
+            "first_edit_tip": _f("first_edit_tip", aud1, 100),
+            "second_edit_tip": _f("second_edit_tip", aud2, 100),
+        }
+
+    m_a = mp4_a_5s if provider == "gemini" else strip_a_5s
+    m_b = mp4_b_5s if provider == "gemini" else strip_b_5s
+    if not m_a or not m_b:
+        raise ValueError("缺少两条候选视频的前 5 秒素材。")
+    fwd = _one_pass(m_a, m_b, audio_obs_a, audio_obs_b)
+    rev = _one_pass(m_b, m_a, audio_obs_b, audio_obs_a)
+
+    return {
+        "schema": "shine-pk-5s-swapped-v1",
+        "model": model,
+        "provider": provider,
+        "modality": ("native_video_5s" if provider == "gemini" else "vision_10frame_strip_5s_no_audio"),
+        "audio_observed_a": audio_obs_a,
+        "audio_observed_b": audio_obs_b,
+        "outbound_calls": 2,
+        "p_a_when_first": fwd["p_first_better"],
+        "p_b_when_first": rev["p_first_better"],
+        "diff_reason_ab": _relabel_pk_ab(fwd["diff_reason"], "A 片", "B 片"),
+        "diff_reason_ba": _relabel_pk_ab(rev["diff_reason"], "B 片", "A 片"),
+        "card_a": {
+            "ad_alarm_0_2s": round((fwd["first_ad_alarm"] + rev["second_ad_alarm"]) / 2.0, 1),
+            "payoff_2_5s": round((fwd["first_payoff"] + rev["second_payoff"]) / 2.0, 1),
+            "summary": fwd["first_summary"] or rev["second_summary"],
+            "one_line_edit_tip": fwd["first_edit_tip"] or rev["second_edit_tip"],
+        },
+        "card_b": {
+            "ad_alarm_0_2s": round((fwd["second_ad_alarm"] + rev["first_ad_alarm"]) / 2.0, 1),
+            "payoff_2_5s": round((fwd["second_payoff"] + rev["first_payoff"]) / 2.0, 1),
+            "summary": fwd["second_summary"] or rev["first_summary"],
+            "one_line_edit_tip": fwd["second_edit_tip"] or rev["first_edit_tip"],
+        },
+        "gepa_criteria_used": norm_criteria,
     }

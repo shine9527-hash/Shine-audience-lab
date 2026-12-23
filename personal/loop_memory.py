@@ -380,6 +380,14 @@ def import_history_references(
         act = round(float(act_raw), 2)
         if not (0.0 <= act_raw <= 100.0):
             raise ValueError(f"第 {idx + 1} 条旧片 actual_pct 必须在 0 到 100 之间。")
+        act5_raw = it.get("actual_5s_pct")
+        act5 = None
+        if act5_raw is not None and act5_raw != "":
+            if isinstance(act5_raw, bool) or not isinstance(act5_raw, (int, float)) or not math.isfinite(float(act5_raw)):
+                raise ValueError(f"第 {idx + 1} 条旧片 actual_5s_pct 非法。")
+            act5 = round(float(act5_raw), 2)
+            if not (0.0 <= act5 <= 100.0):
+                raise ValueError(f"第 {idx + 1} 条旧片 actual_5s_pct 必须在 0 到 100 之间。")
         pub_raw = it.get("published_at_epoch")
         confirmed = "confirmed_24h" in it
         if confirmed:
@@ -416,6 +424,7 @@ def import_history_references(
             "bank_sha": b_norm,
             "opening_sha16": op,
             "actual_pct": act,
+            "actual_5s_pct": act5,
             "published_at_epoch": None if confirmed else round(float(pub_raw), 3),
             "confirmed_24h": confirmed,
             "vec": vec_clean,
@@ -577,6 +586,7 @@ def settle_actual(
     *,
     opening_sha16: str,
     actual_pct: float,
+    actual_5s_pct: float | None = None,
     ticket_id: str | None = None,
     account_scope: str = "default",
     published_at_epoch: float | None = None,
@@ -599,6 +609,13 @@ def settle_actual(
     act = round(float(actual_pct), 2)
     if not (math.isfinite(act) and 0.0 <= act <= 100.0):
         raise ValueError("真实 2 秒跳出率必须在 0 到 100 之间。")
+    act5 = None
+    if actual_5s_pct is not None and actual_5s_pct != "":
+        if isinstance(actual_5s_pct, bool) or not isinstance(actual_5s_pct, (int, float)):
+            raise ValueError("真实 5 秒完播率必须为有限数值。")
+        act5 = round(float(actual_5s_pct), 2)
+        if not (math.isfinite(act5) and 0.0 <= act5 <= 100.0):
+            raise ValueError("真实 5 秒完播率必须在 0 到 100 之间。")
 
     led = load_ledger(data_dir)
     if tid:
@@ -770,6 +787,8 @@ def settle_actual(
     err = round(act - float(target["predicted_pct"]), 2)
     aerr = round(abs(err), 2)
     target["actual_pct"] = act
+    if act5 is not None:
+        target["actual_5s_pct"] = act5
     target["settled_at"] = _epoch_to_iso(ep)
     target["settled_at_epoch"] = round(ep, 3)
     target["err_pp"] = err
@@ -1394,6 +1413,28 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
     opening_diagnosis.update(cohort_count=len(cohorts), cohort_tier=next(
         (x.get("tier") for x in selected.values()), None))
 
+    # v1.4.0: Dual-metric 5s completion & 2s->5s survival summary across scope (strictly additive)
+    five_by_op = {}
+    for row in (imported_refs + official_settled):
+        op = str(row.get("opening_sha16") or "").lower()
+        v5 = row.get("actual_5s_pct")
+        v2 = row.get("actual_pct")
+        if op and _valid_pct_num(v5) and _valid_pct_num(v2):
+            f2, f5 = float(v2), float(v5)
+            surv = round(min(100.0, max(0.0, f5 / (100.0 - f2) * 100.0)), 1) if f2 < 99.9 else None
+            five_by_op[op] = {"opening_sha16": op, "actual_pct": round(f2, 2), "actual_5s_pct": round(f5, 2), "survival_2s_to_5s_pct": surv}
+    five_rows = list(five_by_op.values())
+    surv_vals = [x["survival_2s_to_5s_pct"] for x in five_rows if x["survival_2s_to_5s_pct"] is not None]
+    five_sec_summary = {
+        "n_with_5s": len(five_rows),
+        "ready_for_5s_ref": len(five_rows) >= 5,
+        "mean_5s_pct": round(statistics.mean(x["actual_5s_pct"] for x in five_rows), 2) if five_rows else None,
+        "mean_2s_pct": round(statistics.mean(x["actual_pct"] for x in five_rows), 2) if five_rows else None,
+        "mean_2s_to_5s_survival_pct": round(statistics.mean(surv_vals), 1) if surv_vals else None,
+        "best_5s": max(five_rows, key=lambda x: x["actual_5s_pct"]) if five_rows else None,
+        "worst_5s": min(five_rows, key=lambda x: x["actual_5s_pct"]) if five_rows else None,
+    }
+
     return {
         "schema": SCHEMA_VERSION,
         "account_scope": scope,
@@ -1404,6 +1445,7 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
         "imported_reference_count": len(imported_refs),
         "imported_unique_openings": imported_unique_openings,
         "opening_diagnosis": opening_diagnosis,
+        "five_sec_summary": five_sec_summary,
         "experimental_tickets_count": len(experimental_tickets),
         "total_early_preview": len(early_previews),
         "total_pending": len(pending),

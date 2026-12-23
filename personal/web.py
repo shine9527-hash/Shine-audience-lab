@@ -441,9 +441,15 @@ def _import_staged(h, body, scope, trk, tier, target_model, api_key):
     """One historical opening per consent. No forecast, ticket or error is generated."""
     sid = body["stage_id"]
     actual, pub = body.get("actual_pct"), body.get("published_at_epoch")
+    actual_5s = body.get("actual_5s_pct")
     t.require(isinstance(sid, str) and not any(k in body for k in
               ("items", "vec", "bank_sha", "model_id", "modality", "source_has_audio")), "请重新选择旧片。")
     t.require(type(actual) in (int, float) and 0 <= actual <= 100, "请填 0 到 100 的跳出率。")
+    if actual_5s is not None and actual_5s != "":
+        t.require(type(actual_5s) in (int, float) and 0 <= actual_5s <= 100, "5 秒完播率须在 0 到 100 之间。")
+        actual_5s = round(float(actual_5s), 2)
+    else:
+        actual_5s = None
     if "confirmed_24h" in body:
         t.require(body["confirmed_24h"] is True and "published_at_epoch" not in body,
                   "请确认这批旧片均已发布满 24 小时。")
@@ -466,7 +472,7 @@ def _import_staged(h, body, scope, trk, tier, target_model, api_key):
         cfg = dict(account_scope=scope, track=trk, tier=tier, model_id=target_model,
                    modality=shape, source_has_audio=src_has_aud, bank_sha=None)
         key = (*cfg.values(), op)
-        signature = (key, sid, actual, tuple(timing.items()))
+        signature = (key, sid, actual, actual_5s, tuple(timing.items()))
         previews = st.setdefault("reference_previews", {})
         inflight = st.setdefault("reference_inflight", set())
         if key in inflight:
@@ -521,7 +527,7 @@ def _import_staged(h, body, scope, trk, tier, target_model, api_key):
                 card_summary = cloud.get("audience_card")
         with lock:
             res = loop_memory.import_history_references(t.DATA, **cfg, items=[
-                dict(opening_sha16=op, actual_pct=actual, vec=vec, card_summary=card_summary, **timing)])
+                dict(opening_sha16=op, actual_pct=actual, actual_5s_pct=actual_5s, vec=vec, card_summary=card_summary, **timing)])
             staged.pop(sid, None)
         return h.send(dict(res, opening_sha16=op, outbound_calls=int(not local)))
     finally:
@@ -1305,6 +1311,7 @@ def handle(h, route: str, n: int, get):
                     t.DATA,
                     opening_sha16=op16,
                     actual_pct=body.get("actual_pct"),
+                    actual_5s_pct=body.get("actual_5s_pct"),
                     ticket_id=tid,
                     account_scope=scope,
                     published_at_epoch=body.get("published_at_epoch"),
@@ -1888,6 +1895,13 @@ def handle(h, route: str, n: int, get):
                 clip_dst = Path(d) / "strict_2s.mp4"
                 sliced = mm_engine.slice_strict_2s_mp4(video, clip_dst)
                 clip_bytes = clip_dst.read_bytes()
+                want_5s = get("include_5s").lower() in ("1", "true", "yes")
+                sliced_5s = None
+                clip_bytes_5s = None
+                if want_5s:
+                    clip_dst_5s = Path(d) / "strict_5s.mp4"
+                    sliced_5s = mm_engine.slice_strict_5s_mp4(video, clip_dst_5s)
+                    clip_bytes_5s = clip_dst_5s.read_bytes()
             sid = secrets.token_hex(12)
             with lock:
                 staged = _state(h).setdefault("pk_staged", {})
@@ -1897,6 +1911,10 @@ def handle(h, route: str, n: int, get):
                     "payload_sha": sliced["sha256"],
                     "has_audio": bool(sliced["has_audio"]),
                     "bytes": clip_bytes,
+                    "bytes_5s": clip_bytes_5s,
+                    "payload_sha_5s": sliced_5s["sha256"] if sliced_5s else None,
+                    "has_audio_5s": bool(sliced_5s["has_audio"]) if sliced_5s else False,
+                    "duration_5s": sliced_5s["duration_s"] if sliced_5s else None,
                     "expires_at": time.time() + 1800.0,
                 }
                 _prune_old(staged, 16)
@@ -1907,8 +1925,165 @@ def handle(h, route: str, n: int, get):
                 "payload_sha": sliced["sha256"],
                 "source_has_audio": bool(sliced["has_audio"]),
                 "sliced_bytes": len(clip_bytes),
+                "has_5s_slice": bool(clip_bytes_5s),
+                "payload_sha_5s": sliced_5s["sha256"] if sliced_5s else None,
+                "duration_5s": sliced_5s["duration_s"] if sliced_5s else None,
                 "metadata_stripped": True,
                 "outbound_calls": 0,
+            })
+        if route == "/personal/mm/diagnose-5s":
+            body = _read_json(h, n, limit=16384)
+            scope = str(body.get("account_scope") or "default").strip() or "default"
+            trk = str(body.get("track") or "other").strip() or "other"
+            sid = str(body.get("stage_id") or "").strip()
+            t.require(bool(sid), "请先选择视频并完成本机前 5 秒切片。")
+            gkey = _session_gemini_key(h) or os.environ.get("GEMINI_API_KEY", "").strip()
+            ark = os.environ.get("ARK_API_KEY", "").strip() or os.environ.get("DOUBAO_API_KEY", "").strip()
+            req_prov = body.get("provider")
+            t.require(req_prov in (None, "gemini", "openai_compat"), "请选择有效模型服务。")
+            use_gemini = req_prov == "gemini" or (not req_prov and not ark)
+            key = gkey if use_gemini else ark
+            t.require(bool(key), "未配置所选 AI 密钥（支持豆包或 Gemini）。")
+            provider = "gemini" if use_gemini else "openai_compat"
+            model = "gemini-4-neon" if use_gemini else (os.environ.get("ARK_MODEL", "").strip() or "doubao-seed-2-2-turbo-261215")
+            base_url = os.environ.get("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3").strip().rstrip("/")
+            with lock:
+                st = _state(h)
+                ca = (st.get("pk_staged") or {}).get(sid)
+                t.require(ca is not None and ca.get("bytes_5s") is not None, "前 5 秒切片不存在或已过期，请重新选择视频。")
+                if time.time() > float(ca.get("expires_at") or 0.0):
+                    raise _HttpError(410, "切片已过期，请重新选择视频。", err_code="staged_clip_expired")
+                t.require(ca["account_scope"] == scope, "视频账号不匹配。")
+                sig = (scope, trk, provider, model, base_url, ca["payload_sha_5s"], key)
+                previews = st.setdefault("diag5s_previews", {})
+                if body.get("dry_run") is True:
+                    tok = secrets.token_hex(20)
+                    previews[tok] = (sig, time.time() + 180.0)
+                    _prune_old(previews, 32)
+                    return h.send({
+                        "dry_run": True,
+                        "preview_token": tok,
+                        "provider": provider,
+                        "model": model,
+                        "modality": ("native_video_5s" if use_gemini else "vision_10frame_strip_5s_no_audio"),
+                        "duration_5s": ca.get("duration_5s"),
+                        "max_requests": 1,
+                        "outbound_calls": 0,
+                        "notice": ("发送严格截断的前 5 秒原生视频（含已有原声）诊断 2–5 秒续看。" if use_gemini
+                                   else "发送前 5 秒 10 格关键帧拼图（不含原声）诊断 2–5 秒续看。") + "最多 1 次请求，可能计费，不修改 2 秒官方账本。",
+                    })
+                ptok = str(body.get("preview_token") or "").strip()
+                rec_tok = previews.pop(ptok, None) if ptok else None
+                if not rec_tok or rec_tok[0] != sig or rec_tok[1] <= time.time() or body.get("consent") != "diagnose-5s-once":
+                    raise _HttpError(409, "预览已过期或参数变化，请重新预览确认。", err_code="preview_token_mismatch")
+                bytes_5s = ca["bytes_5s"]
+                has_aud_5s = bool(ca.get("has_audio_5s"))
+                op16 = ca["opening_sha16"]
+            try:
+                strip_jpg = None
+                if not use_gemini:
+                    with tempfile.TemporaryDirectory() as td:
+                        mp = Path(td) / "c5.mp4"
+                        mp.write_bytes(bytes_5s)
+                        strip_jpg = mm_engine.make_visual_strip_jpg(mp, Path(td) / "s5.jpg", start_s=0.0, dur_s=5.0, fps=2.0, tile="5x2")
+                card_5s = mm_engine.call_continuity_2_5s(
+                    key, provider=provider, model=model, base_url=base_url,
+                    mp4_5s_bytes=(bytes_5s if use_gemini else None),
+                    strip_5s_jpg=strip_jpg,
+                    source_has_audio=has_aud_5s,
+                )
+            except Exception as exc:
+                if isinstance(exc, TimeoutError) or "超时" in str(exc):
+                    raise _HttpError(504, "5 秒续看诊断超时，服务商可能已计费。没有自动重试。") from None
+                raise _HttpError(502, f"5 秒续看诊断失败：{exc}") from None
+            with lock:
+                dash = loop_memory.get_loop_dashboard(t.DATA, account_scope=scope, track=trk)
+            return h.send({
+                "dry_run": False,
+                "opening_sha16": op16,
+                "five_sec_card": card_5s,
+                "five_sec_summary": dash.get("five_sec_summary"),
+                "outbound_calls": 1,
+            })
+        if route == "/personal/pk/compare-5s":
+            body = _read_json(h, n, limit=32768)
+            scope = str(body.get("account_scope") or "default").strip() or "default"
+            trk = str(body.get("track") or "other").strip() or "other"
+            sa_id = str(body.get("stage_a") or "").strip()
+            sb_id = str(body.get("stage_b") or "").strip()
+            t.require(bool(sa_id and sb_id and sa_id != sb_id), "请先上传两条不同的候选视频。")
+            gkey = _session_gemini_key(h) or os.environ.get("GEMINI_API_KEY", "").strip()
+            ark = os.environ.get("ARK_API_KEY", "").strip() or os.environ.get("DOUBAO_API_KEY", "").strip()
+            req_prov = body.get("provider")
+            t.require(req_prov in (None, "gemini", "openai_compat"), "请选择有效模型服务。")
+            use_gemini = req_prov == "gemini" or (not req_prov and not ark)
+            key = gkey if use_gemini else ark
+            t.require(bool(key), "未配置所选 AI 密钥（支持豆包或 Gemini）。")
+            provider = "gemini" if use_gemini else "openai_compat"
+            model = "gemini-4-neon" if use_gemini else (os.environ.get("ARK_MODEL", "").strip() or "doubao-seed-2-2-turbo-261215")
+            base_url = os.environ.get("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3").strip().rstrip("/")
+            with lock:
+                st = _state(h)
+                staged = st.get("pk_staged") or {}
+                ca, cb = staged.get(sa_id), staged.get(sb_id)
+                t.require(ca is not None and cb is not None and ca.get("bytes_5s") and cb.get("bytes_5s"), "两条候选视频的前 5 秒切片不存在或已过期，请重新选择。")
+                if time.time() > float(ca.get("expires_at") or 0.0) or time.time() > float(cb.get("expires_at") or 0.0):
+                    raise _HttpError(410, "切片已过期，请重新选择视频。", err_code="staged_clip_expired")
+                t.require(ca["account_scope"] == scope and cb["account_scope"] == scope, "两条候选视频须属于同一账号。")
+                t.require(ca["payload_sha_5s"] != cb["payload_sha_5s"], "两条视频的前 5 秒完全相同，无需 PK。")
+                sig = (scope, trk, provider, model, base_url, ca["payload_sha_5s"], cb["payload_sha_5s"], key)
+                previews = st.setdefault("pk5s_previews", {})
+                if body.get("dry_run") is True:
+                    tok = secrets.token_hex(20)
+                    previews[tok] = (sig, time.time() + 180.0)
+                    _prune_old(previews, 32)
+                    return h.send({
+                        "dry_run": True,
+                        "preview_token": tok,
+                        "provider": provider,
+                        "model": model,
+                        "modality": ("native_video_5s" if use_gemini else "vision_10frame_strip_5s_no_audio"),
+                        "max_requests": 2,
+                        "outbound_calls": 0,
+                        "notice": ("发送两条视频严格截断的前 5 秒原生片段，正反换序各读 1 次（最多 2 次请求），同时核验 0–2s 防卖课与 2–5s 同指标兑现。" if use_gemini
+                                   else "发送两条视频的前 5 秒 10 格关键帧拼图（不含原声），正反换序各读 1 次（最多 2 次请求），同时核验 0–2s 防卖课与 2–5s 同指标兑现。") + "可能计费，没有自动重试。",
+                    })
+                ptok = str(body.get("preview_token") or "").strip()
+                rec_tok = previews.pop(ptok, None) if ptok else None
+                if not rec_tok or rec_tok[0] != sig or rec_tok[1] <= time.time() or body.get("consent") != "pk-5s-once":
+                    raise _HttpError(409, "预览已过期或参数变化，请重新预览确认。", err_code="preview_token_mismatch")
+                b_a, b_b = ca["bytes_5s"], cb["bytes_5s"]
+                aud_a, aud_b = bool(ca.get("has_audio_5s")), bool(cb.get("has_audio_5s"))
+                op_a, op_b = ca["opening_sha16"], cb["opening_sha16"]
+            try:
+                sa_jpg = sb_jpg = None
+                if not use_gemini:
+                    with tempfile.TemporaryDirectory() as td:
+                        pa, pb = Path(td) / "a5.mp4", Path(td) / "b5.mp4"
+                        pa.write_bytes(b_a); pb.write_bytes(b_b)
+                        sa_jpg = mm_engine.make_visual_strip_jpg(pa, Path(td) / "a5.jpg", start_s=0.0, dur_s=5.0, fps=2.0, tile="5x2")
+                        sb_jpg = mm_engine.make_visual_strip_jpg(pb, Path(td) / "b5.jpg", start_s=0.0, dur_s=5.0, fps=2.0, tile="5x2")
+                raw_5s = mm_engine.call_pk_5s_swapped_pair(
+                    key, provider=provider, model=model, base_url=base_url,
+                    mp4_a_5s=(b_a if use_gemini else None), mp4_b_5s=(b_b if use_gemini else None),
+                    strip_a_5s=sa_jpg, strip_b_5s=sb_jpg,
+                    has_audio_a=aud_a, has_audio_b=aud_b,
+                )
+                comb = mm_engine.combine_swapped_pk(
+                    float(raw_5s["p_a_when_first"]), float(raw_5s["p_b_when_first"]),
+                    id_a="A", id_b="B", opening_a=op_a, opening_b=op_b, min_margin=mm_engine.OFFICIAL_PK_MIN_MARGIN,
+                )
+            except Exception as exc:
+                if isinstance(exc, TimeoutError) or "超时" in str(exc):
+                    raise _HttpError(504, "5 秒双窗 PK 超时，服务商可能已计费。没有自动重试。") from None
+                raise _HttpError(502, f"5 秒双窗 PK 失败：{exc}") from None
+            return h.send({
+                "dry_run": False,
+                "opening_a": op_a,
+                "opening_b": op_b,
+                "official_recommendation": bool(comb.get("verdict") == "decided"),
+                **comb,
+                **raw_5s,
             })
         if route == "/personal/pk/compare":
             # Hero Pillar 1 (Codex R100 P0-A/P0-B/P0-C/P1 Hardened:
