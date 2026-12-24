@@ -6,7 +6,7 @@ Run from repository root with zero API keys or network calls:
   python -B -X utf8 skills/opening-2s/scripts/verify_offline.py --sync
 
 Scope honesty: this script verifies synthetic fixtures, parser invariants,
-and exact verbatim synchronization of generated tables in README.md, README.en.md,
+and exact verbatim synchronization of generated tables in README.md, README.zh-CN.md,
 and docs/method.md against `examples/public_metrics.json`. It CANNOT independently
 reconstruct the private 18-clip studio experiment from published summary tables alone.
 """
@@ -424,8 +424,8 @@ def _check_or_sync_docs(*, sync: bool) -> None:
     _check_metrics_internal_consistency(metrics)
     blocks = render_blocks(metrics)
     targets = {
-        "README.md": {"MAIN_ZH", "RESEARCH_ZH", "PAIRWISE_ZH", "LOOP_CHRONO_ZH", "LOOP_SHIFT_ZH", "PROVENANCE_ZH", "V085_EXPERIMENTS_ZH"},
-        "README.en.md": {"MAIN_EN", "RESEARCH_EN", "PAIRWISE_EN", "LOOP_CHRONO_EN"},
+        "README.md": {"MAIN_EN", "RESEARCH_EN", "PAIRWISE_EN", "LOOP_CHRONO_EN"},
+        "README.zh-CN.md": {"MAIN_ZH", "RESEARCH_ZH", "PAIRWISE_ZH", "LOOP_CHRONO_ZH", "LOOP_SHIFT_ZH", "PROVENANCE_ZH", "V085_EXPERIMENTS_ZH"},
         "docs/method.md": {"MAIN_ZH", "RESEARCH_ZH", "PAIRWISE_ZH", "LOOP_CHRONO_ZH", "PROVENANCE_ZH"},
     }
     for rel, required in targets.items():
@@ -459,7 +459,7 @@ def _check_or_sync_docs(*, sync: bool) -> None:
             path.write_text(updated, encoding="utf8", newline="\n")
             print(f"[SYNC] updated generated blocks in {rel}")
 
-    for rel in ("README.md", "README.en.md", "docs/method.md", "skills/opening-2s/SKILL.md"):
+    for rel in ("README.md", "README.zh-CN.md", "README.en.md", "docs/method.md", "skills/opening-2s/SKILL.md"):
         txt = (ROOT / rel).read_text(encoding="utf8")
         for bad in FORBIDDEN_CLAIMS:
             assert bad not in txt, f"overstated/wrong claim {bad!r} found in {rel}"

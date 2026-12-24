@@ -1,230 +1,245 @@
-# Shine · AI 虚拟观众实验室
+[English](README.md) · [简体中文](README.zh-CN.md)
 
-> 🌐 **English**: [Read the English README (`README.en.md`)](README.en.md) — First-2s & 5s dual-window hook PK, pre-shoot script screening, account opening review, and 24h retention calibration for short-video creators (TikTok / Reels / Shorts / Douyin).
+# Shine · AI Audience Lab
 
-**两条开头，哪条更值得发？** 放入 A 和 B，先免费并排看前 2 秒或前 5 秒。需要第二个意见时，让 AI 换个顺序再看一遍。两次看法打架或差距太小，Shine 会留给你自己选。
+**Pick the opening that holds viewers — before you publish.** Screen a script before filming, compare first-2s and first-5s hooks, then check the call against your own 24–25h retention.
 
-[下载最新版安装包（ZIP）](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) · [启动指南](AI_SETUP.md) · [更新日志](CHANGELOG.md) · [能力边界](CAPABILITY_MATRIX.md) · [English](README.en.md)
+[![Release](https://img.shields.io/github/v/release/shine9527-hash/Shine-audience-lab?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](AI_SETUP.md)
+[![Zero pip deps](https://img.shields.io/badge/deps-zero%20pip%20install-2ea44f?style=flat-square)](#why-developers--ai-builders-like-it)
+[![Website](https://img.shields.io/badge/website-shinefun.xyz-0A66C2?style=flat-square)](https://shinefun.xyz)
+[![GitHub stars](https://img.shields.io/github/stars/shine9527-hash/Shine-audience-lab?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/stargazers)
 
-> **`v1.4.1` 新能力 · 脚本试映新增「想给谁看（目标受众）」与双视角裁判（目标受众 vs 泛公域路人）**
-> - 支持选填目标受众（含 3 个一键快捷填入），双稿 PK 拆分为 **「目标受众（痛点直击）」** 与 **「泛公域路人（去广告/防卖课）」** 两路换序裁判；两者分化时直接给出「拉泛流量选谁 / 筛精准粉选谁」策略建议，避免把知识干货类精准痛点 Hook 误杀成卖课味。
->
-> **`v1.4.0` 新能力 · 从「前 2 秒」升级到「前 2 秒 + 前 5 秒双窗判断」+ Hook 防自嗨五问**
-> - **开头 PK 升级至 5 秒双窗**：免费并排回看条支持一键切换 **「前 2 秒 | 前 5 秒」**（实时标出 `0–2s 停看区` 与 `2–5s 续看区`）；新增确认授权的 **「0–5 秒双窗 PK」**（**豆包与 Gemini 均可用**，正反换序 2 次），同步核验 **0–2s 防卖课警报**（防黑金发布会精致偏置）与 **2–5s 同指标兑现**，不污染 2 秒官方账本。
-> - **单条试映新增「2–5 秒续看诊断（5 秒完播体检）」**：保留原 `<2.0s` 官方试映不变，结果页一键追加 1 次 2–5 秒续看体检（豆包 10 格帧拼图约 4–5 秒，或 Gemini 原生 5 秒有声视频），输出 4 维 10 分制续看分（同指标兑现 / 真实续看动力 / 防早切推销 / 视觉承接减负，含短板降档）与「只改一处」。
-> - **我的观众支持可选「5 秒完播率 %」回流**：旧片导入与 24–25h 核对均新增选填「5 秒完播率 %」（100% 兼容已有仅 2 秒账本），自动汇总本号 **5 秒完播均值** 与 **2→5 秒续看率**（留过第 2 秒后撑到第 5 秒的比例），满 5 条启用本号 5s 水位参考，冷启动绝不编造 5s 预测百分比。
-> - **脚本试映新增「Hook 5 秒防自嗨五问诊断」**：在原有 4 维参考分基础上，逐项直诊「不思考听懂 / 观众代入 / 击中痛点 / 真的关心 / 反常识眼前一亮」，并对口播自带百分比放行防误杀、仍严格拦截模型编造完播/跳出率。
->
-> **`v1.3.1` 脚本试映 · 你的稿子，是自嗨，还是有人真的愿意听下去？**
-> 贴上口播和第一镜，先 0 元看本机 4 项基础体检（出钩速度、去自嗨/去广告、第一镜、红黄蓝合规与商家要求）。点 AI 试映或 **双稿 A/B 换序 PK**（预览原文确认后发送，豆包/Gemini 实测约 6–10 秒出结果，也可免 Key 复制给豆包办公），直接给出 **4 维 10 分制模拟观众停看分**（秒懂度 / 和我有关 / 去广告味 / 想看下一秒 · 含木桶短板提醒与换序均值）、观众内心独白和可直接试拍的改写台词。≤120 字短开头默认读完防腰斩，长脚本默认只审前 3 秒防剧透，也可手动切换。直连可能计费；文字建议供试拍参考，不预测爆款概率，不写入成片账本。详见[脚本试读指南](skills/script-precheck/SKILL.md)。
->
-> **`v1.2.0` 功能**：在「我的观众」上传几条有好有差的旧片并录入 2 秒跳出率，自动生成**「本号开头体检」**——并排对照「更留人 vs 容易划走」首帧与前 2 秒观察、带反例提醒的试拍清单，并支持**免 API Key 一键复制给豆包办公分析**或预览确认后直连 AI 拆解下一条创作建议（不改动 `v1.1.0` 官方预测公式）。
+**Latest:** `v1.4.1` — Script Screening adds optional Target Audience and dual-lens PK (Target Audience vs. General Feed Passerby). [Changelog](CHANGELOG.md) · [Latest release](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 
-![Shine 开头选片界面，左右分别放入 A 和 B](examples/v1-creator-home.png)
+[Quick start](#quick-start) · [Features](#features) · [Why this repo](#why-developers--ai-builders-like-it) · [Privacy & cost](#privacy--cost) · [Download ZIP](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) · [Setup](AI_SETUP.md) · [Capability matrix](CAPABILITY_MATRIX.md) · [Website](https://shinefun.xyz)
 
-**没有片子也能先试。** 启动后点「单条试映 → 免费看 5 种模拟反应」。内置示例《山那边》可免费回放，无需密钥。上图两张开头是示例画面。
+![Shine Opening PK home screen comparing Hook A and Hook B](examples/v1-creator-home.png)
 
-**想知道这次比平时好多少？** 先导入 **5 条**同账号、同类型的近期作品，看看你平时的两秒跳出率。没有可用的正式核对误差时，匹配满 5 条后的主卡显示账号参考水平；展开「研究对照」可以看这条新片与旧片有什么不同。发片后，在 **第 24 至 25 小时**记下后台数据，再回来核对（超过 25 小时仅存为迟录档案，不计入正式成绩）。
+Built for short-video creators on TikTok, Instagram Reels, YouTube Shorts, and Douyin. Drop Hook A and Hook B, play the first 2 seconds or first 5 seconds for free, then optionally ask a model to judge twice with the order swapped. If the two readings disagree, or the gap is tiny, Shine leaves the pick to you.
 
-## 先在自己的电脑上试
+**No clips yet?** After launch, open **单条试映 (Single-Clip Preview) → 免费看 5 种模拟反应**. The built-in sample 《山那边》 plays locally with no API key. The two openings in the screenshot are sample frames.
 
+The local web UI is currently in Simplified Chinese. CLI workflows, offline verification, and agent setup work in English.
 
-前置依赖：**Python 3.10+**、**FFmpeg** 和 **FFprobe**（纯 Python 标准库，无需 `pip install` 复杂依赖）。
+---
 
-### 方式一：最省事——把下面这段话复制给「豆包办公 / WorkBuddy / 千问办公 / Claude Code」
+## Why Developers & AI Builders Like It
 
-不用自己敲命令，直接把下面这段话发给任何有本机文件和终端权限的 AI 助手，它会帮你安装检查环境、拉起放映厅并教你上手：
+| Strength | What is actually in the repo |
+| :--- | :--- |
+| **Pure Python stdlib + FFmpeg** | Creator launch uses Python 3.10+, FFmpeg, and FFprobe. No `pip install` is required for the default local app. Optional Gemini SDK: `google-genai>=3.7.0`. |
+| **Local SQLite, privacy-first** | Previews, reference data, and PK checks stay in `shine-local.sqlite` on your machine (`127.0.0.1:8800`). Full videos are not uploaded to any author server. |
+| **Dual-window swap-order A/B** | Free playback toggles **First 2s** (`0–2s` stop-scroll) and **First 5s** (`2–5s` continuation). Optional PK asks twice, `A→B` and `B→A`, and abstains when the two readings conflict or the margin is tiny. |
+| **Dual-perspective script screening** | Optional Target Audience (up to 200 characters, 3 one-click presets). Script PK scores **Target Audience** (pain-point pull) and **General Feed Passerby** (ad / course-pitch alarm) separately, then flags a split with reach vs. niche guidance. |
+| **24–25h real retention loop** | Save a pre-publish ticket, then log the platform 2s swipe-away rate (optional 5s completion %) in the closed `[24.0, 25.0]` hour window. Later logs are stored as late archives and stay out of official scores. |
+| **Ready for AI coding / office agents** | [`skills/script-precheck/SKILL.md`](skills/script-precheck/SKILL.md) and [`skills/opening-2s/SKILL.md`](skills/opening-2s/SKILL.md), plus a one-prompt setup for Claude Code, Cursor, Codex, Doubao, WorkBuddy, and similar local agents. |
+
+---
+
+## Quick Start
+
+Prerequisites: **Python 3.10+**, **FFmpeg**, and **FFprobe**. Default local mode is Python stdlib + FFmpeg — zero `pip install`.
+
+### Option 1: Fastest — one prompt for a local AI agent
+
+Paste this into any local coding or desktop agent with file and terminal access:
 
 ```text
-请帮我下载/安装并启动 Shine-audience-lab（https://github.com/shine9527-hash/Shine-audience-lab），在本机建立属于我的「观众实验室」（如果我当前文件夹已解压好，直接在这里启动即可）。
-1. 先读仓库里的 AI_SETUP.md，检查 Python 3.10+、ffmpeg 和 ffprobe；缺依赖先告诉我怎么装，不要上传我的视频，也不要读取或索要我的 API 密钥。
-2. 只在本机 127.0.0.1 的空闲端口 8800 启动 room.py，确认页面能打开并看到“哪条开头更留人？”，把可点击的本机网址发给我；不要替我选作品，也不要私自调用付费模型。
-3. 启动完成后，结合界面里的四个入口，用大白话教我怎么长期用好它：
-   - 【脚本试映】开机拍摄前，如何用陌生观众视角做 0–2s + 2–5s 分段诊断与「Hook 5 秒防自嗨五问」、跑双稿 A/B 双向 PK，并用折叠的合规与商家约束护栏（如产品出镜、备案号、禁词）做拍前核对；
-   - 【开头 PK】当我有多个待发视频开头（hook）拿不准时，如何先免费并排回看「前 2 秒 / 前 5 秒」，再按需跑 2s 官方选片（Gemini）或 0–5s 双窗 PK（豆包 / Gemini 均可用）挑出更留人的版本；
-   - 【我的观众】如何建立我自己的历史视频数据档案（先导入 5 条有好有差的近期旧片与真实 2 秒跳出率，选填 5 秒完播率），立刻查看「本号开头体检」、2→5 秒续看率、用「复制给豆包办公分析」或「让 AI 拆解这些开头」拿到下一条创作建议，并在每次发完满 24–25 小时后回来填真实数据，让每次发布都成为下一次判断的养料；
-   - 【单条试映】如何持续迭代我的作品、看前 2 秒官方预估与 4+1 双动机改片建议，并按需追加「2–5 秒续看诊断（5 秒完播体检）」，让开头留人与 5 秒完播越来越稳。
+Please download/install and launch Shine-audience-lab (https://github.com/shine9527-hash/Shine-audience-lab) locally on my machine (if the repo is already unpacked in my current folder, start it right here).
+1. Read AI_SETUP.md first and verify Python 3.10+, ffmpeg, and ffprobe. If anything is missing, tell me how to install it. Do not upload my videos or read/ask for my API keys.
+2. Start room.py strictly on loopback 127.0.0.1 port 8800 (`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`), confirm the page loads, and give me the local URL. Do not call paid models automatically.
+3. Once running, briefly explain in plain English how to use the 4 tabs:
+   - Script Screening (脚本试映): run 0–2s + 2–5s segmented checks, the 5-Question Anti-Self-Indulgence Hook Check, or order-swapped A/B script PK from a cold stranger's perspective before filming; optionally name the Target Audience for dual-lens PK (Target Audience vs. General Feed Passerby), with an optional quiet compliance & merchant-constraint guardrail;
+   - Opening PK (开头 PK): compare two candidate hooks side by side for free across First 2s or First 5s, and optionally run 2s official audio-video PK (Gemini) or 0–5s dual-window PK (both Doubao/Ark and Gemini);
+   - My Audience (我的观众): import 5 past videos (both strong and weak hooks) with their 2s swipe-away rates and optional 5s completion % to unlock Account Opening Review and 2s→5s survival tracking, copy the zero-key analysis prompt, and log real 24–25h outcomes after posting;
+   - Single-Clip Preview (单条试映): inspect a draft's first 2 seconds with 4+1 dual-motive viewer feedback and optionally add a 2–5s continuity check before publishing.
 ```
 
-### 方式二：手动启动
+### Option 2: Manual launch
 
-- **Windows**：解压后双击根目录 **`启动新版.cmd`**，保持启动窗口开着，浏览器自动打开 [http://127.0.0.1:8800/](http://127.0.0.1:8800/)。（直接双击 HTML 只打开旧版离线体验。）
-- **macOS / Linux**：在根目录执行 `python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`，浏览器打开 `http://127.0.0.1:8800/`。
+- **Windows:** Extract the release ZIP and double-click **`启动新版.cmd`**. Keep the launch window open. The browser opens [http://127.0.0.1:8800/](http://127.0.0.1:8800/). Opening the HTML file directly only loads the classic offline page.
+- **macOS / Linux:** From the repo root run `python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`, then open `http://127.0.0.1:8800/`.
+- **Free built-in sample:** Open **单条试映 → 免费看 5 种模拟反应**. No clips and no API key required.
 
-| 你想做什么 | 怎么开始 | 会得到什么 |
+Keep the service on loopback. Do not expose it to the public internet. Full key and launch notes: [AI_SETUP.md](AI_SETUP.md).
+
+---
+
+## Features
+
+| Goal | How to run it | What you get |
 | :--- | :--- | :--- |
-| 拍前选稿 (`v1.4.1`) | 打开「脚本试映」，填一稿或 A、B 两稿，选填 **想给谁看（目标受众）**、第一镜和带货要求 | 0 元看本机 4 格体检（含 `0–2s + 2–5s` 分段提示）与红黄蓝合规护栏；直连单稿 1 次、双稿换序 PK 最多 2 次，输出 4 维 10 分制模拟观众停看分、**Hook 5 秒防自嗨五问**、**目标受众 vs 泛路人双视角裁判与选稿策略**及改写建议（≤120 字短开头自动读完防腰斩，长稿默认仅审前 3 秒）。若同号同类型已有旧片规律，预览会展示将附带的文字摘要 |
-| 挑一个开头 (`v1.4.0`) | 打开「开头 PK」，放入 A 和 B | 免费并排回看 **前 2 秒 / 前 5 秒**；按需跑 **2s 官方选片**（Gemini）或 **0–5s 双窗 PK**（**豆包 / Gemini 均可用**，同时查 0–2s 防卖课警报 + 2–5s 同指标兑现），意见不一或差距过小直接留给你决定 |
-| 改一条新片 (`v1.4.0`) | 「单条试映」选本机、豆包或 Gemini | 前 2 秒官方试映 + 可选追加 **2–5 秒续看诊断（5s 完播体检）**，定位第 3–5 秒掉崖原因与「只改一处」 |
-| 用自己的作品作参考 (`v1.4.0`) | 「我的观众 → 导入旧片参考」选 5 条有好有差的旧片，填 2 秒跳出率（选填 5 秒完播率）并勾选已满 24h | 同账号、同类型、同方式、同音轨状态匹配；AI 试映最多列 2 条相似开头与差异；本机不足 5 条固定显示 35%；录入 5 秒完播率后自动汇总本号 5s 均值与 `2→5s` 续看率 |
-| 看本号什么开头好/差 | 在「我的观众」导入几条有好有差的旧片并填跳出率 | 自动并排对照「更留人 vs 容易划走」首帧与观察，可免 Key 复制给豆包办公分析，或预览确认后由 AI 拆解下一条创作建议 |
-| 核对真实效果 | 发前做单条试映，发后第 24–25 小时回填后台 2s 跳出率（选填 5s 完播率） | 导入旧片与正式核对严格分账，清楚对比预测误差与历史均值差距，同时沉淀本号 5 秒完播水位 |
+| **Screen scripts before filming (`v1.4.1`)** | Open Script Screening (`脚本试映`). Paste one draft or A/B drafts. Optionally add Target Audience, first-shot idea, and merchant requirements. | Free local 4-check scan (`0–2s + 2–5s` pacing + red/yellow/blue compliance). Confirmed AI review: 1 solo call, or up to 2 order-swapped PK calls. Returns a 4-dimension 0–10 simulated stop-scroll score, **5-Question Anti-Self-Indulgence Hook Check**, dual-lens pick guidance, and a shootable rewrite. Hooks ≤120 characters default to full-text reading; longer scripts default to the first 3 seconds. Advisory only — no viral probability, and nothing is written to the 24h video ledger. |
+| **Pick the better hook (`v1.4.0`)** | Open **Opening PK (`开头 PK`)** and drop Hook A and Hook B. | Free side-by-side **First 2s / First 5s** playback. Optional **2s official PK** (Gemini, max 2 requests) or **0–5s dual-window PK** (Doubao and Gemini, max 2 requests) that checks the `0–2s` ad-alarm and `2–5s` same-metric payoff. Conflicting or tiny-margin pairs are left for you to decide. The 5s report stays off the official 2s ledger. |
+| **Diagnose one draft (`v1.4.0`)** | Open **Single-Clip Preview (`单条试映`)** — Local (free), Doubao (6-frame 2s / 10-frame 5s vision), or Gemini (native audio + video). | Official `<2.0s` preview, 4+1 dual-motive viewer card, optional **2–5s continuity check** (4D 0–10 score and one concrete edit), and up to 2 similar openings from your own history. |
+| **Review your own openings (`v1.2.0` + `v1.4.0`)** | Open **My Audience (`我的观众`)**. Import 5 same-account, same-genre past videos with mixed strong and weak hooks, real 2s swipe-away rates, and optional 5s completion %. | Side-by-side “holds viewers vs. loses viewers” frames, channel `mean_5s_pct` and `2s→5s` survival after 5 logged 5s rates, a counterexample-aware filming checklist, a zero-key copy prompt, or one confirmed AI synthesis. Cold start never fabricates a 5s forecast percentage. |
+| **Calibrate after posting** | Save a Single-Clip ticket before publish, then log the backend 2s swipe-away rate (optional 5s completion %) at **24–25h**. | Imported history and prospective 24–25h settlements stay on separate ledgers. Same-batch comparison against your historical average. Local mode with fewer than 5 matched clips shows a fixed 35% reference. |
 
-> **费用与隐私**：
-> - 旧片单批最多 12 条，AI 导入每条最多 1 次请求；单片 AI 试映最多 1 次，追加 5 种模拟反应另行确认；不同模型密钥独立配置。
-> - 试映、参考数据与选片核对保存在本机 `shine-local.sqlite`，文件名与首帧缩略图缓存在当前浏览器，**绝不上传任何作者服务器**；档案不保存完整原片，请勿在共享设备导入私密内容或直接分享使用过的文件夹。
+Want to know whether this clip beats your usual level? Import **5** recent same-account, same-genre posts first and look at your usual 2-second swipe-away rate. After posting, come back in hours **24 to 25**. Logs after 25 hours are kept as late archives only.
 
-## 发片前后怎么用
+Workflow detail: [skills/script-precheck/SKILL.md](skills/script-precheck/SKILL.md) · [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · [docs/method.md](docs/method.md)
 
-### 1. 开头 PK 选片（前 2 秒官方选片 + `v1.4.0` 0–5 秒双窗 PK）
-- 拖入 A、B 两条候选开头，**免费并排慢放对比「前 2 秒」或「前 5 秒」**（实时标出 `0–2s 停看区` 与 `2–5s 续看区`）。
-- 需要第二个意见时，先预览实际发送内容并确认，再按需选择：
-  - **2 秒官方选片**（Gemini，最多 2 次请求）：双向互换有声盲测，支持点击 **「我选 A / 我选 B」** 封存并在发后满 24 小时回「我的观众 → 选片核对」对账；
-  - **0–5 秒双窗 PK（`v1.4.0` 新增，豆包与 Gemini 均可用，最多 2 次请求）**：正反换序核验 `0–2s` 防卖课警报与 `2–5s` 同指标兑现，独立报告，不污染 2 秒官方账本。
+---
 
-### 2. 单条试映：前 2 秒官方试映 + `v1.4.0` 2–5 秒续看诊断
-- 自由选择 **本机免费版 / 豆包（2s 6 帧画面；5s 10 格帧拼图）/ Gemini（画面与已有原声）**。
-- **把参考值与内容修正彻底说清**：只导入旧片、还没有正式 24h 核对误差时，界面会如实标出这是 **「你这类旧片，前两秒平均有多少人划走 / 近期参考」** 以及 **「内容修正：尚未启用（已用 0 次误差校正）」**，严格区分「尚未启用」与「启用后本次修正碰巧为 0.0 点」，绝不把静态水平参考伪装成已按单条内容修正。
-- **可选加测「2–5 秒续看诊断（5 秒完播体检）」**：保留原 `<2.0s` 官方试映与试映票不变，结果页一键确认追加 1 次 2–5 秒续看体检，给出 4 维 10 分制续看分、前 2 秒预期 vs 2–5 秒实际对照、最易划走点与「只改一处」。
-- **不增加任何外发请求的「联合回归旁路」（默认研究对照）**：在同一批符合条件的旧片与正式核对记录上，后台会在不增加任何额外云端请求的前提下，同步记录一条独立联合回归旁路预估（`causal_joint_ridge_stdlib`），并在发后 24h 核对时与旧片平均、正式预估同批对账；它**默认不替换正式预估**，确保所有改进先过真实同批检验。
-- **R154 双动机观众反馈**：AI 反馈按 **看到什么 / 听到什么（静音或豆包视觉档绝不编造听觉）/ 我在等什么（画面出现明确商品、门店或话题对象时，自动拆开「想实用/消费的人」与「看热闹路人」两种期待）/ 谁会留下 / 什么情况下会划走 / 只改一处** 展示，并最多拉出本号最像的 2 条历史开头对比差异；反馈只针对这条新片，绝不篡改正式数字。
+## Privacy & Cost
 
-### 3. 用旧片做参考，用新片核对预测
-- **无需手填日期**：在「我的观众 → 导入旧片参考」选同账号同类型的 **5 条近期同类旧片**（好片差片都要选，别只挑爆款），逐条填真实 2 秒跳出率（并可选填 **5 秒完播率 %**），整批勾选「已发布满 24 小时」即可建库；持续积累到 **10–30 条连续旧片**后，同配置联合回归旁路的内容区分度会更稳，已录 5 秒数据的分组会自动汇总本号 5 秒完播均值与 `2→5 秒续看率`。
-- **完整隔日复用闭环**：在「我的观众 → 旧片档案」可看**首帧缩略图、文件名、声音与跳出率**，填错可更正、放错账号/赛道可无损转移、不想参考可撤回与恢复；手机里多条同名「定稿」可用实发文件比对前 2 秒指纹精准找回。
-- **同批公平分账**：导入旧片只作参考、不注水正式预测成绩；新片发前保存试映票、发后第 24–25 小时填回后台真实数据，界面会按**同一批已核对新片**直接对账：「同样核对的 N 条里，比旧片平均更接近实际的有 W 条，平均少错/多错 D 个百分点」，并折叠展示联合回归旁路的同批研究对照。
+- Local reference playback and side-by-side review are free and work offline.
+- Historical import: at most 12 clips per batch; AI import uses at most 1 request per clip.
+- Single-clip AI preview: at most 1 request. Adding the 5 simulated reactions needs a separate confirmation.
+- Opening PK and 5s dual-window PK: at most 2 requests each, after you preview the exact payload and confirm.
+- Script Screening AI review: 1 solo call, or up to 2 order-swapped PK calls. Provider fees may apply.
+- Model keys are configured independently. Gemini can use a temporary key in Settings or `GEMINI_API_KEY`. Doubao needs `ARK_API_KEY` (or a temporary in-page key). Never paste keys into chat, screenshots, Issues, or code.
+- Doubao 2s preview sends a 6-frame strip; 5s checks send a 10-frame strip. Vision-only tiers do not invent audio.
+- Optional AI checks send only the trimmed `<2s` clip / 6-frame strip, or the optional `<5s` clip / 10-frame strip, to the provider you chose, after explicit per-request confirmation.
+- Database (`shine-local.sqlite`), reference archive, and videos stay on your machine. Filenames and first-frame thumbnails cache in the current browser. The archive does not store full original videos. Do not import private material on a shared device, and do not share a used working folder.
+- Script Screening is a pre-shoot advisor. It does not predict viral probability or an exact 2s drop-off rate, and it does not write into the finished-video 24h ledger.
 
-## `v1.1` 更新与本地探店赛道研究进展
+---
 
-### 1. 本版 `v1.1` 网页端已上线（全部 0 额外 API 费用）
-- **冷启动联合回归旁路上线**：针对“刚导入旧片、还没做满 24–25h 正式核对”的新用户，复用同一次多模态返回、零额外请求并跑独立联合回归旁路（`causal_joint_ridge_stdlib`）。在单个探店账号的 97 条筛选作品按时间历史回放上（假设每条发布满 25 小时后可用、模拟入账）：使用全部可见旧片，**末 30 条账号参考误差为 `9.00` 个百分点，研究对照为 `7.39` 个百分点**（可见均值 `9.25` 点）；**合计 49 条由 `7.80` 降至 `6.40` 点**（可见均值 `7.63` 点）。*(默认作为折叠研究对照并跑，绝不覆盖正式预估；该样本已用于研究选法，新账号效果仍待验证。)*
-- **彻底区分「旧片参考水平」与「单条内容修正」**：不足 5 条时标明「按这条新片估算，旧片还没参与校正」；满 5 条且无有效正式误差时，主卡如实展示旧片参考水平与「内容修正：尚未启用（已用 0 次误差校正）」，并与「已核对但本次未调整」「已启用碰巧为 0.0 点」严格区分。
-- **双动机观众反馈卡上线**：画面出现具体门店、商品或对象时，单条试映同时拆出 **「想实用/消费的人在等什么」** 与 **「看热闹路人在等什么」**（两项均有才标双动机），搭配「看到/听到 → 划走触发点 → 只改一处」；无声与 6 帧视觉档对全部反馈栏目做听觉防编造过滤。
-- **严格 24–25h 正式核对窗口与按配置同批对账**：仅观测距发布严格落在闭区间 `[24.0, 25.0]` 小时内的回填计入正式成绩、学习历史与研究对账（超 25 小时仅存为迟录档案，仍保留按 24–25h 截图补录通道）；不同配置各自独立冻结初始参考，并在「我的观众」明确展示作品数、正式试映票数与四方同票交集。
+## How the loop works
 
-### 2. 本地探店赛道专项研究进展（单账号筛选样本，按时间历史回放 · 暂未默认上线）
-在单个探店账号的 **97 条筛选样本**（同期原表 150 条中未含 27 条低播放、3 条缺片及另一批 23 条；末 30 条横跨原表 53 条；按时间历史回放并假设满 25 小时可用，已反复用于多轮研究选法，不等于独立连续新片盲测）上，专项研究线对比原声裸估（末 30 条 `9.39` 点）与可见均值（`9.25` 点）取得阶段突破：
-- **完整研究对照（R117）**：末 30 条 2 秒误差 **`4.93` 点**、5 秒 **`3.49` 点**（49 条 2 秒 **`4.47`** / 5 秒 **`3.16`**）；
-- **探索版本（R118）**：末 30 条 2 秒误差 **`4.67` 点**、5 秒 **`3.38` 点**（49 条 2 秒 **`4.48`** / 5 秒 **`3.20`**）；两个版本 2 秒同刻排序均为 **`13/15`**（5 秒 `12/15`）；
-- **双动机模拟分歧（R154）**：69 条具象对象开头中，**`42/69` 条**在多模态模拟视角下呈现出实用消费 vs 路人围观的期待分化（模拟视角分歧，非真人动机标签；该改片反馈结构已进入 `v1.1` 网页端，数值偏置未接入默认打分）。
+1. **Before filming** — Script Screening from a stranger-viewer perspective, with optional Target Audience and dual-lens PK.
+2. **Before publishing** — Opening PK on the first 2s / 5s, or Single-Clip Preview with optional 2–5s continuity diagnosis.
+3. **After publishing** — At 24–25h, log the real 2s swipe-away rate (optional 5s completion %) so the next judgment can use your own account history.
 
-> **为什么暂未默认上线 & 招募本地探店博主联合攻克**：上述探店专项研究涉及多轮分窗读法与更高调用预算，且需要在**更多不同探店账号的全新连续作品**上完成跨号盲测，因此暂不替代 `v1.1` 网页端单次请求流程。**如果你是本地探店博主，想抢先内测这套更强的探店研究能力、一起联合攻克并验证跨号表现，欢迎联系 [ts2011nirvana@qq.com](mailto:ts2011nirvana@qq.com)**（来信注明：探店品类、作品量及后台是否有 2 秒跳出率数据；**请勿直接发送原片、密钥或未脱敏后台截图**）。完整更新见 [CHANGELOG.md](CHANGELOG.md)。
+Imported past videos are reference only. They do not inflate official prediction scores. When a new clip is checked against the same settled batch, the UI reports how many of those N clips landed closer to the real result than your historical average, and by how many percentage points.
 
-## 之前选对了几次？
+A research-only joint-ridge shadow estimate (`causal_joint_ridge_stdlib`) can run on the same eligible history with **zero extra cloud requests**. It is shown as a folded research comparison and does not replace the official forecast.
 
-在 7 组历史作品的 27 对开头中，必须二选一时选对 **21 对**。其中正反顺序判断一致的有 14 对，选对 **12 对**。两次判断不一致的 13 对没有计入这个子集。研究混用了 11 对原生视频和 16 对画面加独立音频。
-
-若将同一批旧票交给 v1.0 当前的拒选规则，系统会给 12 对推荐，其中 10 对正确，另 15 对交给创作者判断。这里只重算了旧票，未用新版重新调用模型。历史结果不保证适合你的账号。
-
-**为什么要用本号的历史？** 同一个探店账号的 15 对旧作，通用方案选对 7 对，加入本号专属留人规律的方案选对 12 对，另一套结合规律与 4 条旧片的方案也选对 12 对。另一个题材变化的账号从 4/4 降到 1/4。这些方案配置有差别，均要求每对必选。换题材建议新开分组，v1.0 的开头 PK 不会自动重发旧片。
+---
 
 <details>
-<summary>展开看单条试映的历史研究数据与限制</summary>
+<summary>Historical notes (read the caveats)</summary>
 
-在 7 组共 55 条历史作品上，先算每组的 2 秒跳出率平均绝对误差，再对七组等权平均。单位为百分点，越低越好。
+These figures come from the existing README research notes. They are historical replays, not a guarantee for your account.
 
-| 历史回放方案 | 平均误差 |
+**Opening PK history.** On 27 opening pairs from 7 historical groups, a forced pick was correct on **21** pairs. The 14 pairs where swapped-order judgments agreed were correct on **12**. The 13 disagreeing pairs were left out of that subset. The study mixed 11 native-video pairs and 16 frame-plus-separate-audio pairs. Replaying the same old tickets through the v1.0 abstain rule recommended 12 pairs, of which 10 were correct, and left 15 to the creator. That replay did not re-call the model. Historical results may not fit your account.
+
+**Why account history matters.** On 15 old pairs from one local-shop account, a generic scheme picked 7 correctly; two account-history schemes each picked 12 correctly. Another account with a genre shift dropped from 4/4 to 1/4. Those configurations differ and required a pick on every pair. If you change genre, start a new group. v1.0 Opening PK does not automatically resend old clips.
+
+**v1.1 shipped (zero extra API cost).** Cold-start joint-ridge shadow (`causal_joint_ridge_stdlib`) reuses the same multimodal return. On one local-shop account’s 97 filtered clips, chronological replay (available after 25h, simulated settlement; already used for research selection): using all visible past clips, end-30 account-reference error was `9.00` pp and the research comparison was `7.39` pp (visible mean `9.25`); 49 clips moved `7.80` → `6.40` pp (visible mean `7.63`). Default display is a folded research comparison. New-account results still need validation.
+
+**Local-shop research (not shipped by default).** Same 97-clip filtered sample (from 150 contemporaneous posts, excluding 27 low-view, 3 missing-video, and 23 separate-batch clips; end-30 spans 53 source posts; chronological replay, not an unseen continuous blind test). Bare native-audio end-30 error `9.39` pp; visible mean `9.25` pp.
+- Full research control **R117**: end-30 2s **`4.93`** pp / 5s **`3.49`** pp (49-clip 2s **`4.47`** / 5s **`3.16`**).
+- Exploratory **R118**: end-30 2s **`4.67`** pp / 5s **`3.38`** pp (49-clip 2s **`4.48`** / 5s **`3.20`**). Both scored **`13/15`** on 2s contemporaneous ranking (`12/15` on 5s).
+- **R154**: simulated buyer-vs-browser split on **`42/69`** subject-present openings (simulated perspective, not human motive labels). Feedback structure shipped in `v1.1`; numeric offset is not in the default score.
+
+The multi-call local-shop engine stays off the default path until fresh cross-account validation. Local-shop creators who want early testing can write to [ts2011nirvana@qq.com](mailto:ts2011nirvana@qq.com) with category, post count, and whether 2s swipe-away data exists. Do not send raw clips, keys, or unredacted backend screenshots.
+
+<details>
+<summary>Single-clip historical research table and limits</summary>
+
+On 7 groups totaling 55 historical clips, compute each group’s 2s swipe-away mean absolute error, then average the seven groups equally. Unit: percentage points; lower is better.
+
+| Historical replay scheme | Mean error |
 |---|---:|
-| 模型直接估计 | 13.77 |
-| 同账号历史均值 | 7.12 |
-| 研究用分组本地方法 | 6.33 |
-| 有声多模态研究方案 | 5.82 |
-| 多模态融合研究方案 | 5.63 |
+| Direct model estimate | 13.77 |
+| Same-account historical mean | 7.12 |
+| Research grouped local method | 6.33 |
+| Audio multimodal research scheme | 5.82 |
+| Multimodal fusion research scheme | 5.63 |
 
-最后一行有 25/55 条误差在 3 个百分点内。部分组缺精确发布时间，按历史顺序回放，样本用于多轮研究。各行均为研究记录，不能按此表比较网页上三个按钮的效果。当前本机模式只用匹配的历史水平，不足 5 条显示固定起点。豆包模式看 6 帧画面，不接收原声。多视频同场仍在研究。
+The last row has 25/55 clips within 3 percentage points. Some groups lack exact publish times and were replayed in historical order; the sample was reused across research rounds. These rows are research records and do not rank the three buttons in the current web UI. Current local mode uses matched historical level only, and shows a fixed starting point below 5 clips. Doubao mode reads 6 frames and does not receive original audio. Multi-video same-session judging is still research.
 
-在项目根目录执行 `python -B -S -X utf8 skills/opening-2s/scripts/verify_offline.py` 可校验包内历史表和离线样例。此命令不会重跑私有作品和上述多模态实验。
+From the repo root, `python -B -S -X utf8 skills/opening-2s/scripts/verify_offline.py` checks the packaged historical tables and offline samples. It does not rerun private clips or the multimodal experiments above.
 
 </details>
 
+</details>
 
 ---
 
-## 开源共创计划：招募 10 位创作者免费共建专属「赛道观众 Lab」
+<a id="join"></a>
 
-欢迎投稿至 **[ts2011nirvana@qq.com](mailto:ts2011nirvana@qq.com)**。来信请先介绍你的内容类型、大约有多少条连续作品、以及后台是否有 2 秒跳出率数据。（**请先不要直接发送原片、API 密钥或未脱敏后台截图**，沟通确认后再合作。）
+## Join the co-creation
+
+We are recruiting 10 creators to co-build a track-specific Audience Lab. Write to **[ts2011nirvana@qq.com](mailto:ts2011nirvana@qq.com)** with your content type, roughly how many continuous posts you have, and whether the backend shows 2-second swipe-away rate. Do **not** send raw clips, API keys, or unredacted backend screenshots first.
 
 ---
 
 <details>
-<summary>📂 展开查看：经典离线版与早期实验档案入口（仅老用户或开发者对照使用）</summary>
+<summary>Classic offline page and earlier archive</summary>
 
-> 新版默认首页请按上面的 `启动新版.cmd` 或 `room.py --port 8800` 使用。旧片库回测与新版导入参考分别保存，历史分数不代表新版线上准确率。
+Use `启动新版.cmd` or `room.py --port 8800` for the current creator home. Old-library replay and the new import-reference flow are stored separately. Historical scores are not the current online accuracy.
 
-- 仅想体验静态离线页：在 Chrome / Edge 直接打开 `room.html`（内置示例脚本，本地粗估上限 96 MiB）。
-- 早期个人放映厅说明与回放脚本：见 [personal/README.md](personal/README.md)。
-- 技术与安全规范文档：[AI_SETUP.md](AI_SETUP.md) · [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · [English README](README.en.md)。
+- Classic static page: open `room.html` in Chrome or Edge (built-in sample script; local rough estimate cap 96 MiB). Demo reactions are scripted. Browser estimates on your own clip are approximate.
+- Earlier personal screening notes: [personal/README.md](personal/README.md).
+- Setup, limits, and methods: [AI_SETUP.md](AI_SETUP.md) · [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · [docs/method.md](docs/method.md).
+- Legacy English file kept for old links: [README.en.md](README.en.md).
+
+![Two frames from the included clip and five scripted reactions](examples/screen.png)
+
+Earlier full-local notes from the English archive: Windows `start-windows.cmd` (or `start-with-api.cmd`); personal desk `/personal` via `start-personal.cmd` / `start-personal-ai.cmd`. macOS / Linux: `python3 room.py --open`. Optional Gemini SDK: `pip install -U "google-genai>=3.7.0"`. Local records are unencrypted. Use separate folders for different creators.
 
 </details>
 
 <details>
-<summary>开发者复核 · 早期版本的 7 张自动校验表</summary>
+<summary>Developer replay · archived generated tables</summary>
 
-以下保留的是早期开发集数据，不能用来给 v1.0 线上效果背书。离线验证会逐块检查这些表格与仓内数据是否一致。
+These tables are early development-set records. They do not certify current web-app accuracy. Offline verification checks each block against in-repo metrics.
 
-#### 18 条历史作品的单条回放
+Same-day, zero-auto-retry direct-API evaluation (`2026-12-18`): the `v0.8.3` 5-lane baseline batch ran `284/288` ok, `0` timeouts. `v0.8.5` added `36/36` main-18 calls for the centered `gemini-decision-1` 13q scorer. Raw media is private; some historical records use `T+18h/T+20h` snapshots. Tables below are generated from `examples/public_metrics.json`.
 
-<!-- BEGIN_GEN:MAIN_ZH -->
-| 模型（精确型号） | 推理档位 / 温度 | 实际模态（可听？） | 裸 MAE / ρ | 同收缩裸 MAE | 历史两位首测 / 重测 MAE | **一位正式票首测 / 重测 MAE** | 相对最强无历史基线 95% 区间（pp） | 核心 13 条 / 跨题材 5 条 | 后 8 条 vs 前 5 均值 (`4.805`)（1 位票 / 胜-负-平） | 成功 / 首测中位耗时 | 按提交门槛 |
+Deterministic baselines (all 18): constant `35.0%` MAE `5.034` (core 13: `4.645`; Spearman ρ is `null` due to zero rank variance), `local-v1` raw `5.402` (shrunk `5.153`). Core last-8 recent-5 mean: `4.805`.
+
+<!-- BEGIN_GEN:MAIN_EN -->
+| Model | Effort / Temp | Modality (audio?) | Bare MAE / ρ | Shrunk Bare | 2dp Log 1st / Retest | **1dp Ticket 1st / Retest** | 95% CI vs Strongest Base (pp) | Core 13 / Cross 5 | Last-8 vs `4.805` (1dp / W-L-T) | OK / 1st Med Lat | Submitted Gate |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `doubao-seed-2-2-turbo-261215` | `high`（基准档；网页默认 `low`） / `0.1` | 6 帧+探针（否） | `5.735` / `+0.177` | `4.787` | `4.337` / `4.428` | **`4.3372`** / `4.4294` | `同收缩裸`: `[-0.635, +1.588]` | `3.801` / `5.732` | `3.671`（`5-3-0`） | `54/54` / `88.01s` | 10/10（通过） |
-| `gemini-4-hydrogen` | 默认 `high` / `无` | 视频+原声+6 帧（**是**） | `7.048` / `-0.139` | `5.623` | `4.556` / `4.501` | **`4.5550`** / `4.4939` | `常数 35`: `[-0.909, +1.844]` | `4.217` / `5.438` | `3.836`（`4-4-0`） | `54/54` / `26.58s` | 10/10（通过） |
-| `gemini-4-neon` | 默认 `high` / `无` | 视频+原声+6 帧（**是**） | `8.011` / `-0.177` | `5.933` | `4.746` / `4.713` | **`4.7606`** / `4.7161` | `常数 35`: `[-0.999, +1.584]` | `4.241` / `6.060` | `3.761`（`4-4-0`） | `54/54` / `61.59s` | 9/10（未过） |
-| `deepseek-flash` | 默认 / `0.1` | 6 帧+探针（否） | `10.422` / `+0.126` | `5.471` | `4.997` / `4.568` | **`4.9972`** / `4.5661` | `常数 35`: `[-1.262, +1.345]` | `4.594` / `6.044` | `4.186`（`3-5-0`） | `52/54` / `25.83s` | 6/10（未过） |
-| `gemini-decision-1` | `v1beta`（0 输出 token，13 题） / `无` | 视频+原声+6 帧（**是**） | `11.639` / `+0.418` | `5.748` | `4.029` / `4.030` | **`4.0283`** / `4.0339` | `常数 35`: `[-0.137, +2.071]` | `3.527` / `5.336` | `3.601`（`6-2-0`） | `36/36 (fw); 18/18 (bare*)` / `2.01s` | 10/10（通过） |
-<!-- END_GEN:MAIN_ZH -->
+| `doubao-seed-2-2-turbo-261215` | `high` (bench; UI default `low`) / `0.1` | 6f+probe (no) | `5.735` / `+0.177` | `4.787` | `4.337` / `4.428` | **`4.3372`** / `4.4294` | `shrunk bare`: `[-0.635, +1.588]` | `3.801` / `5.732` | `3.671` (`5-3-0`) | `54/54` / `88.01s` | 10/10 (pass) |
+| `gemini-4-hydrogen` | default `high` / `none` | video+audio+6f (**yes**) | `7.048` / `-0.139` | `5.623` | `4.556` / `4.501` | **`4.5550`** / `4.4939` | `const 35`: `[-0.909, +1.844]` | `4.217` / `5.438` | `3.836` (`4-4-0`) | `54/54` / `26.58s` | 10/10 (pass) |
+| `gemini-4-neon` | default `high` / `none` | video+audio+6f (**yes**) | `8.011` / `-0.177` | `5.933` | `4.746` / `4.713` | **`4.7606`** / `4.7161` | `const 35`: `[-0.999, +1.584]` | `4.241` / `6.060` | `3.761` (`4-4-0`) | `54/54` / `61.59s` | 9/10 (fail) |
+| `deepseek-flash` | default / `0.1` | 6f+probe (no) | `10.422` / `+0.126` | `5.471` | `4.997` / `4.568` | **`4.9972`** / `4.5661` | `const 35`: `[-1.262, +1.345]` | `4.594` / `6.044` | `4.186` (`3-5-0`) | `52/54` / `25.83s` | 6/10 (fail) |
+| `gemini-decision-1` | `v1beta` (0 out tok, 13q) / `none` | video+audio+6f (**yes**) | `11.639` / `+0.418` | `5.748` | `4.029` / `4.030` | **`4.0283`** / `4.0339` | `const 35`: `[-0.137, +2.071]` | `3.527` / `5.336` | `3.601` (`6-2-0`) | `36/36 (fw); 18/18 (bare*)` / `2.01s` | 10/10 (pass) |
+<!-- END_GEN:MAIN_EN -->
 
-#### 历史数据的来源和配置
+All 5 shipped lanes had lower 2dp first-run MAE than their bare, shrunk-bare, `local-v1`, and constant-35 baselines, yet all 95% paired bootstrap CIs (20,000 draws, seed `34018`) vs each lane's strongest no-history baseline cross zero (`n = 18`). For `gemini-decision-1` (`v0.8.5` 13q), the 95% CI vs shrunk bare is `[+0.436, +3.077]` and vs core last-8 recent-5 (`4.805`) is `[+0.411, +1.996]`. Doubao in the table uses benchmark tier `high` (UI defaults to `low`). DeepSeek had 2 parse rejections.
 
-<!-- BEGIN_GEN:PROVENANCE_ZH -->
-- **无历史确定性基线（同 `18` 条 = `13` 核心 + `5` 跨题材，其中 `6` 条真值落在 `30%–40%` 之外）**：固定常数 `35.0%` MAE `5.034`（核心 13 条 `4.645`，Spearman 秩相关为 `null`，因常数无秩方差）；本机声画 `local-v1` 未收缩 `5.402`（同收缩 `5.153`）；核心 13 条给定顺序后 8 条的最近 5 条均值（先留两位）`4.805`。
-- 基准日志代码树摘要前缀（仅顶层 `scripts/*.py`）：`f2a8820a81e61166ae14`；本发布包 `scripts/*.py` 摘要前缀：`a2131f707b0400ef0fed`（不等于发布 ZIP 哈希；4 条生成式路线 142/142 条成功框架记录的静态提示词摘要与包内重建完全一致）。
-- `v0.8.5` `gemini-decision-1` 13 题成品摘要（同对象两种 JSON 序列化）：紧凑分隔符（`_canonical_sha256`，票据主字段）`9bb7989571529314`；默认分隔符（`json.dumps(sort_keys=True, ensure_ascii=False)`，基准日志字段）`52b11f2240a00abc`。
-<!-- END_GEN:PROVENANCE_ZH -->
+<!-- BEGIN_GEN:RESEARCH_EN -->
+| Research Run (Not Shipped Rank) | Questions Digest (Research vs Shipped) | Bare / Shrunk Bare | 2dp Log 1st / Retest | 1dp Ticket 1st / Retest | 95% CI vs Shrunk Bare (2dp) | 95% CI vs Const 35 | Core 13 (raw / shrunk) | OK / Med Lat | Submitted Gate |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `gemini-decision-1` (`v1beta`, 0 out tok) | Research `13q` (`f01a4250a747f0fa`); prior v0.8.3–0.8.4 shipped `10q` (`f53db31785749c4c`, superseded by `13q` in v0.8.5) | `11.639` / `5.748` | `4.244` / `4.216` | `4.2394` / `4.2128` | `[+0.347, +2.717]` | `[-0.260, +1.772]` | `3.692` / `3.865` | `70/72` / `8.53s` | 10/10 (13q research only) |
+<!-- END_GEN:RESEARCH_EN -->
 
-#### 历史选片实验
-
-<!-- BEGIN_GEN:V085_EXPERIMENTS_ZH -->
-| 研究模块 | 验证方式与样本 | 结果（含盲对照 / 直接排序对照） | 边界与状态 |
-| :--- | :--- | :--- | :--- |
-| **双标尺两两相对定位**（归档研究 · `v0.8.6` 已暂停联网混分） | 两组互斥 `(低, 高)` 标尺，各留 2 条在余下 11 条核心片测试（旧调用新公式回放，成品两步舍入 1 位票；两组重叠 9 条） | 组 A：`2.955` vs 无标尺 `3.195` vs 盲中点 `3.242`（纯映射 `2.865`）；组 B：`3.144` vs 无标尺 `3.165` vs 盲中点 `3.176`（纯映射 `3.331`） | 排序相关均下降（A `0.682→0.591`、B `0.655→0.473`）；前视标尺 A `4/11`、B `10/11`；换序 `6` 条未舍入纯映射 MAD `0.801` 点（高先减低先均值 `+0.74` 点；成品 1 位融合票 MAD `0.433` 点）。**`v0.8.6` 仅保留本地人眼对照** |
-| **AB/BA 双向换位赛马**（`compare-ab`，影子诊断） | 核心 13 条差值至少 5 点按间距分层抽 `15` 对 × 2 序 = `30/30` 成功（涉 `12` 条作品） | 直接按 D3 1 位主票排序：**`13/15`**（同 8 对亦 **`8/8`**）；双序强制选：`12/15`；同向且平均优势至少 `0.10`：`8/8`（覆盖 `53.3%`，涉 `8` 条；弃权 `7` 对：反向 `5`、优势不足 `2`） | 位置项均值 `-0.079`、MAD `0.097`；交换播放顺序做复核，两次指向相反或平均优势不足就弃权；仅作影子诊断，绝不改写正式票 |
-<!-- END_GEN:V085_EXPERIMENTS_ZH -->
-
-#### 早期研究对照
-
-<!-- BEGIN_GEN:RESEARCH_ZH -->
-| 研究实验（非成品主榜） | 题目与摘要（研究 vs 成品） | 裸 MAE / ρ | 同收缩裸 MAE | 历史两位首测 / 重测 MAE | 一位票回放首测 / 重测 MAE | vs 同收缩裸 95% 区间（两位） | vs 常数 35 95% 区间 | 核心 13 条（原分 / 收缩） | 成功 / 中位耗时 | 按提交门槛（研究 13 题） |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `gemini-decision-1`（`v1beta`，0 输出 token，v0.8.3 归档） | 研究 `13` 题（`f01a4250a747f0fa`）；旧成品 `10` 题（`f53db31785749c4c`，v0.8.5 已由主榜 13 题取代） | `11.639` / `+0.418` | `5.748` | `4.244` / `4.216` | `4.2394` / `4.2128` | `[+0.347, +2.717]` | `[-0.260, +1.772]` | `3.692` / `3.865` | `70/72` / `8.53s` | 10/10（仅 13 题归档研究） |
-<!-- END_GEN:RESEARCH_ZH -->
-
-#### 按实测差距筛选的历史排序
-
-<!-- BEGIN_GEN:PAIRWISE_ZH -->
-| 线路 | 归属 | 同一批可比对数 / 44 | 缺失对数 | 框架 对 / 错 / 平 | 同日裸估 对 / 错 / 平 |
+<!-- BEGIN_GEN:PAIRWISE_EN -->
+| Lane | Group | Comparable / 44 | Missing | Framework W / L / T | Same-Day Bare W / L / T |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `doubao-2.2-turbo (high)` | 成品主榜（基准档） | `44` / `44` | `0` | `31` / `10` / `3` | `20` / `21` / `3` |
-| `gemini-4-hydrogen` | 成品主榜（默认） | `44` / `44` | `0` | `31` / `12` / `1` | `21` / `20` / `3` |
-| `gemini-4-neon` | 成品兼容 | `44` / `44` | `0` | `32` / `10` / `2` | `24` / `17` / `3` |
-| `deepseek-flash` | 成品兼容 | `37` / `44` | `7` | `22` / `12` / `3` | `20` / `15` / `2` |
-| `gemini-decision-1 (v0.8.5 13q)` | 成品主榜（校准打分） | `44` / `44` | `0` | `39` / `5` / `0` | `35` / `9` / `0` |
-| `gemini-decision-1 (13q 研究)` | 历史研究（非成品榜） | `44` / `44` | `0` | `38` / `6` / `0` | `35` / `9` / `0` |
-<!-- END_GEN:PAIRWISE_ZH -->
+| `doubao-2.2-turbo (high)` | Shipped (bench tier) | `44` / `44` | `0` | `31` / `10` / `3` | `20` / `21` / `3` |
+| `gemini-4-hydrogen` | Shipped (default) | `44` / `44` | `0` | `31` / `12` / `1` | `21` / `20` / `3` |
+| `gemini-4-neon` | Shipped (compat) | `44` / `44` | `0` | `32` / `10` / `2` | `24` / `17` / `3` |
+| `deepseek-flash` | Shipped (compat) | `37` / `44` | `7` | `22` / `12` / `3` | `20` / `15` / `2` |
+| `gemini-decision-1 (v0.8.5 13q)` | Shipped (calibrated scorer) | `44` / `44` | `0` | `39` / `5` / `0` | `35` / `9` / `0` |
+| `gemini-decision-1 (13q 研究)` | Research (not shipped) | `44` / `44` | `0` | `38` / `6` / `0` | `35` / `9` / `0` |
+<!-- END_GEN:PAIRWISE_EN -->
 
-#### 按发布顺序回放
+Ties and missing pairs stay in the denominator. Pairs share 13 clips and were selected post-hoc by ground-truth gap.
 
-<!-- BEGIN_GEN:LOOP_CHRONO_ZH -->
-| 线路 | 归属 | 评估条数（核心 13 条自第 4 条起） | 门控实际开启次数 | 关校准 MAE（1 位票） | 开校准 MAE（1 位票） | 差值 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `doubao-2.2-turbo (high)` | 成品主榜（基准档） | `10` | `0` | `3.623` | `3.623` | `+0.000` |
-| `gemini-4-hydrogen` | 成品主榜（默认） | `10` | `0` | `4.195` | `4.195` | `+0.000` |
-| `gemini-4-neon` | 成品兼容 | `10` | `0` | `4.015` | `4.015` | `+0.000` |
-| `deepseek-flash` | 成品兼容 | `10` | `0` | `4.575` | `4.575` | `+0.000` |
-| `gemini-decision-1 (v0.8.5 13q)` | 成品主榜（校准打分） | `10` | `0` | `3.327` | `3.327` | `+0.000` |
-| `gemini-decision-1 (13q 研究)` | 历史研究（非成品榜） | `10` | `0` | `3.717` | `3.717` | `+0.000` |
-| **合计** | 6 路 | **`60`** | **`0`** | — | — | — |
-<!-- END_GEN:LOOP_CHRONO_ZH -->
-
-#### 人为改变标签的压力测试
-
-<!-- BEGIN_GEN:LOOP_SHIFT_ZH -->
-| 人为平移标签量（非真实新/老号） | `doubao_high`（关 → 门控） | `gemini-4-hydrogen`（关 → 门控） | `gemini-4-neon`（关 → 门控） | `deepseek-flash`（关 → 门控） | `decision-13q` 研究（关 → 门控） |
+<!-- BEGIN_GEN:LOOP_CHRONO_EN -->
+| Lane | Group | Trials (core 13, t ≥ 4) | Gates Opened | Cal OFF MAE (1dp) | Cal ON MAE (1dp) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`+0 pp`（零平移）** | `3.839` → `3.906`（`+0.067`） | `4.249` → `4.395`（`+0.146`） | `4.196` → `4.289`（`+0.093`） | `4.564` → `4.666`（`+0.102`） | `3.857` → `4.063`（`+0.206`） |
-| `+6 pp`（人为上移） | `5.948` → `4.622`（`-1.326`） | `6.680` → `4.772`（`-1.908`） | `6.407` → `4.849`（`-1.558`） | `6.502` → `5.280`（`-1.222`） | `4.913` → `4.158`（`-0.755`） |
-| `+15 pp`（人为大幅上移） | `14.286` → `5.343`（`-8.943`） | `15.350` → `5.496`（`-9.854`） | `14.902` → `5.363`（`-9.539`） | `14.973` → `5.815`（`-9.158`） | `12.790` → `4.942`（`-7.848`） |
-| `-12 pp`（人为大幅下移） | `12.645` → `4.658`（`-7.987`） | `11.770` → `5.171`（`-6.599`） | `11.935` → `5.128`（`-6.807`） | `11.747` → `5.097`（`-6.650`） | `14.430` → `4.831`（`-9.599`） |
-<!-- END_GEN:LOOP_SHIFT_ZH -->
+| `doubao-2.2-turbo (high)` | Shipped (bench tier) | `10` | `0` | `3.623` | `3.623` |
+| `gemini-4-hydrogen` | Shipped (default) | `10` | `0` | `4.195` | `4.195` |
+| `gemini-4-neon` | Shipped (compat) | `10` | `0` | `4.015` | `4.015` |
+| `deepseek-flash` | Shipped (compat) | `10` | `0` | `4.575` | `4.575` |
+| `gemini-decision-1 (v0.8.5 13q)` | Shipped (calibrated scorer) | `10` | `0` | `3.327` | `3.327` |
+| `gemini-decision-1 (13q 研究)` | Research (not shipped) | `10` | `0` | `3.717` | `3.717` |
+| **Total** | 6 lanes | **`60`** | **`0`** | — | — |
+<!-- END_GEN:LOOP_CHRONO_EN -->
+
+In 100-permutation synthetic label-shift stress tests (`t ≥ 5`, 2dp archived summary; script not bundled), zero-shift gating averaged `0.067–0.206` pp worse across all 5 lanes, while artificial `+15 / -12` pp label shifts cut MAE by `6.60–9.85` pp.
+
+```bash
+python -B -X utf8 skills/opening-2s/scripts/verify_offline.py
+python -B -X utf8 -m unittest discover -s tests -v
+```
+
+Offline verification checks the managed tables, synthetic fixtures, and listed statistical invariants. Passing does not mean every historical result was independently verified. Full offline tests run with stdlib + FFmpeg only.
 
 </details>
+
+---
+
+## License
+
+[MIT](LICENSE)
