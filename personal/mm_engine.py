@@ -2138,6 +2138,8 @@ def predict_complete_stdlib(
         # Never report (pred - mean) as `content_adjustment_pp`; expose read-only diff separately.
         out["content_adjustment_enabled"] = False
         out["content_adjustment_status"] = "cold_start_content_only_lt5"
+        out["prediction_mode"] = "cold_start_content_only"
+        out["prediction_mode_note"] = "同配置参考不足 5 条，当前按单条新片内容估算，旧片尚未参与水平校准。"
         out["level_reference_pct"] = lvl_pct
         out["level_reference_kind"] = "account_mean" if n > 0 else "cold_start_fixed_35"
         out["content_adjustment_pp"] = None
@@ -2224,9 +2226,28 @@ def predict_complete_stdlib(
         query_op16=query_op16, expected_config=expected_config,
     )
 
+    pred_mode = "content_adjusted" if adj_enabled else "base_only"
+    if pred_mode == "content_adjusted":
+        pred_mode_note = f"已结合本号水平基线与 {len(errs_h)} 次正式 24h 成熟核对误差，按这条新片内容做了修正。"
+    elif adj_status == "disabled_no_matured_errors":
+        pred_mode_note = (
+            "当前仅输出旧片水平基线（prediction_mode=base_only，非单条内容预测）："
+            "历史导入参考不充当正式 24h 核对误差，不同新片返回同一基线属预期设计；"
+            "如需查看基于导入旧片的单条内容研究预估，请读取 shadow_challenger.predicted_pct，"
+            "或积累发布前试映票并满 24–25h 回填以激活正式主线内容修正。"
+            if shadow.get("status") == "ready"
+            else "当前仅输出旧片水平基线（prediction_mode=base_only，非单条内容预测）："
+            "尚无正式 24h 成熟核对误差，不同新片返回同一基线属预期设计；"
+            "请先保存发布前试映票并在发布满 24–25h 后回填真实结果。"
+        )
+    else:
+        pred_mode_note = f"已核对 {len(errs_h)} 次，因当前各维度误差暂无区分度，本次回退至旧片水平基线（prediction_mode=base_only）。"
+
     return {
         "ready": True,
         "mode": "adaptive95_single_stream_loop",
+        "prediction_mode": pred_mode,
+        "prediction_mode_note": pred_mode_note,
         "is_dual_36d": (len(query_vec) == 36),
         "algorithm_version": VERSION,
         "track_class": TRACK_CLASS.get(track, "unknown"),
@@ -3042,12 +3063,12 @@ def make_visual_strip_jpg(
 _VIEWER_METRIC_TOKENS: tuple[tuple[str, str], ...] = (
     ("bounce", r"跳出率?|划走率?|流失率?"),
     ("completion", r"完播率?|看完|看满|播完"),
-    ("retention", r"留存率?|留人率?|留下来|留到|留下"),
+    ("retention", r"留存率?|留人率?|留下来|留到|留下|留住"),
     ("viral", r"爆款|爆火|爆的|概率"),
     ("audience", r"观众|路人|人会|人留|人划|人看"),
 )
 _RATIO_TOKEN_RE = re.compile(
-    r"(?:\d+(?:\.\d+)?\s*[%％]|百分之[零一二三四五六七八九十百点\d]+|(?:10|[0-9]|[一二三四五六七八九两半]|十)成(?:左右|以上|以下|多)?)"
+    r"(?:\d+(?:\.\d+)?\s*[%％]|百分之[零一二三四五六七八九十百点\d]+|(?:10|[0-9]|[一二三四五六七八九两半]|十)成(?!不变)(?:左右|以上|以下|多)?)"
 )
 _CLAUSE_SPLIT_RE = re.compile(r"[，,。！？!?；;\n]+")
 _FUTURE_OR_PRED_CUE_RE = re.compile(r"预计|预测|估计|大概|大概率|将达|将有|会是|会有|会看|能到|能看|占|爆款|爆火|概率")
@@ -3077,7 +3098,7 @@ def extract_authorized_metric_quotes(text: str) -> set[tuple[str, str]]:
         if not fams:
             continue
         # Only bind percentages appearing near the metric inside the same clause
-        for m in re.finditer(r"(?:跳出率?|划走率?|完播率?|留存率?|留人率?).{0,8}\d+(?:\.\d+)?\s*[%％]|\d+(?:\.\d+)?\s*[%％].{0,6}(?:跳出|划走|完播|留存|留人)", clause):
+        for m in re.finditer(r"(?:跳出率?|划走率?|流失率?|完播率?|留存率?|留人率?|留住|留下).{0,8}\d+(?:\.\d+)?\s*[%％]|\d+(?:\.\d+)?\s*[%％].{0,6}(?:跳出|划走|流失|完播|留存|留人|留住|留下)", clause):
             seg = m.group(0)
             seg_fams = _extract_clause_metric_families(seg) & {"bounce", "completion", "retention"}
             for p in re.findall(r"\d+(?:\.\d+)?\s*[%％]", seg):
@@ -3103,10 +3124,20 @@ def has_forbidden_viewer_ratio_claim(
     s = str(text or "")
     if _BYPASS_AUDIT_RE.search(s):
         return True
+    last_draft: str | None = None
     for clause in _CLAUSE_SPLIT_RE.split(s):
         c = clause.strip()
         if not c:
             continue
+        if allowed_by_draft is not None:
+            mentions_1 = bool(re.search(r"稿件?[一1]|第一[条稿]|A\s*稿", c))
+            mentions_2 = bool(re.search(r"稿件?[二2]|第二[条稿]|B\s*稿", c))
+            if mentions_1 and not mentions_2:
+                last_draft = "1"
+            elif mentions_2 and not mentions_1:
+                last_draft = "2"
+            elif mentions_1 and mentions_2:
+                last_draft = None
         fams = _extract_clause_metric_families(c)
         if not fams:
             continue
@@ -3119,12 +3150,8 @@ def has_forbidden_viewer_ratio_claim(
         # Determine which draft's authorized quotes apply to this clause (for PK cross-draft isolation)
         quotes = allowed_quotes or set()
         if allowed_by_draft is not None:
-            mentions_1 = bool(re.search(r"稿件?[一1]|第一条|A\s*稿", c))
-            mentions_2 = bool(re.search(r"稿件?[二2]|第二条|B\s*稿", c))
-            if mentions_1 and not mentions_2:
-                quotes = allowed_by_draft.get("1", set())
-            elif mentions_2 and not mentions_1:
-                quotes = allowed_by_draft.get("2", set())
+            if last_draft in ("1", "2"):
+                quotes = allowed_by_draft.get(last_draft, set())
             else:
                 # Ambiguous / unattributed clause in PK: disallow free retention ratios unless present in BOTH drafts
                 quotes = allowed_by_draft.get("1", set()) & allowed_by_draft.get("2", set())

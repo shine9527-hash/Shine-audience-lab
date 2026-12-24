@@ -807,6 +807,8 @@ class TestV110HttpEndToEnd(unittest.TestCase):
                 pred = live_p["prediction"]
                 self.assertFalse(pred["content_adjustment_enabled"])
                 self.assertEqual(pred["content_adjustment_status"], "disabled_no_matured_errors")
+                self.assertEqual(pred["prediction_mode"], "base_only")
+                self.assertIn("base_only", pred["prediction_mode_note"])
                 self.assertEqual(pred["imported_reference_count"], 5)
                 self.assertEqual(pred["official_settled_count"], 0)
                 self.assertEqual(pred["shadow_challenger"]["status"], "ready")
@@ -860,6 +862,83 @@ class TestV110HttpEndToEnd(unittest.TestCase):
             self.assertEqual(pk_dry["protocol_version"], "pk-swapped-v4-decoded-audio")
             self.assertEqual(pk_dry["max_requests"], 2)
             self.assertEqual(pk_dry["outbound_calls"], 0)
+
+    def test_80_imported_refs_explicit_base_only_and_live_shadow_differentiation(self):
+        """Reproduces community 80-imported-refs + 0-official-settled report:
+        official prediction_mode must be explicitly `base_only` (equal to Fixed-Share base),
+        while shadow_challenger produces distinct per-clip content predictions over the 80 refs.
+        """
+        cfg = {
+            "tier": "tier3_flagship",
+            "model_id": "gemini-4-neon",
+            "modality": "native_mp4_audio",
+            "source_has_audio": True,
+        }
+        hist_80 = []
+        for i in range(80):
+            # Vary features cleanly across 80 imported talk clips with genuine signal on dim 0
+            x0 = (i % 10) / 9.0
+            vec = [round(x0 if d == 0 else ((i + d) % 7) / 6.0, 4) for d in range(18)]
+            actual = round(20.0 + 35.0 * x0 + (i % 3) * 1.5, 2)
+            hist_80.append({
+                "op16": f"{i + 1:016x}",
+                "vec": vec,
+                "actual_pct": actual,
+                "source_kind": "imported_history_reference",
+                **cfg,
+            })
+        q_low = [0.05 if d == 0 else 0.5 for d in range(18)]
+        q_high = [0.95 if d == 0 else 0.5 for d in range(18)]
+        est_low = mm_engine.predict_complete_stdlib(
+            hist_80, q_low, track="talk", query_op16="a" * 16, expected_config=cfg
+        )
+        est_high = mm_engine.predict_complete_stdlib(
+            hist_80, q_high, track="talk", query_op16="b" * 16, expected_config=cfg
+        )
+        for est in (est_low, est_high):
+            self.assertEqual(est["prediction_mode"], "base_only")
+            self.assertFalse(est["content_adjustment_enabled"])
+            self.assertEqual(est["content_adjustment_status"], "disabled_no_matured_errors")
+            self.assertEqual(est["imported_reference_count"], 80)
+            self.assertEqual(est["official_settled_count"], 0)
+            self.assertEqual(est["matured_error_steps_used"], 0)
+            self.assertEqual(est["predicted_pct"], round(est["base_pred"], 1))
+            self.assertIn("shadow_challenger.predicted_pct", est["prediction_mode_note"])
+            self.assertEqual(est["shadow_challenger"]["status"], "ready")
+            self.assertEqual(est["shadow_challenger"]["reference_count"], 80)
+        # Official baseline stays identical across queries, while shadow challenger separates low vs high!
+        self.assertEqual(est_low["predicted_pct"], est_high["predicted_pct"])
+        self.assertLess(
+            est_low["shadow_challenger"]["predicted_pct"],
+            est_high["shadow_challenger"]["predicted_pct"],
+        )
+
+        # Also verify cold_start (<5) and content_adjusted (with matured prepublish errors)
+        est_cold = mm_engine.predict_complete_stdlib(
+            hist_80[:3], q_low, track="talk", query_op16="c" * 16, expected_config=cfg
+        )
+        self.assertEqual(est_cold["prediction_mode"], "cold_start_content_only")
+
+        hist_matured = []
+        for i in range(10):
+            x0 = (i % 5) / 4.0
+            vec = [round(x0 if d == 0 else 0.4, 4) for d in range(18)]
+            hist_matured.append({
+                "op16": f"{i + 100:016x}",
+                "vec": vec,
+                "actual_pct": round(22.0 + 30.0 * x0, 2),
+                "source_kind": "prepublish_settled_24h",
+                "expert_abs_errors_18": [1.0 if d == 0 else 18.0 for d in range(18)],
+                "predicted_pct": round(24.0 + 25.0 * x0, 1),
+                "base_pred": 35.0,
+                "abs_err_pp": 3.0,
+                **cfg,
+            })
+        est_adj = mm_engine.predict_complete_stdlib(
+            hist_matured, q_high, track="talk", query_op16="d" * 16, expected_config=cfg
+        )
+        self.assertEqual(est_adj["prediction_mode"], "content_adjusted")
+        self.assertTrue(est_adj["content_adjustment_enabled"])
 
 
 if __name__ == "__main__":

@@ -1519,6 +1519,12 @@ def handle(h, route: str, n: int, get):
                         est_t1 = {
                             "ready": (n_s >= 5),
                             "mode": "tier1_local_history_mean" if n_s >= 5 else "tier1_cold_start_constant35",
+                            "prediction_mode": "base_only",
+                            "prediction_mode_note": (
+                                "本机免费档仅按历史水平基线估算（prediction_mode=base_only），未分析单条新片内容。"
+                                if n_s >= 5
+                                else "本机免费档同类参考不足 5 条，固定返回 35.0% 起点基线（prediction_mode=base_only）。"
+                            ),
                             "loop_learning_state": "activated_warming" if n_s >= 5 else "cold_start",
                             "algorithm_version": mm_engine.VERSION,
                             "track_class": mm_engine.TRACK_CLASS.get(trk, "unknown"),

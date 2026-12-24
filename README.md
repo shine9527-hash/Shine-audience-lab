@@ -104,9 +104,9 @@ Workflow detail: [skills/script-precheck/SKILL.md](skills/script-precheck/SKILL.
 2. **Before publishing** — Opening PK on the first 2s / 5s, or Single-Clip Preview with optional 2–5s continuity diagnosis.
 3. **After publishing** — At 24–25h, log the real 2s swipe-away rate (optional 5s completion %) so the next judgment can use your own account history.
 
-Imported past videos are reference only. They do not inflate official prediction scores. When a new clip is checked against the same settled batch, the UI reports how many of those N clips landed closer to the real result than your historical average, and by how many percentage points.
+Imported past videos are reference only (`imported_history_reference`) and never masquerade as official 24h prediction errors. Every single-clip API response exposes explicit `prediction_mode` (`cold_start_content_only` / `base_only` / `content_adjusted`) and `prediction_mode_note`: when you have imported past clips (even 50–80+) but `0` official 24–25h settled pre-publish tickets, official `predicted_pct` intentionally stays on the `Fixed-Share` level baseline (`prediction_mode="base_only"`, `content_adjustment_enabled=false`, `content_adjustment_status="disabled_no_matured_errors"`), so different clips return the same baseline by design.
 
-A research-only joint-ridge shadow estimate (`causal_joint_ridge_stdlib`) can run on the same eligible history with **zero extra cloud requests**. It is shown as a folded research comparison and does not replace the official forecast.
+Meanwhile, a zero-extra-cost joint-ridge shadow challenger (`shadow_challenger.predicted_pct`, `causal_joint_ridge_stdlib`) immediately computes per-clip content estimates over all eligible imported references without replacing the official forecast — and auto-expands in the UI whenever `prediction_mode="base_only"`. Once real pre-publish tickets settle in the `[24.0, 25.0]` hour window, official content adjustment activates (`content_adjusted`) and reconciles official, baseline, mean, and shadow estimates over the exact same settled batch.
 
 ---
 

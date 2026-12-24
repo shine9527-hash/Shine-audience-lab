@@ -8810,17 +8810,18 @@ function mountShineStudio(auth) {
       const adjOff=p.content_adjustment_enabled===false,adjOn=p.content_adjustment_enabled===true;
       const adjStatus=String(p.content_adjustment_status||''),levelKind=String(p.level_reference_kind||'');
       const adjDelta=(typeof p.content_adjustment_pp==='number'&&Number.isFinite(p.content_adjustment_pp))?p.content_adjustment_pp:null;
-      const primaryTitle=local?'2 秒跳出参考值':(!local&&n>=5&&adjOff?(levelKind==='dynamic_fixed_share'?'你这类旧片的近期参考':'你这类旧片，前两秒平均有多少人划走'):'预计 2 秒跳出率');
+      const predMode=String(p.prediction_mode||(local?'base_only':n<5?'cold_start_content_only':adjOn?'content_adjusted':'base_only'));
+      const primaryTitle=local?'2 秒跳出基线参考（未看新片）':(!local&&n>=5&&adjOff?(levelKind==='dynamic_fixed_share'?'你这类旧片的近期基线（非单条内容预测）':'你这类旧片，前两秒平均有多少人划走（仅基线）'):'预计 2 秒跳出率');
       const stats=node('div','','stats'),value=node('div',primaryTitle),info=node('div');
       value.append(node('b',Number(p.predicted_pct).toFixed(1)+'%'));
-      const adjLine=local?'仅作历史参照 · 未启用内容修正':
+      const adjLine=local?'仅作历史参照（base_only）· 未分析新片':
         !hasAdjMeta?'状态未知（旧版封存票，保留原预估值）':
         n<5?'按这条新片估算，旧片还没参与校正':
-        adjStatus==='disabled_zero_strength'?'已核对 '+l+' 次，本次未调整':
-        adjOff?'内容修正：尚未启用（已用 0 次误差校正）':
+        adjStatus==='disabled_zero_strength'?'已核对 '+l+' 次，本次未调整（base_only）':
+        adjOff?'内容修正：尚未启用（仅基线 base_only · 正式误差 0 次）':
         adjStatus==='active_zero_delta'?'内容修正：已启用（已用 '+l+' 次误差校正 · 本次修正 0.0 点）':
         adjOn&&adjDelta!==null?'内容修正：已启用（已用 '+l+' 次误差校正 · '+(adjDelta>=0?'+':'')+adjDelta.toFixed(1)+' 点）':
-        '已用 '+l+' 次误差校正';
+        '模式：'+predMode+' · 已用 '+l+' 次误差校正';
       info.append(node('strong',(n>=5?'本次参考 ':'匹配到 ')+n+' 条'),node('div','导入旧片 '+imp+' 条 · 正式核对 '+settled+' 条'),node('div',adjLine));
       const mean=p.controls?.mean;
       stats.append(value);
@@ -8834,15 +8835,16 @@ function mountShineStudio(auth) {
       const text=local?(n<5?'同类记录还不足 5 条，35% 是固定起点。':'按历史跳出率估算，未分析新片内容。'):
         !hasAdjMeta?'这是一条旧版封存试映票，保留原预估值与参考数；新版状态字段当时未记录。':
         n<5?'按这条新片估算，旧片还没参与校正'+(Number.isFinite(p.diff_from_level_reference_pp)?'（与当前 '+n+' 条旧片均值相差 '+(p.diff_from_level_reference_pp>=0?'+':'')+p.diff_from_level_reference_pp.toFixed(1)+' 点，仅对照）':'')+'。再积累 '+(5-n)+' 条同方式的匹配记录，才会接入旧片水平参考。':
-        adjStatus==='disabled_zero_strength'?'已核对 '+l+' 次，因各维度误差暂时无区分度，本次未对旧片水平做内容调整。继续核对后续新片即可区分有效维度。':
-        adjOff?'当前仅显示旧片水平参考，单条内容修正尚未启用（换不同新片时参考值不变属正常）。发前保存这次判断，发布满 24 小时回来填真实结果，看它有没有猜得更准。':
+        adjStatus==='disabled_zero_strength'?'已核对 '+l+' 次，因各维度误差暂时无区分度，本次未对旧片水平做内容调整（prediction_mode=base_only）。继续核对后续新片即可区分有效维度。':
+        adjOff?'当前仅为旧片水平基线（prediction_mode=base_only，非单条内容预测；换不同新片时基线不变属防作弊预期设计）。导入旧片仅作基线与下方「联合回归旁路参考」；发前保存试映票并在发布满 24–25 小时回来填真实结果，才会激活正式主线内容修正。':
         adjStatus==='active_zero_delta'?'已启用内容修正（已用 '+l+' 次正式核对误差），这条新片的内容修正幅度刚好约 0.0 个百分点。':
         '已结合本号旧片水平与 '+l+' 次正式核对误差，按这条新片内容做了修正。';
       box.append(stats,node('p',text,'hint'));
       if(!local&&p.shadow_challenger?.status==='ready'&&Number.isFinite(p.shadow_challenger.predicted_pct)){
         const sc=p.shadow_challenger,sd=Number(sc.delta_from_level_pp||0),det=node('details');
-        det.append(node('summary','研究对照 · 联合回归旁路参考：'+Number(sc.predicted_pct).toFixed(1)+'%（默认不改正式预估）'));
-        det.append(node('p','同批复用 '+sc.reference_count+' 条同配置历史（含导入旧片），不增加任何云端请求。相对旧片水平 '+(sd>=0?'+':'')+sd.toFixed(1)+' 点；发布满 24 小时回填后会在「我的观众」同批对账，当前不影响上方正式预估。','hint'));
+        if(adjOff)det.open=true;
+        det.append(node('summary','研究对照 · 联合回归旁路内容预估（复用 '+sc.reference_count+' 条旧片）：'+Number(sc.predicted_pct).toFixed(1)+'%（默认不改正式主线）'));
+        det.append(node('p','同批复用 '+sc.reference_count+' 条同配置历史（含导入旧片），不增加任何云端请求。相对旧片基线 '+(sd>=0?'+':'')+sd.toFixed(1)+' 点；发布满 24–25 小时回填后会在「我的观众」同批对账，当前不影响上方正式主线。','hint'));
         box.append(det);
       }
       listSources(box,p.reference_snapshot);
