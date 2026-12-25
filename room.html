@@ -9001,6 +9001,16 @@ function mountShineStudio(auth) {
         adjStatus==='active_zero_delta'?'已启用内容修正（已用 '+l+' 次正式核对误差），这条新片的内容修正幅度刚好约 0.0 个百分点。':
         '已结合本号旧片水平与 '+l+' 次正式核对误差，按这条新片内容做了修正。';
       box.append(stats,node('p',text,'hint'));
+      if(!local&&p.shortboard_alert_2s?.active){
+        const sb=p.shortboard_alert_2s,isCrit=sb.tier==='critical';
+        const sbBox=node('div','','note');
+        sbBox.style.cssText='margin:8px 0 10px;padding:10px 12px;border-radius:8px;border-left:3px solid '+(isCrit?'#ef4444':'#f59e0b')+';background:'+(isCrit?'rgba(239,68,68,.12)':'rgba(245,158,11,.10)')+';';
+        const sbTitle=node('strong',(isCrit?'🔴 ':'🟡 ')+(sb.headline||'前 2 秒短板预警'));
+        sbTitle.style.cssText='display:block;margin-bottom:4px;color:'+(isCrit?'#fca5a5':'#fcd34d')+';';
+        sbBox.append(sbTitle);
+        if(sb.message)sbBox.append(node('p',sb.message,'hint'));
+        box.append(sbBox);
+      }
       if(!local&&adjOff&&p.shadow_challenger?.status==='ready'&&one?.file){
         const swBtn=btn('用已缓存特征切到「历史旧片内容建模」查看（0 额外 API 费用）',()=>{
           run(async()=>{

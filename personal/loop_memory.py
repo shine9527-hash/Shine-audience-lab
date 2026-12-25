@@ -195,6 +195,7 @@ def load_settled_mm_history(
     dim: int = 18,
     exclude_opening: str | None = None,
     include_imported_refs: bool = True,
+    provenance: str = "server_sealed",
 ) -> list[dict]:
     """Load strictly same-config (account_scope, track, tier, model_id, modality, source_has_audio, EXACT bank_sha)
     reference memory rows (Codex R98 P0 + R102 history-reference bridge!).
@@ -213,7 +214,7 @@ def load_settled_mm_history(
     for r in led["records"]:
         if r.get("account_scope") != scope or r.get("track") != trk:
             continue
-        if r.get("provenance") != "server_sealed" or r.get("is_experimental"):
+        if r.get("provenance") != provenance or r.get("is_experimental"):
             continue
         if r.get("status") != "settled" or r.get("maturity") != "settled_24h" or not _explicit_mature(r):
             continue
@@ -409,7 +410,7 @@ def import_history_references(
             skipped_dup += 1
             continue
         existing_ops.add(op)
-        aud_obs_item = aud and t_str == "tier3_flagship" and mod_str == "native_video_audio_2s"
+        aud_obs_item = aud and t_str in ("tier3_flagship", "tier3_agent_native") and mod_str == "native_video_audio_2s"
         card_sum = mm_engine.sanitize_card_summary(it.get("card_summary"), audio_observed=aud_obs_item)
         ref_id = "ref_" + _canonical_sha([scope, trk, t_str, m_str, mod_str, aud, _encode_opt_bank(b_norm), op])[:16]
         led["imported_references"].append({
@@ -490,7 +491,7 @@ def record_prepublish(
     pred = round(float(predicted_pct), 2)
     if not (math.isfinite(pred) and 0.0 <= pred <= 100.0):
         raise ValueError("预测跳出率必须在 0 到 100 之间。")
-    if provenance not in ("server_sealed", "client_sandbox_unverified", "manual_replay_unverified"):
+    if provenance not in ("server_sealed", "agent_native_sealed", "client_sandbox_unverified", "manual_replay_unverified"):
         raise ValueError("票据来源 provenance 字段非法。")
 
     scope = str(account_scope or "default").strip()

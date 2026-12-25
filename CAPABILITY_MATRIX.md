@@ -1,7 +1,9 @@
-# v1.7 创作者版能力边界
+# v1.8 创作者版能力边界
 
 | 操作 | 实际用到的信息 | 如何理解结果 |
 | --- | --- | --- |
+| Agent-Native 本地多模态桥接（`v1.8.0` · `agent_bridge.py` + `skills/agent-native-loop/SKILL.md`） | 本机 FFmpeg 物理截断 `<2.000s / <5.000s` 无元数据含声切片（同源 `opening_sha16` 指纹），交由创作者已订阅的多模态 Coding Agent（0 记忆独立上下文）返回结构化 JSON，再送入本机标准库引擎；**0 额外 REST API 请求** | 支持原生有声 `0–2s` 短板预警与冷启/历史估值、`2–5s` 续看诊断、正反换序 `0–5s` PK 合并、0 费用改镜指令单与 `24–25h` CLI 结账；票据严格标记 `provenance=agent_native_sealed`、`tier=tier3_agent_native`，与网页端 `server_sealed` REST API 正式票完全分账隔离，互不混用 |
+| 0–2s 木桶短板预警与去画风偏置冷启（`v1.8.0`） | 基于已有 18 维体验特征本机计算 `assess_2s_shortboard_risk`（0 额外云端请求）；冷启公式屏蔽纯露脸/活泼度/暗调等画风偏置，保留通用停看与可读性维度 | 防止暗沉密字、画面静态拖沓、低留人等高危硬伤被等权平均掩盖，在 `room.html` 主估值下方醒目展示红/黄横幅并联动改镜指令单；`n<5` 冷启如实披露短板上调点数，`n>=5` 历史校准态 `uplift=0` 且明示未叠加冷启加点 |
 | [shinefun.xyz 中英双语 10 秒零安装浏览器脚本沙盒](https://shinefun.xyz/#live-sandbox)（`v1.6.0` 新增 / `v1.7.0` 升级中英双语） | 仅在浏览器本机运行用户粘贴的 `0–5s` 中文或英文口播开头纯文本（自动按中文约 5.5 字/秒或英文约 2.8 词/秒切分）；**0 安装、0 API Key、0 视频或文本上传**，支持 `中 / EN` 一键切换与 `?lang=en` / `?lang=zh` 直达链接 | 即时输出 `0–2s / 2–5s` 节奏切分、4 项防自嗨与合规初筛，并一键复制对应语言的完整双视角审稿提示词。属纯静态开拍前启发式体检与提示词生成，不调用付费模型、不预测爆款概率、不写入任何本机 SQLite 账本 |
 | 创作者优先留人因子雷达与 `🔬 Lab Proof` 本地因果回测（`v1.5–v1.6`） | 本机 SQLite 中同账号、同配置、同音轨状态的历史样本，按真实发布时间严格排序调用 `POST /personal/loop/backtest`（`run_causal_backtest_stdlib`），**0 额外云端 API 请求** | 主视图优先用大白话展示标准化 18 维 Ridge Top-3 留人助推 / 劝退风险因子与 `Fixed-Share` 近 5 条水位漂移警报；4 种方法（`account_mean` / `fixed_share` / `joint_ridge` / `joint_ridge_on_mean`）的严格时间滚动前向消融表（`MAE / ±5pp / Pairwise`）收纳在折叠抽屉 **`🔬 Lab Proof`** 中。**边界声明**：Ridge 因子权重仅是同号历史中的相关性改片假设，不构成因果证明；纯视觉或无声队列严格屏蔽音频维度，绝不编造听觉结论；回测结果不改写 24h 官方账本 |
 | AI 局部改镜指令卡（`v1.5–v1.6`） | 复用已有 `0–2s` 单条试映、`2–5s` 续看诊断或脚本试映的结构化结果，由 `build_shot_revision_brief_stdlib` 在本机直接生成，**0 额外云端 API 请求** | 一键复制四段式局部改镜 Prompt（**MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY**），适配 LibTV、可灵（Kling）、即梦（Jimeng）、Veo、Sora，避免整镜重抽洗掉原本有效细节。属确定性模板组装与改镜辅助，不承诺单次生成必过，改后成片建议回到开头 PK / 单条试映（闭环第 2 步）复验 |

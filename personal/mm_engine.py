@@ -77,6 +77,32 @@ RISK_SIGNS_18D = {
     "q_warm_face_life": -0.6,
 }
 
+# Format-agnostic cold-start weights (DF-004): zero out pure style/face-presence features
+# (`q_warm_face_life`, `q_high_energy_lively`, `q_cinematic_moody_calm`, `q_direct_speech_or_sing`)
+# during zero-history cold start so faceless UI/chart/animation clips are neither penalized for lacking
+# a human face nor falsely rewarded when dense unreadable text looks "calm" or "speech-like".
+# All 18 dimensions remain intact in `vec` for same-account MM-RAP nearest-neighbor similarity once n>=5.
+COLD_START_RISK_WEIGHTS_18D = {
+    "q_ad_preach_tone": +1.1,
+    "q_audio_pleasant_sync": -0.6,
+    "q_awkward_mismatch": +1.2,
+    "q_cinematic_moody_calm": 0.0,
+    "q_clear_topic_1s": -1.5,
+    "q_dark_clutter_hard_read": +1.6,
+    "q_direct_speech_or_sing": 0.0,
+    "q_familiar_traditional_tpl": +0.4,
+    "q_high_energy_lively": 0.0,
+    "q_holistic_stay": -2.0,
+    "q_humor_or_contrast": -0.7,
+    "q_leave_risk": +2.0,
+    "q_letterbox_or_minimal_dark": +0.3,
+    "q_momentum_shift": -0.8,
+    "q_next_sec_pull": -1.4,
+    "q_static_slow_drag": +1.4,
+    "q_visual_pop_focus": -1.2,
+    "q_warm_face_life": 0.0,
+}
+
 # Coarse content-form class isolation: animation NEVER inherits live-human cross-author priors!
 TRACK_CLASS = {
     "talk": "live_human",
@@ -505,17 +531,112 @@ def validate_vector(vec, *, scale: str = "norm_0_1") -> list[float]:
     return [_check_finite_number(v, f"vec[{i}]", lo, hi) / div for i, v in enumerate(vec)]
 
 
+def assess_2s_shortboard_risk(v18: list[float], *, cold_start_applied: bool = True) -> dict:
+    """Zero-extra-API-cost 0-2s weakest-link (barrel-effect) shortboard detector (DF-004).
+
+    Prevents lethal mobile 0-2s flaws (unreadable dark clutter, dead-static drag, very low stay,
+    high swipe impulse, unclear 1s topic) from being washed out by equal-weight linear averaging.
+    When `cold_start_applied=False` (i.e. n >= 5 calibrated / history_trained mode), reports the
+    shortboard alert truthfully WITHOUT claiming an uplift was added to the calibrated prediction.
+    """
+    if not isinstance(v18, list) or len(v18) < 18:
+        return {
+            "schema": "shine-2s-shortboard-v1",
+            "active": False,
+            "tier": "clear",
+            "tone": "green",
+            "capped_by_shortboard": False,
+            "cold_start_uplift_applied": False,
+            "flag_count": 0,
+            "critical_count": 0,
+            "shortboard_uplift_pp": 0.0,
+            "flags": [],
+            "headline": "前 2 秒未命中高危短板。",
+            "message": "",
+        }
+    kv = {k: float(val) for k, val in zip(UNIVERSAL_18D_KEYS, v18[:18])}
+    rules = (
+        ("dark_clutter_hard_read", "q_dark_clutter_hard_read", ">=", 0.75, 3.5, True, "暗沉密字难读"),
+        ("low_holistic_stay", "q_holistic_stay", "<=", 0.40, 3.5, True, "前 2 秒整体留人偏弱"),
+        ("high_leave_risk", "q_leave_risk", ">=", 0.80, 3.0, True, "路人划走冲动偏高"),
+        ("unclear_topic_1s", "q_clear_topic_1s", "<=", 0.40, 3.0, True, "第 1 秒主题不够清楚"),
+        ("awkward_mismatch", "q_awkward_mismatch", ">=", 0.75, 2.5, True, "声画或内容明显违和"),
+        ("static_slow_drag", "q_static_slow_drag", ">=", 0.80, 2.2, False, "前 2 秒画面静态偏慢"),
+        ("weak_visual_focus", "q_visual_pop_focus", "<=", 0.40, 2.0, False, "手机小屏视觉焦点偏弱"),
+        ("heavy_ad_preach", "q_ad_preach_tone", ">=", 0.80, 2.5, False, "前 2 秒硬广/说教感偏重"),
+    )
+    flags: list[dict] = []
+    for code, dim_key, op, thr, uplift_w, is_crit, label in rules:
+        val = kv.get(dim_key, 0.5)
+        hit = (val >= thr) if op == ">=" else (val <= thr)
+        if hit:
+            flags.append({
+                "code": code,
+                "dim": dim_key,
+                "score_10": round(val * 10.0, 1),
+                "critical": is_crit,
+                "uplift_pp": uplift_w,
+                "label": label,
+            })
+    flag_count = len(flags)
+    critical_count = sum(1 for f in flags if f["critical"])
+    labels_txt = " / ".join(f["label"] for f in flags)
+    if critical_count >= 2 or (critical_count >= 1 and flag_count >= 3):
+        raw_uplift = round(min(13.0, sum(f["uplift_pp"] for f in flags)), 1)
+        uplift = raw_uplift if cold_start_applied else 0.0
+        tier, tone, capped = "critical", "red", True
+        headline = f"前 2 秒命中 {flag_count} 项高危短板：{labels_txt}"
+        message = (
+            f"检测到致命木桶短板（{labels_txt}），0–2 秒冷启估值已按短板规则上调 +{uplift:.1f} 点，建议先放大焦点、删密字提速再发。"
+            if cold_start_applied
+            else f"检测到致命木桶短板（{labels_txt}）；当前主估值由本号历史校准给出（未叠加冷启加点），但该 0–2 秒短板仍建议优先修改后再发。"
+        )
+    elif flag_count >= 1:
+        raw_uplift = round(min(4.5, 0.6 * sum(f["uplift_pp"] for f in flags)), 1)
+        uplift = raw_uplift if cold_start_applied else 0.0
+        tier, tone, capped = "warn", "yellow", False
+        headline = f"前 2 秒发现 {flag_count} 项视觉/节奏短板：{labels_txt}"
+        message = (
+            f"前 2 秒存在局部短板（{labels_txt}），冷启估值已温和上调 +{uplift:.1f} 点，手机小屏抓眼度仍有提升空间。"
+            if cold_start_applied
+            else f"前 2 秒存在局部短板（{labels_txt}）；当前主估值由本号历史校准给出（未叠加冷启加点），手机小屏抓眼度仍有提升空间。"
+        )
+    else:
+        uplift = 0.0
+        tier, tone, capped = "clear", "green", False
+        headline = "前 2 秒未命中高危短板。"
+        message = ""
+    return {
+        "schema": "shine-2s-shortboard-v1",
+        "active": flag_count > 0,
+        "tier": tier,
+        "tone": tone,
+        "capped_by_shortboard": capped,
+        "cold_start_uplift_applied": bool(cold_start_applied and uplift > 0.0),
+        "flag_count": flag_count,
+        "critical_count": critical_count,
+        "shortboard_uplift_pp": uplift,
+        "flags": flags,
+        "headline": headline,
+        "message": message,
+    }
+
+
 def zero_history_multimodal_estimate(v18: list[float]) -> float:
     num = 0.0
     den = 0.0
     for k, val in zip(UNIVERSAL_18D_KEYS, v18[:18]):
-        sg = RISK_SIGNS_18D[k]
+        sg = COLD_START_RISK_WEIGHTS_18D.get(k, 0.0)
+        if abs(sg) <= 1e-9:
+            continue
         risk_v = val if sg > 0 else (1.0 - val)
         w = abs(sg)
         num += w * risk_v
         den += w
     risk01 = num / max(den, 1e-8)
-    return round(max(5.0, min(90.0, 20.0 + 40.0 * risk01)), 1)
+    sb = assess_2s_shortboard_risk(v18)
+    base_est = 18.0 + 40.0 * risk01 + float(sb.get("shortboard_uplift_pp") or 0.0)
+    return round(max(5.0, min(90.0, base_est)), 1)
 
 
 def mm_rap_predict(
@@ -2136,6 +2257,7 @@ def predict_complete_stdlib(
         out["algorithm_version"] = VERSION
         out["top_neighbors"] = find_top_similar_references_stdlib(clean, query_vec, top_k=2, now_ts=clock_ts)
         out["regime_drift_warning"] = compute_ood_drift_stdlib(clean, query_vec)
+        out["shortboard_alert_2s"] = assess_2s_shortboard_risk(query_vec)
         out["level_base_info"] = fs_lt5
         lvl_pct = round(float(fs_lt5["base_pred"]), 2) if n > 0 else None
         out["reference_count"] = n
@@ -2329,6 +2451,7 @@ def predict_complete_stdlib(
             "conformal_80": ht_ci80,
             "top_neighbors": top_nb,
             "regime_drift_warning": ood_warn,
+            "shortboard_alert_2s": assess_2s_shortboard_risk(query_vec, cold_start_applied=False),
             "shadow_challenger": shadow,
             "expert_raw_18_internal": [round(float(v), 6) for v in raw_shifted],
             "controls": {
@@ -2397,6 +2520,7 @@ def predict_complete_stdlib(
         "conformal_80": ci80,
         "top_neighbors": top_nb,
         "regime_drift_warning": ood_warn,
+        "shortboard_alert_2s": assess_2s_shortboard_risk(query_vec, cold_start_applied=False),
         "shadow_challenger": shadow,
         "expert_raw_18_internal": [round(float(v), 6) for v in raw_shifted],
         "controls": {
@@ -3481,14 +3605,18 @@ def call_pk_5s_swapped_pair(
         else:
             mnote = "两条候选均为前 5.0 秒 10 格关键帧拼图（上排 0–2.5 秒，下排 2.5–5.0 秒；仅画面与字幕，不含原声，严禁编造声音或 5 秒后内容）。"
         prompt = (
-            f"你是抖音公域前 5 秒选片盲测裁判，请站在「刚下班刷手机、对卖课和广告高度防备的疲惫陌生路人」视角判断。{mnote}{gepa_block}\n"
+            f"你是抖音公域前 5 秒选片盲测裁判，请站在「正常刷信息流的真实陌生路人」视角判断。{mnote}{gepa_block}\n"
             "请同时比较两条候选的「0–2 秒停看」与「2–5 秒续看」，判断哪一条 5 秒完播率更高、更能让陌生路人留到第 6 秒：\n"
-            "1. 0–2 秒严防黑金科技模板/发布会精致偏置，严扣承诺教你火、吹战绩、推工具的防卖课警报税。\n"
-            "2. 2–5 秒严查「同指标兑现」：谁顺着前 2 秒同一指标直接揭晓/反转（而不是跨指标硬跳或提前切工具推销），谁更稳！\n"
-            "给出 p_first_better（0.0 到 1.0，>0.5 表示第一条前 5 秒更留人，<0.5 表示第二条更留人），以及两条各自的 0–2s 防卖课警报度（0–10，越高越像广告）和 2–5s 同指标兑现度（0–10）。\n"
-            '请只输出严格 JSON：{"p_first_better": 0.55, "diff_reason": "55字内核心胜负差异（说清0-2s防备感或2-5s兑现差距）", '
+            "1. 0–2 秒先看「手机小屏一眼可读性与真实停看钩子」：谁的主体清楚、1 秒看懂在演/验什么、让人真想知道下一秒？\n"
+            "   - 严扣【视觉劝退硬伤】：满屏暗沉、密密麻麻看不清小字、静止拖沓，路人 1 秒就划走；\n"
+            "   - 精准区分【空口卖课/硬广 vs 真实实验/界面演示】：真正要严扣防备税（ad_alarm）的是空口承诺教你涨粉赚钱、浮夸晒战绩或直接推销买课买货；"
+            "不要因为画风偏深色/科技感或展示一个真实测试/实验演示界面，就误判成卖课广告！\n"
+            "2. 2–5 秒严查「具体实证兑现 vs 空喊概念黑话」：谁顺着前 2 秒抛出的问题给出了看得见的画面证据、真实验推进、直观对比或同指标落地，谁就更稳；\n"
+            "   - 严扣【空概念/黑话断崖】：2–5 秒只给抽象标签、空泛结论或堆砌行业黑话，却拿不出具体画面对比、实测步骤或真实证据，或硬跳无关话题/提前切硬广推销的，必须重扣 payoff！\n"
+            "请先分别写清两条前 5 秒的体感与评分，再综合给出胜负概率 p_first_better（0.0 到 1.0，>0.5 表示第一条前 5 秒更留人，<0.5 表示第二条更留人，必须与你给的两条 ad_alarm / payoff_2_5s 及短板判断保持一致，严禁偏袒排在第一条的视频）。\n"
+            '请严格按以下字段顺序输出纯 JSON：{"first_summary": "45字内第一条前5秒观众体感与隐患", "second_summary": "45字内第二条前5秒观众体感与隐患", '
             '"first_ad_alarm": 5, "second_ad_alarm": 5, "first_payoff_2_5s": 7, "second_payoff_2_5s": 6, '
-            '"first_summary": "45字内第一条前5秒观众体感与隐患", "second_summary": "45字内第二条前5秒观众体感与隐患", '
+            '"diff_reason": "55字内核心胜负差异（说清0-2s可读性/真实钩子或2-5s实证兑现差距）", "p_first_better": 0.55, '
             '"first_edit_tip": "35字内第一条只改一处", "second_edit_tip": "35字内第二条只改一处"}'
         )
         if provider == "gemini":
@@ -3523,7 +3651,6 @@ def call_pk_5s_swapped_pair(
             payload = {
                 "model": model,
                 "temperature": 0.15,
-                "max_tokens": 1200,
                 "messages": [{
                     "role": "user",
                     "content": [
@@ -3536,7 +3663,9 @@ def call_pk_5s_swapped_pair(
                 }],
             }
             if "doubao-seed-2-" in model:
-                payload["reasoning_effort"] = "minimal"
+                payload["reasoning_effort"] = "low"
+            else:
+                payload["max_tokens"] = 1600
             if attempt_counter is not None:
                 attempt_counter[0] += 1
             res = _http_post_json(url, payload, {"Authorization": f"Bearer {api_key.strip()}"}, timeout=timeout)
@@ -3893,6 +4022,7 @@ def build_shot_revision_brief_stdlib(
     audience_card: dict | None = None,
     five_sec_card: dict | None = None,
     script_review: dict | None = None,
+    shortboard_alert: dict | None = None,
     source_has_audio: bool = False,
     audio_observed: bool = False,
     predicted_pct: float | None = None,
@@ -3919,6 +4049,11 @@ def build_shot_revision_brief_stdlib(
     ac = audience_card if isinstance(audience_card, dict) else {}
     fc = five_sec_card if isinstance(five_sec_card, dict) else {}
     sr = script_review if isinstance(script_review, dict) else {}
+    sb = shortboard_alert if isinstance(shortboard_alert, dict) else {}
+
+    if sb.get("active") and sb.get("headline"):
+        sb_tag = "高危短板必改" if sb.get("tier") == "critical" else "0–2s 短板提醒"
+        only_change.append(f"[{sb_tag}] {sb['headline']}")
 
     if ac:
         windows.append("0–2s")

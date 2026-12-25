@@ -1924,6 +1924,7 @@ def handle(h, route: str, n: int, get):
                         reused_brief = (
                             mm_engine.build_shot_revision_brief_stdlib(
                                 audience_card=reused_card,
+                                shortboard_alert=est_ht.get("shortboard_alert_2s"),
                                 source_has_audio=bool(cached_ht_src.get("source_has_audio", src_has_aud)),
                                 audio_observed=bool(cached_ht_src.get("includes_audio")),
                                 predicted_pct=est_ht.get("predicted_pct"),
@@ -2005,6 +2006,7 @@ def handle(h, route: str, n: int, get):
                         reused_brief = (
                             mm_engine.build_shot_revision_brief_stdlib(
                                 audience_card=reused_card,
+                                shortboard_alert=snap.get("shortboard_alert_2s"),
                                 source_has_audio=bool(existing.get("source_has_audio")),
                                 audio_observed=bool(existing.get("includes_audio")),
                                 predicted_pct=snap.get("predicted_pct"),
@@ -2193,6 +2195,7 @@ def handle(h, route: str, n: int, get):
                 live_brief = (
                     mm_engine.build_shot_revision_brief_stdlib(
                         audience_card=live_card,
+                        shortboard_alert=est.get("shortboard_alert_2s"),
                         source_has_audio=bool(cloud["source_has_audio"]),
                         audio_observed=bool(cloud["includes_audio"]),
                         predicted_pct=est.get("predicted_pct"),
