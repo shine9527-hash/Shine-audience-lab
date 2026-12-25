@@ -4,7 +4,7 @@
 
 **Stop playing the traffic lottery with AI video tools. Turn 0–5s audience reaction into a measurable, self-calibrating pre-publish loop.**
 
-[![v1.8.0](https://img.shields.io/badge/release-v1.8.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v1.9.0](https://img.shields.io/badge/release-v1.9.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![Zero Python Deps](https://img.shields.io/badge/Python%20deps-Zero%20pip%20install-2ea44f?style=flat-square)](#quick-start)
 [![10s Live Sandbox: shinefun.xyz](https://img.shields.io/badge/10s%20Live%20Sandbox-shinefun.xyz%20(EN%2F%E4%B8%AD)-0A66C2?style=flat-square)](https://shinefun.xyz/?lang=en#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
@@ -71,7 +71,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite
 Then open **[http://127.0.0.1:8800/](http://127.0.0.1:8800/)** (loopback only — do not expose to the public internet).
 - **Windows ZIP shortcut:** Extract the [latest release ZIP](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) and double-click **`启动新版.cmd`** (Windows launcher; keep the terminal window open). Opening `room.html` directly only loads the legacy offline demo.
 - **Full setup & key notes:** [AI_SETUP.md](AI_SETUP.md)
-- **Zero-API-Key Agent-Native Mode (`v1.8.0`):** Running a multimodal Coding Agent (Antigravity Gemini, Claude Code, Codex)? Use `agent_bridge.py` + [skills/agent-native-loop/SKILL.md](skills/agent-native-loop/SKILL.md) to run strict `<2s / <5s` native video+audio diagnosis, swapped-order PK, shot-revision briefs, and isolated `agent_native_sealed` 24h loop calibration with **zero extra REST API keys**.
+- **Zero-API-Key Agent-Native Mode & Fast+Slow Dual-Brain X-Ray (`v1.8.0–v1.9.0`):** Running a multimodal Coding Agent (Antigravity Gemini, Claude Code, Codex)? Use `agent_bridge.py` + [skills/agent-native-loop/SKILL.md](skills/agent-native-loop/SKILL.md) to combine **Slow Brain** (0-extra-API-key native video+audio diagnosis, swapped PK, shot-revision briefs, and `agent_native_sealed` 24h loop) with optional **Fast Brain** (`xray-jev`: pure-stdlib `gemini-decision-1` causal retention X-Ray + `dual-brain` AND gate to catch both visual-drag collapses and early-pitch traps).
 
 <details>
 <summary>Option 2: One-prompt setup for a local AI coding or desktop agent</summary>

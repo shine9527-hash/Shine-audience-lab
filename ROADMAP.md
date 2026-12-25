@@ -3,13 +3,15 @@
 > Shine · AI Audience Lab follows strict scope pooling: **Patches (`x.y.z`)** fix bugs, friction, and deployment mismatches; **Minors (`x.Y.0`)** ship 1–2 verifiable capabilities at a time; **Major / Architecture items** live in this backlog until scoped and validated.
 >
 > **中文速览**：本仓库采用严格的需求分池机制——**Patch（补丁）** 修卡点与链接错位；**Minor（小版本）** 每次只打穿 1–2 个可验收能力；**中长期大架构** 统一沉淀在本路线图排期：
-> - **已落地基线（`v1.8.0`）**：`agent_bridge.py` Agent-Native 本地多模态桥接（0 额外 API Key 驱动原生有声 `<2s/<5s` 闭环与 `agent_native_sealed` 独立分账）、0–2s 木桶短板预警与去画风偏置冷启、0–5s 换序 PK 反偏置校准、`https://shinefun.xyz` 中英双语官网与 10 秒零安装脚本沙盒、四入口统一时序、0 额外费用 AI 局部改镜指令卡、创作者优先 Top-3 留人雷达与小样本 80% 保形区间。
-> - **近期打磨（`v1.8.x`）**：浏览器端零上传 `0–5s` 抽帧裁剪（`FFmpeg.wasm`）、结构化 `ShotEditIR` 改镜接口、本机放映厅 `room.html` 中英双语切换与「静音+遮底字」一键预览开关。
+> - **已落地基线（`v1.9.0`）**：纯标准库快脑因果留存 X 光（`personal/jev_xray.py` + `agent_bridge.py xray-jev`）与快慢双脑 AND 门（`dual-brain`）、`agent_bridge.py` Agent-Native 本地多模态桥接（0 额外 API Key 驱动原生有声 `<2s/<5s` 闭环与 `agent_native_sealed` 独立分账）、0–2s 木桶短板预警与去画风偏置冷启、0–5s 换序 PK 反偏置校准、`https://shinefun.xyz` 中英双语官网与 10 秒零安装脚本沙盒、四入口统一时序、0 额外费用 AI 局部改镜指令卡、创作者优先 Top-3 留人雷达与小样本 80% 保形区间。
+> - **近期打磨（`v1.9.x`）**：浏览器端零上传 `0–5s` 抽帧裁剪（`FFmpeg.wasm`）、结构化 `ShotEditIR` 改镜接口、本机放映厅 `room.html` 中英双语切换与「静音+遮底字」一键预览开关。
 > - **大架构演进（`v2.0`）**：浏览器插件 / 平台回流自动采集 `24–25h` 曲线（人工确认落库）、原生 `MCP Verifier-in-the-Loop` 接入上游视频生成平台、全球多平台留存指标适配与跨账号盲测校准。
 
 ---
 
-## Shipped Foundation (`v1.8.0`)
+## Shipped Foundation (`v1.9.0`)
+
+- **Pure-Stdlib Fast Brain Causal Retention X-Ray & Dual-Brain AND Gate (`personal/jev_xray.py`, `agent_bridge.py xray-jev / dual-brain`)** — Zero-pip-install `gemini-decision-1` causal `[0..t]` prefix scanning + pure-FFmpeg 5-frame motion strips (`universal_short` / `narrative_drama` / `long_form`, default `dry_run` with explicit `--consent jev-xray-once`), fused with Slow Brain 0–2s & 2–5s diagnostics via a deterministic AND gate.
 
 - **Agent-Native Local Multimodal Bridge (`agent_bridge.py` + `skills/agent-native-loop/SKILL.md`)** — Lets multimodal Coding Agents (Antigravity Gemini, Claude Code, Codex) drive strict `<2.000s / <5.000s` physical slicing, native video+audio 0–2s & 2–5s diagnosis, swapped-order 0–5s PK, deterministic AI Shot-Revision Briefs, and 24–25h CLI settlement with **zero extra REST API keys** under isolated `agent_native_sealed` provenance.
 - **0–2s Barrel Shortboard Engine & Anti-Bias 0–5s PK (`v1.8.0`)** — Format-agnostic cold-start risk weighting (no penalty on faceless UI/graphic/animation videos), explicit 0–2s red/yellow shortboard alert banner in `room.html`, and calibrated 0–5s swapped-order PK prompt with score-first JSON ordering.

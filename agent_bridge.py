@@ -21,7 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from personal import loop_memory, mm_engine  # noqa: E402
+from personal import jev_xray, loop_memory, mm_engine  # noqa: E402
 
 BRIDGE_SCHEMA = "shine-agent-bridge-v1"
 DEFAULT_TIER = "tier3_agent_native"
@@ -610,6 +610,22 @@ def main(argv: list[str] | None = None) -> int:
     p_status.add_argument("--account", default="default")
     p_status.add_argument("--track", default="talk")
 
+    p_xray = sub.add_parser("xray-jev", help="Fast Brain causal retention X-Ray via Gemini Decisions v1beta (pure stdlib)")
+    p_xray.add_argument("video", help="Path to source video")
+    p_xray.add_argument("--profile", default="universal_short", choices=list(jev_xray.PROFILE_DEFAULT_CPS))
+    p_xray.add_argument("--checkpoints", default="", help="Optional comma-separated seconds (e.g. 2.0,3.5,5.0,8.0,10.5)")
+    p_xray.add_argument("--no-strip", action="store_true", help="Disable 5-frame horizontal motion strip")
+    p_xray.add_argument("--label", default="")
+    p_xray.add_argument("--consent", default="", help="Pass 'jev-xray-once' to execute live calls; omit for 0-cost dry_run")
+    p_xray.add_argument("--api-key-env", default="GEMINI_API_KEY", help="Env var holding Gemini API key (default GEMINI_API_KEY)")
+    p_xray.add_argument("--out", default="")
+
+    p_dual = sub.add_parser("dual-brain", help="Combine Fast Brain (Jev X-Ray) + Slow Brain (score-2s/score-5s) AND gate (0 API calls)")
+    p_dual.add_argument("--xray-json", required=True)
+    p_dual.add_argument("--score-2s-json", default="")
+    p_dual.add_argument("--score-5s-json", default="")
+    p_dual.add_argument("--out", default="")
+
     args = parser.parse_args(argv)
     if args.cmd == "slice":
         res = slice_video_for_agent(pathlib.Path(args.video), pathlib.Path(args.out_dir))
@@ -698,6 +714,30 @@ def main(argv: list[str] | None = None) -> int:
                 for r in recs if r.get("status") == "pending" and r.get("provenance") == AGENT_PROVENANCE
             ],
         }
+    elif args.cmd == "xray-jev":
+        import os as _os
+        cps = [float(x.strip()) for x in args.checkpoints.split(",") if x.strip()] if args.checkpoints.strip() else None
+        is_live = (args.consent == "jev-xray-once")
+        api_key = _os.environ.get(args.api_key_env, "").strip() if is_live else ""
+        res = jev_xray.analyze_video_xray(
+            pathlib.Path(args.video),
+            api_key=api_key,
+            profile=args.profile,
+            checkpoints=cps,
+            use_motion_strip=not args.no_strip,
+            dry_run=not is_live,
+            label=args.label,
+        )
+        if args.out:
+            pathlib.Path(args.out).write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf8")
+    elif args.cmd == "dual-brain":
+        res = jev_xray.combine_dual_brain_gate(
+            xray_result=_read_json_file(args.xray_json),
+            score_2s_result=_read_json_file(args.score_2s_json) if args.score_2s_json else None,
+            score_5s_result=_read_json_file(args.score_5s_json) if args.score_5s_json else None,
+        )
+        if args.out:
+            pathlib.Path(args.out).write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf8")
     else:
         raise SystemExit(2)
 

@@ -4,7 +4,7 @@
 
 **把 AI 做视频从「抽流量彩票」，变成一套开拍前可预演、发前可改镜、发后能复盘的「观众理解闭环」。**
 
-[![v1.8.0](https://img.shields.io/badge/release-v1.8.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v1.9.0](https://img.shields.io/badge/release-v1.9.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![免配 Python 依赖](https://img.shields.io/badge/Python%20%E4%BE%9D%E8%B5%96-%E5%85%8D%20pip%20install-2ea44f?style=flat-square)](#快速开始)
 [![10 秒在线试用: shinefun.xyz](https://img.shields.io/badge/10%E7%A7%92%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%94%A8-shinefun.xyz%20(%E4%B8%AD%2FEN)-0A66C2?style=flat-square)](https://shinefun.xyz/?lang=zh#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
@@ -59,7 +59,7 @@ flowchart LR
 | **方式零：10 秒在线脚本沙盒** | 想先 10 秒看效果、不想装任何软件 | 打开 **[shinefun.xyz](https://shinefun.xyz/?lang=zh#live-sandbox)**（支持 `中 / EN` 切换），粘贴一段 `0–5` 秒口播开头 → 0 安装、0 API Key、0 上传，直接看前 2 秒 / 2–5 秒节奏切分、4 项防自嗨体检，并一键复制双视角审稿提示词。 |
 | **方式一：Windows 一键启动** | 想跑完整视频试映、不想碰命令行的创作者 | 装好 Python 3.10+ / FFmpeg 后，下载 [最新 Release ZIP](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) 解压 → 双击根目录 **`启动新版.cmd`**（保持黑框不关），浏览器自动打开 [http://127.0.0.1:8800/](http://127.0.0.1:8800/)。 |
 | **方式二：3 行命令启动** | macOS / Linux / 习惯终端的用户 | `git clone https://github.com/shine9527-hash/Shine-audience-lab.git`<br>`cd Shine-audience-lab`<br>`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite` |
-| **方式三：Agent 原生有声闭环（`v1.8.0`）** | 已在使用多模态 Coding Agent（Antigravity Gemini / Claude Code / Codex）、不想另配 API Key 的创作者 | 直接用 `agent_bridge.py`（配合 [skills/agent-native-loop/SKILL.md](skills/agent-native-loop/SKILL.md)）完成严格 `<2s / <5s` 物理截断 → 0 记忆原生有声试映 → 0–2s 短板预警、换序 PK、改镜单与 `agent_native_sealed` 独立 24h 回流（**0 额外 REST API 费**）。 |
+| **方式三：Agent 原生有声闭环 + 快慢双脑 X 光（`v1.8–v1.9`）** | 已在使用多模态 Coding Agent（Antigravity Gemini / Claude Code / Codex）的创作者 | 用 `agent_bridge.py`（[skills/agent-native-loop/SKILL.md](skills/agent-native-loop/SKILL.md)）完成 **慢脑**（0 额外 REST API 费的原生有声 `<2s / <5s` 试映、换序 PK、改镜单与 `agent_native_sealed` 独立 24h 回流）+ 可选 **快脑**（纯标准库 `xray-jev` 因果逐秒留存 X 光扫描与 `dual-brain` 双脑 AND 门）。 |
 
 > **本机完整版前置要求：** Python 3.10+、FFmpeg 和 FFprobe（纯 Python 标准库，免 `pip install`）。**费用与 Key 透明账：** 浏览器脚本沙盒、本机回看、防自嗨初筛、旧片复盘雷达和 AI 改镜指令卡**完全免费**；按需直连豆包 / Gemini 做 AI 试映单条约几分钱，每次外发前**必先弹窗预览发送内容并由你点确认，绝不暗中扣费**。密钥与启动细节见 [AI_SETUP.md](AI_SETUP.md)。
 

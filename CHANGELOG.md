@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.9.0 (2026-12-25) — 快慢双脑因果留存 X 光引擎（纯标准库 `xray-jev` + `dual-brain` AND 门）
+
+- **纯标准库快脑因果留存 X 光（`personal/jev_xray.py` + `agent_bridge.py xray-jev`）**：将经过多赛道实战验证的 `gemini-decision-1`（v1beta Decisions API，0 输出 token、无自动重试、API Key 仅走请求头）因果逐秒留存扫描正式沉淀进开源主仓，**零第三方 Python 依赖**（纯 `urllib` + 纯 FFmpeg 5 帧横排动作条，无需 `google-genai` 或 `Pillow`）。内置三套通用零泄漏尺子：`universal_short`（默认·干货/知识/创作者通用短片，去微剧场偏置）、`narrative_drama`（剧情/微剧场）与 `long_form`（中长视频），支持任意自定义切点（如 `2.0,3.5,5.0,8.0,10.5,13.5`）定位片中掉人深坑；默认 `dry_run`（0 次请求预检成本），须显式传入 `--consent jev-xray-once` 才发起调用。
+- **快慢双脑 AND 门（`agent_bridge.py dual-brain` · 0 额外请求）**：将 **快脑**（Jev 因果留存曲线，专抓 0–2s 画面密字拖沓与中段掉人深坑）与 **慢脑**（`agent_bridge` 原生多模态 0–2s 短板 + 2–5s 续看归因，专抓早切推销晒战绩与口播空概念）融合为严格 AND 门裁决（`ready / tweak / rewrite`），并直连 4 段式 AI 局部改镜指令单，避免单一维度盲区漏判。
+
+---
+
 ## v1.8.0 (2026-12-25) — Agent-Native 本地多模态桥接（0 额外 API Key 跑原生有声闭环）+ 0–2s 短板预警引擎 + 0–5s PK 反偏置校准
 
 - **Agent-Native 本地多模态桥接（`agent_bridge.py` + `skills/agent-native-loop/SKILL.md`）**：面向使用多模态 Coding Agent（如 Antigravity Gemini、Claude Code、Codex）的创作者，新增纯标准库本地 CLI 桥接层（`slice` / `score-2s` / `score-5s` / `pk-5s-prompt` / `pk-5s-combine` / `settle` / `status`）。通过本机严格 `<2.000s / <5.000s` 物理截断（同源 `opening_sha16` 指纹、音频对齐、清空元数据）喂给 0 记忆原生多模态 Agent，直接驱动全套短板检测、历史校准、换序 PK、0 费用改镜指令单与 24–25h 结账回流——**0 额外 REST API Key**，并以 `provenance=agent_native_sealed` 与 `server_sealed` REST API 正式票严格分账隔离。

@@ -3,14 +3,13 @@ name: agent-native-loop
 description: Use when a creator runs a multimodal Coding Agent (Antigravity Gemini, Claude Code, Codex) and wants to drive Shine Audience Lab locally with native video+audio perception and ZERO extra REST API key — covering strict <2s/<5s slicing, 0-2s shortboard diagnosis, 2-5s continuity, order-swapped 0-5s PK, AI Shot-Revision Brief, and 24h loop ledger calibration.
 ---
 
-# Shine Agent-Native Multimodal Loop (`agent_bridge.py`)
+# Shine Agent-Native Multimodal Loop & Fast+Slow Dual-Brain X-Ray (`agent_bridge.py`)
 
-Drive the entire **Shine Audience Lab** engine directly from your native multimodal Agent (e.g., Antigravity Gemini with built-in video+audio vision) — **zero extra `GEMINI_API_KEY` or `ARK_API_KEY` required**, while preserving every anti-cheat guard:
+Drive the entire **Shine Audience Lab** engine directly from your native multimodal Agent (e.g., Antigravity Gemini with built-in video+audio vision) — **zero extra REST API key for Slow Brain**, plus optional ultra-fast **Fast Brain causal retention X-Ray (`xray-jev`)** using pure Python stdlib + FFmpeg (zero `pip install`):
 
-- Physical `<2.000s` & `<5.000s` FFmpeg truncation with aligned audio and stripped metadata (zero tail leakage);
-- 0-memory subagent isolation (strictly blind to script, creator notes, or past metrics);
-- Separate `provenance="agent_native_sealed"` & `tier="tier3_agent_native"` ledger isolation (never contaminates REST API `server_sealed` tickets);
-- Identical barrel-effect 0–2s shortboard detector, 2–5s continuity gate, order-swapped 0–5s PK combiner, and 4-part AI Shot-Revision Brief.
+- **Fast Brain (`xray-jev`, `gemini-decision-1` v1beta, 0 output tokens)**: Strictly causal `[0..t]` prefixes + pure-FFmpeg 5-frame horizontal motion strips (`universal_short`, `narrative_drama`, `long_form`), ~\$0.0007 per 0–5s scan, explicit `--consent jev-xray-once` gate (default `dry_run` makes 0 outbound calls). Catches 0–2s visual/pacing collapse and mid-video drop valleys.
+- **Slow Brain (`slice / score-2s / score-5s / pk-5s-combine`)**: 0-memory native video+audio subagent diagnosis + barrel-effect shortboard alerts + swapped-order PK + 4-part AI Shot-Revision Brief under isolated `provenance="agent_native_sealed"` (never contaminates web `server_sealed` tickets).
+- **Dual-Brain AND Gate (`dual-brain`, 0 API calls)**: Fuses Fast Brain curve + Slow Brain diagnosis into one strict AND-gate verdict (`ready / tweak / rewrite`) so visual-drag traps AND early-pitch traps are both caught.
 
 ## 4-Step Workflow
 
@@ -38,6 +37,18 @@ python -B -X utf8 agent_bridge.py pk-5s-prompt --a-manifest ./a/manifest.json --
 
 # Combine the two independent swapped-order 0-5s native Agent PK evaluations
 python -B -X utf8 agent_bridge.py pk-5s-combine --a-id A --b-id B --a-manifest ./a/manifest.json --b-manifest ./b/manifest.json --fwd-json ./pk_ab.json --rev-json ./pk_ba.json
+```
+
+### Step 3B · Optional Fast Brain Causal X-Ray + Dual-Brain AND Gate (`v1.9.0`)
+```bash
+# 1) 0-cost dry-run preview (shows exact checkpoints, request count, and estimated cost)
+python -B -X utf8 agent_bridge.py xray-jev /path/to/video.mp4 --profile universal_short --checkpoints 2.0,3.5,5.0
+
+# 2) Execute Fast Brain causal X-Ray (requires GEMINI_API_KEY + explicit consent, pure stdlib, 0 pip install)
+python -B -X utf8 agent_bridge.py xray-jev /path/to/video.mp4 --profile universal_short --checkpoints 2.0,3.5,5.0 --consent jev-xray-once --out ./xray.json
+
+# 3) Fuse Fast Brain + Slow Brain into one deterministic AND-gate verdict (0 API calls)
+python -B -X utf8 agent_bridge.py dual-brain --xray-json ./xray.json --score-2s-json ./res_2s.json --score-5s-json ./res_5s.json --out ./dual.json
 ```
 
 ### Step 4 · Reconcile After Publishing (Strict 24–25h Window, Explicit Observation Clock Required)
