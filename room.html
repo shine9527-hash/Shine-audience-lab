@@ -8953,7 +8953,26 @@ function mountShineStudio(auth) {
     },'正在本机截取前 5 秒片段，尚未发送给模型…');
   }
 
-  const XRAY_PROF_NAMES={universal_short:'通用短片 / 干货口播',narrative_drama:'剧情 / 情感微剧场',long_form:'中长视频（30s+）'};
+  const IS_EN=new URLSearchParams(location.search).get('lang')==='en';
+  const XRAY_PROF_NAMES=IS_EN
+    ?{universal_short:'General Short / Talking-Head',narrative_drama:'Micro-Drama / Story',long_form:'Mid / Long-Form (30s+)'}
+    :{universal_short:'通用短片 / 干货口播',narrative_drama:'剧情 / 情感微剧场',long_form:'中长视频（30s+）'};
+  if(IS_EN){
+    const setT=(id,txt)=>{const n=el(id);if(n)n.textContent=txt;};
+    setT('script','Script Check');setT('pk','Opening A/B');setT('solo','Single-Clip & X-Ray');setT('loop','My Audience');
+    setT('settings','Settings');setT('xrayQuickDemo','Try Free X-Ray Demo →');setT('xrayDemoBtn','Try Free X-Ray Demo →');
+    const bar=el('xrayEntryBar');
+    if(bar){
+      const b=bar.querySelector('.xrayTitle b');if(b)b.textContent='Second-by-Second Retention X-Ray';
+      const pill=bar.querySelector('.xrayTitle .xrayPill');if(pill)pill.textContent='Pinpoint the exact second viewers swipe away';
+      const hp=bar.querySelector('p.hint');if(hp)hp.textContent='Physically truncates causal prefixes per second (AI never peeks ahead) to plot viewer stay-intent and flag red drop-off valleys. Requires Gemini key; click Free Demo with zero keys. Never alters 24h official ledgers.';
+      const pSel=el('xrayProfile');
+      if(pSel&&pSel.options.length>=3){pSel.options[0].text='General Short / Talking-Head (Default)';pSel.options[1].text='Micro-Drama / Story';pSel.options[2].text='Mid / Long-Form (30s+)';}
+      const sSel=el('xrayScope');
+      if(sSel&&sSel.options.length>=2){sSel.options[0].text='First 5s Fast Scan (~$0.0008)';sSel.options[1].text='Full-Clip X-Ray (~$0.0019)';}
+      const rBtn=el('xrayRunBtn');if(rBtn)rBtn.textContent='Run Retention X-Ray';
+    }
+  }
   function renderJevXrayResult(hostOut,res){
     if(!hostOut||!res||!Array.isArray(res.curve)||!res.curve.length)return;
     hostOut.hidden=false;
@@ -8966,12 +8985,17 @@ function mountShineStudio(auth) {
 
     const head=node('div','','xrayHead');
     const hLeft=node('div');
-    hLeft.append(node('small',(isDemo?'免费交互示例 · 未发起云端请求':'逐秒 X 光扫描 · 极速纯打分（低耗时低成本）')),
-      node('h4',res.label||'逐秒观众留存 X 光曲线'));
+    const topSub=IS_EN
+      ?(isDemo?'FREE INTERACTIVE DEMO · 0 CLOUD CALLS':'SECOND-BY-SECOND X-RAY · FAST SCORER (0 OUTPUT TOKENS)')
+      :(isDemo?'免费交互示例 · 未发起云端请求':'逐秒 X 光扫描 · 极速纯打分（低耗时低成本）');
+    const cardTitle=IS_EN&&isDemo
+      ?'Sample · Mid-Clip Static Screen Causes 8.0s Drop-Off Cliff'
+      :(res.label||(IS_EN?'Second-by-Second Retention X-Ray Curve':'逐秒观众留存 X 光曲线'));
+    hLeft.append(node('small',topSub),node('h4',cardTitle));
     const chips=node('div','','xrayMetaChips');
-    chips.append(node('span',XRAY_PROF_NAMES[res.profile]||res.profile||'通用短片 / 干货口播','xrayPill'));
-    chips.append(node('span',isDemo?'示例数据 · $0':'实测 · '+(res.outbound_calls||curve.length)+' 次 · $'+Number(res.total_cost_usd||0).toFixed(4),isDemo?'xrayPill demo':'xrayPill ok'));
-    chips.append(node('span',valleys.length?('⚠ '+valleys.length+' 处掉崖红谷'):'✓ 未检出断崖掉人',valleys.length?'xrayPill danger':'xrayPill ok'));
+    chips.append(node('span',XRAY_PROF_NAMES[res.profile]||res.profile||(IS_EN?'General Short':'通用短片 / 干货口播'),'xrayPill'));
+    chips.append(node('span',isDemo?(IS_EN?'Demo · $0':'示例数据 · $0'):(IS_EN?'Live · ':'实测 · ')+(res.outbound_calls||curve.length)+(IS_EN?' calls · $':' 次 · $')+Number(res.total_cost_usd||0).toFixed(4),isDemo?'xrayPill demo':'xrayPill ok'));
+    chips.append(node('span',valleys.length?(IS_EN?('⚠ '+valleys.length+' Drop Valley'):('⚠ '+valleys.length+' 处掉崖红谷')):(IS_EN?'✓ No Drop Cliff':'✓ 未检出断崖掉人'),valleys.length?'xrayPill danger':'xrayPill ok'));
     head.append(hLeft,chips);
     card.append(head);
 
@@ -8979,10 +9003,10 @@ function mountShineStudio(auth) {
     const weak=res.weakest_point||curve.reduce((m,p)=>Number(p.stay_intent_100)<Number(m.stay_intent_100)?p:m,curve[0]);
     const stats=node('div','','xrayStats');
     const addStat=(lbl,val,cls='')=>{const s=node('div','','xrayStat'+(cls?' '+cls:''));s.append(node('small',lbl),node('b',val));stats.append(s);};
-    addStat(Number(p0.t_sec).toFixed(1)+'s 入口意愿',Number(p0.stay_intent_100).toFixed(1)+' / 100',Number(p0.stay_intent_100)<45?'warn':Number(p0.stay_intent_100)>=60?'good':'');
-    addStat('全段均值',Number(res.avg_stay_intent_100||0).toFixed(1)+' / 100');
-    addStat('最弱秒点',Number(weak.t_sec).toFixed(1)+'s（'+Number(weak.stay_intent_100).toFixed(1)+'）',Number(weak.stay_intent_100)<50?'warn':'');
-    addStat('掉崖红谷',valleys.length?(valleys.map(v=>Number(v.t_sec).toFixed(1)+'s').join(' / ')):'无',valleys.length?'warn':'good');
+    addStat(Number(p0.t_sec).toFixed(1)+(IS_EN?'s Hook Intent':'s 入口意愿'),Number(p0.stay_intent_100).toFixed(1)+' / 100',Number(p0.stay_intent_100)<45?'warn':Number(p0.stay_intent_100)>=60?'good':'');
+    addStat(IS_EN?'Clip Average':'全段均值',Number(res.avg_stay_intent_100||0).toFixed(1)+' / 100');
+    addStat(IS_EN?'Weakest Second':'最弱秒点',Number(weak.t_sec).toFixed(1)+'s ('+Number(weak.stay_intent_100).toFixed(1)+')',Number(weak.stay_intent_100)<50?'warn':'');
+    addStat(IS_EN?'Drop Valleys':'掉崖红谷',valleys.length?(valleys.map(v=>Number(v.t_sec).toFixed(1)+'s').join(' / ')):(IS_EN?'None':'无'),valleys.length?'warn':'good');
     card.append(stats);
 
     if(res.dual_brain){
@@ -8990,13 +9014,24 @@ function mountShineStudio(auth) {
       const tone=db.overall_tone||db.tone||'yellow';
       const dual=node('div','','xrayDual '+tone);
       const dt=node('div','','xrayDualTop');
-      const badgeTxt=tone==='green'?'双脑联合把关 · 绿灯通过':tone==='red'?'双脑联合把关 · 红灯拦截':'双脑联合把关 · 建议精修';
-      dt.append(node('span',badgeTxt,'xrayPill '+(tone==='red'?'danger':tone==='green'?'ok':'demo')),node('b',db.verdict_headline||db.headline||''));
+      const badgeTxt=IS_EN
+        ?(tone==='green'?'Dual-Brain Gate · PASS':tone==='red'?'Dual-Brain Gate · BLOCK':'Dual-Brain Gate · TWEAK 1 SPOT')
+        :(tone==='green'?'双脑联合把关 · 绿灯通过':tone==='red'?'双脑联合把关 · 红灯拦截':'双脑联合把关 · 建议精修');
+      const hlTxt=IS_EN&&isDemo
+        ?'🟡 Strong 0–5s hook, but 8.0s plunges below the 45 cliff line (1 surgical fix)'
+        :(db.verdict_headline||db.headline||'');
+      dt.append(node('span',badgeTxt,'xrayPill '+(tone==='red'?'danger':tone==='green'?'ok':'demo')),node('b',hlTxt));
       dual.append(dt);
       const ul=node('ul');
-      for(const line of (db.fast_brain?.reasons||[]))ul.append(node('li','逐秒节奏（快脑）：'+line));
-      for(const line of (db.slow_brain?.reasons||[]))ul.append(node('li','语义听感（慢脑）：'+line));
-      for(const act of (db.priority_actions||[]))ul.append(node('li','优先修改：'+act));
+      if(IS_EN&&isDemo){
+        ul.append(node('li','Fast-Brain X-Ray: Drop valley detected at 8.0s (stay intent 39.3, -27.7 drop; drag risk 68%).'));
+        ul.append(node('li','Slow-Brain 2–5s Semantics: Solid 0–5s payoff (7.4 / 10) with zero early ad-pitch.'));
+        ul.append(node('li','Priority Fix [8.0s]: Trim or replace the static screen around 8.0s without re-rolling the winning 0–5s hook.'));
+      }else{
+        for(const line of (db.fast_brain?.reasons||[]))ul.append(node('li','逐秒节奏（快脑）：'+line));
+        for(const line of (db.slow_brain?.reasons||[]))ul.append(node('li','语义听感（慢脑）：'+line));
+        for(const act of (db.priority_actions||[]))ul.append(node('li','优先修改：'+act));
+      }
       if(ul.children.length)dual.append(ul);
       card.append(dual);
     }
@@ -9033,7 +9068,7 @@ function mountShineStudio(auth) {
       svg.append(tLbl);
     }
     const dangerLbl=sEl('text',{x:W-padR-2,y:yOf(45)-5,'text-anchor':'end',fill:'#ff907c','font-size':'10.5'});
-    dangerLbl.textContent='45 掉崖警戒线';
+    dangerLbl.textContent=IS_EN?'45 Drop-Off Cliff Line':'45 掉崖警戒线';
     svg.append(dangerLbl);
 
     // Highlight drop valley bands
@@ -9062,11 +9097,11 @@ function mountShineStudio(auth) {
       const isV=valleyTimes.has(Number(p.t_sec).toFixed(2));
       const d=Number(p.delta_stay_100||0);
       const addCell=(k,v,cls='')=>{const c=node('div','','xrayInspCell'+(cls?' '+cls:''));c.append(node('small',k),node('b',v));insp.append(c);};
-      addCell('选中秒点',Number(p.t_sec).toFixed(1)+'s'+(isV?' ⚠ 掉崖':''),isV?'red':'');
-      addCell('续看意愿',Number(p.stay_intent_100).toFixed(1)+(idx>0?(' ('+(d>=0?'+':'')+d.toFixed(1)+')'):''),Number(p.stay_intent_100)<45||d<=-12?'red':Number(p.stay_intent_100)>=65?'green':'');
-      addCell('继续看 5s 概率',p.p_keep_watching_next_5s!=null?Math.round(Number(p.p_keep_watching_next_5s)*100)+'%':'—');
-      addCell('拖沓 / 密字风险',p.p_pacing_drag_or_stall!=null?Math.round(Number(p.p_pacing_drag_or_stall)*100)+'%':'—',Number(p.p_pacing_drag_or_stall||0)>=0.65?'red':'');
-      addCell('好奇钩子拉动',(p.p_clear_curiosity_pull!=null?Math.round(Number(p.p_clear_curiosity_pull)*100)+'%':'—')+(p.has_motion_strip?' · 含动态校验':''));
+      addCell(IS_EN?'Selected Second':'选中秒点',Number(p.t_sec).toFixed(1)+'s'+(isV?(IS_EN?' ⚠ Cliff':' ⚠ 掉崖'):''),isV?'red':'');
+      addCell(IS_EN?'Stay Intent':'续看意愿',Number(p.stay_intent_100).toFixed(1)+(idx>0?(' ('+(d>=0?'+':'')+d.toFixed(1)+')'):''),Number(p.stay_intent_100)<45||d<=-12?'red':Number(p.stay_intent_100)>=65?'green':'');
+      addCell(IS_EN?'Keep Watching 5s':'继续看 5s 概率',p.p_keep_watching_next_5s!=null?Math.round(Number(p.p_keep_watching_next_5s)*100)+'%':'—');
+      addCell(IS_EN?'Drag / Stall Risk':'拖沓 / 密字风险',p.p_pacing_drag_or_stall!=null?Math.round(Number(p.p_pacing_drag_or_stall)*100)+'%':'—',Number(p.p_pacing_drag_or_stall||0)>=0.65?'red':'');
+      addCell(IS_EN?'Curiosity Pull':'好奇钩子拉动',(p.p_clear_curiosity_pull!=null?Math.round(Number(p.p_clear_curiosity_pull)*100)+'%':'—')+(p.has_motion_strip?(IS_EN?' · 5-frame strip':' · 含动态校验'):''));
     }
 
     curve.forEach((p,idx)=>{
@@ -9098,7 +9133,9 @@ function mountShineStudio(auth) {
       curve.forEach((p,i)=>{if(Number(p.stay_intent_100)<minV){minV=Number(p.stay_intent_100);initIdx=i;}});
     }
     selectPoint(Math.max(0,initIdx));
-    const cleanDisc=(res.disclaimer||'').replace(/Jev\s+stay_intent_100/g,'逐秒续看意愿分')||'逐秒续看意愿分（0–100）仅作同赛道相对走势对比与掉崖秒点定位，不代表平台真实留存百分比，也不改写 24h 官方账本。';
+    const cleanDisc=IS_EN
+      ?(isDemo?'[Free Interactive Demo · 0 Cloud Calls] Shows how Second-by-Second X-Ray pins an 8.0s mid-clip drop cliff alongside a passing 0–5s hook. Stay-intent (0–100) is a relative signal, not a guaranteed platform %. Drop a local clip + Gemini key to scan your own video.':'Relative causal stay-intent signal (0–100) for drop-off localization; never alters 24–25h official ledgers.')
+      :((res.disclaimer||'').replace(/Jev\s+stay_intent_100/g,'逐秒续看意愿分')||'逐秒续看意愿分（0–100）仅作同赛道相对走势对比与掉崖秒点定位，不代表平台真实留存百分比，也不改写 24h 官方账本。');
     card.append(node('p',cleanDisc,'hint'));
     hostOut.append(card);
     hostOut.scrollIntoView({block:'nearest'});

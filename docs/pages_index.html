@@ -3,8 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shine · Audience Lab v2.0.0 — 逐秒留存 X 光、快慢双脑与 10 秒零安装脚本沙盒</title>
-<meta name="description" content="Shine-audience-lab v2.0.0：中英双语开源短视频观众实验室。网页端新增交互式「逐秒 X 光扫描（Jev 快脑）」与「快慢双脑 AND 门」，一眼钉出观众到底在哪一秒划走；内置 10 秒免安装脚本沙盒、0–5s 正反换序开头 PK、零额外费用 AI 改镜指令单与 24–25h 旧片复盘留人雷达。">
+<title>Shine · Audience Lab v2.0.1 — 逐秒留存 X 光、双脑联合把关与 10 秒零安装脚本沙盒</title>
+<meta name="description" content="Shine-audience-lab v2.0.1：中英双语开源短视频观众实验室。网页端新增交互式「逐秒 X 光扫描」与「双脑联合把关」，一眼钉出观众到底在哪一秒划走；内置 10 秒免安装脚本沙盒、0–5s 正反换序开头 PK、零额外费用 AI 改镜指令单与 24–25h 旧片复盘留人雷达。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Shine · Audience Lab — Second-by-Second Retention X-Ray for Short Videos">
+<meta property="og:description" content="Zero-dep Python + FFmpeg local retention X-Ray, 10s browser hook sandbox, surgical AI shot-revision prompts (Kling/Veo/Sora), and 24–25h causal calibration.">
+<meta property="og:image" content="https://shinefun.xyz/examples/social-preview-1280x640.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://shinefun.xyz/examples/social-preview-1280x640.png">
 <style>
   :root {
     --bg-0: #090a0e;
@@ -2034,7 +2040,7 @@
           </svg>
         </span>
         <span>Shine · Audience Lab</span>
-        <span class="ver-badge">v2.0.0</span>
+        <span class="ver-badge">v2.0.1</span>
       </a>
 
       <nav class="nav-links" aria-label="Main navigation">
@@ -2066,7 +2072,7 @@
       <div class="container">
         <div class="hero-kicker">
           <span class="pulse-dot" aria-hidden="true"></span>
-          <span data-i18n-html="hero.kicker"><strong>v2.0.0 重大发布</strong> · 网页端交互式「逐秒 X 光扫描」+ 双脑联合把关 + 10 秒零安装脚本沙盒</span>
+          <span data-i18n-html="hero.kicker"><strong>v2.0.1 开源发布</strong> · 网页端交互式「逐秒 X 光扫描」+ 双脑联合把关 + 10 秒零安装脚本沙盒</span>
         </div>
 
         <h1 data-i18n-html="hero.h1">给前 5 秒拍一张「逐秒 X 光」，<br>把 AI 视频变成<span class="hl-gold">可定位、可改镜、可自校准</span>的观众闭环</h1>
@@ -2216,7 +2222,7 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="section-tag">INTERACTIVE 4-MODULE DECK · v2.0.0</div>
+            <div class="section-tag">INTERACTIVE 4-MODULE DECK · v2.0.1</div>
             <h2 data-i18n="mod.h2">四大核心模块交互预览（按真实创作顺序排列）</h2>
             <p class="section-desc" data-i18n="mod.desc">从拍前筛稿 → 开头 PK → 单条逐秒 X 光与改镜 → 24–25h 旧片复盘，四个界面严格对齐创作时间线，点击切换实机预览。</p>
           </div>
@@ -2392,10 +2398,10 @@
                     <div class="screen-bar">
                       <div class="dots"><span></span><span></span><span></span></div>
                       <div class="screen-url" data-i18n="m3.url">127.0.0.1:8800 · 单条试映 · 逐秒 X 光曲线 &amp; 双脑联合把关</div>
-                      <button class="zoom-btn" type="button" data-zoom="./examples/v20-jev-xray-studio.png" data-caption="模块 03 · v2.0 网页端交互式逐秒 X 光曲线（8.0s 掉崖红谷）与双脑联合把关" data-i18n-caption="m3.zoomCap" data-i18n="common.zoom">放大查看</button>
+                      <button class="zoom-btn" id="m3-zoom-btn" type="button" data-zoom="./examples/v20-jev-xray-studio.png" data-caption="模块 03 · v2.0 网页端交互式逐秒 X 光曲线（8.0s 掉崖红谷）与双脑联合把关" data-i18n-caption="m3.zoomCap" data-i18n="common.zoom">放大查看</button>
                     </div>
                     <div class="screen-media">
-                      <img src="./examples/v20-jev-xray-studio.png" alt="Shine v2.0.0 Interactive Second-by-Second Jev X-Ray Curve and Dual-Brain Gate UI" loading="lazy">
+                      <img id="m3-screen-img" src="./examples/v20-jev-xray-studio.png" alt="Shine v2.0.1 Interactive Second-by-Second Jev X-Ray Curve and Dual-Brain Gate UI" loading="lazy">
                       <div class="screen-fallback" data-i18n-html="m3.fallback">预览图 <code>./examples/v20-jev-xray-studio.png</code> 将在发布包构建后显示。</div>
                     </div>
                     <div class="screen-cap" data-i18n="m3.cap">实机截图：在「单条试映」一键拍逐秒 X 光（前 5 秒约不到 1 分钱 / 全片约 1 分钱），或 0 费用点击免费示例交互查看每个秒点的续看意愿与掉崖红谷，并自动联动双脑把关与 4 段式 AI 改镜单。</div>
@@ -2780,7 +2786,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
 
       <div class="footer-bottom">
         <div data-i18n-html="hon.foot">
-          <strong>Shine · Audience Lab v2.0.0</strong> · MIT Open Source · 创作者共创与合作联系：
+          <strong>Shine · Audience Lab v2.0.1</strong> · MIT Open Source · 创作者共创与合作联系：
           <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>
         </div>
         <div class="footer-links">
@@ -2816,15 +2822,15 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
 
   /* ---------- Bilingual Dictionary (EN; ZH preserved automatically from DOM) ---------- */
   var I18N_EN = {
-    'meta.title': 'Shine · Audience Lab v2.0.0 — Second-by-Second Retention X-Ray, Dual-Brain Gate & 10s Hook Sandbox',
-    'meta.desc': 'Shine-audience-lab v2.0.0: Open-source AI short-video audience lab featuring interactive web Second-by-Second Retention X-Ray (Jev Fast-Brain), Fast+Slow Dual-Brain AND Gate, 10s browser script sandbox, swapped-order 0–5s A/B testing, zero-cost AI shot-revision briefs, and 24–25h causal calibration.',
+    'meta.title': 'Shine · Audience Lab v2.0.1 — Second-by-Second Retention X-Ray, Dual-Brain Gate & 10s Hook Sandbox',
+    'meta.desc': 'Shine-audience-lab v2.0.1: Open-source AI short-video audience lab featuring interactive web Second-by-Second Retention X-Ray (EN & ZH views), Fast+Slow Dual-Brain Gate, 10s browser script sandbox, swapped-order 0–5s A/B testing, zero-cost AI shot-revision briefs, and 24–25h causal calibration.',
     'nav.sandbox': '10s Sandbox',
     'nav.modules': '4 Modules',
     'nav.arch': '4-Step Loop',
     'nav.demo': '2s Sample',
     'nav.quickstart': '60s Setup',
     'nav.honesty': 'Boundaries',
-    'hero.kicker': '<strong>v2.0.0 Major Release</strong> · Interactive Web Second-by-Second Retention X-Ray + Dual-Brain AND Gate + 10s Sandbox',
+    'hero.kicker': '<strong>v2.0.1 Open-Source Release</strong> · Interactive Web Second-by-Second Retention X-Ray + Dual-Brain Gate + 10s Sandbox',
     'hero.h1': 'Take a second-by-second X-Ray of your first 5 seconds.<br>Turn AI video into a <span class="hl-gold">targeted, self-calibrating loop</span>.',
     'hero.en': 'Second-by-Second Causal Retention X-Ray · Fast+Slow Dual-Brain AND Gate · Strictly Causal 24–25h Calibration',
     'hero.sub': 'An open-source audience lab for short-video creators and AI video workflows: click once in the local studio to plot an interactive second-by-second retention X-Ray curve that pins the exact drop-off second, fuse Fast+Slow Dual-Brain verdicts, copy zero-cost AI shot-revision prompts, and calibrate against real 24–25h metrics.',
@@ -2912,8 +2918,8 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     'm2.r1Lbl': 'ROUND 1 · ORDER A → B',
     'm2.r2Lbl': 'ROUND 2 · SWAPPED B → A',
     'm3.url': '127.0.0.1:8800 · Single-Clip · Second-by-Second Jev X-Ray & Dual-Brain Gate',
-    'm3.zoomCap': 'Module 03 · v2.0 Interactive Web Jev X-Ray Retention Curve (8.0s Drop Valley) & Fast+Slow Dual-Brain AND Gate (Local studio UI currently in Chinese)',
-    'm3.fallback': 'Preview image <code>./examples/v20-jev-xray-studio.png</code> renders after static build.',
+    'm3.zoomCap': 'Module 03 · v2.0.1 Interactive Web Second-by-Second Retention X-Ray Curve (8.0s Drop Valley) & Dual-Brain Gate (English view via ?lang=en)',
+    'm3.fallback': 'Preview image <code>./examples/v20-jev-xray-studio-en.png</code> renders after static build.',
     'm3.cap': 'Live studio capture: click once in Single-Clip Preview to scan causal second-by-second retention (~$0.0008 for 0–5s / ~$0.0019 full clip), or click the free interactive demo with zero API keys to inspect drop valleys and Dual-Brain verdicts.',
     'm3.h3': 'Pinpoint the exact second viewers swipe away, then generate surgical AI shot-revision prompts',
     'm3.lead': 'v2.0 brings <strong>Second-by-Second Causal Retention X-Ray (Jev Fast-Brain)</strong> straight into the local web studio: physically truncates causal prefixes so AI never peeks ahead, plots an interactive curve with red drop valleys, fuses with Slow-Brain semantics into a <strong>Dual-Brain AND Gate</strong>, and assembles <code>shine-shot-revision-brief-v1</code> at <strong>0 extra API calls</strong>.',
@@ -3015,7 +3021,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     'hon.b2p': 'Screening notes, revision briefs, and swapped PK measure multimodal simulation preferences and structural risks—not guaranteed performance. On-page backtest tables use synthetic demo cohorts; real account accuracy must always be verified against your own strict <code>[24.0h, 25.0h]</code> ledger.',
     'hon.b3h': '3. Reproducible Metrics, Peer Review Welcome',
     'hon.b3p': 'The repository ships a zero-network offline verifier (<code>verify_offline.py</code>), metric snapshots, and full capability boundaries. Every sample limitation and research caveat is documented openly.',
-    'hon.foot': '<strong>Shine · Audience Lab v2.0.0</strong> · MIT Open Source · Co-creation & inquiries: <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>'
+    'hon.foot': '<strong>Shine · Audience Lab v2.0.1</strong> · MIT Open Source · Co-creation & inquiries: <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>'
   };
 
   var UI_STR = {
@@ -4228,6 +4234,12 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       var k = el.getAttribute('data-i18n-caption');
       el.setAttribute('data-caption', currentLang === 'en' ? (I18N_EN[k] || zhCapCache[k] || '') : (zhCapCache[k] || ''));
     });
+
+    var m3Img = document.getElementById('m3-screen-img');
+    var m3Zoom = document.getElementById('m3-zoom-btn');
+    var m3Src = currentLang === 'en' ? './examples/v20-jev-xray-studio-en.png' : './examples/v20-jev-xray-studio.png';
+    if (m3Img) m3Img.setAttribute('src', m3Src);
+    if (m3Zoom) m3Zoom.setAttribute('data-zoom', m3Src);
 
     var readmeLnk = document.getElementById('qs-readme-link');
     if (readmeLnk) {

@@ -13,4 +13,4 @@ The English README now lives at **[README.md](README.md)**. This file is kept so
 - [Roadmap](ROADMAP.md)
 - [10s Live Sandbox (shinefun.xyz · English)](https://shinefun.xyz/?lang=en#live-sandbox)
 
-**Latest:** `v2.0.0` — Interactive Web Second-by-Second Retention X-Ray (`POST /personal/mm/jev-xray`, `room.html` SVG drop-valley curve + zero-key interactive demo) & Fast/Slow Dual-Brain AND Gate, building on `v1.9.0`'s pure-stdlib Jev X-Ray engine and `v1.8.0`'s Agent-Native local bridge. See [CHANGELOG.md](CHANGELOG.md).
+**Latest:** `v2.0.1` — English X-Ray Studio view (`?lang=en`), first-screen walkthrough GIF, `1280×640` Social Preview, and refined relative-drop Dual-Brain headline wording, building on `v2.0.0`'s interactive web Second-by-Second Retention X-Ray & Dual-Brain gate. See [CHANGELOG.md](CHANGELOG.md).

@@ -677,9 +677,12 @@ def combine_dual_brain_gate(
         tip5 = str(c5.get("one_line_fix_2_5s") or "").strip()
         if tip5:
             action_tips.append(f"[2–5s] {tip5}")
-    if valleys:
-        w = valleys[0]
-        action_tips.append(f"[掉崖秒点 {float(w['t_sec']):.1f}s] 重点压缩或替换该秒点前后的静态/拖沓画面（当前意愿分 {float(w['stay_intent_100']):.1f}）。")
+    worst_v = min(valleys, key=lambda v: float(v.get("stay_intent_100", 100.0))) if valleys else None
+    if worst_v is not None:
+        w_stay = float(worst_v.get("stay_intent_100", 0.0))
+        w_t = float(worst_v.get("t_sec", 0.0))
+        w_tag = f"掉崖秒点 {w_t:.1f}s" if w_stay < 45.0 else f"明显回落 {w_t:.1f}s"
+        action_tips.append(f"[{w_tag}] 重点压缩或替换该秒点前后的静态/拖沓画面（当前意愿分 {w_stay:.1f}）。")
 
     if blocked_by:
         overall_tier, overall_tone = "rewrite", "red"
@@ -687,8 +690,14 @@ def combine_dual_brain_gate(
     elif fast_tier == "tweak" or slow_tier == "tweak":
         overall_tier, overall_tone = "tweak", "yellow"
         fix_n = max(1, len(action_tips))
-        if valleys:
-            headline = f"🟡 前段过关，但 {float(valleys[0]['t_sec']):.1f}s 跌破 45 掉崖警戒线（建议精修 {fix_n} 处）"
+        if worst_v is not None:
+            v_stay = float(worst_v.get("stay_intent_100", 0.0))
+            v_t = float(worst_v.get("t_sec", 0.0))
+            v_delta = float(worst_v.get("delta_stay_100", 0.0))
+            if v_stay < 45.0:
+                headline = f"🟡 前段过关，但 {v_t:.1f}s 跌破 45 掉崖警戒线（建议精修 {fix_n} 处）"
+            else:
+                headline = f"🟡 整体过关，但 {v_t:.1f}s 出现明显回落（{v_stay:.1f}，较前点 {v_delta:+.1f}，建议精修 {fix_n} 处）"
         else:
             headline = f"🟡 整体过底线，但仍有明确可提效单点（建议精修 {fix_n} 处）"
     else:

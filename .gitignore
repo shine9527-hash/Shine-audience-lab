@@ -25,6 +25,11 @@ private/
 !examples/screen.png
 !examples/ridge.mp4
 !examples/v1-creator-home.png
+!examples/v15-*.png
+!examples/v20-*.png
+!examples/v20-*.gif
+!examples/v20-*.mp4
+!examples/social-preview-1280x640.png
 !examples/curve_inspect.csv
 !examples/curve_keep.csv
 !examples/curve_no_peer.csv

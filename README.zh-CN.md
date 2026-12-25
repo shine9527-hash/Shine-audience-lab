@@ -4,7 +4,7 @@
 
 **把 AI 做视频从「抽流量彩票」，变成一套开拍前可预演、发前可改镜、发后能复盘的「观众理解闭环」。**
 
-[![v2.0.0](https://img.shields.io/badge/release-v2.0.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v2.0.1](https://img.shields.io/badge/release-v2.0.1-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![免配 Python 依赖](https://img.shields.io/badge/Python%20%E4%BE%9D%E8%B5%96-%E5%85%8D%20pip%20install-2ea44f?style=flat-square)](#快速开始)
 [![10 秒在线试用: shinefun.xyz](https://img.shields.io/badge/10%E7%A7%92%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%94%A8-shinefun.xyz%20(%E4%B8%AD%2FEN)-0A66C2?style=flat-square)](https://shinefun.xyz/?lang=zh#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
@@ -16,6 +16,13 @@
 ---
 
 ## 四模块实机界面
+
+<p align="center">
+  <a href="https://shinefun.xyz/?lang=zh#live-sandbox">
+    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.0.1 实机演示：10秒脚本沙盒 → 逐秒留存 X 光掉崖曲线 → 1键复制改镜指令单" width="880" />
+  </a>
+</p>
+<p align="center"><em>17 秒无声实机演示：10 秒在线沙盒 → 逐秒留存 X 光曲线点击排查 8.0s 掉崖红谷 → 1 键复制 4 段式 AI 改镜指令。</em></p>
 
 > **手头没片子也能 10 秒先试：** 还没装本机版？先去 **[shinefun.xyz](https://shinefun.xyz/?lang=zh#live-sandbox)** 免费粘一段脚本直接体验（支持中英双语切换）；装好本机版后，顶部四大入口已严格按创作顺序统一为 **`脚本试映 → 开头 PK → 单条试映 → 我的观众`**，打开首页直接点「**免费看逐秒 X 光示例 →**」或「**免费看 5 种模拟反应 →**」，全程无需 API 密钥即可体验交互式掉崖秒点曲线与内置样片《山那边》。
 

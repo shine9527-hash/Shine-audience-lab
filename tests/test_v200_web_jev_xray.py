@@ -211,6 +211,45 @@ class TestV200WebJevXray(unittest.TestCase):
         for token in ("id=\"xrayEntryBar\"", "id=\"xrayRunBtn\"", "id=\"xrayDemoBtn\"", "renderJevXrayResult", "mm/jev-xray"):
             self.assertIn(token, html)
 
+    def test_06_relative_drop_above_45_does_not_claim_below_45_cliff(self):
+        xray = {
+            "engine_id": "gemini-decision-1",
+            "profile": "universal_short",
+            "avg_stay_intent_100": 78.0,
+            "weakest_point": {"t_sec": 7.5, "stay_intent_100": 67.0, "p_drag": 0.45},
+            "drop_valleys": [{"t_sec": 7.5, "stay_intent_100": 67.0, "delta_stay_100": -12.9, "p_drag": 0.45}],
+            "curve": [
+                {"t_sec": 2.0, "stay_intent_100": 71.0, "delta_stay_100": 0.0, "p_keep_watching_next_5s": 0.74, "p_pacing_drag_or_stall": 0.42},
+                {"t_sec": 5.0, "stay_intent_100": 79.9, "delta_stay_100": 8.9, "p_keep_watching_next_5s": 0.81, "p_pacing_drag_or_stall": 0.41},
+                {"t_sec": 7.5, "stay_intent_100": 67.0, "delta_stay_100": -12.9, "p_keep_watching_next_5s": 0.68, "p_pacing_drag_or_stall": 0.45},
+            ],
+        }
+        res = jev_xray.combine_dual_brain_gate(xray_result=xray)
+        self.assertEqual(res["overall_tier"], "tweak")
+        self.assertNotIn("跌破 45", res["verdict_headline"])
+        self.assertIn("明显回落", res["verdict_headline"])
+        self.assertTrue(any("明显回落 7.5s" in a for a in res["priority_actions"]))
+
+        # Multi-valley guard: earlier mild dip (67.0) must NEVER mask a later <45 cliff (38.0)
+        xray2 = {
+            "engine_id": "gemini-decision-1",
+            "profile": "universal_short",
+            "avg_stay_intent_100": 60.0,
+            "weakest_point": {"t_sec": 8.0, "stay_intent_100": 38.0, "p_drag": 0.72},
+            "drop_valleys": [
+                {"t_sec": 5.0, "stay_intent_100": 67.0, "delta_stay_100": -13.0, "p_drag": 0.45},
+                {"t_sec": 8.0, "stay_intent_100": 38.0, "delta_stay_100": -29.0, "p_drag": 0.72},
+            ],
+            "curve": [
+                {"t_sec": 2.0, "stay_intent_100": 80.0, "delta_stay_100": 0.0, "p_keep_watching_next_5s": 0.80, "p_pacing_drag_or_stall": 0.20},
+                {"t_sec": 5.0, "stay_intent_100": 67.0, "delta_stay_100": -13.0, "p_keep_watching_next_5s": 0.68, "p_pacing_drag_or_stall": 0.45},
+                {"t_sec": 8.0, "stay_intent_100": 38.0, "delta_stay_100": -29.0, "p_keep_watching_next_5s": 0.35, "p_pacing_drag_or_stall": 0.72},
+            ],
+        }
+        res2 = jev_xray.combine_dual_brain_gate(xray_result=xray2)
+        self.assertIn("8.0s 跌破 45", res2["verdict_headline"])
+        self.assertTrue(any("掉崖秒点 8.0s" in a for a in res2["priority_actions"]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,7 +4,7 @@
 
 **Stop playing the traffic lottery with AI video tools. Turn 0–5s audience reaction into a measurable, self-calibrating pre-publish loop.**
 
-[![v2.0.0](https://img.shields.io/badge/release-v2.0.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v2.0.1](https://img.shields.io/badge/release-v2.0.1-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![Zero Python Deps](https://img.shields.io/badge/Python%20deps-Zero%20pip%20install-2ea44f?style=flat-square)](#quick-start)
 [![10s Live Sandbox: shinefun.xyz](https://img.shields.io/badge/10s%20Live%20Sandbox-shinefun.xyz%20(EN%2F%E4%B8%AD)-0A66C2?style=flat-square)](https://shinefun.xyz/?lang=en#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
@@ -17,7 +17,14 @@
 
 ## 4-Module Live Visual Showcase
 
-> **UI language & layout note:** The local web interface is currently in Simplified Chinese (concise English annotations below each screen), with top navigation tabs strictly aligned to the creation timeline (`脚本试映 → 开头 PK → 单条试映 → 我的观众`). CLI launch, agent skills, and offline verification run in English. **No clips yet?** Try the zero-install **[10-second live script sandbox at shinefun.xyz](https://shinefun.xyz/?lang=en#live-sandbox)** right away, or after local launch open **Single-Clip Preview (`单条试映`) → Free 5 Simulated Reactions (`免费看 5 种模拟反应`)** to test the built-in sample offline with zero API keys.
+<p align="center">
+  <a href="https://shinefun.xyz/?lang=en#live-sandbox">
+    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.0.1 Walkthrough: 10s Hook Sandbox, Second-by-Second Retention X-Ray, and 1-Click AI Shot-Revision Brief" width="880" />
+  </a>
+</p>
+<p align="center"><em>17-second walkthrough: 10s browser sandbox → interactive second-by-second X-Ray curve pinning the 8.0s drop cliff → 1-click AI shot-revision brief.</em></p>
+
+> **UI language & layout note:** Run `http://127.0.0.1:8800/?lang=en` for the English Second-by-Second X-Ray Studio view (other local tabs are currently in Simplified Chinese, with concise English annotations below). **No clips yet?** Try the zero-install **[10-second live script sandbox at shinefun.xyz](https://shinefun.xyz/?lang=en#live-sandbox)** right away, or after local launch click **Try Free X-Ray Demo** (`免费看逐秒 X 光示例 →`) right on the home screen with zero API keys.
 
 | 1. Script Screening (Dual-Lens + 5Q Guard) | 2. Opening PK (`0–2s` & `0–5s` Swapped A/B) |
 | :---: | :---: |
@@ -26,7 +33,7 @@
 
 | 3. Single-Clip: Second-by-Second Jev X-Ray + Dual-Brain + Revision Brief (`v2.0`) | 4. My Audience: Creator-First Radar + Drift Alert + Lab Proof |
 | :---: | :---: |
-| [![Single-Clip Interactive Second-by-Second Jev X-Ray Curve and Dual-Brain Gate](./examples/v20-jev-xray-studio.png)](./examples/v20-jev-xray-studio.png) | [![My Audience Causal Walk-Forward Backtest and Retention Factor Radar](./examples/v15-causal-backtest.png)](./examples/v15-causal-backtest.png) |
+| [![Single-Clip Interactive Second-by-Second Jev X-Ray Curve and Dual-Brain Gate (EN)](./examples/v20-jev-xray-studio-en.png)](./examples/v20-jev-xray-studio-en.png) | [![My Audience Causal Walk-Forward Backtest and Retention Factor Radar](./examples/v15-causal-backtest.png)](./examples/v15-causal-backtest.png) |
 | **New in v2.0:** 1-click **Second-by-Second Retention X-Ray** right inside the web studio (plus a 0-cost interactive demo): plots causal retention-intent curves, flags red drop-off valleys, fuses Fast+Slow **Dual-Brain AND Gate**, and outputs 0-extra-API **AI Shot-Revision Briefs** ([view brief screen](./examples/v15-single-revision.png)) for **LibTV, Kling, Jimeng, Veo, and Sora**. | Top-3 Retention Boosters & Drop-off Risks with plain-language impact notes upfront, Recent-5 Drift Alert, and the 4-method chronological walk-forward ablation table (`MAE / ±5pp / Pairwise`) tucked inside a collapsible **`🔬 Lab Proof`** drawer (with strict audio-dim guard on vision-only cohorts). |
 
 ---
