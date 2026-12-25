@@ -21,6 +21,7 @@ from . import track as t
 from . import mm_engine
 from . import loop_memory
 from . import script_lab
+from . import jev_xray
 
 lock = threading.Lock()
 _MAX_JSON_PLAN = 16 * 1024 * 1024  # 16 MiB (handles base64 XLSX/CSV cleanly)
@@ -2475,6 +2476,181 @@ def handle(h, route: str, n: int, get):
                 "may_have_billed": attempts[0] > 0,
                 "outbound_calls": attempts[0],
             })
+        if route == "/personal/mm/jev-xray-demo":
+            return h.send(jev_xray.build_demo_xray_sample())
+        if route == "/personal/mm/jev-xray":
+            ct = (h.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            is_json_confirm = ct == "application/json"
+            gkey = _session_gemini_key(h) or os.environ.get("GEMINI_API_KEY", "").strip()
+            stage_root = Path(tempfile.gettempdir()) / "shine_jev_xray_stage"
+
+            def _cleanup_expired_xray(previews_map: dict, now_val: float) -> None:
+                for old_tok in [k for k, v in list(previews_map.items()) if v[1] <= now_val]:
+                    rec_old = previews_map.pop(old_tok, None)
+                    if rec_old and len(rec_old) >= 3:
+                        try:
+                            Path(rec_old[2]).unlink(missing_ok=True)
+                        except OSError:
+                            pass
+                while len(previews_map) > 12:
+                    oldest_tok = next(iter(previews_map))
+                    rec_old = previews_map.pop(oldest_tok, None)
+                    if rec_old and len(rec_old) >= 3:
+                        try:
+                            Path(rec_old[2]).unlink(missing_ok=True)
+                        except OSError:
+                            pass
+
+            if not is_json_confirm:
+                # Step 1 (dry_run preview): accept raw local video upload via X-Fields, probe & freeze
+                ext = get("ext").lower()
+                t.require(ext in ("mp4", "mov", "mkv", "webm") and n > 0, "请选择本地 MP4、MOV、MKV 或 WebM 视频。")
+                scope = (get("account_scope") or "default").strip() or "default"
+                trk = (get("track") or "other").strip() or "other"
+                profile = (get("profile") or "universal_short").strip() or "universal_short"
+                scan_scope = (get("scan_scope") or "5s").strip() or "5s"
+                label = (get("label") or "").strip()[:80]
+                t.require(profile in jev_xray.PROFILE_DEFAULT_CPS, "不支持的场景尺子（可选 universal_short / narrative_drama / long_form）。")
+                t.require(scan_scope in ("5s", "full"), "扫描范围仅支持 5s 或 full。")
+                stage_root.mkdir(parents=True, exist_ok=True)
+                tmp_mp4 = stage_root / f"xray_{secrets.token_hex(12)}.{ext}"
+                try:
+                    with tmp_mp4.open("xb") as fp:
+                        remaining = n
+                        while remaining:
+                            part = h._read_body(min(remaining, 1024 * 1024))
+                            t.require(len(part) > 0, "视频文件读取不完整。")
+                            fp.write(part)
+                            remaining -= len(part)
+                    info = jev_xray.probe_video_info(tmp_mp4)
+                    valid_cps = jev_xray.resolve_scope_checkpoints(
+                        float(info["duration_s"]), profile=profile, scan_scope=scan_scope
+                    )
+                    prev = jev_xray.analyze_video_xray(
+                        tmp_mp4, profile=profile, checkpoints=valid_cps, dry_run=True, label=label or "local_clip"
+                    )
+                except Exception:
+                    tmp_mp4.unlink(missing_ok=True)
+                    raise
+                tok = secrets.token_hex(20)
+                sig = (scope, trk, profile, scan_scope, prev["video_sha256"], tuple(valid_cps))
+                with lock:
+                    st = _state(h)
+                    previews = st.setdefault("xray_previews", {})
+                    now_ts = time.time()
+                    _cleanup_expired_xray(previews, now_ts)
+                    previews[tok] = (sig, now_ts + 240.0, str(tmp_mp4), valid_cps, label or "local_clip")
+                prev["preview_token"] = tok
+                prev["scan_scope"] = scan_scope
+                prev["gemini_key_loaded"] = bool(gkey)
+                prev["notice"] = (
+                    f"将向 generativelanguage.googleapis.com（{jev_xray.DECISION_MODEL_ID}，0 输出 token）"
+                    f"发送 {len(valid_cps)} 个严格因果截断前缀（{', '.join(f'{c:.1f}s' for c in valid_cps)}），"
+                    f"最多 {len(valid_cps)} 次请求、无自动重试、估算约 ${prev['estimated_cost_usd']:.5f}，"
+                    "不写入也不改写 24h 官方账本。"
+                )
+                return h.send(prev)
+
+            # Step 2 (confirm execute): JSON with preview_token + consent == 'jev-xray-once'
+            body = _read_json(h, n, limit=131072)
+            t.require(body.get("dry_run") is False, "请先完成本机预检，再确认发送逐秒 X 光扫描。")
+            scope = str(body.get("account_scope") or "default").strip() or "default"
+            trk = str(body.get("track") or "other").strip() or "other"
+            profile = str(body.get("profile") or "universal_short").strip() or "universal_short"
+            scan_scope = str(body.get("scan_scope") or "5s").strip() or "5s"
+            ptok = str(body.get("preview_token") or "").strip()
+            t.require(profile in jev_xray.PROFILE_DEFAULT_CPS, "不支持的场景尺子。")
+            t.require(scan_scope in ("5s", "full"), "扫描范围仅支持 5s 或 full。")
+            if not gkey:
+                raise _HttpError(
+                    400,
+                    "尚未配置 Gemini API Key（逐秒 X 光需要 Gemini 密钥）。请点右上角「设置」填入，或先免费查看交互示例。",
+                    err_code="gemini_key_missing",
+                    extra={"attempted_requests": 0, "may_have_billed": False},
+                )
+            with lock:
+                st = _state(h)
+                previews = st.setdefault("xray_previews", {})
+                running = st.setdefault("xray_running", set())
+                now_ts = time.time()
+                _cleanup_expired_xray(previews, now_ts)
+                rec_tok = previews.pop(ptok, None) if ptok else None
+                if not rec_tok or rec_tok[1] <= now_ts or body.get("consent") != "jev-xray-once":
+                    if rec_tok and len(rec_tok) >= 3:
+                        try:
+                            Path(rec_tok[2]).unlink(missing_ok=True)
+                        except OSError:
+                            pass
+                    raise _HttpError(
+                        409,
+                        "预检已过期或授权口令不匹配，请重新点击「拍一张逐秒 X 光」确认。",
+                        err_code="preview_token_mismatch",
+                        extra={"attempted_requests": 0, "may_have_billed": False},
+                    )
+                sig_saved, _, frozen_path_str, valid_cps, label_saved = rec_tok
+                if sig_saved[:4] != (scope, trk, profile, scan_scope):
+                    try:
+                        Path(frozen_path_str).unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                    raise _HttpError(
+                        409,
+                        "扫描参数已变更，请重新预检确认。",
+                        err_code="preview_token_mismatch",
+                        extra={"attempted_requests": 0, "may_have_billed": False},
+                    )
+                inflight_key = ("jev-xray", sig_saved)
+                if inflight_key in running:
+                    try:
+                        Path(frozen_path_str).unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                    raise _HttpError(
+                        409,
+                        "正在扫描同一条视频的逐秒 X 光，请稍候，未重复外发请求。",
+                        err_code="xray_in_flight",
+                        extra={"attempted_requests": 0, "may_have_billed": False},
+                    )
+                running.add(inflight_key)
+            frozen_mp4 = Path(frozen_path_str)
+            try:
+                xray_res = jev_xray.analyze_video_xray(
+                    frozen_mp4,
+                    api_key=gkey,
+                    profile=profile,
+                    checkpoints=list(valid_cps),
+                    dry_run=False,
+                    label=label_saved,
+                )
+            except Exception as exc:
+                msg = str(exc) or "逐秒 X 光扫描失败，未自动重试。"
+                raise _HttpError(
+                    502,
+                    f"逐秒 X 光扫描未完成：{msg}",
+                    err_code="xray_provider_error",
+                    extra={"attempted_requests": len(valid_cps), "may_have_billed": True},
+                ) from None
+            finally:
+                try:
+                    frozen_mp4.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                with lock:
+                    (_state(h).get("xray_running") or set()).discard(inflight_key)
+            s2_in = body.get("score_2s_result") if isinstance(body.get("score_2s_result"), dict) else None
+            s5_in = body.get("score_5s_result") if isinstance(body.get("score_5s_result"), dict) else None
+            dual = jev_xray.combine_dual_brain_gate(
+                xray_result=xray_res,
+                score_2s_result=s2_in,
+                score_5s_result=s5_in,
+            )
+            xray_res["scan_scope"] = scan_scope
+            xray_res["dual_brain"] = dual
+            xray_res["op_id"] = secrets.token_hex(6)
+            xray_res["call_status"] = "ok"
+            xray_res["attempted_requests"] = int(xray_res.get("outbound_calls") or 0)
+            xray_res["may_have_billed"] = xray_res["attempted_requests"] > 0
+            return h.send(xray_res)
         if route == "/personal/pk/compare-5s":
             body = _read_json(h, n, limit=32768)
             t.require(type(body.get("dry_run")) is bool, "请明确指定本次是否为预检确认。")

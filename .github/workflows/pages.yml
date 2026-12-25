@@ -24,6 +24,7 @@ jobs:
           cp docs/pages_index.html _site/index.html
           cp examples/v1-creator-home.png _site/examples/v1-creator-home.png
           cp examples/v15-*.png _site/examples/
+          cp examples/v20-*.png _site/examples/
           cp examples/ridge.mp4 _site/examples/ridge.mp4
           cp room.html _site/classic.html
           cp examples/rain.mp4 _site/examples/rain.mp4

@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.0.0 (2026-12-25) — 网页端交互式「逐秒 X 光扫描」+ 快慢双脑 AND 门 + 四端门面全面升级
+
+- **本机放映厅网页端直连「逐秒 X 光扫描」（`POST /personal/mm/jev-xray` + `room.html`）**：零命令行门槛，创作者在「单条试映」Tab 中放入本地视频、选好场景尺子（`通用短片/口播` / `剧情微剧场` / `中长视频`）与扫描范围（`前 5 秒极速` / `全片逐秒 X 光`），一键即可弹窗预检精确切点与极低预估费用（前 5 秒约 `$0.0008` / 全片约 `$0.0019`），确认后绘制纯原生交互式 SVG 逐秒留存意愿折线图，自动用红色脉冲带标出「⚠️ 真正出事的掉崖秒点」，点击/悬停任意秒点即刻查看 `继续看 5s 概率 / 拖沓密字风险 / 好奇拉动 / 5 帧动态条` 细项。
+- **0 费用交互示例与网页端「快慢双脑 AND 门」联动（`POST /personal/mm/jev-xray-demo`）**：无 Gemini API Key 也可一键点击「免费看 X 光示例」体验完整的 8.0s 断崖掉人排查与双脑拦杀横幅；完成单条 2 秒 / 5 秒慢脑试映后执行逐秒 X 光，自动将快脑曲线与慢脑语义诊断融合为「快慢双脑 AND 门」（绿/黄/红灯 + 优先改镜行动清单），严守 24–25h 官方账本隔离边界。
+- **四端门面与实机视觉展图全面对齐（`examples/v20-jev-xray-studio.png`）**：由真实运行中的 `room.py` 与无头 Chrome 自动验收并截取高清实机画面，同步升级 `shinefun.xyz` 中英双语官网、中英文 README 展厅、`CAPABILITY_MATRIX.md` 与 `ROADMAP.md` 至 `v2.0.0`。
+
+---
+
 ## v1.9.0 (2026-12-25) — 快慢双脑因果留存 X 光引擎（纯标准库 `xray-jev` + `dual-brain` AND 门）
 
 - **纯标准库快脑因果留存 X 光（`personal/jev_xray.py` + `agent_bridge.py xray-jev`）**：将经过多赛道实战验证的 `gemini-decision-1`（v1beta Decisions API，0 输出 token、无自动重试、API Key 仅走请求头）因果逐秒留存扫描正式沉淀进开源主仓，**零第三方 Python 依赖**（纯 `urllib` + 纯 FFmpeg 5 帧横排动作条，无需 `google-genai` 或 `Pillow`）。内置三套通用零泄漏尺子：`universal_short`（默认·干货/知识/创作者通用短片，去微剧场偏置）、`narrative_drama`（剧情/微剧场）与 `long_form`（中长视频），支持任意自定义切点（如 `2.0,3.5,5.0,8.0,10.5,13.5`）定位片中掉人深坑；默认 `dry_run`（0 次请求预检成本），须显式传入 `--consent jev-xray-once` 才发起调用。

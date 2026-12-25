@@ -4,7 +4,7 @@
 
 **Stop playing the traffic lottery with AI video tools. Turn 0–5s audience reaction into a measurable, self-calibrating pre-publish loop.**
 
-[![v1.9.0](https://img.shields.io/badge/release-v1.9.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v2.0.0](https://img.shields.io/badge/release-v2.0.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![Zero Python Deps](https://img.shields.io/badge/Python%20deps-Zero%20pip%20install-2ea44f?style=flat-square)](#quick-start)
 [![10s Live Sandbox: shinefun.xyz](https://img.shields.io/badge/10s%20Live%20Sandbox-shinefun.xyz%20(EN%2F%E4%B8%AD)-0A66C2?style=flat-square)](https://shinefun.xyz/?lang=en#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
@@ -24,10 +24,10 @@
 | [![Script Screening Dual-Lens and 5-Question Guard](./examples/v15-script-dual-lens.png)](./examples/v15-script-dual-lens.png) | [![Opening PK 0-2s and 0-5s Swapped A/B](./examples/v15-opening-pk.png)](./examples/v15-opening-pk.png) |
 | Scores drafts before filming from two lenses — **Target Audience** (pain-point pull) vs. **General Passerby** (ad-alarm) — plus a **5-Question Anti-Self-Indulgence Hook Check**. | Free side-by-side **First 2s / First 5s** playback + optional swapped-order PK (`A→B` & `B→A`). Conflicting or tiny-margin pairs abstain instead of forcing a noisy winner. |
 
-| 3. Single-Clip Diagnosis + Zero-Cost AI Shot-Revision Brief | 4. My Audience: Creator-First Radar + Drift Alert + Lab Proof |
+| 3. Single-Clip: Second-by-Second Jev X-Ray + Dual-Brain + Revision Brief (`v2.0`) | 4. My Audience: Creator-First Radar + Drift Alert + Lab Proof |
 | :---: | :---: |
-| [![Single-Clip Preview and AI Shot-Revision Brief](./examples/v15-single-revision.png)](./examples/v15-single-revision.png) | [![My Audience Causal Walk-Forward Backtest and Retention Factor Radar](./examples/v15-causal-backtest.png)](./examples/v15-causal-backtest.png) |
-| `<2.0s` preview + optional `2–5s` continuity check + causal **80% reference band** on small-sample `history_trained` runs + 1-click **MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY** prompt for **LibTV, Kling, Jimeng, Veo, and Sora** (0 extra API calls). | Top-3 Retention Boosters & Drop-off Risks with plain-language impact notes upfront, Recent-5 Drift Alert, and the 4-method chronological walk-forward ablation table (`MAE / ±5pp / Pairwise`) tucked inside a collapsible **`🔬 Lab Proof`** drawer (with strict audio-dim guard on vision-only cohorts). |
+| [![Single-Clip Interactive Second-by-Second Jev X-Ray Curve and Dual-Brain Gate](./examples/v20-jev-xray-studio.png)](./examples/v20-jev-xray-studio.png) | [![My Audience Causal Walk-Forward Backtest and Retention Factor Radar](./examples/v15-causal-backtest.png)](./examples/v15-causal-backtest.png) |
+| **New in v2.0:** 1-click **Second-by-Second Retention X-Ray** right inside the web studio (plus a 0-cost interactive demo): plots causal retention-intent curves, flags red drop-off valleys, fuses Fast+Slow **Dual-Brain AND Gate**, and outputs 0-extra-API **AI Shot-Revision Briefs** ([view brief screen](./examples/v15-single-revision.png)) for **LibTV, Kling, Jimeng, Veo, and Sora**. | Top-3 Retention Boosters & Drop-off Risks with plain-language impact notes upfront, Recent-5 Drift Alert, and the 4-method chronological walk-forward ablation table (`MAE / ±5pp / Pairwise`) tucked inside a collapsible **`🔬 Lab Proof`** drawer (with strict audio-dim guard on vision-only cohorts). |
 
 ---
 
@@ -37,7 +37,7 @@
 flowchart LR
   S1["1. Script Dual-Lens & 5Q Guard"]
   S2["2. 0-5s Opening PK & Diagnosis"]
-  S3["3. AI Shot-Revision Brief"]
+  S3["3. Second-by-Second X-Ray & Shot Brief"]
   S4["4. 24-25h Real-World Loop"]
 
   S1 --> S2 --> S3 --> S4
@@ -47,7 +47,7 @@ flowchart LR
 
 1. **Screen scripts before shooting** — Catch ad-alarm and weak hooks from both Target Audience and General Passerby perspectives before spending production credits.
 2. **Test `0–5s` cuts before publishing** — Compare candidate hooks with order-swapped Opening PK or run Single-Clip Preview (`0–2s` + optional `2–5s` continuity) with 4+1 dual-motive viewer feedback.
-3. **Revise surgically without erasing what works** — Turn existing diagnostics into a zero-extra-API-cost **AI Shot-Revision Brief** (`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`) for LibTV, Kling, Jimeng, Veo, or Sora, then re-test the revised cut at Step 2.
+3. **Pinpoint the exact drop-off second & revise surgically** — Click once in Single-Clip Preview to plot an interactive **Second-by-Second Retention X-Ray** fused with the **Dual-Brain Gate**, then export a zero-extra-API **AI Shot-Revision Brief** (`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`) for LibTV, Kling, Jimeng, Veo, or Sora and re-test at Step 2.
 4. **Calibrate against real `24–25h` outcomes** — Log actual 2s swipe-away rate (and optional 5s completion %) in the strict `[24.0, 25.0]` hour window, then run the local zero-cost Causal Backtest & Top-3 Factor Radar to feed account-specific evidence into the next script.
 
 ---
@@ -85,7 +85,7 @@ Please install and launch Shine-audience-lab (https://github.com/shine9527-hash/
 3. Once running, briefly explain how to walk through the 4 tabs in plain English:
    - Script Screening (脚本试映): 0–2s + 2–5s segmented checks, 5-Question Hook Check, and dual-lens Target Audience vs. General Passerby A/B PK;
    - Opening PK (开头 PK): free First-2s / First-5s playback + optional swapped-order 2s PK (Gemini) or 0–5s dual-window PK (Doubao or Gemini);
-   - Single-Clip Preview (单条试映): <2.0s diagnosis, optional 2–5s continuity check, opt-in history-trained content scoring, and 1-click AI Shot-Revision Brief;
+   - Single-Clip Preview (单条试映): try the free interactive Second-by-Second X-Ray demo first, run 1-click web Jev X-Ray + Dual-Brain gate, <2.0s diagnosis, optional 2–5s continuity check, opt-in history-trained content scoring, and 1-click AI Shot-Revision Brief;
    - My Audience (我的观众): import 5+ past clips with 2s swipe-away rates (optional 5s completion %), run the zero-cost Causal Backtest + Drift Alert + Top-3 Factor Radar, and log 24–25h post-publish outcomes.
 ```
 
@@ -99,7 +99,7 @@ Please install and launch Shine-audience-lab (https://github.com/shine9527-hash/
 | :--- | :--- | :--- | :--- |
 | **1. Script Screening** (`脚本试映`) | **[10-second bilingual browser sandbox (`shinefun.xyz`)](https://shinefun.xyz/?lang=en#live-sandbox)** (0 install, 0 API key, 0 uploads; EN + 中文) + local 4-check scan (`0–2s` + `2–5s` pacing + red/yellow/blue compliance + 1-click dual-lens prompt). | 1 solo call or up to 2 swapped-order PK calls: 4-dim 0–10 score, 5-Question Hook Check, Target vs. Passerby split guidance, and shootable rewrite. | Pre-shoot advisor only; no viral probability; never writes to the 24h video ledger. |
 | **2. Opening PK** (`开头 PK`) | Side-by-side **First 2s / First 5s** playback with stop-scroll & continuation zones. | Max 2 swapped calls (`A→B`, `B→A`): 2s official audio-video PK (Gemini) or 0–5s dual-window PK (Doubao 10-frame or Gemini native video). | Conflicting or tiny-margin pairs abstain; 5s report stays off the 2s ledger. |
-| **3. Single-Clip & Shot-Revision Brief** (`单条试映`) | Local level reference + deterministic **AI Shot-Revision Brief** (`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`) for LibTV / Kling / Jimeng / Veo / Sora. | Max 1 `<2.0s` call (Doubao 6-frame vision or Gemini native audio+video) + optional 5 reactions + optional `2–5s` continuity check; opt-in `history_trained` mode adds a **causal 80% reference band** alongside the point estimate. | Imported history stays separate from `24–25h` settled tickets; opt-in `history_trained` mode never contaminates official 24h ledgers and surfaces an 80% uncertainty band on small cohorts instead of overconfident single-point claims. |
+| **3. Single-Clip · Jev X-Ray & Revision Brief** (`单条试映`) | Local level reference + **free interactive Jev X-Ray demo** + deterministic **AI Shot-Revision Brief** (`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`) for LibTV / Kling / Jimeng / Veo / Sora. | 1-click web **Second-by-Second Jev X-Ray** (`~$0.0008` for 0–5s / `~$0.0019` full clip, fused with **Dual-Brain AND Gate**) + max 1 `<2.0s` call (Doubao 6-frame or Gemini native audio+video) + optional `2–5s` continuity check; opt-in `history_trained` mode adds a **causal 80% reference band**. | Jev X-Ray plots relative causal stay-intent signals (not guaranteed platform %); neither X-Ray nor opt-in `history_trained` runs ever contaminate official `24–25h` ledgers. |
 | **4. My Audience & Factor Radar** (`我的观众`) | Import 5+ past clips, "holds vs. loses" frame audit, `2s→5s` survival tracking, **Top-3 Factor Radar** with plain-language impact notes, **Recent-5 Drift Alert**, collapsible **`🔬 Lab Proof`** causal walk-forward table, and zero-key copy prompt. | Max 1 per-clip import call (batch cap 12) or 1 confirmed AI synthesis over redacted text excerpts. | Factor weights are labeled as correlational hypotheses, not causal proof; vision-only cohorts strip audio dimensions; logs after 25h go to late archive only. |
 
 Full boundary table: [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · Method notes: [docs/method.md](docs/method.md)

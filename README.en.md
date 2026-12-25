@@ -13,4 +13,4 @@ The English README now lives at **[README.md](README.md)**. This file is kept so
 - [Roadmap](ROADMAP.md)
 - [10s Live Sandbox (shinefun.xyz · English)](https://shinefun.xyz/?lang=en#live-sandbox)
 
-**Latest:** `v1.9.0` — Pure-stdlib Fast Brain Causal Retention X-Ray (`personal/jev_xray.py`, `agent_bridge.py xray-jev`, zero `pip install`) + Fast/Slow Dual-Brain AND Gate (`agent_bridge.py dual-brain`), building on `v1.8.0`'s Agent-Native local bridge, 0–2s barrel shortboard engine, and anti-bias 0–5s PK. See [CHANGELOG.md](CHANGELOG.md).
+**Latest:** `v2.0.0` — Interactive Web Second-by-Second Retention X-Ray (`POST /personal/mm/jev-xray`, `room.html` SVG drop-valley curve + zero-key interactive demo) & Fast/Slow Dual-Brain AND Gate, building on `v1.9.0`'s pure-stdlib Jev X-Ray engine and `v1.8.0`'s Agent-Native local bridge. See [CHANGELOG.md](CHANGELOG.md).

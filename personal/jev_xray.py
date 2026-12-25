@@ -1,4 +1,4 @@
-"""Pure-Stdlib Fast-Brain Causal Retention X-Ray (`gemini-decision-1` v1beta) + Dual-Brain AND Gate (v1.9.0).
+"""Pure-Stdlib Fast-Brain Causal Retention X-Ray (`gemini-decision-1` v1beta) + Dual-Brain AND Gate (v2.0.0).
 
 Zero third-party Python dependencies (pure Python stdlib + FFmpeg/FFprobe).
 - Physically truncates strictly causal prefixes [0..t_sec) with stripped metadata so the model NEVER sees
@@ -49,7 +49,7 @@ def probe_video_info(mp4_path: pathlib.Path) -> dict[str, Any]:
     src = pathlib.Path(mp4_path).resolve(strict=True)
     raw = subprocess.check_output(
         [
-            ffprobe, "-v", "error",
+            ffprobe, "-protocol_whitelist", "file", "-v", "error",
             "-show_entries", "format=duration:stream=codec_type",
             "-of", "json", str(src),
         ],
@@ -81,6 +81,117 @@ def resolve_checkpoints(duration_s: float, profile: str = "universal_short", che
     if len(dedup) > 12:
         raise ValueError("单次因果扫描最多支持 12 个切点，避免过度调用。")
     return dedup
+
+
+def resolve_scope_checkpoints(
+    duration_s: float,
+    *,
+    profile: str = "universal_short",
+    scan_scope: str = "5s",
+) -> list[float]:
+    """Resolve causal checkpoints for web UI scan scopes ('5s' or 'full')."""
+    if scan_scope not in ("5s", "full"):
+        raise ValueError("scan_scope 仅支持 '5s'（前 5 秒极速扫描）或 'full'（全片逐秒 X 光）。")
+    if scan_scope == "5s":
+        return resolve_checkpoints(duration_s, profile=profile, checkpoints=[2.0, 3.5, 5.0])
+    # Full-video adaptive checkpoints (up to 7 points, keeping 0-5s dense where drop-off spikes)
+    cap_end = min(max(0.8, duration_s - 0.2), 60.0)
+    if profile == "long_form":
+        base = [4.0, 8.0, 12.0, 20.0, 35.0, 50.0]
+        raw = [t for t in base if t <= cap_end]
+        if not raw or cap_end - raw[-1] >= 4.0:
+            raw.append(round(cap_end, 1))
+        return resolve_checkpoints(duration_s, profile=profile, checkpoints=raw[:8])
+    if cap_end <= 6.2:
+        return resolve_checkpoints(duration_s, profile=profile, checkpoints=[2.0, 3.5, 5.0, round(cap_end, 1)])
+    if cap_end <= 18.0:
+        step = max(2.0, round((cap_end - 5.0) / 4.0, 1))
+        raw = [2.0, 3.5, 5.0]
+        cur = 5.0 + step
+        while cur < cap_end - 0.8 and len(raw) < 7:
+            raw.append(round(cur, 1))
+            cur += step
+        raw.append(round(cap_end, 1))
+        return resolve_checkpoints(duration_s, profile=profile, checkpoints=raw[:8])
+    # 18s..60s short/medium clip: keep 2.0/3.5/5.0 plus 4 evenly spaced full-body checkpoints
+    raw = [2.0, 3.5, 5.0]
+    for k in range(1, 5):
+        raw.append(round(5.0 + (cap_end - 5.0) * (k / 4.0), 1))
+    return resolve_checkpoints(duration_s, profile=profile, checkpoints=raw[:8])
+
+
+def build_demo_xray_sample() -> dict[str, Any]:
+    """Zero-cost interactive demo payload showing how Jev X-Ray spots a mid-video drop valley.
+
+    Computes `stay_intent_100` using the exact same formula as `analyze_video_xray` and pairs it
+    with a matching demo slow-brain 2-5s card so the Dual-Brain banner is 100% self-consistent.
+    Explicitly marked `is_demo_sample: True` and never written to the official 24h ledger.
+    """
+    raw_pts = [
+        (2.0, True, 0.68, 0.72, 0.22, 2.7),
+        (3.5, True, 0.71, 0.74, 0.20, 2.8),
+        (5.0, True, 0.65, 0.68, 0.27, 2.6),
+        (8.0, False, 0.40, 0.42, 0.68, 1.6),
+        (10.5, False, 0.52, 0.56, 0.45, 2.1),
+        (13.0, False, 0.84, 0.82, 0.14, 3.3),
+    ]
+    curve: list[dict[str, Any]] = []
+    for idx, (t_sec, has_strip, keep, cur, drag, sc) in enumerate(raw_pts):
+        stay = round(max(0.0, min(100.0, (0.35 * keep + 0.25 * cur + 0.25 * (sc / 4.0) + 0.15 * (1.0 - drag)) * 100.0)), 1)
+        delta = round(stay - curve[idx - 1]["stay_intent_100"], 1) if idx > 0 else 0.0
+        curve.append({
+            "t_sec": t_sec,
+            "has_motion_strip": has_strip,
+            "stay_intent_100": stay,
+            "delta_stay_100": delta,
+            "p_keep_watching_next_5s": keep,
+            "p_clear_curiosity_pull": cur,
+            "p_pacing_drag_or_stall": drag,
+            "watch_intent_score_0_4": sc,
+        })
+    weakest = min(curve, key=lambda p: p["stay_intent_100"])
+    avg_stay = round(sum(p["stay_intent_100"] for p in curve) / len(curve), 1)
+    drop_valleys = [
+        {"t_sec": p["t_sec"], "stay_intent_100": p["stay_intent_100"], "delta_stay_100": p["delta_stay_100"], "p_drag": p["p_pacing_drag_or_stall"]}
+        for p in curve
+        if p["delta_stay_100"] <= -12.0 or p["stay_intent_100"] < 45.0
+    ]
+    xray = {
+        "schema": "shine-jev-xray-v1",
+        "dry_run": False,
+        "is_demo_sample": True,
+        "label": "示例 · 中段切静态战绩页导致 8.0s 断崖掉人",
+        "profile": "universal_short",
+        "scan_scope": "full",
+        "engine_id": DECISION_MODEL_ID,
+        "destination_host": "local-demo-sample",
+        "duration_s": 15.2,
+        "source_has_audio": True,
+        "strip_frames": 5,
+        "avg_stay_intent_100": avg_stay,
+        "weakest_point": {
+            "t_sec": weakest["t_sec"],
+            "stay_intent_100": weakest["stay_intent_100"],
+            "p_drag": weakest["p_pacing_drag_or_stall"],
+        },
+        "drop_valleys": drop_valleys,
+        "total_cost_usd": 0.0,
+        "outbound_calls": 0,
+        "curve": curve,
+        "disclaimer": (
+            "【免费交互示例 · 未发起云端请求】演示前 5 秒绿灯过关、但 8.0s 跌破警戒线时，逐秒 X 光如何精准定位掉崖秒点并给出单点精修建议。"
+            "意愿分（0–100）仅作相对走势参考，不代表平台真实留存百分比；放入本地视频并配置 Gemini 密钥即可扫描你自己的片子。"
+        ),
+    }
+    demo_slow_5s = {
+        "continuity_5s": {
+            "score": {"overall_10": 7.4, "tier": "ready", "label": "前5秒承接扎实"},
+            "one_line_fix_2_5s": "",
+        }
+    }
+    dual = combine_dual_brain_gate(xray_result=xray, score_5s_result=demo_slow_5s)
+    xray["dual_brain"] = dual
+    return xray
 
 
 def build_prefix_questions(t_sec: float, *, profile: str = "universal_short", has_strip: bool = False, has_audio: bool = True) -> dict[str, Any]:
@@ -501,18 +612,21 @@ def combine_dual_brain_gate(
     if stay_2s < 45.0 or (drag_2s >= 0.75 and stay_2s < 55.0):
         fast_tier, fast_tone = "rewrite", "red"
         fast_reasons.append(f"快脑 {t_open:.1f}s 红灯拦杀：意愿分仅 {stay_2s:.1f}（停看概率 k={keep_2s:.2f}，拖沓/密字风险 drag={drag_2s:.2f}）。")
+        if valleys:
+            v_txt = "、".join(f"{float(v['t_sec']):.1f}s({float(v['stay_intent_100']):.1f})" for v in valleys[:3])
+            fast_reasons.append(f"检测到掉人谷底秒点：{v_txt}。")
     elif stay_2s < 60.0 or float(weakest.get("stay_intent_100", 60.0)) < 50.0 or bool(valleys):
         fast_tier, fast_tone = "tweak", "yellow"
-        fast_reasons.append(
-            f"快脑提示局部谷底：最弱点在 {float(weakest.get('t_sec', 0.0)):.1f}s（意愿分 {float(weakest.get('stay_intent_100', 0.0)):.1f}）。"
-        )
+        if valleys:
+            v_txt = "、".join(f"{float(v['t_sec']):.1f}s（意愿分 {float(v['stay_intent_100']):.1f}）" for v in valleys[:3])
+            fast_reasons.append(f"快脑检出掉人谷底：{v_txt}。")
+        else:
+            fast_reasons.append(
+                f"快脑提示局部偏弱：最弱点在 {float(weakest.get('t_sec', 0.0)):.1f}s（意愿分 {float(weakest.get('stay_intent_100', 0.0)):.1f}）。"
+            )
     else:
         fast_tier, fast_tone = "ready", "green"
         fast_reasons.append(f"快脑前段稳健：{t_open:.1f}s 意愿分 {stay_2s:.1f}（k={keep_2s:.2f}），均值 {float(xray_result.get('avg_stay_intent_100', stay_2s)):.1f}。")
-
-    if valleys:
-        v_txt = "、".join(f"{float(v['t_sec']):.1f}s({float(v['stay_intent_100']):.1f})" for v in valleys[:3])
-        fast_reasons.append(f"检测到掉人谷底秒点：{v_txt}。")
 
     # Slow Brain extraction (supports both direct agent_bridge output and raw sub-cards)
     sb_2s = ((score_2s_result or {}).get("prediction") or {}).get("shortboard_alert_2s") if isinstance(score_2s_result, dict) else None
@@ -554,16 +668,6 @@ def combine_dual_brain_gate(
     if slow_tier == "rewrite":
         blocked_by.append("slow_brain_audience_diagnosis")
 
-    if blocked_by:
-        overall_tier, overall_tone = "rewrite", "red"
-        headline = "🔴 双脑 AND 门红灯拦截：建议先修掉致命短板再发"
-    elif fast_tier == "tweak" or slow_tier == "tweak":
-        overall_tier, overall_tone = "tweak", "yellow"
-        headline = "🟡 双脑过底线，但仍有明确可提效单点（建议精修 1 处）"
-    else:
-        overall_tier, overall_tone = "ready", "green"
-        headline = "🟢 快慢双脑全绿放行：开头与 2–5s 承接扎实"
-
     action_tips: list[str] = []
     if isinstance(score_2s_result, dict):
         tip2 = str(((score_2s_result.get("audience_card") or {}).get("one_line_edit_tip")) or "").strip()
@@ -575,7 +679,21 @@ def combine_dual_brain_gate(
             action_tips.append(f"[2–5s] {tip5}")
     if valleys:
         w = valleys[0]
-        action_tips.append(f"[快脑谷底 {float(w['t_sec']):.1f}s] 重点压缩或替换该秒点前后的静态/拖沓画面（当前意愿分 {float(w['stay_intent_100']):.1f}）。")
+        action_tips.append(f"[掉崖秒点 {float(w['t_sec']):.1f}s] 重点压缩或替换该秒点前后的静态/拖沓画面（当前意愿分 {float(w['stay_intent_100']):.1f}）。")
+
+    if blocked_by:
+        overall_tier, overall_tone = "rewrite", "red"
+        headline = "🔴 双脑红灯拦截：建议先修掉致命短板再发"
+    elif fast_tier == "tweak" or slow_tier == "tweak":
+        overall_tier, overall_tone = "tweak", "yellow"
+        fix_n = max(1, len(action_tips))
+        if valleys:
+            headline = f"🟡 前段过关，但 {float(valleys[0]['t_sec']):.1f}s 跌破 45 掉崖警戒线（建议精修 {fix_n} 处）"
+        else:
+            headline = f"🟡 整体过底线，但仍有明确可提效单点（建议精修 {fix_n} 处）"
+    else:
+        overall_tier, overall_tone = "ready", "green"
+        headline = "🟢 双脑全绿放行：开头与 2–5s 承接扎实"
 
     return {
         "schema": "shine-dual-brain-gate-v1",

@@ -4,7 +4,7 @@
 
 **把 AI 做视频从「抽流量彩票」，变成一套开拍前可预演、发前可改镜、发后能复盘的「观众理解闭环」。**
 
-[![v1.9.0](https://img.shields.io/badge/release-v1.9.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v2.0.0](https://img.shields.io/badge/release-v2.0.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![免配 Python 依赖](https://img.shields.io/badge/Python%20%E4%BE%9D%E8%B5%96-%E5%85%8D%20pip%20install-2ea44f?style=flat-square)](#快速开始)
 [![10 秒在线试用: shinefun.xyz](https://img.shields.io/badge/10%E7%A7%92%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%94%A8-shinefun.xyz%20(%E4%B8%AD%2FEN)-0A66C2?style=flat-square)](https://shinefun.xyz/?lang=zh#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
@@ -17,17 +17,17 @@
 
 ## 四模块实机界面
 
-> **手头没片子也能 10 秒先试：** 还没装本机版？先去 **[shinefun.xyz](https://shinefun.xyz/?lang=zh#live-sandbox)** 免费粘一段脚本直接体验（支持中英双语切换）；装好本机版后，顶部四大入口已严格按创作顺序统一为 **`脚本试映 → 开头 PK → 单条试映 → 我的观众`**，点「单条试映 → 免费看 5 种模拟反应」还能离线播内置样片《山那边》，全程无需 API 密钥。
+> **手头没片子也能 10 秒先试：** 还没装本机版？先去 **[shinefun.xyz](https://shinefun.xyz/?lang=zh#live-sandbox)** 免费粘一段脚本直接体验（支持中英双语切换）；装好本机版后，顶部四大入口已严格按创作顺序统一为 **`脚本试映 → 开头 PK → 单条试映 → 我的观众`**，打开首页直接点「**免费看逐秒 X 光示例 →**」或「**免费看 5 种模拟反应 →**」，全程无需 API 密钥即可体验交互式掉崖秒点曲线与内置样片《山那边》。
 
 | 1. 脚本试映（目标受众 vs 泛路人 + 防自嗨五问） | 2. 开头 PK（前 2 秒 / 前 5 秒正反换序 A/B） |
 | :---: | :---: |
 | [![脚本试映双视角裁判与防自嗨五问](./examples/v15-script-dual-lens.png)](./examples/v15-script-dual-lens.png) | [![开头 PK 前 2 秒与前 5 秒换序双窗 A/B](./examples/v15-opening-pk.png)](./examples/v15-opening-pk.png) |
 | 开拍前同时用 **目标受众（痛点直击）** 与 **泛公域路人（去广告/防卖课）** 两套尺子审稿，逐项核验「Hook 5 秒防自嗨五问」。 | 免费并排回看 **前 2 秒 / 前 5 秒**，可选正反换序 PK；两轮方向打架或差距太小时自动弃权，把拍板权留给你。 |
 
-| 3. 单条体检 + 0 费用 AI 局部改镜指令卡 | 4. 我的观众：留人特征雷达 + 流量异动预警 |
+| 3. 单条试映：逐秒 X 光曲线 + 双脑把关 + AI 改镜单（`v2.0`） | 4. 我的观众：留人特征雷达 + 流量异动预警 |
 | :---: | :---: |
-| [![单条试映与 AI 局部改镜指令卡](./examples/v15-single-revision.png)](./examples/v15-single-revision.png) | [![我的观众因果回测、漂移警报与留人因子雷达](./examples/v15-causal-backtest.png)](./examples/v15-causal-backtest.png) |
-| 前 2 秒体检 + 可选 2–5 秒续看诊断 + 小样本旧片打分附带 **80% 参考波动区间** + 一键复制 **必须保留 / 只改这一处 / 禁止破坏 / 验收标准**，直连 **LibTV、可灵、即梦、Veo、Sora**。 | 0 费用复盘旧片：第一屏直接用大白话标出本号 **最留人的 3 个画面特征 & 最容易划走的 3 个雷区** 与 **最近 5 条流量异动预警**；底层 4 种方法的客观对比表安静收进折叠抽屉 **`🔬 Lab Proof`**，不打扰日常改片。 |
+| [![单条试映交互式逐秒 X 光曲线与双脑联合把关](./examples/v20-jev-xray-studio.png)](./examples/v20-jev-xray-studio.png) | [![我的观众因果回测、漂移警报与留人因子雷达](./examples/v15-causal-backtest.png)](./examples/v15-causal-backtest.png) |
+| **v2.0 新增网页端一键「拍一张逐秒 X 光」**（含 0 费用交互示例）：按秒切段盲看画出观众续看意愿折线，自动标出红色掉崖谷底，联动 **双脑联合把关**（逐秒快脑 + 语义慢脑任一亮红即拦截）与 0 额外费用 **AI 局部改镜指令卡**（[查看改镜卡截图](./examples/v15-single-revision.png)），直连 **LibTV、可灵、即梦、Veo、Sora**。 | 0 费用复盘旧片：第一屏直接用大白话标出本号 **最留人的 3 个画面特征 & 最容易划走的 3 个雷区** 与 **最近 5 条流量异动预警**；底层 4 种方法的客观对比表安静收进折叠抽屉 **`🔬 Lab Proof`**，不打扰日常改片。 |
 
 ---
 
@@ -36,8 +36,8 @@
 ```mermaid
 flowchart LR
   S1["1. 脚本双视角筛稿与五问"]
-  S2["2. 0-5s 开头 PK 与单条体检"]
-  S3["3. AI 局部改镜指令"]
+  S2["2. 0-5s 开头 PK 与单条试映"]
+  S3["3. 逐秒 X 光定位与 AI 改镜单"]
   S4["4. 24-25h 实测回流与复盘"]
 
   S1 --> S2 --> S3 --> S4
@@ -47,7 +47,7 @@ flowchart LR
 
 1. **开拍前先筛稿** — 用「脚本试映」挡掉自嗨和广告味，省下白拍、白抽卡的时间和点数。
 2. **剪完前 5 秒先试映** — 用「开头 PK」并排换序挑开头，或用「单条试映」看前 2 秒与 2–5 秒哪里容易划走；导了 5–100 条旧片还可打开 **历史旧片直接打分开关**，直接按新片内容区分打分并附带 **80% 参考波动区间**（小样本绝不装成“唯一准确数字”），且不混进 24h 正式考场。
-3. **只改坏镜头，不洗丢好画面** — 把诊断结论一键转成 **AI 局部改镜指令卡**（必须保留 / 只改这一处 / 禁止破坏 / 验收标准），交给 LibTV、可灵、即梦、Veo、Sora 定向修镜，改完回到第 2 步复验。
+3. **拍逐秒 X 光钉出掉崖秒点，只改坏镜头** — 在「单条试映」一键跑 **逐秒 X 光扫描** 与 **双脑联合把关**，再把诊断一键转成 **AI 局部改镜指令卡**（必须保留 / 只改这一处 / 禁止破坏 / 验收标准），交给 LibTV、可灵、即梦、Veo、Sora 定向修镜，改完回到第 2 步复验。
 4. **发后 24–25 小时回填复盘** — 填入后台真实 2 秒跳出率（选填 5 秒完播率），一键 0 费用复盘本号最留人的 3 个画面特征与 3 个劝退雷区，反哺下一条创作。
 
 ---
@@ -59,12 +59,12 @@ flowchart LR
 | **方式零：10 秒在线脚本沙盒** | 想先 10 秒看效果、不想装任何软件 | 打开 **[shinefun.xyz](https://shinefun.xyz/?lang=zh#live-sandbox)**（支持 `中 / EN` 切换），粘贴一段 `0–5` 秒口播开头 → 0 安装、0 API Key、0 上传，直接看前 2 秒 / 2–5 秒节奏切分、4 项防自嗨体检，并一键复制双视角审稿提示词。 |
 | **方式一：Windows 一键启动** | 想跑完整视频试映、不想碰命令行的创作者 | 装好 Python 3.10+ / FFmpeg 后，下载 [最新 Release ZIP](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) 解压 → 双击根目录 **`启动新版.cmd`**（保持黑框不关），浏览器自动打开 [http://127.0.0.1:8800/](http://127.0.0.1:8800/)。 |
 | **方式二：3 行命令启动** | macOS / Linux / 习惯终端的用户 | `git clone https://github.com/shine9527-hash/Shine-audience-lab.git`<br>`cd Shine-audience-lab`<br>`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite` |
-| **方式三：Agent 原生有声闭环 + 快慢双脑 X 光（`v1.8–v1.9`）** | 已在使用多模态 Coding Agent（Antigravity Gemini / Claude Code / Codex）的创作者 | 用 `agent_bridge.py`（[skills/agent-native-loop/SKILL.md](skills/agent-native-loop/SKILL.md)）完成 **慢脑**（0 额外 REST API 费的原生有声 `<2s / <5s` 试映、换序 PK、改镜单与 `agent_native_sealed` 独立 24h 回流）+ 可选 **快脑**（纯标准库 `xray-jev` 因果逐秒留存 X 光扫描与 `dual-brain` 双脑 AND 门）。 |
+| **方式三：Agent 原生有声闭环 + 命令行逐秒 X 光（`v1.8–v2.0`）** | 已在使用多模态 Coding Agent（Antigravity Gemini / Claude Code / Codex）的创作者 | 用 `agent_bridge.py`（[skills/agent-native-loop/SKILL.md](skills/agent-native-loop/SKILL.md)）完成 **慢脑**（0 额外 REST API 费的原生有声 `<2s / <5s` 试映、换序 PK、改镜单与 `agent_native_sealed` 独立 24h 回流）+ 可选 **快脑**（纯标准库 `xray-jev` 逐秒留存 X 光扫描与 `dual-brain` 双脑把关）。 |
 
 > **本机完整版前置要求：** Python 3.10+、FFmpeg 和 FFprobe（纯 Python 标准库，免 `pip install`）。**费用与 Key 透明账：** 浏览器脚本沙盒、本机回看、防自嗨初筛、旧片复盘雷达和 AI 改镜指令卡**完全免费**；按需直连豆包 / Gemini 做 AI 试映单条约几分钱，每次外发前**必先弹窗预览发送内容并由你点确认，绝不暗中扣费**。密钥与启动细节见 [AI_SETUP.md](AI_SETUP.md)。
 
 <details>
-<summary>方式三：交给本机 AI 助手自动安装并带你上手（点击展开复制一段话）</summary>
+<summary>方式四：交给本机 AI 助手自动安装并带你上手（点击展开复制一段话）</summary>
 
 > ⚠️ **注意：** 需要能操作本机文件的桌面助手（如 **豆包办公 / WorkBuddy / 千问办公 / Claude Code / Cursor**）；普通网页版聊天机器人无法操作你的本地电脑。
 
@@ -75,7 +75,7 @@ flowchart LR
 3. 启动完成后，结合界面里的四个入口，用大白话教我怎么长期用好它：
    - 【脚本试映】开机前如何做 0–2s + 2–5s 体检、「Hook 5 秒防自嗨五问」和目标受众 vs 泛路人双视角 PK；
    - 【开头 PK】如何免费并排回看前 2 秒 / 前 5 秒，并按需跑正反换序 PK 挑出更留人的版本；
-   - 【单条试映】如何看前 2 秒体检、2–5 秒续看诊断、打开「历史旧片直接打分开关」，以及一键复制 AI 局部改镜指令给 LibTV / 可灵 / 即梦 / Veo / Sora；
+   - 【单条试映】如何先点「免费看逐秒 X 光示例」体验掉崖秒点曲线、按需对本地视频拍「逐秒 X 光扫描」并联动双脑把关、看前 2 秒体检与 2–5 秒续看诊断、打开「历史旧片直接打分开关」，以及一键复制 AI 局部改镜指令给 LibTV / 可灵 / 即梦 / Veo / Sora；
    - 【我的观众】如何导入 5 条有好有差的旧片，跑 0 费用的旧片复盘、查看最近 5 条流量异动预警和本号最留人/最劝退的 3 个特征，并在发片满 24–25 小时后回来填真实数据。
 ```
 
@@ -89,7 +89,7 @@ flowchart LR
 | :--- | :--- | :--- | :--- |
 | **1. 脚本试映** | **[shinefun.xyz 中英双语 10 秒零安装浏览器沙盒](https://shinefun.xyz/?lang=zh#live-sandbox)**（免安装/免 Key/不上传）+ 本机 4 格基础体检（前 2 秒 / 2–5 秒节奏 + 红黄蓝合规护栏 + 一键复制双视角提示词）。 | 单稿 1 次或双稿换序 PK 最多 2 次：4 维 10 分停看参考分、防自嗨五问、目标受众 vs 泛路人分歧选稿建议与可拍改写。 | 开机前顾问，不预测爆款概率，不写入成片 24h 账本。 |
 | **2. 开头 PK** | 并排回看 **前 2 秒 / 前 5 秒**，标出停看区与续看区。 | 正反换序最多 2 次：2 秒官方声画 PK（Gemini）或 0–5 秒双窗 PK（豆包 / Gemini 均可用），查防卖课警报与 2–5 秒兑现。 | 两轮冲突或差距过小自动弃权；5 秒报告不混入 2 秒官方账本。 |
-| **3. 单条试映与改镜** | 本机参考水位 + 一键生成 **AI 局部改镜指令卡**（必须保留 / 只改这一处 / 禁止破坏 / 验收标准）。 | 最多 1 次前 2 秒体检（豆包 6 帧 / Gemini 原生声画）+ 可选 5 种模拟反应 + 可选 2–5 秒续看诊断；支持 **历史旧片直接打分开关**（并附小样本 **80% 参考波动区间**）。 | 导入旧片与发后 24–25h 正式考场严格分账，绝不互相污染；小样本旧片打分明确给出波动范围，防止单点过度自信。 |
+| **3. 单条试映 · 逐秒 X 光与改镜** | 本机参考水位 + **逐秒 X 光免费交互示例** + 一键生成 **AI 局部改镜指令卡**（必须保留 / 只改这一处 / 禁止破坏 / 验收标准）。 | 网页端一键 **逐秒 X 光扫描**（前 5 秒约 `$0.0008` 不到 1 分钱 / 全片约 `$0.0019` 约 1 分钱，联动 **快慢双脑联合把关**）+ 最多 1 次前 2 秒体检（豆包 6 帧 / Gemini 原生声画）+ 可选 2–5 秒续看诊断；支持 **历史旧片直接打分开关**（附 **80% 参考波动区间**）。 | 逐秒 X 光为按秒切段盲看的相对续看意愿参考（非平台真实留存率保证），与导入旧片均严守隔离边界，绝不污染 24–25h 正式考场账本。 |
 | **4. 我的观众** | 导入 5+ 条有好有差的旧片、好坏首帧并排对照、2→5 秒续看跟踪、**0 费用复盘旧片（大白话 Top-3 最留人特征 & 3 雷区前置 + 最近 5 条流量异动预警 + 折叠 `🔬 Lab Proof` 客观对比抽屉）**、免 Key 复制给豆包办公分析。 | 导入旧片每条最多 1 次（单批上限 12 条），或单次确认 AI 拆解脱敏文字摘录。 | 留人特征仅作历史相关性改片假设、非因果证明；纯视觉队列严禁编造听觉；超过 25 小时仅作迟录档案。 |
 
 详细边界说明见 [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · 方法论见 [docs/method.md](docs/method.md)
