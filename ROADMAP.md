@@ -3,15 +3,15 @@
 > Shine · AI Audience Lab follows strict scope pooling: **Patches (`x.y.z`)** fix bugs, friction, and deployment mismatches; **Minors (`x.Y.0`)** ship 1–2 verifiable capabilities at a time; **Major / Architecture items** live in this backlog until scoped and validated.
 >
 > **中文速览**：本仓库采用严格的需求分池机制——**Patch（补丁）** 修卡点与链接错位；**Minor（小版本）** 每次只打穿 1–2 个可验收能力；**中长期大架构** 统一沉淀在本路线图排期：
-> - **已落地基线（`v1.6.x`）**：GitHub Pages 10 秒零安装脚本沙盒、四入口统一时序、0–5s 正反换序 PK、0 额外费用 AI 局部改镜指令卡、创作者优先 Top-3 留人雷达与小样本 80% 保形区间。
-> - **近期打磨（`v1.7.x`）**：浏览器端零上传 `0–5s` 抽帧裁剪（`FFmpeg.wasm`）、结构化 `ShotEditIR` 改镜接口、本地放映厅中英双语切换、自定义域名验真接入。
+> - **已落地基线（`v1.6.x`）**：`https://shinefun.xyz` 主域直连自动部署、10 秒零安装脚本沙盒、四入口统一时序、0–5s 正反换序 PK、0 额外费用 AI 局部改镜指令卡、创作者优先 Top-3 留人雷达与小样本 80% 保形区间。
+> - **近期打磨（`v1.7.x`）**：浏览器端零上传 `0–5s` 抽帧裁剪（`FFmpeg.wasm`）、结构化 `ShotEditIR` 改镜接口、本地放映厅中英双语切换。
 > - **大架构演进（`v2.0`）**：浏览器插件 / 平台回流自动采集 `24–25h` 曲线（人工确认落库）、原生 `MCP Verifier-in-the-Loop` 接入上游视频生成平台、全球多平台留存指标适配与跨账号盲测校准。
 
 ---
 
 ## Shipped Foundation (`v1.6.x`)
 
-- **10-Second Zero-Install Browser Script Sandbox** — Live on [GitHub Pages](https://shine9527-hash.github.io/Shine-audience-lab/#live-sandbox) (0 install, 0 API key, 0 uploads).
+- **10-Second Zero-Install Browser Script Sandbox** — Live on **[https://shinefun.xyz/#live-sandbox](https://shinefun.xyz/#live-sandbox)** (GitHub Pages custom domain with HTTPS enforced, auto-updated on every `main` push; 0 install, 0 API key, 0 uploads).
 - **Strict 4-Surface Creation Timeline** — Unified navigation order across local studio (`room.html`), interactive showcase, 4-step architecture loop, and bilingual READMEs: `脚本试映 → 开头 PK → 单条试映 → 我的观众`.
 - **0–5s Pre-Publish Screening & Zero-Cost AI Shot-Revision Brief** — Swapped-order `0–2s` & `0–5s` PK + deterministic 4-part prompt (`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`) for LibTV, Kling, Jimeng, Veo, and Sora.
 - **Creator-First Factor Radar & Strictly Causal Local Backtest** — Plain-language Top-3 Retention Boosters / Drop-off Risks upfront, Recent-5 Drift Alert, collapsible `🔬 Lab Proof` chronological walk-forward table, and strictly causal 80% conformal uncertainty band (`history_trained_interval_80`) for small-cohort runs.
@@ -26,8 +26,6 @@
    - Emit a typed JSON `ShotEditIR` object alongside the human-readable `MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY` prompt so downstream video pipelines can consume targeted shot edits programmatically.
 3. **Full Bilingual Local Studio UI Toggle (`中文 / English`)**
    - Add an in-app language switch to `room.html` so international TikTok / Reels / Shorts creators can run the full local studio without relying on Chinese UI labels.
-4. **Custom Domain Routing Option**
-   - Support optional custom-domain binding (e.g., `lab.shinefun.xyz`) once DNS is pointed cleanly to GitHub Pages, verified via automated live-URL checks before switching any README link.
 
 ---
 

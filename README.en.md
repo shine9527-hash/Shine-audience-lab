@@ -11,6 +11,6 @@ The English README now lives at **[README.md](README.md)**. This file is kept so
 - [Capability matrix](CAPABILITY_MATRIX.md)
 - [Methods](docs/method.md)
 - [Roadmap](ROADMAP.md)
-- [10s Live Sandbox (GitHub Pages)](https://shine9527-hash.github.io/Shine-audience-lab/#live-sandbox)
+- [10s Live Sandbox (shinefun.xyz)](https://shinefun.xyz/#live-sandbox)
 
-**Latest:** `v1.6.1` — Fixes live 10-second browser sandbox links to point directly to GitHub Pages and adds `ROADMAP.md`. See [CHANGELOG.md](CHANGELOG.md).
+**Latest:** `v1.6.2` — Custom domain `https://shinefun.xyz` is now live on GitHub Pages with HTTPS enforced and auto-synced on every `main` push. See [CHANGELOG.md](CHANGELOG.md).

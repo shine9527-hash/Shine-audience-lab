@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.6.2 (2026-12-25) — 主域名 `https://shinefun.xyz` 正式直连 GitHub Pages 与 HTTPS 强制生效
+
+- **主域名直连自动同步**：已完成 `shinefun.xyz`（及 `www.shinefun.xyz` 301 重定向）至 GitHub Pages 的 DNS 切换、`_site/CNAME` 自动打包与 **Enforce HTTPS** 启用；此后每次推送 `main` 分支均自动同步更新 `https://shinefun.xyz`。
+- **全站文档入口对齐**：实测验证 `https://shinefun.xyz`（HTTP 200 / HTTPS 证书有效）后，将双语 README、`CAPABILITY_MATRIX.md` 与 `ROADMAP.md` 的 10 秒在线沙盒链接统一指向 `https://shinefun.xyz/#live-sandbox`。
+
+---
+
 ## v1.6.1 (2026-12-25) — 线上 10 秒沙盒链接修正 + `ROADMAP.md` 演进路线图归档
 
 - **修正线上 10 秒脚本沙盒入口链接**：将 `README.md`、`README.zh-CN.md`、`README.en.md` 与 `CAPABILITY_MATRIX.md` 中的在线试测入口统一指向实际部署的 GitHub Pages 地址（`https://shine9527-hash.github.io/Shine-audience-lab/#live-sandbox`），修复此前指向独立个人站点（`shinefun.xyz` 旧版页）导致的链接错位。
