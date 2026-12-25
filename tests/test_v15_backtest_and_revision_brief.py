@@ -242,6 +242,7 @@ class TestV15BacktestAndRevisionBrief(unittest.TestCase):
                 rows, qv, track="talk", query_op16=qop, expected_config=cfg, prediction_profile="history_trained"
             )
             self.assertEqual(est_off["prediction_mode"], "base_only")
+            self.assertIn("prediction_profile=history_trained", est_off["prediction_mode_note"])
             self.assertTrue(est_off["counts_toward_official_prepublish"])
             self.assertEqual(est_ht["prediction_profile"], "history_trained")
             self.assertEqual(est_ht["prediction_mode"], "history_trained_content")
@@ -253,6 +254,134 @@ class TestV15BacktestAndRevisionBrief(unittest.TestCase):
             ht_preds.append(est_ht["predicted_pct"])
         self.assertEqual(len(set(official_preds)), 1)
         self.assertGreaterEqual(len(set(ht_preds)), 12, f"Expected strong differentiation, got {ht_preds}")
+
+    def test_http_tier1_local_rejects_history_trained_and_ht_cache_prevents_double_billing(self):
+        import shutil
+        import subprocess
+        from unittest import mock
+
+        if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
+            self.skipTest("ffmpeg/ffprobe required")
+        with tempfile.TemporaryDirectory() as td:
+            td_p = pathlib.Path(td)
+            data_dir = td_p / "personal-data"
+            rows = _make_synthetic_cohort(16, with_audio=False, drift_last5=True, seed=321)
+            loop_memory.import_history_references(
+                data_dir,
+                account_scope="fan80",
+                track="talk",
+                tier="tier2_multimodal",
+                model_id="doubao-seed-2-2-turbo-261215",
+                modality="vision_6frame_strip_no_audio",
+                source_has_audio=False,
+                bank_sha=None,
+                items=[
+                    {
+                        "opening_sha16": r["op16"],
+                        "actual_pct": r["actual_pct"],
+                        "published_at_epoch": r["published_at_epoch"],
+                        "vec": r["vec"],
+                    }
+                    for r in rows
+                ],
+                now_epoch=1_710_000_000.0,
+            )
+            clip = td_p / "c.mp4"
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-y", "-nostdin",
+                "-f", "lavfi", "-i", "color=c=teal:s=160x284:d=2.2:r=24",
+                "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(clip),
+            ], check=True, timeout=30)
+            clip_bytes = clip.read_bytes()
+
+            orig_data = web.t.DATA
+            web.t.DATA = data_dir
+            srv = room_mod.HTTPServer(("127.0.0.1", 0), room_mod.Room)
+            srv.host = f"127.0.0.1:{srv.server_port}"
+            srv.db_path = td_p / "t.sqlite"
+            th = threading.Thread(target=srv.serve_forever, daemon=True)
+            th.start()
+
+            def _post_preview(fields: dict):
+                import urllib.parse
+                qs = urllib.parse.urlencode(fields)
+                conn = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=20)
+                conn.request("POST", "/personal/flagship/preview", body=clip_bytes, headers={
+                    "Origin": f"http://{srv.host}",
+                    "X-Room": room_mod.TOKEN,
+                    "X-Fields": qs,
+                    "Content-Type": "application/octet-stream",
+                })
+                rp = conn.getresponse()
+                st = rp.status
+                body = json.loads(rp.read().decode("utf-8"))
+                conn.close()
+                return st, body
+
+            try:
+                # 1. tier1_local + history_trained must be cleanly rejected (400), never silently seal official ticket!
+                st_bad, body_bad = _post_preview({
+                    "ext": "mp4", "tier": "tier1_local", "track": "talk",
+                    "account_scope": "fan80", "prediction_profile": "history_trained",
+                })
+                self.assertEqual(st_bad, 400)
+                self.assertIn("history_trained", body_bad.get("error", ""))
+
+                # 2. Fresh history_trained call bills once, writes 0 official records, and caches 18D vec for 0-cost repeat!
+                fake_cloud = {
+                    "model": "doubao-seed-2-2-turbo-261215",
+                    "modality": "vision_6frame_strip_no_audio",
+                    "source_has_audio": False,
+                    "sent_audio_to_cloud": False,
+                    "silence_padded": False,
+                    "includes_audio": False,
+                    "vec": [0.75, 0.5, 0.5, 0.3, 0.8, 0.2, 0.5, 0.6, 0.7, 0.7, 0.6, 0.3, 0.2, 0.7, 0.7, 0.2, 0.85, 0.6],
+                    "seen_0_1s": "清晰主体",
+                    "seen_1_2s": "推进动作",
+                    "one_line_edit_tip": "保留首帧主体",
+                    "edit_advice_present": True,
+                    "audience_card": {"seen_0_2s": "清晰主体", "one_line_edit_tip": "保留首帧主体", "feedback_present": True},
+                }
+                with mock.patch.dict("os.environ", {"ARK_API_KEY": "test-ark-key"}), \
+                     mock.patch.object(mm_engine, "call_openai_compat_18d", return_value=fake_cloud) as m_call:
+                    st_dry, dry = _post_preview({
+                        "ext": "mp4", "tier": "tier2_multimodal", "track": "talk",
+                        "account_scope": "fan80", "prediction_profile": "history_trained",
+                    })
+                    self.assertEqual(st_dry, 200)
+                    self.assertTrue(dry["dry_run"])
+                    self.assertEqual(dry["prediction_profile"], "history_trained")
+
+                    st1, r1 = _post_preview({
+                        "ext": "mp4", "tier": "tier2_multimodal", "track": "talk",
+                        "account_scope": "fan80", "prediction_profile": "history_trained",
+                        "consent": "tier2-one-clip", "preview_token": dry["preview_token"],
+                    })
+                    self.assertEqual(st1, 200)
+                    self.assertEqual(r1["outbound_calls"], 1)
+                    self.assertFalse(r1["reused"])
+                    self.assertIsNone(r1["ticket_id"])
+                    self.assertFalse(r1["counts_toward_official_prepublish"])
+                    self.assertEqual(r1["prediction"]["prediction_mode"], "history_trained_content")
+                    self.assertEqual(m_call.call_count, 1)
+                    # Official ledger records MUST remain 0!
+                    self.assertEqual(len(loop_memory.load_ledger(data_dir)["records"]), 0)
+
+                    # Second call on the exact same clip reuses isolated cache -> 0 extra cloud calls!
+                    st2, r2 = _post_preview({
+                        "ext": "mp4", "tier": "tier2_multimodal", "track": "talk",
+                        "account_scope": "fan80", "prediction_profile": "history_trained",
+                        "consent": "tier2-one-clip",
+                    })
+                    self.assertEqual(st2, 200)
+                    self.assertTrue(r2["reused"])
+                    self.assertEqual(r2["outbound_calls"], 0)
+                    self.assertEqual(m_call.call_count, 1)
+                    self.assertEqual(r2["prediction"]["predicted_pct"], r1["prediction"]["predicted_pct"])
+            finally:
+                srv.shutdown()
+                srv.server_close()
+                web.t.DATA = orig_data
 
 
 if __name__ == "__main__":

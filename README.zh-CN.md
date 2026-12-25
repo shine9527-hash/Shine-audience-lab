@@ -149,9 +149,9 @@ flowchart LR
 3. **发布前**：用开头 PK 比较前 2 秒 / 前 5 秒，或用单条试映，并按需追加 2–5 秒续看诊断。
 4. **发布后**：满 24–25 小时回填真实 2 秒跳出率（选填 5 秒完播率），运行本机 **严格因果回测与留人因子雷达**，让下一次判断用上本号自己的最新历史。
 
-导入旧片只作参考（`imported_history_reference`），严禁冒充正式 24 小时预测误差。单条试映 API 顶层显式返回 **`prediction_mode`**（`cold_start_content_only` / `base_only` / `content_adjusted`）与 **`prediction_mode_note`**：当只导入了历史旧片（即使已导入 50–80+ 条）但官方 24–25h 成熟结算票为 0 时，正式主线会刻意关闭内容修正（`prediction_mode="base_only"`、`content_adjustment_enabled=false`、`content_adjustment_status="disabled_no_matured_errors"`），`predicted_pct` 等于 `Fixed-Share` 近期水平基线，因此不同新片返回同一基线值属防作弊预期设计。
+导入旧片只作参考（`imported_history_reference`），严禁冒充正式 24 小时预测误差。单条试映 API 顶层显式返回 **`prediction_profile`**（`official_strict` / `history_trained`）、**`counts_toward_official_prepublish`**、**`prediction_mode`**（`cold_start_content_only` / `base_only` / `content_adjusted` / `history_trained_content`）与 **`prediction_mode_note`**：当只导入了历史旧片（即使已导入 50–80+ 条）但官方 24–25h 成熟结算票为 0 时，默认 `official_strict` 刻意守住 `Fixed-Share` 近期水平基线（`prediction_mode="base_only"`）。
 
-与此同时，后台会在 **零额外云端请求** 下，立即用这批同配置导入旧片计算独立联合回归旁路内容预估（`shadow_challenger.predicted_pct`，`causal_joint_ridge_stdlib`），在 `base_only` 状态下网页端会自动展开显示，且不覆盖正式主线。积累发布前试映票并在满 24–25 小时回填真实结果后，正式主线才会激活内容修正（`content_adjusted`），并在「我的观众」按同一批已核对新片公平对账。
+如需直接用导入旧片按每条新片内容区分预测（独立于 24h 正式票，`counts_toward_official_prepublish=false`），可在网页单条试映区勾选 **「历史旧片直接内容建模模式」**（或在 `base_only` 结果页一键 0 费用切换），或在调 `POST /personal/flagship/preview` 时在 URL 编码的 `X-Fields` 请求头中传入 `prediction_profile=history_trained`（如 `X-Fields: ext=mp4&tier=tier2_multimodal&track=talk&prediction_profile=history_trained`，内置近 5 条漂移护栏，且对已缓存 18 维特征的片段 0 额外云端请求复用）；也可随时调 `POST /personal/loop/backtest` 本地 0 费用跑严格因果回放。正式模式下，后台同步在零额外请求下计算联合回归旁路（`shadow_challenger.predicted_pct`）供对照；积累发前试映票并在满 24–25 小时回填真实结果后，正式主线自动激活内容修正（`content_adjusted`）。
 
 ---
 

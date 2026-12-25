@@ -2325,10 +2325,11 @@ def predict_complete_stdlib(
         pred_mode_note = f"已结合本号水平基线与 {len(errs_h)} 次正式 24h 成熟核对误差，按这条新片内容做了修正。"
     elif adj_status == "disabled_no_matured_errors":
         pred_mode_note = (
-            "当前仅输出旧片水平基线（prediction_mode=base_only，非单条内容预测）："
-            "历史导入参考不充当正式 24h 核对误差，不同新片返回同一基线属预期设计；"
-            "如需查看基于导入旧片的单条内容研究预估，请读取 shadow_challenger.predicted_pct，"
-            "或积累发布前试映票并满 24–25h 回填以激活正式主线内容修正。"
+            f"当前仅输出旧片水平基线（prediction_mode=base_only，非单条内容预测）："
+            f"历史导入参考不充当正式 24h 核对误差，不同新片返回同一基线属防作弊预期设计。"
+            f"如需基于这 {n} 条同配置历史直接按新片内容区分预测（含近 5 条漂移护栏、独立于 24h 正式票），"
+            f"请显式传入 prediction_profile=history_trained（网页端勾选「历史旧片直接内容建模模式」，已试映片段 0 额外 API 费用），"
+            f"或读取 shadow_challenger.predicted_pct。"
             if shadow.get("status") == "ready"
             else "当前仅输出旧片水平基线（prediction_mode=base_only，非单条内容预测）："
             "尚无正式 24h 成熟核对误差，不同新片返回同一基线属预期设计；"
@@ -2340,8 +2341,8 @@ def predict_complete_stdlib(
     return {
         "ready": True,
         "mode": "adaptive95_single_stream_loop",
-        "prediction_profile": "official_strict",
-        "counts_toward_official_prepublish": True,
+        "prediction_profile": profile,
+        "counts_toward_official_prepublish": (profile == "official_strict"),
         "prediction_mode": pred_mode,
         "prediction_mode_note": pred_mode_note,
         "is_dual_36d": (len(query_vec) == 36),

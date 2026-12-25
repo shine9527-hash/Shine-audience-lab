@@ -44,6 +44,68 @@ def _has_mod(name: str) -> bool:
         return False
 
 
+def _ht_cache_path() -> Path:
+    return Path(t.DATA) / "history_trained_vec_cache.json"
+
+
+def _ht_cache_key(
+    *,
+    account_scope: str,
+    track: str,
+    tier: str,
+    model_id: str,
+    modality: str,
+    source_has_audio: bool,
+    opening_sha16: str,
+) -> str:
+    raw = json.dumps(
+        [account_scope, track, tier, model_id, modality, bool(source_has_audio), opening_sha16.lower()],
+        ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:24]
+
+
+def _load_ht_cached_feature(cache_key: str) -> dict | None:
+    """Strictly isolated non-official 18D feature cache for `history_trained` previews.
+    NEVER stored inside `loop_experience_ledger.json` and NEVER treated as a 24h official ticket.
+    """
+    p = _ht_cache_path()
+    if not p.is_file():
+        return None
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        entries = doc.get("entries") if isinstance(doc, dict) else None
+        rec = entries.get(cache_key) if isinstance(entries, dict) else None
+        if isinstance(rec, dict) and isinstance(rec.get("vec"), list) and len(rec["vec"]) == 18:
+            return rec
+    except Exception:
+        return None
+    return None
+
+
+def _save_ht_cached_feature(cache_key: str, item: dict) -> None:
+    p = _ht_cache_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    doc = {"schema": "shine-history-trained-vec-cache-v1", "entries": {}}
+    if p.is_file():
+        try:
+            old = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(old, dict) and isinstance(old.get("entries"), dict):
+                doc["entries"] = old["entries"]
+        except Exception:
+            pass
+    doc["entries"][cache_key] = item
+    # Keep cache bounded cleanly to 512 most recent clips
+    if len(doc["entries"]) > 512:
+        keys = sorted(doc["entries"].keys(), key=lambda k: float((doc["entries"][k] or {}).get("cached_at_epoch") or 0.0))
+        for k in keys[:-512]:
+            doc["entries"].pop(k, None)
+    tmp = p.with_suffix(".tmp.json")
+    tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(p)
+
+
 def _session_gemini_key(h) -> str | None:
     """Read Gemini key from parent Room HTTPServer's RAM-only key store without touching os.environ."""
     srv = getattr(h, "server", None)
@@ -1561,6 +1623,10 @@ def handle(h, route: str, n: int, get):
             bank_sha = (get("bank_sha") or "").strip() or None
             pred_profile = (get("prediction_profile") or "official_strict").strip() or "official_strict"
             t.require(pred_profile in ("official_strict", "history_trained"), "prediction_profile 仅支持 official_strict 或 history_trained")
+            t.require(
+                not (tier == "tier1_local" and pred_profile == "history_trained"),
+                "本机免费档不提取 18 维内容特征，无法运行 history_trained 模式；请切换至豆包或 Gemini 档位。",
+            )
             applied_hyp = (get("applied_hypothesis_id") or "").strip() or None
             if applied_hyp:
                 raise ValueError("当前版本未开启服务端干预对照试验，暂不接受客户端自报 applied_hypothesis_id。")
@@ -1815,27 +1881,37 @@ def handle(h, route: str, n: int, get):
                     )
                     if existing is not None and existing.get("source_has_audio") is not src_has_aud:
                         raise _HttpError(409, "这条旧记录的声音标注与本次不一致。原记录已保留，本次没有发送。", err_code="legacy_audio_mismatch")
-                    if existing is not None and pred_profile == "history_trained" and isinstance(existing.get("vec"), list) and len(existing["vec"]) == 18:
+                    ht_ckey = _ht_cache_key(
+                        account_scope=scope, track=trk, tier=tier, model_id=target_model,
+                        modality=will_modality, source_has_audio=src_has_aud, opening_sha16=op16,
+                    )
+                    cached_ht_src = None
+                    if pred_profile == "history_trained":
+                        if existing is not None and isinstance(existing.get("vec"), list) and len(existing["vec"]) == 18:
+                            cached_ht_src = existing
+                        else:
+                            cached_ht_src = _load_ht_cached_feature(ht_ckey)
+                    if cached_ht_src is not None and pred_profile == "history_trained":
                         # Zero-extra-API-cost reuse: recompute history_trained content prediction from cached 18d vec!
                         hist_ht = loop_memory.load_settled_mm_history(
                             t.DATA, account_scope=scope, track=trk, tier=tier,
-                            model_id=target_model, modality=existing.get("modality") or will_modality,
-                            bank_sha=bank_sha, source_has_audio=bool(existing.get("source_has_audio")),
+                            model_id=target_model, modality=cached_ht_src.get("modality") or will_modality,
+                            bank_sha=bank_sha, source_has_audio=bool(cached_ht_src.get("source_has_audio", src_has_aud)),
                             dim=18, exclude_opening=op16, include_imported_refs=True,
                         )
                         n_imp_ht = sum(1 for r in hist_ht if r.get("source_kind") == "imported_history_reference")
                         n_pre_ht = len(hist_ht) - n_imp_ht
                         est_ht = mm_engine.predict_complete_stdlib(
                             hist_ht,
-                            existing["vec"],
+                            cached_ht_src["vec"],
                             track=trk,
                             query_op16=op16,
                             use_fixed_share_base=True,
                             expected_config={
                                 "tier": tier,
                                 "model_id": target_model,
-                                "modality": existing.get("modality") or will_modality,
-                                "source_has_audio": bool(existing.get("source_has_audio")),
+                                "modality": cached_ht_src.get("modality") or will_modality,
+                                "source_has_audio": bool(cached_ht_src.get("source_has_audio", src_has_aud)),
                             },
                             prediction_profile="history_trained",
                         )
@@ -1844,12 +1920,12 @@ def handle(h, route: str, n: int, get):
                         est_ht["controls"]["n_imported_ref"] = n_imp_ht
                         est_ht["controls"]["n_prepublish_settled"] = n_pre_ht
                         est_ht["controls"]["n_settled"] = len(hist_ht)
-                        reused_card = existing.get("audience_card")
+                        reused_card = cached_ht_src.get("audience_card")
                         reused_brief = (
                             mm_engine.build_shot_revision_brief_stdlib(
                                 audience_card=reused_card,
-                                source_has_audio=bool(existing.get("source_has_audio")),
-                                audio_observed=bool(existing.get("includes_audio")),
+                                source_has_audio=bool(cached_ht_src.get("source_has_audio", src_has_aud)),
+                                audio_observed=bool(cached_ht_src.get("includes_audio")),
                                 predicted_pct=est_ht.get("predicted_pct"),
                                 shadow_pct=(est_ht.get("shadow_challenger") or {}).get("predicted_pct"),
                                 track=trk,
@@ -1869,11 +1945,11 @@ def handle(h, route: str, n: int, get):
                             "payload_sha": payload_sha,
                             "outbound_calls": 0,
                             "algorithm_version": mm_engine.VERSION,
-                            "modality": existing.get("modality") or will_modality,
-                            "source_has_audio": bool(existing.get("source_has_audio")),
-                            "sent_audio_to_cloud": bool(existing.get("sent_audio_to_cloud")),
-                            "silence_padded": bool(existing.get("silence_padded")),
-                            "includes_audio": bool(existing.get("includes_audio")),
+                            "modality": cached_ht_src.get("modality") or will_modality,
+                            "source_has_audio": bool(cached_ht_src.get("source_has_audio", src_has_aud)),
+                            "sent_audio_to_cloud": bool(cached_ht_src.get("sent_audio_to_cloud")),
+                            "silence_padded": bool(cached_ht_src.get("silence_padded")),
+                            "includes_audio": bool(cached_ht_src.get("includes_audio")),
                             "history_text_sent": False,
                             "settled_history_count": len(hist_ht),
                             "imported_reference_count": n_imp_ht,
@@ -1882,10 +1958,10 @@ def handle(h, route: str, n: int, get):
                             "prior_applied": False,
                             "prior_version": None,
                             "prediction": est_ht,
-                            "seen_0_1s": existing.get("seen_0_1s", ""),
-                            "seen_1_2s": existing.get("seen_1_2s", ""),
-                            "one_line_edit_tip": existing.get("edit_advice", ""),
-                            "edit_advice_present": bool(existing.get("edit_advice_present")),
+                            "seen_0_1s": cached_ht_src.get("seen_0_1s", ""),
+                            "seen_1_2s": cached_ht_src.get("seen_1_2s", ""),
+                            "one_line_edit_tip": cached_ht_src.get("edit_advice", "") or cached_ht_src.get("one_line_edit_tip", ""),
+                            "edit_advice_present": bool(cached_ht_src.get("edit_advice_present")),
                             "audience_card": reused_card,
                             "shot_revision_brief": reused_brief,
                             "ticket_id": None,
@@ -1913,6 +1989,18 @@ def handle(h, route: str, n: int, get):
                         })
                         if existing.get("shadow_challenger") is not None and "shadow_challenger" not in snap:
                             snap["shadow_challenger"] = existing.get("shadow_challenger")
+                        snap.setdefault("prediction_profile", "official_strict")
+                        snap.setdefault("counts_toward_official_prepublish", True)
+                        if (
+                            snap.get("prediction_mode") == "base_only"
+                            and (snap.get("shadow_challenger") or {}).get("status") == "ready"
+                            and "history_trained" not in str(snap.get("prediction_mode_note") or "")
+                        ):
+                            snap["prediction_mode_note"] = (
+                                str(snap.get("prediction_mode_note") or "").rstrip("。")
+                                + "。如需基于已导入旧片直接按新片内容区分预测（含防漂移护栏、独立于 24h 正式票），"
+                                "请显式传入 prediction_profile=history_trained（已试映片段 0 额外 API 费用）。"
+                            )
                         reused_card = existing.get("audience_card")
                         reused_brief = (
                             mm_engine.build_shot_revision_brief_stdlib(
@@ -1932,6 +2020,8 @@ def handle(h, route: str, n: int, get):
                             "account_scope": scope,
                             "tier": tier,
                             "track": trk,
+                            "prediction_profile": "official_strict",
+                            "counts_toward_official_prepublish": True,
                             "opening_sha16": op16,
                             "payload_sha": payload_sha,
                             "outbound_calls": 0,
@@ -2074,6 +2164,25 @@ def handle(h, route: str, n: int, get):
                             sealed_tid = sealed["record"]["ticket_id"]
                             sealed_sha = sealed["ledger_sha"]
                         else:
+                            _save_ht_cached_feature(ht_ckey, {
+                                "opening_sha16": op16,
+                                "account_scope": scope,
+                                "track": trk,
+                                "tier": tier,
+                                "model_id": cloud["model"],
+                                "modality": cloud["modality"],
+                                "source_has_audio": bool(cloud["source_has_audio"]),
+                                "sent_audio_to_cloud": bool(cloud["sent_audio_to_cloud"]),
+                                "silence_padded": bool(cloud["silence_padded"]),
+                                "includes_audio": bool(cloud["includes_audio"]),
+                                "vec": cloud["vec"],
+                                "seen_0_1s": cloud.get("seen_0_1s", ""),
+                                "seen_1_2s": cloud.get("seen_1_2s", ""),
+                                "edit_advice": cloud.get("one_line_edit_tip", ""),
+                                "edit_advice_present": bool(cloud.get("edit_advice_present")),
+                                "audience_card": cloud.get("audience_card"),
+                                "cached_at_epoch": time.time(),
+                            })
                             sealed_tid = None
                             sealed_sha = loop_memory._canonical_sha(loop_memory.load_ledger(t.DATA))
                 finally:

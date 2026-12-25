@@ -8677,11 +8677,13 @@ function mountShineStudio(auth) {
       addRow(list,'circle',(google?'Google Gemini':'豆包 · 火山方舟')+' · '+p.model_id);
       addRow(list,'card',pk?'本号专属留人规律 '+p.gepa_criteria_count+' 条':'不发送账号历史');
       if(!pk)addRow(list,'film','本机匹配 '+p.effective_reference_count+' 条 · 旧片 '+p.imported_reference_count+' 条 · 已核对 '+p.settled_prepublish_count+' 条');
+      if(!pk)addRow(list,'card',p.prediction_profile==='history_trained'?'模式：历史旧片直接内容建模（独立预览，不生成 24h 正式核对票）':'模式：正式 24h 试映票（official_strict）');
       for(const rule of p.gepa_criteria_preview||[])addRow(list,'eye',rule);
       addRow(list,'swap','最多 '+p.max_requests+' 次请求，可能产生费用');
       const acts=node('div','','actions');
       const ready=google?config.gemini_key_loaded:config.ark_key_loaded;
-      body.append(list,node('p',(scope==='default'?'我的账号':scope)+' · '+trackText()+'。'+(pk?'同版记录可以复用，旧版可能需要重算。':'结果将保存在本机，供发布后核对。'),'hint note'));
+      const modeTail=pk?'同版记录可以复用，旧版可能需要重算。':(p.prediction_profile==='history_trained'?'历史建模预览仅在本机缓存特征，不写入 24h 正式核对账本。':'结果将保存在本机，供发布后核对。');
+      body.append(list,node('p',(scope==='default'?'我的账号':scope)+' · '+trackText()+'。'+modeTail,'hint note'));
       acts.append(btn('取消',()=>pop.close()));
       if(!ready){
         body.append(node('p',google?'尚未配置 Gemini。设置后需重新预检。':'未配置豆包密钥。可在设置中查看说明，或换用本机参考。','hint note'));
@@ -8991,15 +8993,37 @@ function mountShineStudio(auth) {
         !hasAdjMeta?'这是一条旧版封存试映票，保留原预估值与参考数；新版状态字段当时未记录。':
         n<5?'按这条新片估算，旧片还没参与校正'+(Number.isFinite(p.diff_from_level_reference_pp)?'（与当前 '+n+' 条旧片均值相差 '+(p.diff_from_level_reference_pp>=0?'+':'')+p.diff_from_level_reference_pp.toFixed(1)+' 点，仅对照）':'')+'。再积累 '+(5-n)+' 条同方式的匹配记录，才会接入旧片水平参考。':
         adjStatus==='disabled_zero_strength'?'已核对 '+l+' 次，因各维度误差暂时无区分度，本次未对旧片水平做内容调整（prediction_mode=base_only）。继续核对后续新片即可区分有效维度。':
-        adjOff?'当前仅为旧片水平基线（prediction_mode=base_only，非单条内容预测；换不同新片时基线不变属防作弊预期设计）。导入旧片仅作基线与下方「联合回归旁路参考」；发前保存试映票并在发布满 24–25 小时回来填真实结果，才会激活正式主线内容修正。':
+        adjOff?'当前仅为旧片水平基线（prediction_mode=base_only，非单条内容预测；换不同新片时基线不变属防作弊预期设计）。导入旧片仅作基线与下方「联合回归旁路参考」；如需直接用已导入旧片按新片内容区分预测（含防近 5 条漂移、独立于 24h 正式票），请点击下方按钮免费切到「历史旧片直接内容建模模式」，或在发后满 24–25 小时回来核对以激活正式主线内容修正。':
         adjStatus==='active_zero_delta'?'已启用内容修正（已用 '+l+' 次正式核对误差），这条新片的内容修正幅度刚好约 0.0 个百分点。':
         '已结合本号旧片水平与 '+l+' 次正式核对误差，按这条新片内容做了修正。';
       box.append(stats,node('p',text,'hint'));
+      if(!local&&adjOff&&p.shadow_challenger?.status==='ready'&&one?.file){
+        const swBtn=btn('用已缓存特征切到「历史旧片内容建模」查看（0 额外 API 费用）',()=>{
+          run(async()=>{
+            const htData={...fields(one.file),tier:tiers[tier],prediction_profile:'history_trained',consent:tier===2?'flagship-one-clip':'tier2-one-clip'};
+            let htRes;
+            try{
+              htRes=await post('flagship/preview',htData,one.file);
+            }catch(err){
+              throw Error('本条旧记录未保存 18 维特征缓存，请返回勾选「历史旧片直接内容建模模式」重新试映。');
+            }
+            if(el('histTrainChk'))el('histTrainChk').checked=true;
+            finish(htRes);
+          },'正在复用本条已缓存的 18 维特征做历史建模（0 额外 API 费用）…');
+        },'primary');
+        swBtn.style.margin='6px 0 10px';
+        box.append(swBtn);
+      }
       if(!local&&p.shadow_challenger?.status==='ready'&&Number.isFinite(p.shadow_challenger.predicted_pct)){
         const sc=p.shadow_challenger,sd=Number(sc.delta_from_level_pp||0),det=node('details');
-        if(adjOff)det.open=true;
-        det.append(node('summary','研究对照 · 联合回归旁路内容预估（复用 '+sc.reference_count+' 条旧片）：'+Number(sc.predicted_pct).toFixed(1)+'%（默认不改正式主线）'));
-        det.append(node('p','同批复用 '+sc.reference_count+' 条同配置历史（含导入旧片），不增加任何云端请求。相对旧片基线 '+(sd>=0?'+':'')+sd.toFixed(1)+' 点；发布满 24–25 小时回填后会在「我的观众」同批对账，当前不影响上方正式主线。','hint'));
+        if(adjOff&&!isHistTrained)det.open=true;
+        const sumTxt=isHistTrained
+          ?('滑动基线对照 · Fixed-Share 锚定联合回归预估（复用 '+sc.reference_count+' 条旧片）：'+Number(sc.predicted_pct).toFixed(1)+'%（上方主数字已按防漂移护栏稳健锚定）')
+          :('研究对照 · 联合回归旁路内容预估（复用 '+sc.reference_count+' 条旧片）：'+Number(sc.predicted_pct).toFixed(1)+'%（默认不改正式主线）');
+        det.append(node('summary',sumTxt));
+        det.append(node('p',isHistTrained
+          ?('按 Fixed-Share 近期滑动基线锚定的联合回归对照值（不增加任何云端请求）。当近期 5 条出现剧烈波动时，上方主数字会自动锚回账号均值防止整体拉偏。')
+          :('同批复用 '+sc.reference_count+' 条同配置历史（含导入旧片），不增加任何云端请求。相对旧片基线 '+(sd>=0?'+':'')+sd.toFixed(1)+' 点；发布满 24–25 小时回填后会在「我的观众」同批对账，当前不影响上方正式主线。'),'hint'));
         box.append(det);
       }
       listSources(box,p.reference_snapshot);
@@ -9071,7 +9095,7 @@ function mountShineStudio(auth) {
       check.id='postCheck';
       const prev=saved.find(x=>x.id===r.ticket_id);
       if(r.prediction_profile==='history_trained'||!r.ticket_id){
-        nextStep.append(node('span','当前为历史旧片内容建模预览（不生成 24h 正式核对票）；若准备正式发布并积累 24h 实测校准，请取消勾选「历史建模模式」重新试映。'));
+        nextStep.append(node('span','当前为历史旧片内容建模预览（不生成 24h 正式核对票）；若准备正式发布并积累 24h 实测校准，请取消勾选「历史建模模式」重新试映（首次切回正式票将重新发起 1 次云端请求）。'));
       }else if(prev?.done||prev?.shelved||(!prev?.id&&r.prediction.previously_imported)||(!r.reused&&r.prediction.previously_imported)){
         nextStep.append(node('span',prev?.done?'已经核对过这条试映。':'查看这条记录，若将重新发布可恢复待核对。'),btn('查看试映记录',()=>go('loop'),'primary'));
       }else nextStep.append(node('span','发布满 24 小时后，回来填真实跳出率。'),check);
