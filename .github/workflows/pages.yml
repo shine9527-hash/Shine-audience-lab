@@ -27,6 +27,7 @@ jobs:
           cp examples/ridge.mp4 _site/examples/ridge.mp4
           cp room.html _site/classic.html
           cp examples/rain.mp4 _site/examples/rain.mp4
+          printf 'shinefun.xyz\n' > _site/CNAME
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
