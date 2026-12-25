@@ -10,6 +10,7 @@ The English README now lives at **[README.md](README.md)**. This file is kept so
 - [Changelog](CHANGELOG.md)
 - [Capability matrix](CAPABILITY_MATRIX.md)
 - [Methods](docs/method.md)
-- [Website](https://shinefun.xyz)
+- [Roadmap](ROADMAP.md)
+- [10s Live Sandbox (GitHub Pages)](https://shine9527-hash.github.io/Shine-audience-lab/#live-sandbox)
 
-**Latest:** `v1.4.1` — Script Screening adds optional Target Audience and dual-lens PK. See [CHANGELOG.md](CHANGELOG.md).
+**Latest:** `v1.6.1` — Fixes live 10-second browser sandbox links to point directly to GitHub Pages and adds `ROADMAP.md`. See [CHANGELOG.md](CHANGELOG.md).

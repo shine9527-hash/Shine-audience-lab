@@ -4,20 +4,20 @@
 
 **把 AI 做视频从「抽流量彩票」，变成一套开拍前可预演、发前可改镜、发后能复盘的「观众理解闭环」。**
 
-[![v1.6.0](https://img.shields.io/badge/release-v1.6.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v1.6.1](https://img.shields.io/badge/release-v1.6.1-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![免配 Python 依赖](https://img.shields.io/badge/Python%20%E4%BE%9D%E8%B5%96-%E5%85%8D%20pip%20install-2ea44f?style=flat-square)](#快速开始)
-[![10 秒在线试用: shinefun.xyz](https://img.shields.io/badge/10%E7%A7%92%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%94%A8-shinefun.xyz-0A66C2?style=flat-square)](https://shinefun.xyz)
+[![10 秒在线试用](https://img.shields.io/badge/10%E7%A7%92%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%94%A8-%E5%85%8D%E5%AE%89%E8%A3%85%E6%B2%99%E7%9B%92-0A66C2?style=flat-square)](https://shine9527-hash.github.io/Shine-audience-lab/#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
 
-> **⚡ 10 秒零安装先体验：** 打开 **[shinefun.xyz](https://shinefun.xyz)** 直接粘贴一段 `0–5` 秒口播开头——**免安装、免 API Key、不上传视频**，10 秒就能看到前 2 秒 / 2–5 秒节奏切分、4 项防自嗨体检，并一键复制双视角审稿提示词。
+> **⚡ 10 秒零安装先体验：** 打开 **[10 秒在线脚本沙盒（GitHub Pages）](https://shine9527-hash.github.io/Shine-audience-lab/#live-sandbox)** 直接粘贴一段 `0–5` 秒口播开头——**免安装、免 API Key、不上传视频**，10 秒就能看到前 2 秒 / 2–5 秒节奏切分、4 项防自嗨体检，并一键复制双视角审稿提示词。
 
-[实机界面](#四模块实机界面) · [四步闭环](#四步闭环怎么用) · [快速开始](#快速开始) · [四个入口](#四个入口分别帮你做什么) · [平台级集成](#从个人工作室到平台级集成) · [费用与隐私](#费用与隐私透明账) · [更新日志](CHANGELOG.md)
+[实机界面](#四模块实机界面) · [四步闭环](#四步闭环怎么用) · [快速开始](#快速开始) · [四个入口](#四个入口分别帮你做什么) · [平台级集成](#从个人工作室到平台级集成) · [费用与隐私](#费用与隐私透明账) · [路线图](ROADMAP.md) · [更新日志](CHANGELOG.md)
 
 ---
 
 ## 四模块实机界面
 
-> **手头没片子也能 10 秒先试：** 还没装本机版？先去 **[shinefun.xyz](https://shinefun.xyz)** 免费粘一段脚本直接体验；装好本机版后，顶部四大入口已严格按创作顺序统一为 **`脚本试映 → 开头 PK → 单条试映 → 我的观众`**，点「单条试映 → 免费看 5 种模拟反应」还能离线播内置样片《山那边》，全程无需 API 密钥。
+> **手头没片子也能 10 秒先试：** 还没装本机版？先去 **[10 秒在线脚本沙盒](https://shine9527-hash.github.io/Shine-audience-lab/#live-sandbox)** 免费粘一段脚本直接体验；装好本机版后，顶部四大入口已严格按创作顺序统一为 **`脚本试映 → 开头 PK → 单条试映 → 我的观众`**，点「单条试映 → 免费看 5 种模拟反应」还能离线播内置样片《山那边》，全程无需 API 密钥。
 
 | 1. 脚本试映（目标受众 vs 泛路人 + 防自嗨五问） | 2. 开头 PK（前 2 秒 / 前 5 秒正反换序 A/B） |
 | :---: | :---: |
@@ -56,7 +56,7 @@ flowchart LR
 
 | 启动方式 | 适合谁 | 操作步骤 |
 | :--- | :--- | :--- |
-| **方式零：10 秒在线脚本沙盒** | 想先 10 秒看效果、不想装任何软件 | 打开 **[shinefun.xyz](https://shinefun.xyz)**，粘贴一段 `0–5` 秒口播开头 → 0 安装、0 API Key、0 上传，直接看前 2 秒 / 2–5 秒节奏切分、4 项防自嗨体检，并一键复制双视角审稿提示词。 |
+| **方式零：10 秒在线脚本沙盒** | 想先 10 秒看效果、不想装任何软件 | 打开 **[10 秒在线脚本沙盒](https://shine9527-hash.github.io/Shine-audience-lab/#live-sandbox)**，粘贴一段 `0–5` 秒口播开头 → 0 安装、0 API Key、0 上传，直接看前 2 秒 / 2–5 秒节奏切分、4 项防自嗨体检，并一键复制双视角审稿提示词。 |
 | **方式一：Windows 一键启动** | 想跑完整视频试映、不想碰命令行的创作者 | 装好 Python 3.10+ / FFmpeg 后，下载 [最新 Release ZIP](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) 解压 → 双击根目录 **`启动新版.cmd`**（保持黑框不关），浏览器自动打开 [http://127.0.0.1:8800/](http://127.0.0.1:8800/)。 |
 | **方式二：3 行命令启动** | macOS / Linux / 习惯终端的用户 | `git clone https://github.com/shine9527-hash/Shine-audience-lab.git`<br>`cd Shine-audience-lab`<br>`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite` |
 
@@ -86,7 +86,7 @@ flowchart LR
 
 | 入口 | 完全免费（0 API 请求） | 可选直连 AI（每次弹窗确认后才发） | 诚实边界 |
 | :--- | :--- | :--- | :--- |
-| **1. 脚本试映** | **[shinefun.xyz](https://shinefun.xyz) 10 秒零安装浏览器沙盒**（免安装/免 Key/不上传）+ 本机 4 格基础体检（前 2 秒 / 2–5 秒节奏 + 红黄蓝合规护栏 + 一键复制双视角提示词）。 | 单稿 1 次或双稿换序 PK 最多 2 次：4 维 10 分停看参考分、防自嗨五问、目标受众 vs 泛路人分歧选稿建议与可拍改写。 | 开机前顾问，不预测爆款概率，不写入成片 24h 账本。 |
+| **1. 脚本试映** | **[10 秒零安装浏览器沙盒](https://shine9527-hash.github.io/Shine-audience-lab/#live-sandbox)**（免安装/免 Key/不上传）+ 本机 4 格基础体检（前 2 秒 / 2–5 秒节奏 + 红黄蓝合规护栏 + 一键复制双视角提示词）。 | 单稿 1 次或双稿换序 PK 最多 2 次：4 维 10 分停看参考分、防自嗨五问、目标受众 vs 泛路人分歧选稿建议与可拍改写。 | 开机前顾问，不预测爆款概率，不写入成片 24h 账本。 |
 | **2. 开头 PK** | 并排回看 **前 2 秒 / 前 5 秒**，标出停看区与续看区。 | 正反换序最多 2 次：2 秒官方声画 PK（Gemini）或 0–5 秒双窗 PK（豆包 / Gemini 均可用），查防卖课警报与 2–5 秒兑现。 | 两轮冲突或差距过小自动弃权；5 秒报告不混入 2 秒官方账本。 |
 | **3. 单条试映与改镜** | 本机参考水位 + 一键生成 **AI 局部改镜指令卡**（必须保留 / 只改这一处 / 禁止破坏 / 验收标准）。 | 最多 1 次前 2 秒体检（豆包 6 帧 / Gemini 原生声画）+ 可选 5 种模拟反应 + 可选 2–5 秒续看诊断；支持 **历史旧片直接打分开关**（并附小样本 **80% 参考波动区间**）。 | 导入旧片与发后 24–25h 正式考场严格分账，绝不互相污染；小样本旧片打分明确给出波动范围，防止单点过度自信。 |
 | **4. 我的观众** | 导入 5+ 条有好有差的旧片、好坏首帧并排对照、2→5 秒续看跟踪、**0 费用复盘旧片（大白话 Top-3 最留人特征 & 3 雷区前置 + 最近 5 条流量异动预警 + 折叠 `🔬 Lab Proof` 客观对比抽屉）**、免 Key 复制给豆包办公分析。 | 导入旧片每条最多 1 次（单批上限 12 条），或单次确认 AI 拆解脱敏文字摘录。 | 留人特征仅作历史相关性改片假设、非因果证明；纯视觉队列严禁编造听觉；超过 25 小时仅作迟录档案。 |
@@ -127,7 +127,7 @@ flowchart LR
     内置近 5 条 `Fixed-Share` 漂移护栏（`account_mean_drift_guarded`）、**严格因果前向 80% 保形不确定性区间（`history_trained_interval_80`）**（在小样本场景下与点估计并排展示参考带宽，避免单点过度自信）、已缓存 18 维特征 0 额外云端请求复用，以及 `tier1_local` 守卫（非多模态档位绝不伪造内容建模修正）。
 - **本地严格因果回测、创作者优先雷达与 `🔬 Lab Proof` 抽屉（`POST /personal/loop/backtest`、`run_causal_backtest_stdlib`）**：
   - 主视图优先呈现带大白话影响说明的标准化 18 维 Ridge Top-3 助推/风险因子与 Fixed-Share 近 5 条漂移警报，并将 4 种方法（`account_mean`、`fixed_share`、`joint_ridge`、`joint_ridge_on_mean`）的严格按发布时间滚动前向消融表（`MAE / ±5pp / Pairwise`）收纳进折叠抽屉 **`🔬 Lab Proof`**，纯视觉/无声队列严格剔除音频维度，全程 0 云端请求。
-- **四入口信息架构统一**：`room.html` 顶栏、四步闭环、`shinefun.xyz` 展厅与 README 严格统一为创作时序 `脚本试映 → 开头 PK → 单条试映 → 我的观众`。
+- **四入口信息架构统一**：`room.html` 顶栏、四步闭环、[在线展厅](https://shine9527-hash.github.io/Shine-audience-lab/) 与 README 严格统一为创作时序 `脚本试映 → 开头 PK → 单条试映 → 我的观众`。
 - **确定性局部改镜指令（`build_shot_revision_brief_stdlib`）**：
   - 本机将 `0–2s`、`2–5s` 与脚本试映结构化输出拼装为四段式 Prompt（`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`），0 额外云端请求。
 - **Agent 技能与离线校验**：

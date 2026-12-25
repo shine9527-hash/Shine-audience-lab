@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.6.1 (2026-12-25) — 线上 10 秒沙盒链接修正 + `ROADMAP.md` 演进路线图归档
+
+- **修正线上 10 秒脚本沙盒入口链接**：将 `README.md`、`README.zh-CN.md`、`README.en.md` 与 `CAPABILITY_MATRIX.md` 中的在线试测入口统一指向实际部署的 GitHub Pages 地址（`https://shine9527-hash.github.io/Shine-audience-lab/#live-sandbox`），修复此前指向独立个人站点（`shinefun.xyz` 旧版页）导致的链接错位。
+- **新增 `ROADMAP.md` 产品演进路线图**：将浏览器端 `FFmpeg.wasm` 零上传抽帧、结构化 `ShotEditIR`、双语界面切换、`24–25h` 后台自动回填与 `MCP Verifier-in-the-Loop` 等中长期架构规划归档至统一路线图，严格隔离 Patch / Minor / Backlog 范围。
+
+---
+
 ## v1.6.0 (2026-12-25) — 10 秒零安装浏览器脚本沙盒 + 四入口时序统一 + 创作者优先雷达 + 严格因果 80% 不确定性区间
 
 - **`shinefun.xyz` 10 秒零安装在线脚本沙盒（10-Second Zero-Install Live Script Sandbox）**：访客可直接在浏览器粘贴任意 `0–5s` 口播开头脚本（**0 安装、0 API Key、0 视频上传**），即时获得 `0–2s / 2–5s` 节奏切分、4 项防自嗨体检，以及一键复制的双视角审稿提示词，将首次体验耗时（Time-to-First-Value）从约 30 分钟缩短至 **10 秒**。
