@@ -11,6 +11,6 @@ The English README now lives at **[README.md](README.md)**. This file is kept so
 - [Capability matrix](CAPABILITY_MATRIX.md)
 - [Methods](docs/method.md)
 - [Roadmap](ROADMAP.md)
-- [10s Live Sandbox (shinefun.xyz)](https://shinefun.xyz/#live-sandbox)
+- [10s Live Sandbox (shinefun.xyz · English)](https://shinefun.xyz/?lang=en#live-sandbox)
 
-**Latest:** `v1.6.2` — Custom domain `https://shinefun.xyz` is now live on GitHub Pages with HTTPS enforced and auto-synced on every `main` push. See [CHANGELOG.md](CHANGELOG.md).
+**Latest:** `v1.7.0` — Full bilingual (`中 / EN`) `https://shinefun.xyz` website & 10-second live browser script sandbox (with English ~2.8 words/s pacing splits, TikTok/Shorts presets, and `?lang=en` / `?lang=zh` direct links). See [CHANGELOG.md](CHANGELOG.md).

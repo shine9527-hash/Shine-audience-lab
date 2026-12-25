@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.7.0 (2026-12-25) — `shinefun.xyz` 全站地道中英双语 + 英文真可用 10 秒脚本沙盒
+
+- **全站 `中 / EN` 一键无刷新切换与直达链接**：顶部导航新增高对比度 `中 / EN` 切换胶囊，支持 `?lang=en` / `?lang=zh` URL 参数直达、`localStorage` 记忆与时区感知默认语言（中国时区默认中文防误切英文系统高管，海外访客自动进英文），全站 196 处文案与全部 5 个交互演示（10 秒沙盒、换序 A/B 模拟、AI 改镜指令卡、因果回测雷达、4 步闭环与 Agent 引导词）实现原生双语覆盖。
+- **英文真可用 10 秒脚本沙盒**：切至英文或粘贴英文口播时，自动按英文真实语速（约 `2.8 words/sec`）切出 `0–2s` 与 `2–5s` 片段，内置 3 条 TikTok / Reels / Shorts 真实英文预设脚本，支持中英文双语防自嗨/防推销/合规规则扫描，并一键生成对应语言的完整双视角审稿 Prompt。
+- **390px 移动端与 1440px 双端响应式加固**：修复 CSS Grid 窄屏防溢规则（`minmax(0, 1fr)` + 容器 `min-width: 0`），通过真实 CDP 390px 移动视口零溢出校验与双语 0 记忆盲审放行。
+
+---
+
 ## v1.6.2 (2026-12-25) — 主域名 `https://shinefun.xyz` 正式直连 GitHub Pages 与 HTTPS 强制生效
 
 - **主域名直连自动同步**：已完成 `shinefun.xyz`（及 `www.shinefun.xyz` 301 重定向）至 GitHub Pages 的 DNS 切换、`_site/CNAME` 自动打包与 **Enforce HTTPS** 启用；此后每次推送 `main` 分支均自动同步更新 `https://shinefun.xyz`。

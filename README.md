@@ -4,12 +4,12 @@
 
 **Stop playing the traffic lottery with AI video tools. Turn 0–5s audience reaction into a measurable, self-calibrating pre-publish loop.**
 
-[![v1.6.2](https://img.shields.io/badge/release-v1.6.2-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v1.7.0](https://img.shields.io/badge/release-v1.7.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![Zero Python Deps](https://img.shields.io/badge/Python%20deps-Zero%20pip%20install-2ea44f?style=flat-square)](#quick-start)
-[![10s Live Sandbox: shinefun.xyz](https://img.shields.io/badge/10s%20Live%20Sandbox-shinefun.xyz-0A66C2?style=flat-square)](https://shinefun.xyz/#live-sandbox)
+[![10s Live Sandbox: shinefun.xyz](https://img.shields.io/badge/10s%20Live%20Sandbox-shinefun.xyz%20(EN%2F%E4%B8%AD)-0A66C2?style=flat-square)](https://shinefun.xyz/?lang=en#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
 
-> **⚡ Try in 10 seconds (zero install):** Paste any `0–5s` opening script at **[shinefun.xyz](https://shinefun.xyz/#live-sandbox)** — **0 install, 0 API key, 0 uploads** — for instant `0–2s / 2–5s` pacing splits, a 4-check anti-self-indulgence scan, and a 1-click dual-lens review prompt before you even clone the repo.
+> **⚡ Try in 10 seconds (zero install, bilingual EN / 中文):** Paste any `0–5s` opening script at **[shinefun.xyz (English Sandbox)](https://shinefun.xyz/?lang=en#live-sandbox)** — **0 install, 0 API key, 0 uploads** — for instant English/Chinese speech-rate `0–2s / 2–5s` pacing splits, a 4-light cold-viewer reality check, and a 1-click dual-lens review prompt before you even clone the repo.
 
 [Visual showcase](#4-module-live-visual-showcase) · [4-step loop](#how-the-4-step-loop-works) · [Quick start](#quick-start) · [Capabilities](#capability-overview) · [Platform integration](#from-solo-studio-to-platform-integration) · [Privacy & cost](#privacy--cost) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
@@ -17,7 +17,7 @@
 
 ## 4-Module Live Visual Showcase
 
-> **UI language & layout note:** The local web interface is currently in Simplified Chinese (concise English annotations below each screen), with top navigation tabs strictly aligned to the creation timeline (`脚本试映 → 开头 PK → 单条试映 → 我的观众`). CLI launch, agent skills, and offline verification run in English. **No clips yet?** Try the zero-install **[10-second live script sandbox at shinefun.xyz](https://shinefun.xyz/#live-sandbox)** right away, or after local launch open **Single-Clip Preview (`单条试映`) → Free 5 Simulated Reactions (`免费看 5 种模拟反应`)** to test the built-in sample offline with zero API keys.
+> **UI language & layout note:** The local web interface is currently in Simplified Chinese (concise English annotations below each screen), with top navigation tabs strictly aligned to the creation timeline (`脚本试映 → 开头 PK → 单条试映 → 我的观众`). CLI launch, agent skills, and offline verification run in English. **No clips yet?** Try the zero-install **[10-second live script sandbox at shinefun.xyz](https://shinefun.xyz/?lang=en#live-sandbox)** right away, or after local launch open **Single-Clip Preview (`单条试映`) → Free 5 Simulated Reactions (`免费看 5 种模拟反应`)** to test the built-in sample offline with zero API keys.
 
 | 1. Script Screening (Dual-Lens + 5Q Guard) | 2. Opening PK (`0–2s` & `0–5s` Swapped A/B) |
 | :---: | :---: |
@@ -56,7 +56,7 @@ flowchart LR
 
 ### Option 0: 10-Second Zero-Install Script Sandbox (Browser Only)
 
-Open **[shinefun.xyz](https://shinefun.xyz/#live-sandbox)** and paste any `0–5s` opening script — **0 install, 0 API key, 0 uploads**. Get instant `0–2s / 2–5s` pacing splits, a 4-check anti-self-indulgence scan, and a 1-click dual-lens review prompt in 10 seconds before installing the full local studio.
+Open **[shinefun.xyz](https://shinefun.xyz/?lang=en#live-sandbox)** (supports instant `中 / EN` switching) and paste any `0–5s` opening script — **0 install, 0 API key, 0 uploads**. Get instant `0–2s / 2–5s` pacing splits (~2.8 English words/s or ~5.5 Chinese chars/s), a 4-light cold-viewer reality check, and a 1-click dual-lens review prompt in 10 seconds before installing the full local studio.
 
 ### Option 1: 3-Line Local Studio Launch (macOS / Linux / Windows)
 
@@ -96,7 +96,7 @@ Please install and launch Shine-audience-lab (https://github.com/shine9527-hash/
 
 | Module | Local Free Path (0 API Calls) | Optional Direct-API Path (Per-Request Confirmation) | Honesty Guardrail |
 | :--- | :--- | :--- | :--- |
-| **1. Script Screening** (`脚本试映`) | **[10-second live browser sandbox (`shinefun.xyz`)](https://shinefun.xyz/#live-sandbox)** (0 install, 0 API key, 0 uploads) + local 4-check scan (`0–2s` + `2–5s` pacing + red/yellow/blue compliance + 1-click dual-lens prompt). | 1 solo call or up to 2 swapped-order PK calls: 4-dim 0–10 score, 5-Question Hook Check, Target vs. Passerby split guidance, and shootable rewrite. | Pre-shoot advisor only; no viral probability; never writes to the 24h video ledger. |
+| **1. Script Screening** (`脚本试映`) | **[10-second bilingual browser sandbox (`shinefun.xyz`)](https://shinefun.xyz/?lang=en#live-sandbox)** (0 install, 0 API key, 0 uploads; EN + 中文) + local 4-check scan (`0–2s` + `2–5s` pacing + red/yellow/blue compliance + 1-click dual-lens prompt). | 1 solo call or up to 2 swapped-order PK calls: 4-dim 0–10 score, 5-Question Hook Check, Target vs. Passerby split guidance, and shootable rewrite. | Pre-shoot advisor only; no viral probability; never writes to the 24h video ledger. |
 | **2. Opening PK** (`开头 PK`) | Side-by-side **First 2s / First 5s** playback with stop-scroll & continuation zones. | Max 2 swapped calls (`A→B`, `B→A`): 2s official audio-video PK (Gemini) or 0–5s dual-window PK (Doubao 10-frame or Gemini native video). | Conflicting or tiny-margin pairs abstain; 5s report stays off the 2s ledger. |
 | **3. Single-Clip & Shot-Revision Brief** (`单条试映`) | Local level reference + deterministic **AI Shot-Revision Brief** (`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`) for LibTV / Kling / Jimeng / Veo / Sora. | Max 1 `<2.0s` call (Doubao 6-frame vision or Gemini native audio+video) + optional 5 reactions + optional `2–5s` continuity check; opt-in `history_trained` mode adds a **causal 80% reference band** alongside the point estimate. | Imported history stays separate from `24–25h` settled tickets; opt-in `history_trained` mode never contaminates official 24h ledgers and surfaces an 80% uncertainty band on small cohorts instead of overconfident single-point claims. |
 | **4. My Audience & Factor Radar** (`我的观众`) | Import 5+ past clips, "holds vs. loses" frame audit, `2s→5s` survival tracking, **Top-3 Factor Radar** with plain-language impact notes, **Recent-5 Drift Alert**, collapsible **`🔬 Lab Proof`** causal walk-forward table, and zero-key copy prompt. | Max 1 per-clip import call (batch cap 12) or 1 confirmed AI synthesis over redacted text excerpts. | Factor weights are labeled as correlational hypotheses, not causal proof; vision-only cohorts strip audio dimensions; logs after 25h go to late archive only. |
