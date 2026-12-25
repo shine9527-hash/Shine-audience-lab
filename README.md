@@ -4,154 +4,152 @@
 
 **Stop playing the traffic lottery with AI video tools. Turn 0–5s audience reaction into a measurable, self-calibrating pre-publish loop.**
 
-[![v1.5.0](https://img.shields.io/badge/release-v1.5.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
-[![Zero Python Deps](https://img.shields.io/badge/Python%20deps-Zero%20pip%20install-2ea44f?style=flat-square)](#why-developers--ai-builders-like-it)
-[![Local-First](https://img.shields.io/badge/storage-Local--First%20SQLite-0f172a?style=flat-square)](#privacy--cost)
-[![Live Preview: shinefun.xyz](https://img.shields.io/badge/Live%20Preview-shinefun.xyz-0A66C2?style=flat-square)](https://shinefun.xyz)
+[![v1.5.2](https://img.shields.io/badge/release-v1.5.2-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![Zero Python Deps](https://img.shields.io/badge/Python%20deps-Zero%20pip%20install-2ea44f?style=flat-square)](#quick-start)
+[![Live Demo (CN): shinefun.xyz](https://img.shields.io/badge/Live%20Demo%20(CN)-shinefun.xyz-0A66C2?style=flat-square)](https://shinefun.xyz)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
-[![中文 / English](https://img.shields.io/badge/lang-%E4%B8%AD%E6%96%87%20%2F%20English-10b981?style=flat-square)](README.zh-CN.md)
 
-**Latest:** `v1.5.0` — Adds **Zero-Cost Local Causal Walk-Forward Backtest & Per-Account Retention Factor Radar**, **Zero-Extra-API-Cost AI Shot-Revision Briefs** (LibTV / Kling / Jimeng / Veo / Sora), and explicit `prediction_mode` transparency. [Changelog](CHANGELOG.md) · [Latest release](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
-
-[Live showcase](#4-module-live-visual-showcase) · [What's new in v1.5.0](#whats-new-in-v150) · [Quick start](#quick-start) · [Features](#features) · [Why this repo](#why-developers--ai-builders-like-it) · [Privacy & cost](#privacy--cost) · [Capability matrix](CAPABILITY_MATRIX.md) · [shinefun.xyz](https://shinefun.xyz)
-
----
-
-## Full-Loop Architecture
-
-```mermaid
-flowchart LR
-  S1["1. Script Dual-Lens Screening (Target Audience vs. Passerby + 5Q Guard)"]
-  S2["2. AI Shot-Revision Brief (Keep / Change / Guard / Verify)"]
-  S3["3. 0-2s & 0-5s Swapped Opening PK + Single-Clip Preview"]
-  S4["4. 24-25h Real-World Loop + Causal Backtest & Factor Radar"]
-
-  S1 --> S2 --> S3 --> S4
-  S4 -. "Feeds calibrated baseline & Top-3 factors into next video" .-> S1
-```
-
-Built for short-video creators and AI-video teams publishing on TikTok, Instagram Reels, YouTube Shorts, and Douyin. Screen scripts before shooting, turn drop-off diagnostics into surgical shot-revision prompts, compare first-2s and first-5s hooks with swapped-order abstention, and calibrate against your own strict `24–25h` retention outcomes.
+[Visual showcase](#4-module-live-visual-showcase) · [4-step loop](#how-the-4-step-loop-works) · [Quick start](#quick-start) · [Capabilities](#capability-overview) · [Platform integration](#from-solo-studio-to-platform-integration) · [Privacy & cost](#privacy--cost) · [Changelog](CHANGELOG.md)
 
 ---
 
 ## 4-Module Live Visual Showcase
 
-| Opening PK (`0–2s` & `0–5s` Swapped A/B) | Single-Clip Preview + Zero-Cost AI Shot-Revision Brief |
-| :---: | :---: |
-| [![Opening PK 0-2s and 0-5s Swapped A/B](./examples/v15-opening-pk.png)](./examples/v15-opening-pk.png) | [![Single-Clip Preview and AI Shot-Revision Brief](./examples/v15-single-revision.png)](./examples/v15-single-revision.png) |
-| Side-by-side free **First 2s / First 5s** playback + optional swapped-order PK (`A→B` & `B→A`). Conflicting or tiny-margin pairs abstain instead of forcing a noisy winner. | `<2.0s` official preview, `2–5s` continuity check, and a 1-click **MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY** prompt for **LibTV, Kling, Jimeng, Veo, and Sora**. |
+> **UI language note:** The local web interface is currently in Simplified Chinese (concise English annotations below each screen). CLI launch, agent skills, and offline verification run in English. **No clips yet?** After launch, open **Single-Clip Preview (`单条试映`) → Free 5 Simulated Reactions (`免费看 5 种模拟反应`)** to test the built-in sample offline with zero API keys.
 
-| Script Screening (Target Audience vs. General Passerby) | My Audience: Causal Backtest + Drift Alert + Factor Radar |
+| 1. Script Screening (Dual-Lens + 5Q Guard) | 2. Opening PK (`0–2s` & `0–5s` Swapped A/B) |
 | :---: | :---: |
-| [![Script Screening Dual-Lens and 5-Question Guard](./examples/v15-script-dual-lens.png)](./examples/v15-script-dual-lens.png) | [![My Audience Causal Walk-Forward Backtest and Retention Factor Radar](./examples/v15-causal-backtest.png)](./examples/v15-causal-backtest.png) |
-| Dual-lens script screening (**Target Audience** pain-point pull vs. **General Feed Passerby** ad-alarm) + **5-Question Anti-Self-Indulgence Hook Check** before you roll camera. | Local chronological walk-forward backtest (`account_mean` / `fixed_share` / `joint_ridge` / `joint_ridge_on_mean`), Recent-5 Drift Alert, and standardized 18D Ridge Top-3 Boosters & Risks. |
+| [![Script Screening Dual-Lens and 5-Question Guard](./examples/v15-script-dual-lens.png)](./examples/v15-script-dual-lens.png) | [![Opening PK 0-2s and 0-5s Swapped A/B](./examples/v15-opening-pk.png)](./examples/v15-opening-pk.png) |
+| Scores drafts before filming from two lenses — **Target Audience** (pain-point pull) vs. **General Passerby** (ad-alarm) — plus a **5-Question Anti-Self-Indulgence Hook Check**. | Free side-by-side **First 2s / First 5s** playback + optional swapped-order PK (`A→B` & `B→A`). Conflicting or tiny-margin pairs abstain instead of forcing a noisy winner. |
 
-> **No clips yet?** After launch, open **单条试映 (Single-Clip Preview) → 免费看 5 种模拟反应**. The built-in sample 《山那边》 runs locally with zero API keys. The local web UI is currently in Simplified Chinese; CLI workflows, offline verification, and agent setup work in English.
+| 3. Single-Clip Diagnosis + Zero-Cost AI Shot-Revision Brief | 4. My Audience: Causal Backtest + Drift Alert + Factor Radar |
+| :---: | :---: |
+| [![Single-Clip Preview and AI Shot-Revision Brief](./examples/v15-single-revision.png)](./examples/v15-single-revision.png) | [![My Audience Causal Walk-Forward Backtest and Retention Factor Radar](./examples/v15-causal-backtest.png)](./examples/v15-causal-backtest.png) |
+| `<2.0s` preview + optional `2–5s` continuity check + 1-click **MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY** prompt for **LibTV, Kling, Jimeng, Veo, and Sora** (0 extra API calls). | Local chronological walk-forward backtest over your SQLite history, Recent-5 Drift Alert, and Top-3 Retention Boosters & Drop-off Risks (with strict audio-dim guard on vision-only cohorts). |
 
 ---
 
-## What's New in `v1.5.0`
+## How the 4-Step Loop Works
 
-- **Zero-Cost Local Causal Backtest & Per-Account Retention Factor Radar (`POST /personal/loop/backtest`, `run_causal_backtest_stdlib`)**
-  - Runs strictly chronological walk-forward evaluation over your local SQLite history with **0 extra cloud API calls**, comparing `account_mean` vs. `fixed_share` vs. `joint_ridge` vs. `joint_ridge_on_mean` on the exact same eligible sequence.
-  - **Fixed-Share Recent-5 Drift Alert**: flags when your recent 5 posts drift significantly from your historical baseline so you spot audience fatigue or genre shift early.
-  - **Top-3 Retention Boosters & Drop-off Risks**: ranks standardized 18D Ridge weights into correlational editing hypotheses (explicitly labeled as historical correlations, not causal proof), with a **strict audio-dimension guard** that strips audio dimensions on vision-only cohorts (such as Doubao 6-frame or silent clips).
-- **Zero-Extra-API-Cost AI Shot-Revision Brief (`build_shot_revision_brief_stdlib`)**
-  - Converts your existing `0–2s` Single-Clip Preview, `2–5s` continuity check, and Script Screening diagnostics into a **1-click copyable 4-part prompt** (**MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY**) ready for **LibTV, Kling, Jimeng, Veo, and Sora**.
-  - Fixes the #1 failure mode of AI video iteration: re-rolling an entire shot to patch one drop-off flaw and accidentally erasing the framing, pacing, or hook detail that was already holding viewers.
-- **Explicit `prediction_profile` (`official_strict` vs. `history_trained`) + `prediction_mode` Clarity**
-  - Every single-clip API response exposes `prediction_profile`, `counts_toward_official_prepublish`, `prediction_mode` (`base_only` / `content_adjusted` / `history_trained_content` / `cold_start_content_only`), and `prediction_mode_note`.
-  - **`official_strict` (default)**: Preserves strict anti-cheat `24–25h` prepublish ticket semantics — when only imported references exist without settled `24–25h` tickets, official `predicted_pct` honestly stays on `Fixed-Share` (`base_only`) while zero-cost `shadow_challenger` auto-expands in the UI.
-  - **`history_trained` (opt-in separate mode)**: Built for creators who imported `5–100+` historical clips and want immediate per-clip content-differentiated predictions without contaminating official `24–25h` tickets. Trains standardized Joint Ridge directly on eligible same-config history, auto-guards against Recent-5 Fixed-Share drift (`account_mean_drift_guarded`), reuses cached 18D vectors at **0 extra API calls**, and marks `counts_toward_official_prepublish: false`.
+```mermaid
+flowchart LR
+  S1["1. Script Dual-Lens & 5Q Guard"]
+  S2["2. 0-5s Opening PK & Diagnosis"]
+  S3["3. AI Shot-Revision Brief"]
+  S4["4. 24-25h Real-World Loop"]
 
----
+  S1 --> S2 --> S3 --> S4
+  S3 -. "Re-test revised clip" .-> S2
+  S4 -. "Calibrated baseline + Top-3 factors" .-> S1
+```
 
-## Why Developers & AI Builders Like It
-
-| Strength | What is actually in the repo |
-| :--- | :--- |
-| **Pure Python stdlib + FFmpeg** | Creator launch uses Python 3.10+, FFmpeg, and FFprobe. Zero `pip install` is required for the default local app. Optional Gemini SDK: `google-genai>=3.7.0`. |
-| **Local SQLite, privacy-first** | Previews, reference data, backtests, and PK checks stay in `shine-local.sqlite` on your machine (`127.0.0.1:8800`). Full videos are never uploaded to any author server. |
-| **Zero-cost causal backtest & radar (`v1.5.0`)** | Strictly chronological walk-forward comparison (`account_mean` / `fixed_share` / `joint_ridge` / `joint_ridge_on_mean`), Fixed-Share Recent-5 Drift Alert, and 18D Ridge Top-3 Boosters & Risks with audio-dim guard on vision-only cohorts. |
-| **Zero-cost AI shot-revision brief (`v1.5.0`)** | Deterministic local synthesis turns `0–2s`, `2–5s`, and Script Screening output into a 4-part **MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY** prompt for LibTV, Kling, Jimeng, Veo, and Sora. |
-| **Dual-window swap-order A/B** | Free playback toggles **First 2s** (`0–2s` stop-scroll) and **First 5s** (`2–5s` continuation). Optional PK asks twice, `A→B` and `B→A`, and abstains when the two readings conflict or the margin is tiny. |
-| **Dual-perspective script screening** | Optional Target Audience (up to 200 characters, 3 one-click presets). Script PK scores **Target Audience** (pain-point pull) and **General Feed Passerby** (ad / course-pitch alarm) separately, then flags a split with reach vs. niche guidance. |
-| **24–25h real retention loop** | Save a pre-publish ticket, then log the platform 2s swipe-away rate (optional 5s completion %) in the closed `[24.0, 25.0]` hour window. Later logs are stored as late archives and stay out of official scores. |
-| **Ready for AI coding / office agents** | [`skills/script-precheck/SKILL.md`](skills/script-precheck/SKILL.md) and [`skills/opening-2s/SKILL.md`](skills/opening-2s/SKILL.md), plus a one-prompt setup for Claude Code, Cursor, Codex, Doubao, WorkBuddy, and similar local agents. |
+1. **Screen scripts before shooting** — Catch ad-alarm and weak hooks from both Target Audience and General Passerby perspectives before spending production credits.
+2. **Test `0–5s` cuts before publishing** — Compare candidate hooks with order-swapped Opening PK or run Single-Clip Preview (`0–2s` + optional `2–5s` continuity) with 4+1 dual-motive viewer feedback.
+3. **Revise surgically without erasing what works** — Turn existing diagnostics into a zero-extra-API-cost **AI Shot-Revision Brief** (`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`) for LibTV, Kling, Jimeng, Veo, or Sora, then re-test the revised cut at Step 2.
+4. **Calibrate against real `24–25h` outcomes** — Log actual 2s swipe-away rate (and optional 5s completion %) in the strict `[24.0, 25.0]` hour window, then run the local zero-cost Causal Backtest & Top-3 Factor Radar to feed account-specific evidence into the next script.
 
 ---
 
 ## Quick Start
 
-Prerequisites: **Python 3.10+**, **FFmpeg**, and **FFprobe**. Default local mode is Python stdlib + FFmpeg — zero `pip install`.
+Requires **Python 3.10+**, **FFmpeg**, and **FFprobe**. Pure Python stdlib — **zero `pip install`** required for the default local app (optional Gemini SDK: `google-genai>=3.7.0`).
 
-### Option 1: Fastest — one prompt for a local AI agent
+### Option 1: 3-Line CLI Launch (macOS / Linux / Windows)
 
-Paste this into any local coding or desktop agent with file and terminal access:
-
-```text
-Please download/install and launch Shine-audience-lab (https://github.com/shine9527-hash/Shine-audience-lab) locally on my machine (if the repo is already unpacked in my current folder, start it right here).
-1. Read AI_SETUP.md first and verify Python 3.10+, ffmpeg, and ffprobe. If anything is missing, tell me how to install it. Do not upload my videos or read/ask for my API keys.
-2. Start room.py strictly on loopback 127.0.0.1 port 8800 (`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`), confirm the page loads, and give me the local URL. Do not call paid models automatically.
-3. Once running, briefly explain in plain English how to use the 4 tabs:
-   - Script Screening (脚本试映): run 0–2s + 2–5s segmented checks, the 5-Question Anti-Self-Indulgence Hook Check, or order-swapped A/B script PK from a cold stranger's perspective before filming; optionally name the Target Audience for dual-lens PK (Target Audience vs. General Feed Passerby) and copy the zero-cost AI Shot-Revision Brief;
-   - Opening PK (开头 PK): compare two candidate hooks side by side for free across First 2s or First 5s, and optionally run 2s official audio-video PK (Gemini) or 0–5s dual-window PK (both Doubao/Ark and Gemini);
-   - My Audience (我的观众): import 5 past videos (both strong and weak hooks) with their 2s swipe-away rates and optional 5s completion % to unlock Account Opening Review, 2s→5s survival tracking, and the zero-cost Causal Walk-Forward Backtest + Drift Alert + Top-3 Retention Factor Radar, then log real 24–25h outcomes after posting;
-   - Single-Clip Preview (单条试映): inspect a draft's first 2 seconds with 4+1 dual-motive viewer feedback, optional 2–5s continuity check, explicit prediction_mode / shadow_challenger view, and 1-click AI Shot-Revision Brief (MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY) for LibTV, Kling, Jimeng, Veo, or Sora.
+```bash
+git clone https://github.com/shine9527-hash/Shine-audience-lab.git
+cd Shine-audience-lab
+python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite
 ```
 
-### Option 2: Manual launch
+Then open **[http://127.0.0.1:8800/](http://127.0.0.1:8800/)** (loopback only — do not expose to the public internet).
+- **Windows ZIP shortcut:** Extract the [latest release ZIP](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) and double-click **`启动新版.cmd`** (Windows launcher; keep the terminal window open). Opening `room.html` directly only loads the legacy offline demo.
+- **Full setup & key notes:** [AI_SETUP.md](AI_SETUP.md)
 
-- **Windows:** Extract the release ZIP and double-click **`启动新版.cmd`**. Keep the launch window open. The browser opens [http://127.0.0.1:8800/](http://127.0.0.1:8800/). Opening the HTML file directly only loads the classic offline page.
-- **macOS / Linux:** From the repo root run `python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`, then open `http://127.0.0.1:8800/`.
-- **Free built-in sample:** Open **单条试映 → 免费看 5 种模拟反应**. No clips and no API key required.
+<details>
+<summary>Option 2: One-prompt setup for a local AI coding or desktop agent</summary>
 
-Keep the service on loopback. Do not expose it to the public internet. Full key and launch notes: [AI_SETUP.md](AI_SETUP.md).
+> ⚠️ Requires a local agent with file & terminal access (e.g., **Claude Code, Cursor, Codex, Doubao Desktop, WorkBuddy**). Browser-only chatbots cannot run local commands.
+
+```text
+Please install and launch Shine-audience-lab (https://github.com/shine9527-hash/Shine-audience-lab) locally on my machine (if already unpacked in this folder, start it right here).
+1. Read AI_SETUP.md first and verify Python 3.10+, ffmpeg, and ffprobe. If anything is missing, tell me how to install it. Do not upload my videos or read/ask for my API keys.
+2. Start room.py strictly on loopback 127.0.0.1 port 8800 (`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`), verify the page loads, and send me the local URL. Do not call paid models automatically.
+3. Once running, briefly explain how to walk through the 4 tabs in plain English:
+   - Script Screening (脚本试映): 0–2s + 2–5s segmented checks, 5-Question Hook Check, and dual-lens Target Audience vs. General Passerby A/B PK;
+   - Opening PK (开头 PK): free First-2s / First-5s playback + optional swapped-order 2s PK (Gemini) or 0–5s dual-window PK (Doubao or Gemini);
+   - Single-Clip Preview (单条试映): <2.0s diagnosis, optional 2–5s continuity check, opt-in history-trained content scoring, and 1-click AI Shot-Revision Brief;
+   - My Audience (我的观众): import 5+ past clips with 2s swipe-away rates (optional 5s completion %), run the zero-cost Causal Backtest + Drift Alert + Top-3 Factor Radar, and log 24–25h post-publish outcomes.
+```
+
+</details>
 
 ---
 
-## Features
+## Capability Overview
 
-| Goal | How to run it | What you get |
-| :--- | :--- | :--- |
-| **Screen scripts before filming (`v1.4.1` + `v1.5.0`)** | Open Script Screening (`脚本试映`). Paste one draft or A/B drafts. Optionally add Target Audience, first-shot idea, and merchant requirements. | Free local 4-check scan (`0–2s + 2–5s` pacing + red/yellow/blue compliance). Confirmed AI review: 1 solo call, or up to 2 order-swapped PK calls. Returns a 4-dimension 0–10 simulated stop-scroll score, **5-Question Anti-Self-Indulgence Hook Check**, dual-lens pick guidance, shootable rewrite, and zero-cost **AI Shot-Revision Brief**. Advisory only — no viral probability, and nothing is written to the 24h video ledger. |
-| **Turn diagnostics into shot-revision prompts (`v1.5.0`)** | Click copy on the **AI Shot-Revision Brief** card inside Single-Clip Preview, 2–5s check, or Script Screening. | **0 extra API calls.** Produces a structured 4-part prompt (**MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY**) tailored for **LibTV, Kling, Jimeng, Veo, and Sora** so one targeted fix does not overwrite working details. |
-| **Pick the better hook (`v1.4.0`)** | Open **Opening PK (`开头 PK`)** and drop Hook A and Hook B. | Free side-by-side **First 2s / First 5s** playback. Optional **2s official PK** (Gemini, max 2 requests) or **0–5s dual-window PK** (Doubao and Gemini, max 2 requests) that checks the `0–2s` ad-alarm and `2–5s` same-metric payoff. Conflicting or tiny-margin pairs are left for you to decide. The 5s report stays off the official 2s ledger. |
-| **Diagnose one draft (`v1.4.0` + `v1.5.0`)** | Open **Single-Clip Preview (`单条试映`)** — Local (free), Doubao (6-frame 2s / 10-frame 5s vision), or Gemini (native audio + video). | Official `<2.0s` preview with explicit `prediction_mode` (`base_only` / `content_adjusted` / `cold_start_content_only`), auto-expanded `shadow_challenger` when `base_only`, 4+1 dual-motive viewer card, optional **2–5s continuity check**, 1-click **AI Shot-Revision Brief**, and up to 2 similar openings from your own history. |
-| **Backtest & audit your channel (`v1.2.0`–`v1.5.0`)** | Open **My Audience (`我的观众`)**. Import 5+ same-account, same-genre past videos with mixed strong and weak hooks, real 2s swipe-away rates, and optional 5s completion %. | Side-by-side "holds viewers vs. loses viewers" frames, `mean_5s_pct` & `2s→5s` survival (after 5 logged 5s rates), **Zero-Cost Local Causal Backtest** (`account_mean` vs `fixed_share` vs `joint_ridge` vs `joint_ridge_on_mean`), **Fixed-Share Recent-5 Drift Alert**, **Top-3 Retention Boosters & Drop-off Risks** (with vision-only audio-dim guard), zero-key copy prompt, or one confirmed AI synthesis. |
-| **Calibrate after posting** | Save a Single-Clip ticket before publish, then log the backend 2s swipe-away rate (optional 5s completion %) at **24–25h**. | Imported history and prospective 24–25h settlements stay on separate ledgers. Same-batch comparison against your historical average. Local mode with fewer than 5 matched clips shows a fixed 35% reference. |
+| Module | Local Free Path (0 API Calls) | Optional Direct-API Path (Per-Request Confirmation) | Honesty Guardrail |
+| :--- | :--- | :--- | :--- |
+| **1. Script Screening** (`脚本试映`) | 4-check local scan (`0–2s` + `2–5s` pacing + red/yellow/blue compliance). | 1 solo call or up to 2 swapped-order PK calls: 4-dim 0–10 score, 5-Question Hook Check, Target vs. Passerby split guidance, and shootable rewrite. | Pre-shoot advisor only; no viral probability; never writes to the 24h video ledger. |
+| **2. Opening PK** (`开头 PK`) | Side-by-side **First 2s / First 5s** playback with stop-scroll & continuation zones. | Max 2 swapped calls (`A→B`, `B→A`): 2s official audio-video PK (Gemini) or 0–5s dual-window PK (Doubao 10-frame or Gemini native video). | Conflicting or tiny-margin pairs abstain; 5s report stays off the 2s ledger. |
+| **3. Single-Clip & Shot-Revision Brief** (`单条试映`) | Local level reference + deterministic **AI Shot-Revision Brief** (`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`) for LibTV / Kling / Jimeng / Veo / Sora. | Max 1 `<2.0s` call (Doubao 6-frame vision or Gemini native audio+video) + optional 5 reactions + optional `2–5s` continuity check. | Imported history stays separate from `24–25h` settled tickets; opt-in history-trained mode never contaminates official 24h ledgers. |
+| **4. My Audience & Causal Backtest** (`我的观众`) | Import 5+ past clips, "holds vs. loses" frame audit, `2s→5s` survival tracking, **Causal Walk-Forward Backtest**, **Recent-5 Drift Alert**, **Top-3 Factor Radar**, and zero-key copy prompt. | Max 1 per-clip import call (batch cap 12) or 1 confirmed AI synthesis over redacted text excerpts. | Factor weights are labeled as correlational hypotheses, not causal proof; vision-only cohorts strip audio dimensions; logs after 25h go to late archive only. |
 
-Want to know whether this clip beats your usual level? Import **5** recent same-account, same-genre posts first and look at your usual 2-second swipe-away rate. After posting, come back in hours **24 to 25**. Logs after 25 hours are kept as late archives only.
+Full boundary table: [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · Method notes: [docs/method.md](docs/method.md)
 
-Workflow detail: [skills/script-precheck/SKILL.md](skills/script-precheck/SKILL.md) · [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · [docs/method.md](docs/method.md)
+---
+
+## From Solo Studio to Platform Integration
+
+The core loop in this repo is pure Python stdlib and decoupled from the local web UI, making it straightforward to embed upstream inside AI video creation platforms (**LibTV, Kling, Jimeng**, and similar studios):
+
+- **Eliminate local friction:** Native platform integration removes Python/FFmpeg setup and manual 24h metric entry for everyday creators.
+- **Stop blind credit burn:** Running `0–5s` swapped-order PK and deterministic `MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY` shot-revision prompts right inside the generation timeline lets users patch drop-off flaws without re-rolling working scenes.
+- **Close the retention flywheel:** Connecting platform-side publish analytics directly into chronological causal backtesting turns isolated generations into a self-calibrating account loop.
+- **Build a durable retention moat:** Helping creators reach usable hooks in fewer credits turns generation tools from one-off lottery toys into daily production infrastructure.
 
 ---
 
 ## Privacy & Cost
 
-- Local reference playback, side-by-side review, **Causal Walk-Forward Backtest**, **Retention Factor Radar**, and **AI Shot-Revision Brief** synthesis are free, run 100% locally, and make **0 extra API calls**.
-- Historical import: at most 12 clips per batch; AI import uses at most 1 request per clip.
-- Single-clip AI preview: at most 1 request. Adding the 5 simulated reactions needs a separate confirmation.
-- Opening PK and 5s dual-window PK: at most 2 requests each, after you preview the exact payload and confirm.
-- Script Screening AI review: 1 solo call, or up to 2 order-swapped PK calls. Provider fees may apply.
-- Model keys are configured independently. Gemini can use a temporary key in Settings or `GEMINI_API_KEY`. Doubao needs `ARK_API_KEY` (or a temporary in-page key). Never paste keys into chat, screenshots, Issues, or code.
-- Doubao 2s preview sends a 6-frame strip; 5s checks send a 10-frame strip. Vision-only tiers do not invent audio — and the v1.5.0 Retention Factor Radar enforces a strict audio-dimension guard on vision-only cohorts.
-- Optional AI checks send only the trimmed `<2s` clip / 6-frame strip, or the optional `<5s` clip / 10-frame strip, to the provider you chose, after explicit per-request confirmation.
-- Database (`shine-local.sqlite`), reference archive, and videos stay on your machine. Filenames and first-frame thumbnails cache in the current browser. The archive does not store full original videos. Do not import private material on a shared device, and do not share a used working folder.
-- Script Screening is a pre-shoot advisor. It does not predict viral probability or an exact 2s drop-off rate, and it does not write into the finished-video 24h ledger.
+- **100% local & free by default:** Reference playback, side-by-side review, Causal Walk-Forward Backtest, Retention Factor Radar, and AI Shot-Revision Brief synthesis run locally in SQLite (`shine-local.sqlite`) with **0 extra API calls**.
+- **Explicit per-request consent:** Optional AI checks preview the exact trimmed `<2s` / `<5s` clip or 6-frame / 10-frame strip before sending to the provider you choose (**Doubao/Ark** or **Gemini**). Full videos are never uploaded to any author server.
+- **Bring your own keys safely:** Configure `GEMINI_API_KEY` or `ARK_API_KEY` (or temporary in-page keys). Never paste keys into chats, issues, or screenshots. Do not import private clips on shared devices.
+- **Strict modality honesty:** Doubao vision tiers read frame strips and never invent audio; the Factor Radar enforces an audio-dimension guard on vision-only or silent cohorts.
 
 ---
 
-## How the loop works
+<details>
+<summary>API & Developer Reference (prediction_profile, /personal/loop/backtest, Agent Skills)</summary>
 
-1. **Before filming** — Script Screening from a stranger-viewer perspective, with optional Target Audience, dual-lens PK, and 5-Question Guard.
-2. **During AI video iteration** — Turn `0–2s`, `2–5s`, or Script Screening output into a zero-cost **AI Shot-Revision Brief** (**MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY**) for LibTV, Kling, Jimeng, Veo, or Sora.
-3. **Before publishing** — Opening PK on the first 2s / 5s, or Single-Clip Preview with optional 2–5s continuity diagnosis.
-4. **After publishing** — At 24–25h, log the real 2s swipe-away rate (optional 5s completion %), then run **Local Causal Walk-Forward Backtest & Factor Radar** so your next video starts from calibrated account evidence.
+- **Zero-dependency core:** Pure Python 3.10+ stdlib + FFmpeg/FFprobe (`room.py` on `127.0.0.1:8800`, SQLite storage).
+- **Explicit dual prediction profiles (`POST /personal/flagship/preview`):**
+  - Every response exposes `prediction_profile` (`official_strict` | `history_trained`), `counts_toward_official_prepublish`, `prediction_mode` (`cold_start_content_only` | `base_only` | `content_adjusted` | `history_trained_content`), and `prediction_mode_note`.
+  - **`official_strict` (default):** Preserves strict anti-cheat `[24.0, 25.0]` hour pre-publish ticket semantics. When imported history exists with `0` settled 24h tickets, official `predicted_pct` honestly stays on `Fixed-Share` (`prediction_mode="base_only"`, `content_adjustment_status="disabled_no_matured_errors"`) while zero-cost `shadow_challenger.predicted_pct` auto-expands in the UI.
+  - **`history_trained` (opt-in isolated mode):** Built for creators with `5–100+` imported clips who want immediate per-clip content-differentiated predictions without touching official 24h tickets (`counts_toward_official_prepublish=false`). Activate via the UI checkbox, the 0-cost 1-click switch on any `base_only` result, or URL-encoded `X-Fields` header:
+    `X-Fields: ext=mp4&tier=tier2_multimodal&track=talk&prediction_profile=history_trained`
+    Includes automatic Recent-5 Fixed-Share drift guard (`account_mean_drift_guarded`), 0-extra-API-cost reuse of cached 18D vectors, and a `tier1_local` guard ensuring non-multimodal tiers never fabricate content adjustments.
+- **Local Causal Backtest & Factor Radar (`POST /personal/loop/backtest`, `run_causal_backtest_stdlib`):**
+  - Chronological walk-forward evaluation comparing `account_mean`, `fixed_share`, `joint_ridge`, and `joint_ridge_on_mean` on the exact same eligible sequence at 0 cloud API calls, plus Recent-5 Drift Alert and standardized 18D Ridge Top-3 Boosters/Risks with audio-dimension stripping on vision-only cohorts.
+- **Deterministic Shot-Revision Brief (`build_shot_revision_brief_stdlib`):**
+  - Converts existing `0–2s`, `2–5s`, and Script Screening payloads into a copyable 4-part prompt (`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`) at 0 extra API calls.
+- **Agent skills & offline checks:**
+  - Skills: [`skills/script-precheck/SKILL.md`](skills/script-precheck/SKILL.md) · [`skills/opening-2s/SKILL.md`](skills/opening-2s/SKILL.md)
+  - Verification:
+    ```bash
+    python -B -S -X utf8 skills/opening-2s/scripts/verify_offline.py
+    python -B -X utf8 -m unittest discover -s tests -v
+    ```
 
-Imported past videos are reference only (`imported_history_reference`) and never masquerade as official 24h prediction errors. Every single-clip API response exposes explicit `prediction_profile` (`official_strict` / `history_trained`), `counts_toward_official_prepublish`, `prediction_mode` (`cold_start_content_only` / `base_only` / `content_adjusted` / `history_trained_content`), and `prediction_mode_note`: when you have imported past clips (even 50–80+) but `0` official 24–25h settled pre-publish tickets, default `official_strict` keeps `predicted_pct` on the `Fixed-Share` level baseline (`prediction_mode="base_only"`, `content_adjustment_enabled=false`, `content_adjustment_status="disabled_no_matured_errors"`).
+</details>
 
-To get immediate per-clip content-differentiated predictions directly from imported history without contaminating official 24h tickets, check **「历史旧片直接内容建模模式」** in the web UI (or click the 0-cost 1-click switch on any `base_only` result), or pass `prediction_profile=history_trained` in the URL-encoded `X-Fields` header on `POST /personal/flagship/preview` (e.g. `X-Fields: ext=mp4&tier=tier2_multimodal&track=talk&prediction_profile=history_trained`; returns `counts_toward_official_prepublish=false`, with automatic Recent-5 drift guard and 0-extra-API-cost reuse of cached 18D features). You can also run `POST /personal/loop/backtest` locally at 0 API cost to verify causal accuracy on your imported cohort. Meanwhile, in `official_strict`, the zero-extra-cost joint-ridge shadow challenger (`shadow_challenger.predicted_pct`) remains available and auto-expands in the UI; once real pre-publish tickets settle in the `[24.0, 25.0]` hour window, official content adjustment activates (`content_adjusted`).
+---
+
+<a id="join"></a>
+
+## Join the Co-Creation
+
+We are recruiting 10 creators to co-build a track-specific Audience Lab. Write to **[ts2011nirvana@gmail.com](mailto:ts2011nirvana@gmail.com)** with your content type, roughly how many continuous posts you have, and whether your backend shows 2-second swipe-away rate. Do **not** send raw clips, API keys, or unredacted backend screenshots first.
 
 ---
 
@@ -193,16 +191,6 @@ From the repo root, `python -B -S -X utf8 skills/opening-2s/scripts/verify_offli
 </details>
 
 </details>
-
----
-
-<a id="join"></a>
-
-## Join the co-creation
-
-We are recruiting 10 creators to co-build a track-specific Audience Lab. Write to **[ts2011nirvana@gmail.com](mailto:ts2011nirvana@gmail.com)** with your content type, roughly how many continuous posts you have, and whether the backend shows 2-second swipe-away rate. Do **not** send raw clips, API keys, or unredacted backend screenshots first.
-
----
 
 <details>
 <summary>Classic offline page and earlier archive</summary>

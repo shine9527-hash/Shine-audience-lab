@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shine · Audience Lab v1.5.0 — AI 短视频发前观众理解与局部改镜实验室</title>
-<meta name="description" content="Shine-audience-lab v1.5.0：零第三方依赖的开源本地观众实验室。提供 0–5s 正反换序 PK、零额外费用 AI 改镜指令单、拍摄前脚本双视角试映与严格因果 24–25h 回放自检。">
+<title>Shine · Audience Lab v1.5.2 — AI 短视频发前观众理解与局部改镜实验室</title>
+<meta name="description" content="Shine-audience-lab v1.5.2：零第三方依赖的开源本地观众实验室。提供 0–5s 正反换序 PK、零额外费用 AI 改镜指令单、拍摄前脚本双视角试映与 24–25h 真实数据客观复盘自检。">
 <style>
   :root {
     --bg-0: #090a0e;
@@ -1163,9 +1163,29 @@
   .bd-item p { font-size: 12.8px; color: var(--text-1); line-height: 1.5; }
 
   /* Quick Start & Copy to Agent */
+  .cost-reassurance {
+    margin-top: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    background: rgba(82, 209, 138, 0.09);
+    border: 1px solid rgba(82, 209, 138, 0.3);
+    font-size: 13px;
+    font-weight: 600;
+    color: #d7fbe5;
+  }
+  .cost-reassurance i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+    flex-shrink: 0;
+  }
   .qs-grid {
     display: grid;
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 20px;
     align-items: stretch;
   }
@@ -1173,27 +1193,98 @@
     background: var(--bg-1);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
-    padding: 22px;
+    padding: 20px;
     display: flex;
     flex-direction: column;
+  }
+  .win-quickstart-box {
+    background: linear-gradient(135deg, rgba(240, 196, 117, 0.13) 0%, rgba(23, 26, 36, 0.92) 72%);
+    border: 1px solid rgba(240, 196, 117, 0.42);
+    border-radius: 12px;
+    padding: 14px 15px;
+    margin-bottom: 16px;
+  }
+  .win-quickstart-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .win-quickstart-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--gold-bright);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .win-quickstart-box p {
+    font-size: 13px;
+    color: var(--text-1);
+    line-height: 1.55;
+    margin-bottom: 0;
+  }
+  .win-quickstart-box code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: rgba(9, 10, 14, 0.65);
+    color: var(--gold-bright);
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid rgba(240, 196, 117, 0.28);
+  }
+  .win-dl-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none;
+    background: linear-gradient(135deg, var(--gold-bright) 0%, var(--gold) 65%);
+    color: #090a0e;
+    transition: transform 0.14s ease, box-shadow 0.16s ease;
+  }
+  .win-dl-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(240, 196, 117, 0.28);
+  }
+  .qs-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 2px 0 14px;
+  }
+  .agent-tip {
+    margin-bottom: 12px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: var(--amber-dim);
+    border: 1px solid rgba(245, 176, 65, 0.36);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #fde8bc;
+    line-height: 1.5;
   }
   .qs-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
-  .qs-head h3 { font-size: 16px; font-weight: 800; color: #fff; }
-  .qs-card p.qs-desc { font-size: 13.5px; color: var(--text-2); margin-bottom: 12px; }
+  .qs-head h3 { font-size: 15.5px; font-weight: 800; color: #fff; }
+  .qs-card p.qs-desc { font-size: 13px; color: var(--text-2); margin-bottom: 10px; }
   pre.code-box {
     background: #07080c;
     border: 1px solid var(--border);
     border-radius: 11px;
-    padding: 14px 16px;
+    padding: 13px 14px;
     font-family: var(--font-mono);
-    font-size: 12.5px;
-    line-height: 1.65;
+    font-size: 12px;
+    line-height: 1.62;
     color: var(--gold-bright);
     overflow-x: auto;
     white-space: pre-wrap;
@@ -1201,9 +1292,88 @@
     flex: 1;
   }
   pre.code-box.cli-pre {
-    white-space: pre;
+    font-size: 11.5px;
+    padding: 12px 13px;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
     word-break: normal;
     overflow-x: auto;
+    flex: 0 0 auto;
+  }
+
+  /* Platform Integration Strip */
+  .platform-banner {
+    background: linear-gradient(135deg, rgba(240, 196, 117, 0.08) 0%, rgba(17, 19, 26, 0.96) 48%, rgba(94, 196, 255, 0.06) 100%);
+    border: 1px solid rgba(240, 196, 117, 0.32);
+    border-radius: var(--radius-lg);
+    padding: 26px 26px 24px;
+    box-shadow: var(--shadow-md);
+  }
+  .platform-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .platform-head h2 {
+    font-size: clamp(20px, 2.4vw, 27px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+    margin-top: 4px;
+  }
+  .platform-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .platform-card {
+    background: rgba(9, 10, 14, 0.72);
+    border: 1px solid rgba(240, 196, 117, 0.22);
+    border-radius: var(--radius-md);
+    padding: 18px 18px 16px;
+    transition: border-color 0.18s ease, transform 0.16s ease;
+  }
+  .platform-card:hover {
+    border-color: rgba(240, 196, 117, 0.5);
+    transform: translateY(-2px);
+  }
+  .platform-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold-bright);
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--gold-dim);
+    border: 1px solid rgba(240, 196, 117, 0.28);
+  }
+  .platform-card h3 {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 7px;
+  }
+  .platform-card p {
+    font-size: 13px;
+    color: var(--text-1);
+    line-height: 1.62;
+    text-wrap: pretty;
+  }
+  .platform-card code {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--gold-bright);
+    background: rgba(240, 196, 117, 0.1);
+    padding: 1px 5px;
+    border-radius: 4px;
   }
   .agent-pre-wrap {
     position: relative;
@@ -1363,7 +1533,7 @@
     .panel-grid, .qs-grid, .clip-card, .arch-detail { grid-template-columns: 1fr; }
     .arch-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .arch-meta { justify-content: flex-start; }
-    .boundary-grid { grid-template-columns: 1fr; }
+    .boundary-grid, .platform-grid { grid-template-columns: 1fr; }
     .hook5-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 680px) {
@@ -1394,12 +1564,12 @@
           </svg>
         </span>
         <span>Shine · Audience Lab</span>
-        <span class="ver-badge">v1.5.0</span>
+        <span class="ver-badge">v1.5.2</span>
       </a>
 
       <nav class="nav-links" aria-label="主导航">
         <a href="#modules">4 大模块</a>
-        <a href="#architecture">因果架构</a>
+        <a href="#architecture">4 步闭环</a>
         <a href="#clip-demo">实片试映</a>
         <a href="#quickstart">60 秒部署</a>
         <a href="#honesty">开源验真</a>
@@ -1418,19 +1588,19 @@
       <div class="container">
         <div class="hero-kicker">
           <span class="pulse-dot" aria-hidden="true"></span>
-          <span><strong>v1.5.0 开源发布</strong> · 本地暗黑放映厅静态交互预览（零安装 · 零上传）</span>
+          <span><strong>v1.5.2 开源发布</strong> · 本地暗黑放映厅静态交互预览（零安装 · 零上传）</span>
         </div>
 
         <h1>让 AI 视频从「抽流量彩票」，<br>走向<span class="hl-gold">可预测、可局部改镜</span>的观众理解闭环</h1>
         <p class="hero-en">Pre-publish 0–5s Audience Screening, Zero-Cost AI Shot-Revision Briefs &amp; Strictly Causal Real-World Calibration</p>
         <p class="hero-sub">
-          专为短视频创作者与 AI 视频生成工作流打造的开源观众实验室：拍前做目标受众 vs 路人双视角脚本排雷，出片后跑 0–2s / 0–5s 正反换序 PK，零额外 API 费用直出可粘贴给生成器的「局部改镜指令单」，再用发后严格 24–25 小时真实数据做零未来泄露的因果回放校准。
+          专为短视频创作者与 AI 视频生成工作流打造的开源观众实验室：拍前做目标受众 vs 路人双视角脚本排雷，出片后跑 0–2s / 0–5s 正反换序 PK，零额外 API 费用直出可粘贴给生成器的「局部改镜指令单」，再用发后严格 24–25 小时真实数据按发布时间客观复盘，不马后炮。
         </p>
 
         <div class="proof-pills" aria-label="核心工程特征">
           <span class="proof-pill p-gold"><i></i>纯 Python 标准库 · 零第三方依赖</span>
           <span class="proof-pill p-cyan"><i></i>正反换序 PK · 0–2s + 2–5s 双窗</span>
-          <span class="proof-pill p-green"><i></i>24–25h 实测因果回放 · 0 未来泄露</span>
+          <span class="proof-pill p-green"><i></i>24–25h 实测复盘 · 按时间线不马后炮</span>
         </div>
 
         <div class="cta-row">
@@ -1449,9 +1619,9 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="section-tag">INTERACTIVE 4-MODULE DECK · v1.5.0</div>
+            <div class="section-tag">INTERACTIVE 4-MODULE DECK · v1.5.2</div>
             <h2>四大核心模块交互预览</h2>
-            <p class="section-desc">点击切换放映厅真实界面，直接体验 v1.5.0 新增「AI 改镜指令单」与「因果回放雷达」。</p>
+            <p class="section-desc">点击切换放映厅真实界面，直接体验 v1.5.2 新增「AI 改镜指令单」与「旧片复盘与留人雷达」。</p>
           </div>
           <a class="btn btn-ghost" style="padding:9px 15px;font-size:13px;" href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest" target="_blank" rel="noopener">下载创作者安装包 (ZIP) ↗</a>
         </div>
@@ -1470,7 +1640,7 @@
             <button class="deck-tab" role="tab" id="tab-revision" aria-selected="false" aria-controls="panel-revision" data-tab="revision">
               <div class="tab-top">
                 <span class="tab-num">MODULE 02</span>
-                <span class="tab-new">v1.5.0 NEW</span>
+                <span class="tab-new">v1.5.2 NEW</span>
               </div>
               <div class="tab-title">单条试映 &amp; AI 改镜指令单</div>
               <div class="tab-sub">0 额外调用 · 1 键复制局部改镜卡</div>
@@ -1488,10 +1658,10 @@
             <button class="deck-tab" role="tab" id="tab-causal" aria-selected="false" aria-controls="panel-causal" data-tab="causal">
               <div class="tab-top">
                 <span class="tab-num">MODULE 04</span>
-                <span class="tab-new">v1.5.0 NEW</span>
+                <span class="tab-new">v1.5.2 NEW</span>
               </div>
               <div class="tab-title">因果回放 &amp; 留人因子雷达</div>
-              <div class="tab-sub">0 未来泄露自检 · 漂移预警 · Top-3 归因</div>
+              <div class="tab-sub">按时间线客观复盘 · 波动预警 · Top-3 归因</div>
             </button>
           </div>
 
@@ -1506,7 +1676,7 @@
                     <button class="zoom-btn" type="button" data-zoom="./examples/v15-opening-pk.png" data-caption="模块 01 · 开头 PK（0–2s &amp; 0–5s 正反换序双向复核界面）">放大查看</button>
                   </div>
                   <div class="screen-media">
-                    <img src="./examples/v15-opening-pk.png" alt="Shine v1.5.0 开头 PK 0-2s 与 0-5s 正反换序界面" loading="eager">
+                    <img src="./examples/v15-opening-pk.png" alt="Shine v1.5.2 开头 PK 0-2s 与 0-5s 正反换序界面" loading="eager">
                     <div class="screen-fallback">预览图 <code>./examples/v15-opening-pk.png</code> 将在发布包构建后显示。</div>
                   </div>
                   <div class="screen-cap">实机截图：左侧先免 API 同步并排回看前 2 秒 / 前 5 秒；确认后再发正反换序 PK，支持豆包（10 格 5 秒帧拼图）与 Gemini（原生 5 秒有声视频）。</div>
@@ -1520,22 +1690,22 @@
                 <div>
                   <div class="module-eyebrow">SWAP-ORDER DUAL-WINDOW PK · 0–2s + 2–5s</div>
                   <h3 class="module-title">不止看哪条好看，而是先查「广告警报」再核「第 3–5 秒兑现」</h3>
-                  <p class="module-lead">单次二选一易受顺序干扰。Shine 强制把两段开头按 A→B 与 B→A 换序各问一次，并同步核验 0–2s 停看与 2–5s 兑现。</p>
+                  <p class="module-lead">单次二选一易受顺序干扰。Shine 强制把两段开头按 A→B 与 B→A 换序各问一次，并同步核验 0–2s 停看与 2–5s 有没有兑现开头承诺。</p>
 
                   <div class="spec-list">
                     <div class="spec-item">
                       <h4><span class="badge-mini b-cyan">防顺序偏差</span> 正反换序双向复核，反向即弃权</h4>
-                      <p>只有在 A→B 与 B→A 两轮指向同一条、且平均优势跨过门槛时才给出推荐；两轮冲突或差距微弱，直接标记「留给你决定」，拒绝硬编胜者。</p>
+                      <p>只有在 A→B 与 B→A 两轮指向同一条、且 10 分制双窗优势跨过门槛时才给出推荐；两轮冲突或差距微弱，直接标记「留给你决定」，拒绝硬编胜者。</p>
                     </div>
                     <div class="spec-item">
                       <h4><span class="badge-mini b-gold">0–5s 双窗</span> 识破「前 2 秒唬人、第 3 秒垮掉」</h4>
-                      <p>独立拆分 0–2s 防卖课/广告警报与 2–5s 同指标信息兑现；不足 5 秒的视频自动拦截并保留合规 2 秒流程，绝不越界补脑。</p>
+                      <p>独立拆分 0–2s 防卖课/广告警报与 2–5s 有没有兑现开头承诺；不足 5 秒的视频自动拦截并保留合规 2 秒流程，绝不越界补脑。</p>
                     </div>
                   </div>
 
                   <div class="pk-sim">
                     <div class="pk-sim-head">
-                      <span>交互演示：换序裁判机制模拟</span>
+                      <span>交互演示：10 分制双窗换序裁判模拟</span>
                       <div class="seg-group" role="group" aria-label="切换换序模拟案例">
                         <button class="seg-btn active" type="button" data-pk-mode="agree">同向一致（推荐）</button>
                         <button class="seg-btn" type="button" data-pk-mode="conflict">两轮冲突（弃权）</button>
@@ -1544,15 +1714,15 @@
                     <div class="pk-rounds">
                       <div class="pk-round">
                         <div class="pk-round-label">ROUND 1 · 顺序 A → B</div>
-                        <div class="pk-round-pick" id="pk-r1">偏好 B（优势 +0.72 · 0–2s 无推销感，3.1s 兑现冲突）</div>
+                        <div class="pk-round-pick" id="pk-r1">防卖课 1.5/10 · 2–5s 兑现 8.8/10（vs A 7.5/10 · 4.0/10）→ 偏好 B</div>
                       </div>
                       <div class="pk-round">
                         <div class="pk-round-label">ROUND 2 · 换序 B → A</div>
-                        <div class="pk-round-pick" id="pk-r2">偏好 B（+0.64 · 换序稳胜）</div>
+                        <div class="pk-round-pick" id="pk-r2">换序后依然偏好 B（防卖课 1.8/10 · 2–5s 兑现 8.6/10）· 两轮一致放行</div>
                       </div>
                     </div>
                     <div class="pk-verdict ok" id="pk-verdict">
-                      <strong>裁决：推荐版本 B</strong> · 正反两轮同向且平均优势达标；仍建议发后 24–25h 回填真实数据对账。
+                      <strong>裁决：推荐版本 B</strong> · 两轮换序一致指向 B，且 0–2s 无推销警报、2–5s 稳定兑现开头承诺；仍建议发后 24–25h 回填真实数据对账。
                     </div>
                   </div>
                 </div>
@@ -1567,19 +1737,19 @@
                     <div class="screen-bar">
                       <div class="dots"><span></span><span></span><span></span></div>
                       <div class="screen-url">127.0.0.1:8800 · 单条试映 &amp; AI 改镜指令单（0 额外调用）</div>
-                      <button class="zoom-btn" type="button" data-zoom="./examples/v15-single-revision.png" data-caption="模块 02 · 单条试映与 v1.5.0 零额外费用 AI 改镜指令单">放大查看</button>
+                      <button class="zoom-btn" type="button" data-zoom="./examples/v15-single-revision.png" data-caption="模块 02 · 单条试映与 v1.5.2 零额外费用 AI 改镜指令单">放大查看</button>
                     </div>
                     <div class="screen-media">
-                      <img src="./examples/v15-single-revision.png" alt="Shine v1.5.0 单条试映与 AI 改镜指令单界面" loading="lazy">
+                      <img src="./examples/v15-single-revision.png" alt="Shine v1.5.2 单条试映与 AI 改镜指令单界面" loading="lazy">
                       <div class="screen-fallback">预览图 <code>./examples/v15-single-revision.png</code> 将在发布包构建后显示。</div>
                     </div>
                     <div class="screen-cap">实机截图：保留原 2 秒官方预估与 2–5 秒续看体检，并在下方零额外 API 费用自动装配 4 段式改镜指令单。</div>
                   </div>
 
                   <div>
-                    <div class="module-eyebrow">NEW IN v1.5.0 · ZERO-EXTRA-API SHOT-REVISION BRIEF</div>
+                    <div class="module-eyebrow">NEW IN v1.5.2 · ZERO-EXTRA-API SHOT-REVISION BRIEF</div>
                     <h3 class="module-title">把「观众哪里想划走」，直接翻译成 AI 视频生成器听得懂的局部改镜单</h3>
-                    <p class="module-lead">AI 视频抽卡最大的浪费不是生成慢，而是「重抽整条时把原本留人的好镜头一起洗掉了」。v1.5.0 在本机用纯规则引擎把试映结论封装成 <code>shine-shot-revision-brief-v1</code> 四段式改镜单，<strong>0 次额外云端请求</strong>。</p>
+                    <p class="module-lead">AI 视频抽卡最大的浪费不是生成慢，而是「重抽整条时把原本留人的好镜头一起洗掉了」。v1.5.2 在本机用纯规则引擎把试映结论封装成 <code>shine-shot-revision-brief-v1</code> 四段式改镜单，<strong>0 次额外云端请求</strong>。</p>
 
                     <div class="spec-list">
                       <div class="spec-item">
@@ -1651,7 +1821,7 @@
                     <button class="zoom-btn" type="button" data-zoom="./examples/v15-script-dual-lens.png" data-caption="模块 03 · 脚本试映：目标受众 vs 泛公域路人双视角 + Hook 五问">放大查看</button>
                   </div>
                   <div class="screen-media">
-                    <img src="./examples/v15-script-dual-lens.png" alt="Shine v1.5.0 脚本双视角试映界面" loading="lazy">
+                    <img src="./examples/v15-script-dual-lens.png" alt="Shine v1.5.2 脚本双视角试映界面" loading="lazy">
                     <div class="screen-fallback">预览图 <code>./examples/v15-script-dual-lens.png</code> 将在发布包构建后显示。</div>
                   </div>
                   <div class="screen-cap">实机截图：花一分钱算力生成视频之前，先用目标受众与泛公域路人两套眼光审前 5 秒台词与第一镜构想。</div>
@@ -1682,7 +1852,7 @@
                   <div class="hook5-box">
                     <div class="hook5-title">
                       <span>Hook 5 秒防自嗨五问（结构化诊断）</span>
-                      <span class="badge-mini b-gold">ADVISORY 拍前顾问</span>
+                      <span class="badge-mini b-gold">拍前避坑顾问</span>
                     </div>
                     <div class="hook5-grid">
                       <div class="hook5-q"><b>Q1 · 停下理由</b>0–2s 凭什么不划走？</div>
@@ -1707,20 +1877,20 @@
                       <button class="zoom-btn" type="button" data-zoom="./examples/v15-causal-backtest.png" data-caption="模块 04 · 严格因果 Walk-Forward 回放自检、漂移预警与留人因子雷达">放大查看</button>
                     </div>
                     <div class="screen-media">
-                      <img src="./examples/v15-causal-backtest.png" alt="Shine v1.5.0 因果回放自检与留人因子雷达界面" loading="lazy">
+                      <img src="./examples/v15-causal-backtest.png" alt="Shine v1.5.2 因果回放自检与留人因子雷达界面" loading="lazy">
                       <div class="screen-fallback">预览图 <code>./examples/v15-causal-backtest.png</code> 将在发布包构建后显示。</div>
                     </div>
                     <div class="screen-cap">实机截图：完全在本地 0 外部调用运行 <code>POST /personal/loop/backtest</code>，按发布时间严格逐条滚动检验，绝不用未来片子反推过去。</div>
                   </div>
 
                   <div>
-                    <div class="module-eyebrow">NEW IN v1.5.0 · STRICTLY CAUSAL WALK-FORWARD</div>
+                    <div class="module-eyebrow">NEW IN v1.5.2 · STRICTLY CAUSAL WALK-FORWARD</div>
                     <h3 class="module-title">用你自己的 24–25h 真实账本，科学验证「模型到底帮没帮你」</h3>
                     <p class="module-lead">拒绝黑盒吹嘘。系统按时间顺序逐条滚动回放：预测第 <em>t</em> 条时，严格只允许看到第 <em>1…t−1</em> 条同账号、同配置的历史记录，正面与两条无废话确定性基线同场对决。</p>
 
                     <div class="spec-list">
                       <div class="spec-item">
-                        <h4><span class="badge-mini b-green">0 未来泄露</span> Walk-Forward 因果隔离 + 标准化岭回归</h4>
+                        <h4><span class="badge-mini b-green">按时间线不马后炮</span> Walk-Forward 因果隔离 + 标准化岭回归</h4>
                         <p>修改未来任意一条记录，都不会改变此前任何一步的预测与误差；仅采信发后严格落在 <code>[24.0h, 25.0h]</code> 闭区间的实测数据。</p>
                       </div>
                       <div class="spec-item">
@@ -1799,47 +1969,80 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="section-tag">FULL-LOOP ARCHITECTURE · PLATFORM EMBEDDING</div>
+            <div class="section-tag">FULL-LOOP WORKFLOW · 4-STEP PRODUCTION CYCLE</div>
             <h2>如何无缝嵌入 AI 视频生产闭环</h2>
-            <p class="section-desc">对视频生成平台与专业团队而言，Shine 不抢渲染算力，而是补上上游最缺的一环：用可验证的观众反馈把「盲目重抽」变成「定向迭代」。点击任意阶段查看输入输出契约。</p>
+            <p class="section-desc">对视频生成平台与专业团队而言，Shine 不抢渲染算力，而是补上上游最缺的一环：用可验证的观众反馈把「盲目重抽」变成「定向迭代」。点击任意阶段查看每一步输入与产出。</p>
           </div>
         </div>
 
-        <div class="arch-flow" role="tablist" aria-label="四阶段闭环架构">
+        <div class="arch-flow" role="tablist" aria-label="四阶段闭环流程">
           <button class="arch-node active" type="button" data-arch="0">
             <div class="arch-step"><span>STEP 01 · PRE-GEN</span><span class="arch-arrow">→</span></div>
-            <h3>脚本双视角试映</h3>
-            <p>生成前先做目标受众 vs 路人双视角排雷、Hook 五问与红黄蓝合规护栏。</p>
+            <h3>开拍前 · 脚本双视角筛稿</h3>
+            <p>目标受众 vs 泛路人双视角排雷，搭配防自嗨五问与拍前合规护栏。</p>
           </button>
 
           <button class="arch-node" type="button" data-arch="1">
-            <div class="arch-step"><span>STEP 02 · EDIT BRIEF</span><span class="arch-arrow">→</span></div>
-            <h3>AI 局部改镜指令单</h3>
-            <p>试映后 0 额外调用直出 4 段改镜 Prompt，锁死好镜头，只改掉崖点。</p>
+            <div class="arch-step"><span>STEP 02 · DUAL PK</span><span class="arch-arrow">→</span></div>
+            <h3>成片初剪 · 0–5s 开头 PK 与单条体检</h3>
+            <p>正反换序排除顺序干扰，同步诊断 0–2s 停看与 2–5s 有没有兑现开头承诺。</p>
           </button>
 
           <button class="arch-node" type="button" data-arch="2">
-            <div class="arch-step"><span>STEP 03 · DUAL PK</span><span class="arch-arrow">→</span></div>
-            <h3>0–5s 正反换序 PK</h3>
-            <p>原版与改镜版送入 A→B / B→A 换序 PK，双窗验证 0–5s 真实提升。</p>
+            <div class="arch-step"><span>STEP 03 · EDIT BRIEF</span><span class="arch-arrow">→</span></div>
+            <h3>AI 局部改镜 · 保住好画面只改一处</h3>
+            <p>0 额外费用一键生成 4 段改镜 Prompt 直连 LibTV / 可灵 / 即梦 / Veo / Sora，改完放回 STEP 02 复验。</p>
           </button>
 
           <button class="arch-node" type="button" data-arch="3">
             <div class="arch-step"><span>STEP 04 · CALIBRATE</span><span class="arch-arrow">↺</span></div>
-            <h3>24–25h 因果校准飞轮</h3>
-            <p>发后 24–25h 回填真实跳出与 5s 完播，跑 0 未来泄露回放与留人因子雷达。</p>
+            <h3>发布后 · 24–25h 实测回流与旧片复盘</h3>
+            <p>用真实跳出率校准本号水位，0 费用抓出 Top-3 留人/劝退因子反哺下一条。</p>
           </button>
         </div>
 
         <div class="arch-detail" aria-live="polite">
           <div>
-            <h4 id="arch-title">STEP 01 · 拍摄/生成前：把无效分镜拦在算力账单之外</h4>
-            <p id="arch-body">输入一稿或 A/B 两稿口播与首镜构想，先在本地零费用完成节奏与合规护栏扫描，再按需调用模型做目标受众 vs 路人双视角诊断。严守 ADVISORY 定位，不编造爆款率，不污染发后成片账本。</p>
+            <h4 id="arch-title">STEP 01 · 开拍前 · 脚本双视角筛稿：把无效分镜拦在算力账单之外</h4>
+            <p id="arch-body">输入一稿或 A/B 两稿口播与首镜构想，先在本机免费完成节奏与合规护栏扫描，再按需调用模型做目标受众 vs 泛路人双视角诊断与防自嗨五问。定位为拍前避坑顾问（不替你赌爆款），不污染发后成片账本。</p>
           </div>
           <div class="arch-meta" id="arch-chips">
             <span class="arch-chip">输入：口播稿 + 目标画像</span>
-            <span class="arch-chip">输出：双视角分歧 + Hook 5 问</span>
-            <span class="arch-chip">边界：不写入 24h 实绩账本</span>
+            <span class="arch-chip">产出：双视角分歧 + 防自嗨 5 问</span>
+            <span class="arch-chip">边界：拍前避坑顾问，不污染实绩账本</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Platform Integration Roadmap Banner -->
+    <section class="section" id="platform" style="padding:44px 0;">
+      <div class="container">
+        <div class="platform-banner">
+          <div class="platform-head">
+            <div>
+              <div class="section-tag" style="margin-bottom:4px;">PLATFORM INTEGRATION · FOR AI VIDEO PLATFORMS</div>
+              <h2>从个人工作室，到 AI 视频平台原生内嵌（Platform Integration）</h2>
+            </div>
+            <a class="btn btn-ghost" style="padding:8px 14px;font-size:12.5px;" href="mailto:ts2011nirvana@gmail.com?subject=Shine%20Audience%20Lab%20Platform%20Integration">探讨平台内嵌与共创 ↗</a>
+          </div>
+
+          <div class="platform-grid">
+            <div class="platform-card">
+              <div class="platform-num">01 · ZERO-SETUP SCREENING</div>
+              <h3>免配环境 · 生成即预检</h3>
+              <p>内嵌至视频生成工作流，出片瞬间自动跑 0–5s 观众体检，无需创作者本地装 Python / FFmpeg，把观众反馈直接前置到生成框旁。</p>
+            </div>
+            <div class="platform-card">
+              <div class="platform-num">02 · TARGETED INPAINT</div>
+              <h3>局部重绘防洗丢</h3>
+              <p>把 <code>MUST KEEP / ONLY CHANGE</code> 结构化直连平台局部重绘与分镜编辑，保住已生效的好画面，减少无效抽卡算力浪费。</p>
+            </div>
+            <div class="platform-card">
+              <div class="platform-num">03 · RETENTION FLYWHEEL</div>
+              <h3>平台自动回流飞轮</h3>
+              <p>打通发布端真实 2s/5s 留存回流，按赛道沉淀专属观众模型，把「卖算力单价」升级为「卖高成片率与长期续费」。</p>
+            </div>
           </div>
         </div>
       </div>
@@ -1903,20 +2106,36 @@
             <div class="section-tag">60-SECOND LOCAL DEPLOYMENT · ZERO TELEMETRY</div>
             <h2>60 秒在本机启动完整版（或直接交给你的 AI 助手）</h2>
             <p class="section-desc">需 Python 3.10+、FFmpeg 与 FFprobe；零第三方 Python 包依赖，完全运行在 <code>http://127.0.0.1:8800/</code>。</p>
+            <div class="cost-reassurance">
+              <i></i>
+              <span>费用透明：本机回看与防自嗨初筛免费；AI 试映直连豆包 / Gemini 单条仅几分钱，发前必弹窗确认</span>
+            </div>
           </div>
         </div>
 
         <div class="qs-grid">
           <div class="qs-card">
+            <div class="win-quickstart-box">
+              <div class="win-quickstart-top">
+                <div class="win-quickstart-title">
+                  <span>Windows 小白一键启动（免命令行）</span>
+                  <span class="badge-mini b-gold">推荐创作者</span>
+                </div>
+                <a class="win-dl-btn" href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest" target="_blank" rel="noopener">下载安装包 ZIP ↗</a>
+              </div>
+              <p>已装好 Python / FFmpeg 的 Windows 用户：下载最新 Release ZIP，解压后双击 <code>启动新版.cmd</code> 自动打开暗黑放映厅。<strong>如电脑从未装过环境，推荐直接用右侧桌面 AI 助手一键自动配置。</strong></p>
+            </div>
+
+            <div class="qs-divider"></div>
+
             <div class="qs-head">
-              <h3>方式一：命令行 3 行启动</h3>
+              <h3>方式一：命令行 3 行启动（开发者 / macOS / Linux）</h3>
               <button class="copy-btn" type="button" id="copy-cli-btn">复制命令</button>
             </div>
-            <p class="qs-desc">开发者、团队评测或离线校验（含零 API 离线自检脚本 <code>verify_offline.py</code>）：</p>
+            <p class="qs-desc">开发者、团队评测或离线校验（Windows 如无 <code>python3</code> 可换用 <code>python</code>）：</p>
             <pre class="code-box cli-pre" id="cli-code">git clone https://github.com/shine9527-hash/Shine-audience-lab.git
 cd Shine-audience-lab
-python room.py</pre>
-            <p class="qs-desc" style="margin-top:12px;margin-bottom:0;">Windows 创作者也可以直接下载最新 Release ZIP，解压后双击 <strong>启动新版.cmd</strong> 即可自动打开暗黑放映厅。</p>
+python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
             <div class="qs-links">
               <a href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest" target="_blank" rel="noopener">下载最新安装包 ZIP ↗</a>
               <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/AI_SETUP.md" target="_blank" rel="noopener">阅读 AI_SETUP.md ↗</a>
@@ -1926,10 +2145,12 @@ python room.py</pre>
 
           <div class="qs-card">
             <div class="qs-head">
-              <h3>方式二：1 键复制给 AI 办公助手自动安装</h3>
+              <h3>方式二：1 键复制给桌面 AI 助手自动安装</h3>
               <button class="copy-btn" type="button" id="copy-agent-btn">复制给 Agent</button>
             </div>
-            <p class="qs-desc">直接粘贴给 <strong>豆包办公 / WorkBuddy / 千问办公 / Claude Code / Codex</strong>，连环境检查、启动与新手教学一起办好：</p>
+            <div class="agent-tip">
+              ⚠️ 适用于可操作本机文件的桌面 AI 助手（豆包办公 / WorkBuddy / 千问办公 / Claude Code / Cursor），普通网页版聊天机器人无法操作电脑
+            </div>
             <div class="agent-pre-wrap">
               <pre class="code-box agent-pre" id="agent-prompt">请帮我下载/安装并启动 Shine-audience-lab（https://github.com/shine9527-hash/Shine-audience-lab），在本机建立属于我的「观众实验室」（如果我当前文件夹已解压好，直接在这里启动即可）。
 1. 先读仓库里的 AI_SETUP.md，检查 Python 3.10+、ffmpeg 和 ffprobe；缺依赖先告诉我怎么装，不要上传我的视频，也不要读取或索要我的 API 密钥。
@@ -1937,8 +2158,8 @@ python room.py</pre>
 3. 启动完成后，结合界面里的四个入口，用大白话教我怎么长期用好它：
    - 【脚本试映】开机拍摄前，如何用陌生观众视角做 0–2s + 2–5s 分段诊断与「Hook 5 秒防自嗨五问」、跑双稿 A/B 双向 PK，并用折叠的合规与商家约束护栏（如产品出镜、备案号、禁词）做拍前核对；
    - 【开头 PK】当我有多个待发视频开头（hook）拿不准时，如何先免费并排回看「前 2 秒 / 前 5 秒」，再按需跑 2s 官方选片（Gemini）或 0–5s 双窗 PK（豆包 / Gemini 均可用）挑出更留人的版本；
-   - 【单条试映】如何持续迭代我的作品、看前 2 秒官方预估与双动机改片建议，按需追加「2–5 秒续看诊断（5 秒完播体检）」，并一键复制 v1.5.0 零额外费用的「AI 改镜指令单」直接发给视频生成器局部改镜；
-   - 【我的观众】如何建立我自己的历史视频数据档案（先导入近期同类旧片与真实 2 秒跳出率，选填 5 秒完播率），运行 v1.5.0「因果回放自检与留人因子雷达」查验模型是否真的帮上忙，并在每次发完满 24–25 小时后回来填真实数据，让每次发布都成为下一次判断的养料。</pre>
+   - 【单条试映】如何持续迭代我的作品、看前 2 秒官方预估与双动机改片建议，按需追加「2–5 秒续看诊断（5 秒完播体检）」，并一键复制 v1.5.2 零额外费用的「AI 改镜指令单」直接发给视频生成器局部改镜；
+   - 【我的观众】如何建立我自己的历史视频数据档案（先导入近期同类旧片与真实 2 秒跳出率，选填 5 秒完播率），运行 v1.5.2「因果回放自检与留人因子雷达」按发布时间客观复盘，并在每次发完满 24–25 小时后回来填真实数据，让每次发布都成为下一次判断的养料。</pre>
             </div>
           </div>
         </div>
@@ -1969,7 +2190,7 @@ python room.py</pre>
 
       <div class="footer-bottom">
         <div>
-          <strong>Shine · Audience Lab v1.5.0</strong> · MIT Open Source · 创作者共创与合作联系：
+          <strong>Shine · Audience Lab v1.5.2</strong> · MIT Open Source · 创作者共创与合作联系：
           <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>
         </div>
         <div class="footer-links">
@@ -2104,16 +2325,16 @@ python room.py</pre>
   /* ---------- Tab 1: Swapped PK Simulator ---------- */
   var pkData = {
     agree: {
-      r1: '偏好 B（优势 +0.72 · 0–2s 无推销感，3.1s 动作兑现冲突）',
-      r2: '偏好 B（+0.64 · 换序稳胜）',
+      r1: '防卖课 1.5/10 · 2–5s 兑现 8.8/10（vs A 7.5/10 · 4.0/10）→ 偏好 B',
+      r2: '换序后依然偏好 B（防卖课 1.8/10 · 2–5s 兑现 8.6/10）· 两轮一致放行',
       cls: 'pk-verdict ok',
-      verdict: '<strong>裁决：推荐版本 B</strong> · 正反两轮同向且平均优势达标；仍建议发后 24–25h 回填真实数据对账。'
+      verdict: '<strong>裁决：推荐版本 B</strong> · 两轮换序一致指向 B，且 0–2s 无推销警报、2–5s 稳定兑现开头承诺；仍建议发后 24–25h 回填真实数据对账。'
     },
     conflict: {
-      r1: '偏好 A（优势 +0.18 · 先看 A 时略倾向 A）',
-      r2: '偏好 B（优势 +0.21 · 换序后改选先出场的 B，暴露顺序偏差）',
+      r1: '先看 A 时略偏好 A（A 兑现 6.4/10 vs B 兑现 6.1/10 · 差距微弱）',
+      r2: '换序后改选先出场的 B（B 兑现 6.5/10 vs A 兑现 6.0/10 · 两轮方向冲突）',
       cls: 'pk-verdict abstain',
-      verdict: '<strong>裁决：弃权 · 留给你决定</strong> · 两轮换序指向相反，说明两条开头差距小于模型顺序波动，系统拒绝硬编胜者。'
+      verdict: '<strong>裁决：两轮方向冲突 → 自动弃权不乱推</strong> · 正反两轮指向相反，说明两版差距小于顺序波动，系统拒绝硬编胜者，把拍板权留给你。'
     }
   };
   document.querySelectorAll('[data-pk-mode]').forEach(function (btn) {
@@ -2332,24 +2553,24 @@ python room.py</pre>
   /* ---------- Full-Loop Architecture Strip ---------- */
   var archSteps = [
     {
-      title: 'STEP 01 · 拍摄/生成前：把无效分镜拦在算力账单之外',
-      body: '输入一稿或 A/B 两稿口播与首镜构想，先在本地零费用完成节奏与红黄蓝合规护栏扫描，再按需调用模型做目标受众 vs 路人双视角诊断。严守 ADVISORY 定位，不编造爆款率，不污染发后成片账本。',
-      chips: ['输入：口播稿 + 目标画像', '输出：双视角分歧 + Hook 5 问', '边界：不写入 24h 实绩账本']
+      title: 'STEP 01 · 开拍前 · 脚本双视角筛稿：把无效分镜拦在算力账单之外',
+      body: '输入一稿或 A/B 两稿口播与首镜构想，先在本机免费完成节奏与合规护栏扫描，再按需调用模型做目标受众 vs 泛路人双视角诊断与防自嗨五问。定位为拍前避坑顾问（不替你赌爆款），不污染发后成片账本。',
+      chips: ['输入：口播稿 + 目标画像', '产出：双视角分歧 + 防自嗨 5 问', '边界：拍前避坑顾问，不污染实绩账本']
     },
     {
-      title: 'STEP 02 · 单条试映后：0 额外费用直出结构化 AI 改镜单',
-      body: '将 0–2s 预估与 2–5s 续看诊断结论直接汇编为 4 段式局部改镜指令（MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY），并内建视觉档防音频幻觉护栏，直接喂给下游视频生成器做精准局部迭代。',
-      chips: ['额外调用：0 次云端 API', '契约：shine-shot-revision-brief-v1', '适配：LibTV / 可灵 / 即梦 / Veo / Sora']
+      title: 'STEP 02 · 成片初剪 · 0–5s 开头 PK 与单条体检：正反换序抓掉崖点',
+      body: '先把多个候选开头免费并排回看，再执行 A→B 与 B→A 正反换序双轮裁判；同时核查 0–2s 防卖课/停看与 2–5s 有没有兑现开头承诺。两轮方向冲突自动弃权，绝不硬编胜者。',
+      chips: ['输入：2–5s 初剪成片 / 候选开头', '产出：双窗 10 分制体检 + 换序 PK 结论', '防错：冲突即弃权 · 等价输入 0 请求']
     },
     {
-      title: 'STEP 03 · 改镜出片后：0–5s 双窗正反换序 PK 验收',
-      body: '把原版与局部改镜版并排回看，再执行 A→B 与 B→A 正反换序双轮裁判；同时核查 0–2s 广告/卖课警报与 2–5s 同指标兑现。两轮反向或差距不足自动弃权，把最终拍板权交还创作者。',
-      chips: ['模态：豆包 10 格拼图 / Gemini 原生有声', '风控：等价输入 0 请求拦截', '裁决：冲突即弃权']
+      title: 'STEP 03 · AI 局部改镜 · 保住好画面只改一处：0 额外费用直出 Prompt',
+      body: '基于 STEP 02 的试映结论，在本机 0 次额外云端请求一键生成 4 段式改镜指令（MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY），直连 LibTV / 可灵 / 即梦 / Veo / Sora 局部改镜，改完直接放回 STEP 02 复验。',
+      chips: ['额外调用：0 次云端 API', '产出：4 段式局部改镜 Prompt', '闭环：改完放回 STEP 02 复验']
     },
     {
-      title: 'STEP 04 · 发布 24–25h 后：严格因果回放与留人因子反哺',
-      body: '仅采信发后严格落在 [24.0h, 25.0h] 闭区间的真实跳出率与 5s 完播率。本地一键运行 Walk-Forward 因果回放，与历史均值/固定基线正面赛马，输出漂移预警与 Top-3 留人/风险因子，反哺下一条选题。',
-      chips: ['隔离：0 未来泄露 Walk-Forward', '窗口：严格 24.0–25.0h', '归因：标准化 Ridge 留人因子雷达']
+      title: 'STEP 04 · 发布后 · 24–25h 实测回流与旧片复盘：按时间线客观校准',
+      body: '仅采信发后严格落在 [24.0h, 25.0h] 闭区间的真实跳出率与 5s 完播率。本地 0 费用按发布时间客观复盘，不马后炮，校准本号水位并抓出 Top-3 留人/劝退因子，直接反哺下一条选题与开头。',
+      chips: ['窗口：严格 24.0–25.0h 实测', '复盘：按发布时间客观滚动，不马后炮', '产出：本号水位 + Top-3 留人/劝退因子']
     }
   ];
 

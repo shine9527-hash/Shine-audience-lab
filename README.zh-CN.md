@@ -2,156 +2,149 @@
 
 # Shine · AI 虚拟观众实验室
 
-**把 AI 做视频从「抽流量彩票」，做成一套可预测、可局部改镜、可回流校准的「观众理解闭环」。**
+**把 AI 做视频从「抽流量彩票」，变成一套开拍前可预演、发前可改镜、发后能复盘的「观众理解闭环」。**
 
-[![v1.5.0](https://img.shields.io/badge/release-v1.5.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
-[![Zero Python Deps](https://img.shields.io/badge/Python%20deps-Zero%20pip%20install-2ea44f?style=flat-square)](#为什么开发者和-ai-构建者会喜欢它)
-[![Local-First](https://img.shields.io/badge/storage-Local--First%20SQLite-0f172a?style=flat-square)](#隐私与费用)
-[![Live Preview: shinefun.xyz](https://img.shields.io/badge/Live%20Preview-shinefun.xyz-0A66C2?style=flat-square)](https://shinefun.xyz)
+[![v1.5.2](https://img.shields.io/badge/release-v1.5.2-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![免配 Python 依赖](https://img.shields.io/badge/Python%20%E4%BE%9D%E8%B5%96-%E5%85%8D%20pip%20install-2ea44f?style=flat-square)](#快速开始)
+[![在线预览: shinefun.xyz](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E9%A2%84%E8%A7%88-shinefun.xyz-0A66C2?style=flat-square)](https://shinefun.xyz)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
-[![English / 中文](https://img.shields.io/badge/lang-English%20%2F%20%E4%B8%AD%E6%96%87-10b981?style=flat-square)](README.md)
 
-**最新：** `v1.5.0` — 新增 **0 额外 API 成本本机严格因果回测与本号留人因子雷达**、**0 成本 AI 视频局部改镜指令卡**（LibTV / 可灵 / 即梦 / Veo / Sora），以及显式 `prediction_mode` 透明披露。[更新日志](CHANGELOG.md) · [最新发布](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
-
-[四模块实机展厅](#四模块实机暗黑界面展厅) · [v1.5.0 核心升级](#v150-核心升级) · [快速开始](#快速开始) · [功能一览](#功能一览) · [隐私与费用](#隐私与费用) · [能力边界](CAPABILITY_MATRIX.md) · [官网](https://shinefun.xyz)
+[实机界面](#四模块实机界面) · [四步闭环](#四步闭环怎么用) · [快速开始](#快速开始) · [四个入口](#四个入口分别帮你做什么) · [平台级集成](#从个人工作室到平台级集成) · [费用与隐私](#费用与隐私透明账) · [更新日志](CHANGELOG.md)
 
 ---
 
-## 全链路闭环架构
+## 四模块实机界面
+
+> **手头没片子也能先试：** 启动后点「单条试映 → 免费看 5 种模拟反应」，内置样片《山那边》本机离线就能播，无需 API 密钥。
+
+| 1. 脚本试映（目标受众 vs 泛路人 + 防自嗨五问） | 2. 开头 PK（前 2 秒 / 前 5 秒正反换序 A/B） |
+| :---: | :---: |
+| [![脚本试映双视角裁判与防自嗨五问](./examples/v15-script-dual-lens.png)](./examples/v15-script-dual-lens.png) | [![开头 PK 前 2 秒与前 5 秒换序双窗 A/B](./examples/v15-opening-pk.png)](./examples/v15-opening-pk.png) |
+| 开拍前同时用 **目标受众（痛点直击）** 与 **泛公域路人（去广告/防卖课）** 两套尺子审稿，逐项核验「Hook 5 秒防自嗨五问」。 | 免费并排回看 **前 2 秒 / 前 5 秒**，可选正反换序 PK；两轮方向打架或差距太小时自动弃权，把拍板权留给你。 |
+
+| 3. 单条体检 + 0 费用 AI 局部改镜指令卡 | 4. 我的观众：0 费用旧片复盘 + 流量异动预警 |
+| :---: | :---: |
+| [![单条试映与 AI 局部改镜指令卡](./examples/v15-single-revision.png)](./examples/v15-single-revision.png) | [![我的观众因果回测、漂移警报与留人因子雷达](./examples/v15-causal-backtest.png)](./examples/v15-causal-backtest.png) |
+| 前 2 秒体检 + 可选 2–5 秒续看诊断 + 一键复制 **必须保留 / 只改这一处 / 禁止破坏 / 验收标准**，直连 **LibTV、可灵、即梦、Veo、Sora**。 | 0 费用复盘旧片：按发布时间客观检验、给出 **最近 5 条流量异动预警**，并抓出你账号 **最留人的 3 个画面特征 & 最容易划走的 3 个雷区**。 |
+
+---
+
+## 四步闭环怎么用
 
 ```mermaid
 flowchart LR
-  S1["1. 脚本双视角试映 (目标受众 vs 泛路人 + 防自嗨五问)"]
-  S2["2. AI 局部改镜指令 (保留 / 只改 / 禁碰 / 验收)"]
-  S3["3. 0-2s 与 0-5s 换序开头 PK + 单条试映"]
-  S4["4. 24-25h 真实回流 + 严格因果回测与留人雷达"]
+  S1["1. 脚本双视角筛稿与五问"]
+  S2["2. 0-5s 开头 PK 与单条体检"]
+  S3["3. AI 局部改镜指令"]
+  S4["4. 24-25h 实测回流与复盘"]
 
   S1 --> S2 --> S3 --> S4
-  S4 -. "把校准后的水位基线与 Top-3 因子反哺下一条创作" .-> S1
+  S3 -. "改镜后回来复验" .-> S2
+  S4 -. "校准基线与 Top-3 规律反哺下条" .-> S1
 ```
 
-面向抖音、小红书、TikTok、Reels、Shorts 短视频创作者与 AI 视频团队。开拍前先用双视角审稿，把 0–5 秒掉崖诊断一键转成不洗丢好细节的局部改镜 Prompt，成片后并排换序 PK，再以你自己的 `24–25h` 真实留存数据回流校准。
-
----
-
-## 四模块实机暗黑界面展厅
-
-| 开头 PK（`0–2s` 与 `0–5s` 换序双窗 A/B） | 单条试映 + 0 成本 AI 局部改镜指令卡 |
-| :---: | :---: |
-| [![开头 PK 前 2 秒与前 5 秒换序双窗 A/B](./examples/v15-opening-pk.png)](./examples/v15-opening-pk.png) | [![单条试映与 AI 局部改镜指令卡](./examples/v15-single-revision.png)](./examples/v15-single-revision.png) |
-| 免费并排回看 **前 2 秒 / 前 5 秒**，可选 `A→B` 与 `B→A` 换序 PK；两轮方向打架或差距过小时自动弃权，把选择权留给你。 | 前 2 秒官方试映 + 可选 2–5 秒续看体检 + 一键复制 **必须保留 / 只改这一处 / 禁止破坏 / 验收标准**，直连 **LibTV、可灵、即梦、Veo、Sora**。 |
-
-| 脚本试映（目标受众 vs 泛公域路人 + 防自嗨五问） | 我的观众：严格因果回测 + 漂移警报 + 留人因子雷达 |
-| :---: | :---: |
-| [![脚本试映双视角裁判与防自嗨五问](./examples/v15-script-dual-lens.png)](./examples/v15-script-dual-lens.png) | [![我的观众因果回测、漂移警报与留人因子雷达](./examples/v15-causal-backtest.png)](./examples/v15-causal-backtest.png) |
-| 开拍前同时用 **目标受众（痛点直击）** 与 **泛公域路人（去广告/防卖课）** 两套尺子审稿，并逐项核验「Hook 5 秒防自嗨五问」。 | 本机零费用按时间顺序做滚动前向回测（`account_mean` / `fixed_share` / `joint_ridge` / `joint_ridge_on_mean`）、近 5 条漂移警报与 18 维 Ridge Top-3 助推/劝退因子雷达。 |
-
-> **没有片子也能先试。** 启动后点「单条试映 → 免费看 5 种模拟反应」，内置示例《山那边》本机离线可播，无需 API 密钥。
-
----
-
-## `v1.5.0` 核心升级
-
-- **0 额外 API 成本 · 本机严格因果回测与本号留人因子雷达（`POST /personal/loop/backtest`、`run_causal_backtest_stdlib`）**
-  - 直接在本机 SQLite 历史记录上按严格发布时间顺序做滚动前向对比，同一批样本同台对比 `account_mean` vs `fixed_share` vs `joint_ridge` vs `joint_ridge_on_mean`，**0 额外云端请求**。
-  - **Fixed-Share 近 5 条漂移警报**：自动监测近期 5 条的真实 2 秒跳出水平是否偏离本号长期均值，尽早发现题材漂移或观众审美疲劳。
-  - **18 维 Ridge Top-3 留人助推项与劝退风险项**：按标准化权重给出本号最显著的正负向线索（明确标示为相关性改片假设、非因果证明），并对纯视觉/无声队列（如豆包 6 帧或无声视频）执行**严格音频维度屏蔽**，绝不编造听觉结论。
-- **0 额外 API 成本 · AI 视频局部改镜指令卡（`build_shot_revision_brief_stdlib`）**
-  - 把已生成的 `0–2s` 单条试映、`2–5s` 续看诊断与脚本试映结论，直接组装为可一键复制的四段式改镜 Prompt（**MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY**），适配 **LibTV、可灵（Kling）、即梦（Jimeng）、Veo、Sora**。
-  - 专治 AI 视频迭代最高频痛点：为修一个掉崖瑕疵整镜重抽，结果把原本留人的构图、动作节奏或信息点一并洗掉。
-- **显式双语义模式（`prediction_profile`: `official_strict` vs `history_trained`）+ `prediction_mode` 透明化**
-  - 单条试映接口顶层明确返回 `prediction_profile`、`counts_toward_official_prepublish`、`prediction_mode`（`base_only` / `content_adjusted` / `history_trained_content` / `cold_start_content_only`）与 `prediction_mode_note`。
-  - **默认严格正式模式（`official_strict`）**：严格守住 24–25h 防作弊语义——仅有导入旧片、尚无 24–25h 成熟结算票时，正式主线诚实守住 `Fixed-Share` 基线（`base_only`），同时网页端自动展开 0 额外费用的旁路内容估分（`shadow_challenger`）。
-  - **历史旧片直接内容建模模式（`history_trained` · 独立选开）**：专为已导入 `5–100+` 条旧片、希望直接按新片内容区分预测的创作者设立，独立于 24h 正式发布前票语义（`counts_toward_official_prepublish=False`，绝不污染正式账本）；直接用同配置历史训练联合岭回归并自动拦截近 5 条漂移（`account_mean_drift_guarded`），且对已有 18 维缓存的新片支持 **0 额外 API 费用复用重算**。
-
----
-
-## 为什么开发者和 AI 构建者会喜欢它
-
-| 工程特点 | 仓库里实际具备的能力 |
-| :--- | :--- |
-| **纯 Python 标准库 + FFmpeg** | 创作者启动需要 Python 3.10+、FFmpeg 和 FFprobe。默认本机应用无需 `pip install`。Gemini 为可选 SDK：`google-genai>=3.7.0`。 |
-| **本机 SQLite，隐私优先** | 试映、回测、参考数据与选片核对保存在本机 `shine-local.sqlite`（`127.0.0.1:8800`）。完整原片不会上传到任何作者服务器。 |
-| **0 费用因果回测与留人雷达（`v1.5.0`）** | 严格按时间顺序滚动前向对比 `account_mean` / `fixed_share` / `joint_ridge` / `joint_ridge_on_mean`，叠加 Fixed-Share 近 5 条漂移警报与带音频维度守卫的 18 维 Ridge Top-3 因子雷达。 |
-| **0 费用 AI 局部改镜指令（`v1.5.0`）** | 复用已有诊断在本机生成四段式 **MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY** 提示词，一键复制到 LibTV、可灵、即梦、Veo、Sora 定向修镜。 |
-| **双窗换序 A/B** | 免费回看可切换 **前 2 秒**（`0–2s` 停看区）和 **前 5 秒**（`2–5s` 续看区）。可选 PK 会按 `A→B` 与 `B→A` 各问一次；两次方向冲突或差距过小时弃权，留给你决定。 |
-| **双视角脚本试映** | 选填目标受众（最多 200 字，3 个一键快捷填入）。双稿 PK 分别从 **目标受众（痛点直击）** 和 **泛公域路人（去广告 / 防卖课）** 评判，两者分化时给出拉泛流量 / 筛精准粉的选稿建议。 |
-| **24–25 小时真实留存闭环** | 发前保存试映票，发后在闭区间 `[24.0, 25.0]` 小时回填后台 2 秒跳出率（选填 5 秒完播率）。超过 25 小时仅存为迟录档案，不计入正式成绩。 |
-| **给 AI 编程 / 办公助手直接用** | 现成技能 [`skills/script-precheck/SKILL.md`](skills/script-precheck/SKILL.md)、[`skills/opening-2s/SKILL.md`](skills/opening-2s/SKILL.md)，以及一段话即可交给豆包办公、WorkBuddy、千问办公、Claude Code 等本机助手完成安装启动。 |
+1. **开拍前先筛稿** — 用「脚本试映」挡掉自嗨和广告味，省下白拍、白抽卡的时间和点数。
+2. **剪完前 5 秒先试映** — 用「开头 PK」并排换序挑开头，或用「单条试映」看前 2 秒与 2–5 秒哪里容易划走；导了 5–100 条旧片还可打开 **历史旧片直接打分开关**，直接按新片内容区分打分，不混进 24h 正式考场。
+3. **只改坏镜头，不洗丢好画面** — 把诊断结论一键转成 **AI 局部改镜指令卡**（必须保留 / 只改这一处 / 禁止破坏 / 验收标准），交给 LibTV、可灵、即梦、Veo、Sora 定向修镜，改完回到第 2 步复验。
+4. **发后 24–25 小时回填复盘** — 填入后台真实 2 秒跳出率（选填 5 秒完播率），一键 0 费用复盘本号最留人的 3 个画面特征与 3 个劝退雷区，反哺下一条创作。
 
 ---
 
 ## 快速开始
 
-前置依赖：**Python 3.10+**、**FFmpeg** 和 **FFprobe**。默认本机模式为纯 Python 标准库 + FFmpeg，无需 `pip install`。
+前置要求：**Python 3.10+**、**FFmpeg** 和 **FFprobe**（纯 Python 标准库，免 `pip install`）。
 
-### 方式一：最省事——把下面这段话复制给「豆包办公 / WorkBuddy / 千问办公 / Claude Code」
+| 启动方式 | 适合谁 | 操作步骤 |
+| :--- | :--- | :--- |
+| **方式一：Windows 一键启动** | 不想碰命令行的创作者 | 下载 [最新 Release ZIP](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) 解压 → 双击根目录 **`启动新版.cmd`**（保持黑框不关），浏览器自动打开 [http://127.0.0.1:8800/](http://127.0.0.1:8800/)。 |
+| **方式二：3 行命令启动** | macOS / Linux / 习惯终端的用户 | `git clone https://github.com/shine9527-hash/Shine-audience-lab.git`<br>`cd Shine-audience-lab`<br>`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite` |
 
-不用自己敲命令，直接把下面这段话发给任何有本机文件和终端权限的 AI 助手，它会帮你安装检查环境、拉起放映厅并教你上手：
+> **费用与 Key 透明账：** 本机回看、防自嗨初筛、旧片复盘雷达和 AI 改镜指令卡**完全免费**；按需直连豆包 / Gemini 做 AI 试映单条约几分钱，每次外发前**必先弹窗预览发送内容并由你点确认，绝不暗中扣费**。密钥与启动细节见 [AI_SETUP.md](AI_SETUP.md)。
+
+<details>
+<summary>方式三：交给本机 AI 助手自动安装并带你上手（点击展开复制一段话）</summary>
+
+> ⚠️ **注意：** 需要能操作本机文件的桌面助手（如 **豆包办公 / WorkBuddy / 千问办公 / Claude Code / Cursor**）；普通网页版聊天机器人无法操作你的本地电脑。
 
 ```text
 请帮我下载/安装并启动 Shine-audience-lab（https://github.com/shine9527-hash/Shine-audience-lab），在本机建立属于我的「观众实验室」（如果我当前文件夹已解压好，直接在这里启动即可）。
 1. 先读仓库里的 AI_SETUP.md，检查 Python 3.10+、ffmpeg 和 ffprobe；缺依赖先告诉我怎么装，不要上传我的视频，也不要读取或索要我的 API 密钥。
 2. 只在本机 127.0.0.1 的空闲端口 8800 启动 room.py，确认页面能打开并看到“哪条开头更留人？”，把可点击的本机网址发给我；不要替我选作品，也不要私自调用付费模型。
 3. 启动完成后，结合界面里的四个入口，用大白话教我怎么长期用好它：
-   - 【脚本试映】开机拍摄前，如何用陌生观众视角做 0–2s + 2–5s 分段诊断与「Hook 5 秒防自嗨五问」、跑目标受众 vs 泛路人双视角 A/B 双向 PK，并用折叠的合规与商家约束护栏做拍前核对、复制 0 成本 AI 局部改镜指令；
-   - 【开头 PK】当我有多个待发视频开头（hook）拿不准时，如何先免费并排回看「前 2 秒 / 前 5 秒」，再按需跑 2s 官方选片（Gemini）或 0–5s 双窗 PK（豆包 / Gemini 均可用）挑出更留人的版本；
-   - 【我的观众】如何导入 5 条有好有差的近期旧片与真实 2 秒跳出率（选填 5 秒完播率），查看「本号开头体检」、2→5 秒续看率、运行 0 费用的「严格因果回测 + 近 5 条漂移警报 + Top-3 留人因子雷达」，并在每次发完满 24–25 小时后回来填真实数据；
-   - 【单条试映】如何看前 2 秒官方预估（含 prediction_mode 与自动展开的旁路内容估分）、4+1 双动机反馈、按需追加「2–5 秒续看诊断」，并一键复制 AI 局部改镜指令给 LibTV / 可灵 / 即梦 / Veo / Sora。
+   - 【脚本试映】开机前如何做 0–2s + 2–5s 体检、「Hook 5 秒防自嗨五问」和目标受众 vs 泛路人双视角 PK；
+   - 【开头 PK】如何免费并排回看前 2 秒 / 前 5 秒，并按需跑正反换序 PK 挑出更留人的版本；
+   - 【单条试映】如何看前 2 秒体检、2–5 秒续看诊断、打开「历史旧片直接打分开关」，以及一键复制 AI 局部改镜指令给 LibTV / 可灵 / 即梦 / Veo / Sora；
+   - 【我的观众】如何导入 5 条有好有差的旧片，跑 0 费用的旧片复盘、查看最近 5 条流量异动预警和本号最留人/最劝退的 3 个特征，并在发片满 24–25 小时后回来填真实数据。
 ```
 
-### 方式二：手动启动
-
-- **Windows**：解压后双击根目录 **`启动新版.cmd`**，保持启动窗口开着，浏览器自动打开 [http://127.0.0.1:8800/](http://127.0.0.1:8800/)。直接双击 HTML 只打开旧版离线体验。
-- **macOS / Linux**：在根目录执行 `python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`，浏览器打开 `http://127.0.0.1:8800/`。
-- **免费内置示例**：点「单条试映 → 免费看 5 种模拟反应」。没有片子、没有密钥也能先试。
-
-服务只应在本机回环地址运行，不要暴露到公网。密钥与启动细节见 [AI_SETUP.md](AI_SETUP.md)。
+</details>
 
 ---
 
-## 功能一览
+## 四个入口分别帮你做什么
 
-| 你想做什么 | 怎么开始 | 会得到什么 |
-| :--- | :--- | :--- |
-| 拍前选稿 (`v1.4.1` + `v1.5.0`) | 打开「脚本试映」，填一稿或 A、B 两稿，选填 **想给谁看（目标受众）**、第一镜和带货要求 | 0 元看本机 4 格体检（含 `0–2s + 2–5s` 分段提示）与红黄蓝合规护栏；直连单稿 1 次、双稿换序 PK 最多 2 次，输出 4 维 10 分制模拟观众停看分、**Hook 5 秒防自嗨五问**、**目标受众 vs 泛路人双视角裁判**、改写建议与 0 成本 **AI 局部改镜指令卡**。定位开机前顾问，不预测爆款概率，不写入成片 24h 账本 |
-| 把诊断变成 AI 局部改镜 Prompt (`v1.5.0`) | 在单条试映、2–5 秒续看诊断或脚本试映结果中点击复制 **AI 局部改镜指令卡** | **0 额外 API 请求**。本机输出 **必须保留 / 只改这一处 / 禁止破坏 / 验收标准** 四段式提示词，适配 **LibTV、可灵、即梦、Veo、Sora**，定向修掉劝退短板而不洗掉已有好画面 |
-| 挑一个开头 (`v1.4.0`) | 打开「开头 PK」，放入 A 和 B | 免费并排回看 **前 2 秒 / 前 5 秒**；按需跑 **2s 官方选片**（Gemini，最多 2 次）或 **0–5s 双窗 PK**（豆包 / Gemini 均可用，最多 2 次），同时查 0–2s 防卖课警报 + 2–5s 同指标兑现。意见不一或差距过小直接留给你决定。5 秒报告不写入 2 秒官方账本 |
-| 改一条新片 (`v1.4.0` + `v1.5.0`) | 「单条试映」选本机、豆包或 Gemini | 前 2 秒官方试映（顶层显式返回 `prediction_mode`，`base_only` 自动展开 `shadow_challenger`）+ 4+1 双动机观众反馈 + 可选追加 **2–5 秒续看诊断** + 一键复制 **AI 局部改镜指令卡** + 最多对照本号最像的 2 条历史开头 |
-| 回测与拆解本号规律 (`v1.2.0`–`v1.5.0`) | 「我的观众」导入 5+ 条同账号、同类型、有好有差的旧片，填 2 秒跳出率（选填 5 秒完播率） | 并排对照「更留人 vs 容易划走」首帧与观察、本号 5s 均值与 `2→5s` 续看率（满 5 条 5s 记录）、**本机严格因果回测**（`account_mean` / `fixed_share` / `joint_ridge` / `joint_ridge_on_mean`）、**Fixed-Share 近 5 条漂移警报**、**18 维 Ridge Top-3 留人助推与劝退风险雷达**（纯视觉队列严禁编造音频维度）、免 Key 复制分析或单次确认 AI 拆解 |
-| 核对真实效果 | 发前做单条试映，发后第 24–25 小时回填后台 2s 跳出率（选填 5s 完播率） | 导入旧片与正式核对严格分账；同批对比预测误差与历史均值差距。本机匹配不足 5 条时固定显示 35% 参考 |
+| 入口 | 完全免费（0 API 请求） | 可选直连 AI（每次弹窗确认后才发） | 诚实边界 |
+| :--- | :--- | :--- | :--- |
+| **1. 脚本试映** | 4 格基础体检（前 2 秒 / 2–5 秒节奏 + 红黄蓝合规护栏）。 | 单稿 1 次或双稿换序 PK 最多 2 次：4 维 10 分停看参考分、防自嗨五问、目标受众 vs 泛路人分歧选稿建议与可拍改写。 | 开机前顾问，不预测爆款概率，不写入成片 24h 账本。 |
+| **2. 开头 PK** | 并排回看 **前 2 秒 / 前 5 秒**，标出停看区与续看区。 | 正反换序最多 2 次：2 秒官方声画 PK（Gemini）或 0–5 秒双窗 PK（豆包 / Gemini 均可用），查防卖课警报与 2–5 秒兑现。 | 两轮冲突或差距过小自动弃权；5 秒报告不混入 2 秒官方账本。 |
+| **3. 单条试映与改镜** | 本机参考水位 + 一键生成 **AI 局部改镜指令卡**（必须保留 / 只改这一处 / 禁止破坏 / 验收标准）。 | 最多 1 次前 2 秒体检（豆包 6 帧 / Gemini 原生声画）+ 可选 5 种模拟反应 + 可选 2–5 秒续看诊断；支持 **历史旧片直接打分开关**。 | 导入旧片与发后 24–25h 正式考场严格分账，绝不互相污染。 |
+| **4. 我的观众** | 导入 5+ 条有好有差的旧片、好坏首帧并排对照、2→5 秒续看跟踪、**0 费用复盘旧片（客观检验 + 最近 5 条流量异动预警 + 最留人 3 特征 & 3 雷区）**、免 Key 复制给豆包办公分析。 | 导入旧片每条最多 1 次（单批上限 12 条），或单次确认 AI 拆解脱敏文字摘录。 | 留人特征仅作历史相关性改片假设、非因果证明；纯视觉队列严禁编造听觉；超过 25 小时仅作迟录档案。 |
 
-**想知道这次比平时好多少？** 先导入 **5 条**同账号、同类型的近期作品，看看你平时的两秒跳出率。发片后，在 **第 24 至 25 小时**记下后台数据，再回来核对。超过 25 小时仅存为迟录档案，不计入正式成绩。
-
-工作流细节：[skills/script-precheck/SKILL.md](skills/script-precheck/SKILL.md) · [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · [docs/method.md](docs/method.md)
+详细边界说明见 [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · 方法论见 [docs/method.md](docs/method.md)
 
 ---
 
-## 隐私与费用
+## 从个人工作室到平台级集成
 
-- 本机参考、并排回看、**严格因果回测**、**留人因子雷达** 与 **AI 局部改镜指令卡** 全部在本机运行，免费且 **0 额外 API 请求**。
-- 旧片单批最多 12 条，AI 导入每条最多 1 次请求。
-- 单片 AI 试映最多 1 次；追加 5 种模拟反应需另行确认。
-- 开头 PK 与 0–5 秒双窗 PK 各最多 2 次请求，均需先预览实际发送内容并确认。
-- 脚本试映直连：单稿 1 次，双稿换序 PK 最多 2 次。直连可能计费。
-- 不同模型密钥独立配置。Gemini 可在网页「设置」临时填写，或设置 `GEMINI_API_KEY`。豆包需配置 `ARK_API_KEY`（或网页临时密钥）。切勿在聊天、截图、Issue 或代码中粘贴密钥。
-- 豆包前 2 秒试映发送 6 帧拼图；5 秒检查发送 10 格帧拼图。纯视觉档不编造听觉，且 `v1.5.0` 留人因子雷达在纯视觉/无声队列强制剔除音频维度。
-- 可选 AI 检查仅在你逐次确认后，把严格裁剪的前 2 秒片段 / 6 帧拼图，或可选的前 5 秒片段 / 10 帧拼图，发给你选定的模型服务商。
-- 试映、回测、参考数据与选片核对保存在本机 `shine-local.sqlite`。文件名与首帧缩略图缓存在当前浏览器。档案不保存完整原片。请勿在共享设备导入私密内容，也不要直接分享使用过的文件夹。
-- 脚本试映是开机前顾问：不预测爆款概率或精确 2 秒跳出率，也不写入成片 24 小时核对账本。
+本仓库的核心评分、正反换序 PK、局部改镜指令组装与按时间回测校准全部基于纯 Python 标准库且与本地网页解耦，可直接嵌入上游 AI 视频创作平台（如 **LibTV、可灵、即梦** 等）：
+
+- **消除本地门槛**：原生接入平台后，创作者无需配置本机 Python / FFmpeg，也不必手动抄录 24 小时后台数据。
+- **终结盲目抽卡耗点数**：在生成时间轴内直接运行 0–5 秒换序 PK 与「必须保留 / 只改这一处 / 禁止破坏 / 验收标准」局部改镜指令，修掉劝退瑕疵而不洗掉好镜头。
+- **打通真实留存飞轮**：将平台侧发布数据直接回流至客观回测校准，让零散的 AI 生成升级为基于本号真实数据持续校准的闭环。
+- **沉淀平台级留存与续费护城河**：帮创作者用更少点数拿到高留存开头，把 AI 视频工具从“一次性抽卡玩具”变成日常高频生产基础设施。
 
 ---
 
-## 发片前后怎么用
+## 费用与隐私透明账
 
-1. **开拍前**：用脚本试映，从陌生观众视角看稿；可填写目标受众、跑双视角换序 PK 与防自嗨五问。
-2. **AI 改镜中**：把 0–2s、2–5s 或脚本试映诊断一键转为 **AI 局部改镜指令卡（保留 / 只改 / 禁碰 / 验收）**，交给 LibTV、可灵、即梦、Veo 或 Sora 定向修镜。
-3. **发布前**：用开头 PK 比较前 2 秒 / 前 5 秒，或用单条试映，并按需追加 2–5 秒续看诊断。
-4. **发布后**：满 24–25 小时回填真实 2 秒跳出率（选填 5 秒完播率），运行本机 **严格因果回测与留人因子雷达**，让下一次判断用上本号自己的最新历史。
+- **默认本机离线免费**：参考回看、旧片复盘雷达、流量异动预警与 AI 局部改镜指令卡均在本机 SQLite（`shine-local.sqlite`）运行，**0 额外云端请求**。
+- **逐次预览确认、绝不传完整原片**：可选 AI 试映仅在你确认后，将严格裁剪的前 2 秒 / 前 5 秒片段或 6 帧 / 10 帧拼图发给你选定的模型商（豆包或 Gemini）；完整视频永远不会上传到任何作者服务器。
+- **密钥安全**：Gemini（`GEMINI_API_KEY`）与豆包（`ARK_API_KEY`）各自独立配置，也支持网页临时密钥；切勿在聊天、截图或 Issue 中粘贴密钥，勿在公用电脑导入私密素材。
+- **纯视觉不编造声音**：豆包档仅看关键帧拼图，严禁编造听觉评价；纯视觉/无声队列在旧片复盘时自动屏蔽全部音频维度。
 
-导入旧片只作参考（`imported_history_reference`），严禁冒充正式 24 小时预测误差。单条试映 API 顶层显式返回 **`prediction_profile`**（`official_strict` / `history_trained`）、**`counts_toward_official_prepublish`**、**`prediction_mode`**（`cold_start_content_only` / `base_only` / `content_adjusted` / `history_trained_content`）与 **`prediction_mode_note`**：当只导入了历史旧片（即使已导入 50–80+ 条）但官方 24–25h 成熟结算票为 0 时，默认 `official_strict` 刻意守住 `Fixed-Share` 近期水平基线（`prediction_mode="base_only"`）。
+---
 
-如需直接用导入旧片按每条新片内容区分预测（独立于 24h 正式票，`counts_toward_official_prepublish=false`），可在网页单条试映区勾选 **「历史旧片直接内容建模模式」**（或在 `base_only` 结果页一键 0 费用切换），或在调 `POST /personal/flagship/preview` 时在 URL 编码的 `X-Fields` 请求头中传入 `prediction_profile=history_trained`（如 `X-Fields: ext=mp4&tier=tier2_multimodal&track=talk&prediction_profile=history_trained`，内置近 5 条漂移护栏，且对已缓存 18 维特征的片段 0 额外云端请求复用）；也可随时调 `POST /personal/loop/backtest` 本地 0 费用跑严格因果回放。正式模式下，后台同步在零额外请求下计算联合回归旁路（`shadow_challenger.predicted_pct`）供对照；积累发前试映票并在满 24–25 小时回填真实结果后，正式主线自动激活内容修正（`content_adjusted`）。
+<details>
+<summary>开发者与 API / 算法参数参考（含 history_trained 与本地因果回放接口）</summary>
+
+- **纯标准库架构**：Python 3.10+ 标准库 + FFmpeg / FFprobe，服务默认绑定 `127.0.0.1:8800`，状态落盘本机 `shine-local.sqlite`（切勿暴露公网）。
+- **显式双语义模式（`POST /personal/flagship/preview`）**：
+  - 接口顶层显式返回 `prediction_profile`（`official_strict` | `history_trained`）、`counts_toward_official_prepublish`、`prediction_mode`（`cold_start_content_only` | `base_only` | `content_adjusted` | `history_trained_content`）与 `prediction_mode_note`。
+  - **`official_strict`（默认）**：严格守住 `[24.0, 25.0]` 小时正式发布前票防作弊语义；当仅有导入旧片而无成熟 24h 结算票时，正式主线守住 `Fixed-Share` 基线（`prediction_mode="base_only"`，`content_adjustment_status="disabled_no_matured_errors"`），界面自动展开 0 额外费用的 `shadow_challenger.predicted_pct`。
+  - **`history_trained`（独立选开）**：专为已导入 `5–100+` 条同配置旧片、希望直接按新片 18 维内容特征区分预测的创作者设计（`counts_toward_official_prepublish=false`，绝不污染正式 24h 账本）。可在页面勾选或在 `base_only` 结果页一键 0 费用切换，亦可通过 URL 编码 `X-Fields` 请求头显式传入：
+    `X-Fields: ext=mp4&tier=tier2_multimodal&track=talk&prediction_profile=history_trained`
+    内置近 5 条 `Fixed-Share` 漂移护栏（`account_mean_drift_guarded`）、已缓存 18 维特征 0 额外云端请求复用，以及 `tier1_local` 守卫（非多模态档位绝不伪造内容建模修正）。
+- **本地严格因果回测与 18 维 Ridge 因子雷达（`POST /personal/loop/backtest`、`run_causal_backtest_stdlib`）**：
+  - 按严格发布时间顺序滚动前向对比 `account_mean`、`fixed_share`、`joint_ridge`、`joint_ridge_on_mean`，叠加 Fixed-Share 近 5 条漂移警报与标准化 18 维 Ridge Top-3 助推/风险因子（纯视觉/无声队列严格剔除音频维度），全程 0 云端请求。
+- **确定性局部改镜指令（`build_shot_revision_brief_stdlib`）**：
+  - 本机将 `0–2s`、`2–5s` 与脚本试映结构化输出拼装为四段式 Prompt（`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`），0 额外云端请求。
+- **Agent 技能与离线校验**：
+  - 技能文件：[`skills/script-precheck/SKILL.md`](skills/script-precheck/SKILL.md) · [`skills/opening-2s/SKILL.md`](skills/opening-2s/SKILL.md)
+  - 校验命令：
+    ```bash
+    python -B -S -X utf8 skills/opening-2s/scripts/verify_offline.py
+    python -B -X utf8 -m unittest discover -s tests -v
+    ```
+
+</details>
+
+---
+
+<a id="join"></a>
+
+## 开源共创计划
+
+招募 10 位创作者免费共建专属「赛道观众 Lab」。欢迎投稿至 **[ts2011nirvana@gmail.com](mailto:ts2011nirvana@gmail.com)**。来信请先介绍你的内容类型、大约有多少条连续作品、以及后台是否有 2 秒跳出率数据。请先不要直接发送原片、API 密钥或未脱敏后台截图。
 
 ---
 
@@ -193,16 +186,6 @@ flowchart LR
 </details>
 
 </details>
-
----
-
-<a id="join"></a>
-
-## 开源共创计划
-
-招募 10 位创作者免费共建专属「赛道观众 Lab」。欢迎投稿至 **[ts2011nirvana@gmail.com](mailto:ts2011nirvana@gmail.com)**。来信请先介绍你的内容类型、大约有多少条连续作品、以及后台是否有 2 秒跳出率数据。请先不要直接发送原片、API 密钥或未脱敏后台截图。
-
----
 
 <details>
 <summary>经典离线版与早期实验档案入口（仅老用户或开发者对照使用）</summary>
