@@ -2231,7 +2231,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 </dialog>
 
 <footer>
-  <div class="coCreate"><a href="mailto:ts2011nirvana@qq.com">申请共创 · 招募 10 个账号 ↗</a>首封邮件只写赛道、样本数、能否提供前两秒和后台数据。请勿在 Issue 或首封邮件中附私密素材。</div>
+  <div class="coCreate"><a href="mailto:ts2011nirvana@gmail.com">申请共创 · 招募 10 个账号 ↗</a>首封邮件只写赛道、样本数、能否提供前两秒和后台数据。请勿在 Issue 或首封邮件中附私密素材。</div>
   <span>Shine-audience-lab · AI 观众放映厅 · v0.9.0 · 本地优先开源 · 无遥测，不自动上传</span>
   <span id="dbInfo">记录保存在这台电脑上。</span>
 </footer>
@@ -3156,7 +3156,47 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 .fiveSecMetric{background:#ffffff07;border:1px solid #ffffff14;border-radius:12px;padding:10px 12px}
 .fiveSecMetric small{display:block;color:#a8aab5;font-size:12px}
 .fiveSecMetric b{display:block;font-size:20px;color:#f5d59c;margin-top:3px}
-@media(max-width:760px){.scriptGrid.pk,.audDual,.fiveSecMetrics{grid-template-columns:1fr}}
+.revCard{margin-top:16px;padding:18px;border-radius:16px;background:linear-gradient(155deg,#1a1b22,#111217);border:1px solid #f0c4754a}
+.revHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.revHead h3{margin:2px 0 4px;font-size:17px;color:#fff}
+.revHead small{display:block;font-size:11.5px;color:#f0c475;letter-spacing:.04em;font-weight:600}
+.revGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.revItem{background:#ffffff06;border:1px solid #ffffff14;border-radius:12px;padding:12px 13px}
+.revItem ul{margin:6px 0 0;padding-left:17px;color:#e3e5ec;font-size:13.5px;line-height:1.6}
+.revItem li{margin:3px 0}
+.revItem p{margin:6px 0 0;color:#e3e5ec;font-size:13.5px;line-height:1.6}
+.revTag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
+.revTag.keep{background:#52d18a1f;color:#7ee8ab;border:1px solid #52d18a45}
+.revTag.change{background:#f0c47524;color:#f8d994;border:1px solid #f0c47555}
+.revTag.guard{background:#ff7a5c1f;color:#ffb4a2;border:1px solid #ff7a5c45}
+.revTag.verify{background:#5ec4ff1f;color:#93d8ff;border:1px solid #5ec4ff45}
+.revPrompt{margin-top:12px;background:#0b0c10;border:1px solid #ffffff16;border-radius:12px;padding:10px 13px;font-size:12.5px;color:#c9ccd6}
+.revPrompt summary{cursor:pointer;color:#d9dce6;font-weight:600}
+.revPrompt pre{margin:10px 0 0;white-space:pre-wrap;font-family:inherit;line-height:1.65;color:#eef0f6}
+.btCard{margin-top:18px;padding:18px 20px;border-radius:18px;background:linear-gradient(155deg,#181a22,#111218);border:1px solid #5ec4ff38}
+.btHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.btHead h3{margin:2px 0 4px;font-size:18px;color:#fff}
+.btHead small{display:block;font-size:11.5px;color:#83d0ff;letter-spacing:.04em;font-weight:600}
+.btAlert{margin:10px 0 12px;padding:11px 14px;border-radius:12px;background:#f5b83d18;border:1px solid #f5b83d55;color:#fde6b0;font-size:13.5px;line-height:1.6}
+.btAlert b{color:#ffd87a}
+.btTable{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:13px}
+.btTable th,.btTable td{padding:9px 10px;border-bottom:1px solid #ffffff12;text-align:left}
+.btTable th{color:#9fa3b2;font-weight:600;font-size:12px}
+.btTable td{color:#e6e8ef}
+.btTable tr.best td{background:#52d18a12;color:#fff;font-weight:600}
+.btPill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#52d18a28;color:#7ee8ab;margin-left:6px}
+.btRadar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.btCol{background:#ffffff05;border:1px solid #ffffff12;border-radius:12px;padding:12px 14px}
+.btCol h4{margin:0 0 8px;font-size:13.5px;color:#fff;display:flex;align-items:center;gap:6px}
+.btCol.good h4{color:#7ee8ab}
+.btCol.risk h4{color:#ffb4a2}
+.btFactor{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #ffffff10;font-size:13px}
+.btFactor:last-child{border-bottom:0;padding-bottom:0}
+.btFactor b{color:#f1f2f7}
+.btFactor span{font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:nowrap}
+.btCol.good .btFactor span{color:#7ee8ab}
+.btCol.risk .btFactor span{color:#ff9b85}
+@media(max-width:760px){.scriptGrid.pk,.audDual,.fiveSecMetrics,.revGrid,.btRadar{grid-template-columns:1fr}}
 
 
 </style>
@@ -3176,6 +3216,10 @@ dialog h2{padding-right:31px;margin-bottom:16px}
       <button data-tier="tier2_multimodal"><b>豆包看画面</b><small>6 帧 · 不传音频</small></button>
       <button data-tier="tier3_flagship"><b>Gemini 试映</b><small>画面和原声</small></button>
     </div>
+    <label id="histTrainRow" hidden style="display:flex;align-items:center;gap:8px;margin:10px 0 4px;padding:10px 14px;border-radius:12px;background:#5ec4ff10;border:1px solid #5ec4ff35;font-size:13px;color:#d6efff;cursor:pointer">
+      <input type="checkbox" id="histTrainChk" style="width:16px;height:16px;accent-color:#5ec4ff">
+      <span><b>历史旧片直接内容建模模式</b>（已导入 ≥5 条旧片可用 · 直接按新片 18 维内容区分预测，独立于 24h 正式核对票）</span>
+    </label>
     <div id="tools" class="tools">
       <div id="scope" class="scope"><button id="account" data-icon="user"><span id="name">我的账号</span></button><i></i><select aria-label="内容类型" id="track"><option value="other">其他通用</option><option value="talk">真人口播</option><option value="animation">代码动画</option><option value="huaguxi">戏曲歌唱</option><option value="lifestyle">生活</option><option value="shop">探店团购</option></select></div>
       <button class="primary" id="next">下一步，确认发送内容</button>
@@ -7937,6 +7981,7 @@ function mountShineStudio(auth) {
       },'primary'):btn('试映新片',()=>go('solo'),'primary');
       top.append(summary);if(el('importer').hidden)top.append(next);slot.append(top);
       drawOpeningDiagnosis(slot,d.opening_diagnosis,s,t);
+      drawCausalBacktest(slot,s,t);
       if(d.five_sec_summary&&d.five_sec_summary.n_with_5s>0){
         const fs=d.five_sec_summary,fbox=node('section','','fiveSecBox');
         const fhead=node('div','','fiveSecHead');
@@ -8003,6 +8048,108 @@ function mountShineStudio(auth) {
       if(groups.length>1)perf.append(node('small','以上按试映方式分开计数，各配置均使用各自首次封存的参考均值做冻结对照。'));
       slot.append(perf);
     }).catch(()=>{if(seq===viewSeq&&review){slot.hidden=false;slot.replaceChildren(node('p','进度暂时没有读到，请刷新页面。核对单仍可使用。'))}});
+  }
+  function renderRevisionBrief(host,brief){
+    if(!brief||!brief.copy_prompt)return;
+    const card=node('section','','revCard');
+    const head=node('div','','revHead'),titleBox=node('div');
+    titleBox.append(
+      node('small','AI 局部改镜指令单 · 0 额外 API 费用 · 适配 LibTV / 可灵 / 即梦 / Veo / Sora'),
+      node('h3','改镜不洗掉满意细节（范围：'+(brief.window_scope||'0–2s')+'）'),
+    );
+    const cp=btn('一键复制改镜指令',async()=>{
+      try{
+        await navigator.clipboard.writeText(brief.copy_prompt);
+        cp.textContent='已复制，去粘贴给视频 AI ✓';
+        setTimeout(()=>cp.textContent='一键复制改镜指令',2000);
+      }catch{
+        modal('复制给视频 AI 的改镜指令');
+        const ta=node('textarea');ta.value=brief.copy_prompt;ta.readOnly=true;
+        ta.style.cssText='width:100%;min-height:240px;background:#0e0f12;color:#f2f2f5;border:1px solid #fff2;border-radius:10px;padding:10px;font-size:13px';
+        body.append(node('p','全选复制下面整段，直接粘给视频生成工具做局部修改：','hint'),ta);
+      }
+    },'primary');
+    head.append(titleBox,cp);
+    const grid=node('div','','revGrid');
+    const addListCard=(tagCls,tagTxt,items)=>{
+      const it=node('div','','revItem');
+      it.append(node('span',tagTxt,'revTag '+tagCls));
+      const ul=node('ul');
+      for(const line of (items||[]))ul.append(node('li',line));
+      it.append(ul);grid.append(it);
+    };
+    addListCard('keep','① MUST KEEP · 保住别改丢',brief.must_keep);
+    addListCard('change','② ONLY CHANGE · 只改这一处',brief.only_change);
+    addListCard('guard','③ DO NOT BREAK · 防返工红线',brief.do_not_break);
+    const vf=node('div','','revItem');
+    vf.append(node('span','④ VERIFY · 生成后验收','revTag verify'),node('p',brief.verify_step||''));
+    grid.append(vf);
+    const det=node('details','','revPrompt');
+    det.append(node('summary','展开查看可直接粘贴的完整 Prompt'),node('pre',brief.copy_prompt));
+    card.append(head,grid,det);
+    host.append(card);
+  }
+  function drawCausalBacktest(host,s,t){
+    const anchor=node('div');host.append(anchor);
+    const seq=viewSeq;
+    post('loop/backtest',{account_scope:s,track:t}).then(res=>{
+      if(seq!==viewSeq||!anchor.isConnected||scope!==s||track()!==t||mode!=='loop')return;
+      const bt=res&&res.backtest;
+      if(!bt||!bt.ready)return;
+      const card=node('section','','btCard');
+      const head=node('div','','btHead'),tb=node('div');
+      const coh=res.cohort||{};
+      const cohLbl=(tierName[tiers.indexOf(coh.tier)]||coh.tier||'同配置')+(coh.model_id?' · '+coh.model_id:'')+(coh.source_has_audio?' · 有声':' · 纯画面');
+      tb.append(
+        node('small','本号因果回放自检 & 留人因子雷达 · 纯本地 0 API 费用'),
+        node('h3','严格按时间顺序回放 '+bt.n_evaluated+' 条（前 '+bt.min_warmup+' 条热身 · 共 '+bt.n_total+' 条）'),
+      );
+      head.append(tb,node('span',cohLbl,'scBadge green'));
+      card.append(head,node('p',bt.plain_summary_zh,'hint'));
+      if(bt.drift_alert&&bt.drift_alert.triggered){
+        const al=node('div','','btAlert');
+        al.append(node('b','⚠ 近期基线漂移提醒：'),document.createTextNode(bt.drift_alert.summary_zh));
+        card.append(al);
+      }
+      const tbl=node('table','','btTable');
+      const thead=node('thead'),hr=node('tr');
+      for(const col of ['预测方式（严格因果，无未来泄露）','平均误差 MAE','±5 点内命中','两两排序准确率'])hr.append(node('th',col));
+      thead.append(hr);tbl.append(thead);
+      const tbody=node('tbody');
+      const order=['joint_ridge','joint_ridge_on_mean','fixed_share','account_mean'];
+      for(const k of order){
+        const m=bt.methods&&bt.methods[k];if(!m)continue;
+        const tr=node('tr',null,k===bt.best_method?'best':'');
+        const tdName=node('td',m.label_zh);
+        if(k===bt.best_method)tdName.append(node('span','本号最优','btPill'));
+        const pwTxt=m.pairwise_acc_pct!=null?(m.pairwise_acc_pct+'%（'+m.pairwise_correct+'/'+m.pairwise_total+'）'):'—（基线无区分）';
+        tr.append(tdName,node('td',m.mae+' 点'),node('td',m.within_5pp_pct+'%'),node('td',pwTxt));
+        tbody.append(tr);
+      }
+      tbl.append(tbody);card.append(tbl);
+      if((bt.top_boosters&&bt.top_boosters.length)||(bt.top_risks&&bt.top_risks.length)){
+        const radar=node('div','','btRadar');
+        const colG=node('div','','btCol good');
+        colG.append(node('h4','▼ 本号 Top-3 留人因子（越强跳出越低）'));
+        for(const f of (bt.top_boosters||[])){
+          const row=node('div','','btFactor');
+          row.append(node('b',f.label_zh),node('span',f.weight_pp_per_sd.toFixed(2)+' 点 / SD'));
+          colG.append(row);
+        }
+        if(!(bt.top_boosters||[]).length)colG.append(node('p','样本区分度尚不足，继续积累。','hint'));
+        const colR=node('div','','btCol risk');
+        colR.append(node('h4','▲ 本号 Top-3 劝退风险（越强跳出越高）'));
+        for(const f of (bt.top_risks||[])){
+          const row=node('div','','btFactor');
+          row.append(node('b',f.label_zh),node('span','+'+f.weight_pp_per_sd.toFixed(2)+' 点 / SD'));
+          colR.append(row);
+        }
+        if(!(bt.top_risks||[]).length)colR.append(node('p','样本区分度尚不足，继续积累。','hint'));
+        radar.append(colG,colR);card.append(radar);
+        card.append(node('p',bt.audio_dims_evaluated?'已联合画面与原声维度计算标准岭回归权重（相关方向，供改片假设，非因果证明）。':'当前分组为纯画面模式，已自动屏蔽声音维度防止音频脑补（相关方向，供改片假设）。','hint'));
+      }
+      anchor.replaceWith(card);
+    }).catch(()=>{});
   }
   function drawOpeningDiagnosis(host,diag,s,t){
     if(!diag||!diag.n_total)return;
@@ -8460,6 +8607,7 @@ function mountShineStudio(auth) {
     syncLimit();showTime(0);
     el('replay').lastChild.textContent='并排回看前 '+playWindow+' 秒 · 静音';
     el('modeBox').hidden=!single||!!result;
+    el('histTrainRow').hidden=!single||!!result||tier===0;
     for(const [i,x] of [...el('modeBox').children].entries())x.setAttribute('aria-pressed',String(tier===i));
     el('tools').hidden=el('privacy').hidden=!!result;
     el('pk5sBar').hidden=!pk||!!result;
@@ -8509,7 +8657,8 @@ function mountShineStudio(auth) {
         payload={stage_a:staged[0].stage_id,stage_b:staged[1].stage_id,account_scope:scope,track:track(),min_margin:0.03};
         p=await post('pk/compare',payload);
       }else{
-        payload={...fields(f),tier:tiers[tier]};
+        const predProf=(tier>0&&el('histTrainChk')?.checked)?'history_trained':'official_strict';
+        payload={...fields(f),tier:tiers[tier],prediction_profile:predProf};
         p=await post('flagship/preview',payload,f);
         if(tier===0){finish(p);return}
       }
@@ -8709,6 +8858,7 @@ function mountShineStudio(auth) {
               const cLbl=(tierName[tiers.indexOf(fs.tier)]||fs.tier||'历史分组')+(fs.source_has_audio?' · 有声':' · 无声');
               wrap.append(node('p','本号 5 秒历史对照（样本最多分组：'+cLbl+' · 等权均值，未参与本次 AI 评分）：已录 '+fs.n_with_5s+' 条（有效 '+fs.n_valid_5s+' 条）· 5s 均值 '+(fs.mean_5s_pct!=null?fs.mean_5s_pct+'%':'—')+' · 2→5s 续看率 '+(fs.mean_2s_to_5s_survival_pct!=null?fs.mean_2s_to_5s_survival_pct+'%':'无法计算'),'hint'));
             }
+            if(res.shot_revision_brief)renderRevisionBrief(wrap,res.shot_revision_brief);
             hostOut.append(wrap);
             hostOut.scrollIntoView({block:'nearest'});
           }catch(err){
@@ -8740,14 +8890,16 @@ function mountShineStudio(auth) {
   function sync(){return storeLocal(receiptsKey,saved)}
   function finish(x){
     if(mode==='solo'){
-      if(!x.ticket_id||!x.prediction)throw Error('没有收到试映票，请检查服务。');
+      if(!x.prediction||(!x.ticket_id&&x.prediction_profile!=='history_trained'))throw Error('没有收到试映票，请检查服务。');
       rememberFrame(refName(x.opening_sha16),captureFrame(one.file));
       rememberScope();
-      const old=saved.find(v=>v.id===x.ticket_id);
-      if(!old){
-        const rec={advice:cardSummary(x.audience_card),title:one.file.name,id:x.ticket_id,op:x.opening_sha16,scope,track:track(),tier:x.tier,at:Date.now(),shelved:!!x.prediction.previously_imported,pred:x.prediction.predicted_pct};
-        saved.unshift(rec);
-        if(!sync())tell('浏览器未能记住核对单，请下载留存。');
+      if(x.ticket_id){
+        const old=saved.find(v=>v.id===x.ticket_id);
+        if(!old){
+          const rec={advice:cardSummary(x.audience_card),title:one.file.name,id:x.ticket_id,op:x.opening_sha16,scope,track:track(),tier:x.tier,at:Date.now(),shelved:!!x.prediction.previously_imported,pred:x.prediction.predicted_pct};
+          saved.unshift(rec);
+          if(!sync())tell('浏览器未能记住核对单，请下载留存。');
+        }
       }
     }
     result=x;render();window.scrollTo(0,0);
@@ -8811,10 +8963,12 @@ function mountShineStudio(auth) {
       const adjStatus=String(p.content_adjustment_status||''),levelKind=String(p.level_reference_kind||'');
       const adjDelta=(typeof p.content_adjustment_pp==='number'&&Number.isFinite(p.content_adjustment_pp))?p.content_adjustment_pp:null;
       const predMode=String(p.prediction_mode||(local?'base_only':n<5?'cold_start_content_only':adjOn?'content_adjusted':'base_only'));
-      const primaryTitle=local?'2 秒跳出基线参考（未看新片）':(!local&&n>=5&&adjOff?(levelKind==='dynamic_fixed_share'?'你这类旧片的近期基线（非单条内容预测）':'你这类旧片，前两秒平均有多少人划走（仅基线）'):'预计 2 秒跳出率');
+      const isHistTrained=predMode==='history_trained_content';
+      const primaryTitle=local?'2 秒跳出基线参考（未看新片）':isHistTrained?'预计 2 秒跳出率（历史旧片内容建模）':(!local&&n>=5&&adjOff?(levelKind==='dynamic_fixed_share'?'你这类旧片的近期基线（非单条内容预测）':'你这类旧片，前两秒平均有多少人划走（仅基线）'):'预计 2 秒跳出率');
       const stats=node('div','','stats'),value=node('div',primaryTitle),info=node('div');
       value.append(node('b',Number(p.predicted_pct).toFixed(1)+'%'));
       const adjLine=local?'仅作历史参照（base_only）· 未分析新片':
+        isHistTrained?'内容建模：直接复用 '+n+' 条旧片（'+(adjDelta>=0?'+':'')+(adjDelta??0).toFixed(1)+' 点 · 独立于 24h 正式票）':
         !hasAdjMeta?'状态未知（旧版封存票，保留原预估值）':
         n<5?'按这条新片估算，旧片还没参与校正':
         adjStatus==='disabled_zero_strength'?'已核对 '+l+' 次，本次未调整（base_only）':
@@ -8833,6 +8987,7 @@ function mountShineStudio(auth) {
       }
       stats.append(info);
       const text=local?(n<5?'同类记录还不足 5 条，35% 是固定起点。':'按历史跳出率估算，未分析新片内容。'):
+        isHistTrained?(p.prediction_mode_note||'当前为历史旧片内容建模模式（history_trained_content），按新片 18 维内容区分预测，不计入 24h 正式核对账本。'):
         !hasAdjMeta?'这是一条旧版封存试映票，保留原预估值与参考数；新版状态字段当时未记录。':
         n<5?'按这条新片估算，旧片还没参与校正'+(Number.isFinite(p.diff_from_level_reference_pp)?'（与当前 '+n+' 条旧片均值相差 '+(p.diff_from_level_reference_pp>=0?'+':'')+p.diff_from_level_reference_pp.toFixed(1)+' 点，仅对照）':'')+'。再积累 '+(5-n)+' 条同方式的匹配记录，才会接入旧片水平参考。':
         adjStatus==='disabled_zero_strength'?'已核对 '+l+' 次，因各维度误差暂时无区分度，本次未对旧片水平做内容调整（prediction_mode=base_only）。继续核对后续新片即可区分有效维度。':
@@ -8907,6 +9062,7 @@ function mountShineStudio(auth) {
           }
         }
         feedback.append(grid);
+        if(!pk&&r.shot_revision_brief)renderRevisionBrief(feedback,r.shot_revision_brief);
       }
     }
     if(!pk){
@@ -8914,7 +9070,9 @@ function mountShineStudio(auth) {
       const check=btn('发布后核对',()=>{focused=r.ticket_id;go('loop')},'primary');
       check.id='postCheck';
       const prev=saved.find(x=>x.id===r.ticket_id);
-      if(prev?.done||prev?.shelved||(!prev?.id&&r.prediction.previously_imported)||(!r.reused&&r.prediction.previously_imported)){
+      if(r.prediction_profile==='history_trained'||!r.ticket_id){
+        nextStep.append(node('span','当前为历史旧片内容建模预览（不生成 24h 正式核对票）；若准备正式发布并积累 24h 实测校准，请取消勾选「历史建模模式」重新试映。'));
+      }else if(prev?.done||prev?.shelved||(!prev?.id&&r.prediction.previously_imported)||(!r.reused&&r.prediction.previously_imported)){
         nextStep.append(node('span',prev?.done?'已经核对过这条试映。':'查看这条记录，若将重新发布可恢复待核对。'),btn('查看试映记录',()=>go('loop'),'primary'));
       }else nextStep.append(node('span','发布满 24 小时后，回来填真实跳出率。'),check);
       feedback.append(nextStep);
@@ -9083,7 +9241,7 @@ function mountShineStudio(auth) {
     area.append(node('p','试映记录在本机。清除浏览器数据后，文件名、首帧和建议可能找不回。','hint'));
   }
 
-  let scMode='solo',scLastLocal=null,scLastAi=null,scFullTouched=false;
+  let scMode='solo',scLastLocal=null,scLastAi=null,scLastBrief=null,scFullTouched=false;
   function scPayload(){
     return {
       mode:scMode,include_body:el('scFull').checked,
@@ -9105,7 +9263,7 @@ function mountShineStudio(auth) {
     };
   }
   function setScMode(m){
-    scMode=m;scLastLocal=null;scLastAi=null;
+    scMode=m;scLastLocal=null;scLastAi=null;scLastBrief=null;
     el('scSolo').setAttribute('aria-pressed',String(m==='solo'));
     el('scPk').setAttribute('aria-pressed',String(m==='pk'));
     el('scGrid').classList.toggle('pk',m==='pk');
@@ -9114,7 +9272,7 @@ function mountShineStudio(auth) {
     clearSc();updateScCounts();
   }
   function clearSc(){
-    scLastLocal=scLastAi=null;el('scriptOut').hidden=true;el('scriptOut').replaceChildren();tell();
+    scLastLocal=scLastAi=scLastBrief=null;el('scriptOut').hidden=true;el('scriptOut').replaceChildren();tell();
   }
   el('scSolo').onclick=()=>setScMode('solo');
   el('scPk').onclick=()=>setScMode('pk');
@@ -9359,7 +9517,9 @@ function mountShineStudio(auth) {
       }
       const edits=node('div','','actions');edits.append(editOpening(d.a));
       if(d.b)edits.append(editOpening(d.b));
-      stage.append(edits,node('p','试读模型 · '+scLastAi.model,'scCredits'));out.append(stage);
+      stage.append(edits);
+      if(scLastBrief)renderRevisionBrief(stage,scLastBrief);
+      stage.append(node('p','试读模型 · '+scLastAi.model,'scCredits'));out.append(stage);
     }
 
     // 2. Local 0-cost Audience First-3s stage
@@ -9499,6 +9659,7 @@ function mountShineStudio(auth) {
           const res=await post('script/review-ai',{...scPayload(),preview:false,consent:'script-review-once',preview_token:pv.preview_token});
           scLastLocal=res.local||scLastLocal;
           scLastAi=res.ai_review;
+          scLastBrief=res.shot_revision_brief||null;
           renderScriptOutput();
           el('scriptOut').scrollIntoView({block:'start'});
         },pv.mode==='pk'?'正在让模拟陌生观众正反两轮试听 PK（通常 6–12 秒）…':'正在让模拟陌生观众试听你的脚本（通常 5–10 秒）…',true);

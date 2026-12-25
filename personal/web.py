@@ -5,6 +5,7 @@ import base64
 import hashlib
 import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -700,7 +701,12 @@ def _script_review_ai(h, body: dict, api_key: str | None) -> dict:
         else:
             ai_res = script_lab.call_ai_script_solo(key, **args)
         check_snapshot()
+        rev_brief = mm_engine.build_shot_revision_brief_stdlib(
+            script_review=ai_res,
+            track=trk,
+        )
         return {"mode": local_res["mode"], "ai_review": ai_res, "local": local_res,
+                "shot_revision_brief": rev_brief,
                 "outbound_calls": ai_res["outbound_calls"]}
     except _HttpError:
         raise
@@ -1272,6 +1278,122 @@ def handle(h, route: str, n: int, get):
                     if body.get("include_trials") is True:
                         dash["trials"] = loop_memory.trial_list(t.DATA,scope,trk)
             return h.send(dash)
+        if route == "/personal/loop/backtest":
+            body = _read_json(h, n, limit=16384) if n > 0 else {}
+            scope = str(body.get("account_scope") or "default").strip() or "default"
+            trk = str(body.get("track") or "other").strip() or "other"
+            req_tier = str(body.get("tier") or "").strip() or None
+            req_model = str(body.get("model_id") or "").strip() or None
+            req_mod = str(body.get("modality") or "").strip() or None
+            req_aud = body.get("source_has_audio") if type(body.get("source_has_audio")) is bool else None
+            req_bank = body.get("bank_sha") if ("bank_sha" in body) else None
+            min_w = body.get("min_warmup", 5)
+            lam_v = body.get("lam", 15.0)
+            t.require(isinstance(min_w, int) and not isinstance(min_w, bool) and 5 <= min_w <= 20, "min_warmup 须为 5 到 20 的整数。")
+            t.require(isinstance(lam_v, (int, float)) and not isinstance(lam_v, bool) and math.isfinite(float(lam_v)) and 1.0 <= float(lam_v) <= 200.0, "lam 须在 1 到 200 之间。")
+            with lock:
+                led = loop_memory.load_ledger(t.DATA)
+                # Discover exact same-config cohorts that have 18d vectors in (scope, trk)
+                cohort_counts: dict[tuple, int] = {}
+                for rec in led.get("records") or []:
+                    if rec.get("account_scope") != scope or rec.get("track") != trk:
+                        continue
+                    if rec.get("provenance") != "server_sealed" or rec.get("is_experimental"):
+                        continue
+                    if rec.get("status") != "settled" or rec.get("maturity") != "settled_24h" or not loop_memory._explicit_mature(rec):
+                        continue
+                    if not isinstance(rec.get("vec"), list) or len(rec.get("vec")) != 18:
+                        continue
+                    key = (
+                        str(rec.get("tier") or ""),
+                        str(rec.get("model_id") or ""),
+                        str(rec.get("modality") or ""),
+                        bool(rec.get("source_has_audio")),
+                        loop_memory._norm_opt_bank(rec.get("bank_sha")),
+                    )
+                    cohort_counts[key] = cohort_counts.get(key, 0) + 1
+                for ref in led.get("imported_references") or []:
+                    if ref.get("account_scope") != scope or ref.get("track") != trk:
+                        continue
+                    if ref.get("withdrawn_at") or ref.get("provenance") != "imported_history_reference":
+                        continue
+                    if not isinstance(ref.get("vec"), list) or len(ref.get("vec")) != 18:
+                        continue
+                    key = (
+                        str(ref.get("tier") or ""),
+                        str(ref.get("model_id") or ""),
+                        str(ref.get("modality") or ""),
+                        bool(ref.get("source_has_audio")),
+                        loop_memory._norm_opt_bank(ref.get("bank_sha")),
+                    )
+                    cohort_counts[key] = cohort_counts.get(key, 0) + 1
+
+                def _matches(k: tuple) -> bool:
+                    if req_tier is not None and k[0] != req_tier:
+                        return False
+                    if req_model is not None and k[1] != req_model:
+                        return False
+                    if req_mod is not None and k[2] != req_mod:
+                        return False
+                    if req_aud is not None and k[3] is not req_aud:
+                        return False
+                    if "bank_sha" in body and k[4] != loop_memory._norm_opt_bank(req_bank):
+                        return False
+                    return True
+
+                avail = sorted(
+                    [(k, cnt) for k, cnt in cohort_counts.items() if _matches(k)],
+                    key=lambda x: (-x[1], x[0]),
+                )
+                if not avail:
+                    bt = mm_engine.run_causal_backtest_stdlib([], min_warmup=min_w, lam=float(lam_v))
+                    return h.send({
+                        "account_scope": scope,
+                        "track": trk,
+                        "cohort": None,
+                        "available_cohorts": [],
+                        "backtest": bt,
+                        "outbound_calls": 0,
+                    })
+                best_key = avail[0][0]
+                rows = loop_memory.load_settled_mm_history(
+                    t.DATA,
+                    account_scope=scope,
+                    track=trk,
+                    tier=best_key[0],
+                    model_id=best_key[1],
+                    modality=best_key[2],
+                    source_has_audio=best_key[3],
+                    bank_sha=best_key[4],
+                    dim=18,
+                    include_imported_refs=True,
+                )
+            bt = mm_engine.run_causal_backtest_stdlib(rows, min_warmup=min_w, lam=float(lam_v))
+            return h.send({
+                "account_scope": scope,
+                "track": trk,
+                "cohort": {
+                    "tier": best_key[0],
+                    "model_id": best_key[1],
+                    "modality": best_key[2],
+                    "source_has_audio": best_key[3],
+                    "bank_sha": best_key[4],
+                    "n_rows": len(rows),
+                },
+                "available_cohorts": [
+                    {
+                        "tier": k[0],
+                        "model_id": k[1],
+                        "modality": k[2],
+                        "source_has_audio": k[3],
+                        "bank_sha": k[4],
+                        "n_rows": cnt,
+                    }
+                    for k, cnt in avail
+                ],
+                "backtest": bt,
+                "outbound_calls": 0,
+            })
         if route == "/personal/loop/diagnose-ai":
             body = _read_json(h, n, limit=16384)
             return h.send(_diagnose_ai(h, body, api_key))
@@ -1437,6 +1559,8 @@ def handle(h, route: str, n: int, get):
             consent = get("consent") or ""
             ptok = (get("preview_token") or "").strip()
             bank_sha = (get("bank_sha") or "").strip() or None
+            pred_profile = (get("prediction_profile") or "official_strict").strip() or "official_strict"
+            t.require(pred_profile in ("official_strict", "history_trained"), "prediction_profile 仅支持 official_strict 或 history_trained")
             applied_hyp = (get("applied_hypothesis_id") or "").strip() or None
             if applied_hyp:
                 raise ValueError("当前版本未开启服务端干预对照试验，暂不接受客户端自报 applied_hypothesis_id。")
@@ -1640,6 +1764,7 @@ def handle(h, route: str, n: int, get):
                             "opening_sha16": op16,
                             "payload_sha": payload_sha,
                             "bank_sha": bank_sha,
+                            "prediction_profile": pred_profile,
                             "max_requests": 1,
                             "used": False,
                             "expires_at": time.time() + 600.0,
@@ -1652,6 +1777,7 @@ def handle(h, route: str, n: int, get):
                         "account_scope": scope,
                         "tier": tier,
                         "track": trk,
+                        "prediction_profile": pred_profile,
                         "opening_sha16": op16,
                         "payload_sha": payload_sha,
                         "settled_history_count": len(hist),
@@ -1675,7 +1801,7 @@ def handle(h, route: str, n: int, get):
                         "note": "尚未收到明确外发授权，已完成本地严格前 2 秒裁剪预检（0 次云端请求）。确认后请携带 consent 与 preview_token 重试。",
                     })
 
-                inflight_key = (scope, trk, tier, target_model, bank_sha or "", op16)
+                inflight_key = (scope, trk, tier, target_model, bank_sha or "", op16, pred_profile)
                 with lock:
                     existing = loop_memory.find_existing_ticket(
                         t.DATA,
@@ -1689,7 +1815,83 @@ def handle(h, route: str, n: int, get):
                     )
                     if existing is not None and existing.get("source_has_audio") is not src_has_aud:
                         raise _HttpError(409, "这条旧记录的声音标注与本次不一致。原记录已保留，本次没有发送。", err_code="legacy_audio_mismatch")
-                    if existing is not None:
+                    if existing is not None and pred_profile == "history_trained" and isinstance(existing.get("vec"), list) and len(existing["vec"]) == 18:
+                        # Zero-extra-API-cost reuse: recompute history_trained content prediction from cached 18d vec!
+                        hist_ht = loop_memory.load_settled_mm_history(
+                            t.DATA, account_scope=scope, track=trk, tier=tier,
+                            model_id=target_model, modality=existing.get("modality") or will_modality,
+                            bank_sha=bank_sha, source_has_audio=bool(existing.get("source_has_audio")),
+                            dim=18, exclude_opening=op16, include_imported_refs=True,
+                        )
+                        n_imp_ht = sum(1 for r in hist_ht if r.get("source_kind") == "imported_history_reference")
+                        n_pre_ht = len(hist_ht) - n_imp_ht
+                        est_ht = mm_engine.predict_complete_stdlib(
+                            hist_ht,
+                            existing["vec"],
+                            track=trk,
+                            query_op16=op16,
+                            use_fixed_share_base=True,
+                            expected_config={
+                                "tier": tier,
+                                "model_id": target_model,
+                                "modality": existing.get("modality") or will_modality,
+                                "source_has_audio": bool(existing.get("source_has_audio")),
+                            },
+                            prediction_profile="history_trained",
+                        )
+                        est_ht.pop("expert_raw_18_internal", None)
+                        est_ht.setdefault("controls", {})
+                        est_ht["controls"]["n_imported_ref"] = n_imp_ht
+                        est_ht["controls"]["n_prepublish_settled"] = n_pre_ht
+                        est_ht["controls"]["n_settled"] = len(hist_ht)
+                        reused_card = existing.get("audience_card")
+                        reused_brief = (
+                            mm_engine.build_shot_revision_brief_stdlib(
+                                audience_card=reused_card,
+                                source_has_audio=bool(existing.get("source_has_audio")),
+                                audio_observed=bool(existing.get("includes_audio")),
+                                predicted_pct=est_ht.get("predicted_pct"),
+                                shadow_pct=(est_ht.get("shadow_challenger") or {}).get("predicted_pct"),
+                                track=trk,
+                            )
+                            if (isinstance(reused_card, dict) and reused_card.get("feedback_present"))
+                            else None
+                        )
+                        return h.send({
+                            "dry_run": False,
+                            "reused": True,
+                            "account_scope": scope,
+                            "tier": tier,
+                            "track": trk,
+                            "prediction_profile": "history_trained",
+                            "counts_toward_official_prepublish": False,
+                            "opening_sha16": op16,
+                            "payload_sha": payload_sha,
+                            "outbound_calls": 0,
+                            "algorithm_version": mm_engine.VERSION,
+                            "modality": existing.get("modality") or will_modality,
+                            "source_has_audio": bool(existing.get("source_has_audio")),
+                            "sent_audio_to_cloud": bool(existing.get("sent_audio_to_cloud")),
+                            "silence_padded": bool(existing.get("silence_padded")),
+                            "includes_audio": bool(existing.get("includes_audio")),
+                            "history_text_sent": False,
+                            "settled_history_count": len(hist_ht),
+                            "imported_reference_count": n_imp_ht,
+                            "settled_prepublish_count": n_pre_ht,
+                            "effective_reference_count": len(hist_ht),
+                            "prior_applied": False,
+                            "prior_version": None,
+                            "prediction": est_ht,
+                            "seen_0_1s": existing.get("seen_0_1s", ""),
+                            "seen_1_2s": existing.get("seen_1_2s", ""),
+                            "one_line_edit_tip": existing.get("edit_advice", ""),
+                            "edit_advice_present": bool(existing.get("edit_advice_present")),
+                            "audience_card": reused_card,
+                            "shot_revision_brief": reused_brief,
+                            "ticket_id": None,
+                            "ledger_sha": loop_memory._canonical_sha(loop_memory.load_ledger(t.DATA)),
+                        })
+                    if existing is not None and pred_profile == "official_strict":
                         if ptok:
                             previews = _state(h).setdefault("flagship_previews", {})
                             rec_tok = previews.get(ptok)
@@ -1711,6 +1913,19 @@ def handle(h, route: str, n: int, get):
                         })
                         if existing.get("shadow_challenger") is not None and "shadow_challenger" not in snap:
                             snap["shadow_challenger"] = existing.get("shadow_challenger")
+                        reused_card = existing.get("audience_card")
+                        reused_brief = (
+                            mm_engine.build_shot_revision_brief_stdlib(
+                                audience_card=reused_card,
+                                source_has_audio=bool(existing.get("source_has_audio")),
+                                audio_observed=bool(existing.get("includes_audio")),
+                                predicted_pct=snap.get("predicted_pct"),
+                                shadow_pct=(snap.get("shadow_challenger") or {}).get("predicted_pct"),
+                                track=trk,
+                            )
+                            if (tier != "tier1_local" and isinstance(reused_card, dict) and reused_card.get("feedback_present"))
+                            else None
+                        )
                         return h.send({
                             "dry_run": False,
                             "reused": True,
@@ -1738,7 +1953,8 @@ def handle(h, route: str, n: int, get):
                             "seen_1_2s": existing.get("seen_1_2s", ""),
                             "one_line_edit_tip": existing.get("edit_advice", ""),
                             "edit_advice_present": bool(existing.get("edit_advice_present")),
-                            "audience_card": existing.get("audience_card"),
+                            "audience_card": reused_card,
+                            "shot_revision_brief": reused_brief,
                             "ticket_id": existing["ticket_id"],
                             "ledger_sha": loop_memory._canonical_sha(loop_memory.load_ledger(t.DATA)),
                         })
@@ -1755,6 +1971,7 @@ def handle(h, route: str, n: int, get):
                         or rec_tok["opening_sha16"] != op16
                         or rec_tok["payload_sha"] != payload_sha
                         or rec_tok["bank_sha"] != bank_sha
+                        or rec_tok.get("prediction_profile", "official_strict") != pred_profile
                     ):
                         raise _HttpError(409, "账号、赛道或视频已变动，原预览令牌已失效，请重新预检。", err_code="preview_token_mismatch")
                     if rec_tok.get("used"):
@@ -1813,55 +2030,77 @@ def handle(h, route: str, n: int, get):
                                 "modality": cloud["modality"],
                                 "source_has_audio": bool(cloud["source_has_audio"]),
                             },
+                            prediction_profile=pred_profile,
                         )
                         expert_raw_18 = est.pop("expert_raw_18_internal", None)
                         est.setdefault("controls", {})
                         est["controls"]["n_imported_ref"] = n_imp
                         est["controls"]["n_prepublish_settled"] = n_pre
                         est["controls"]["n_settled"] = len(hist)
-                        loop_memory.freeze_sources(t.DATA,est,hist,scope,trk,op16)
-                        sealed = loop_memory.record_prepublish(
-                            t.DATA,
-                            opening_sha16=op16,
-                            tier=tier,
-                            predicted_pct=float(est["predicted_pct"]),
-                            account_scope=scope,
-                            track=trk,
-                            model_id=cloud["model"],
-                            algorithm_version=mm_engine.VERSION,
-                            provenance="server_sealed",
-                            base_pred=est.get("base_pred"),
-                            anchor_pct=est.get("anchor_pct"),
-                            controls=est.get("controls"),
-                            top_neighbors=est.get("top_neighbors"),
-                            prediction_snapshot=est,
-                            audience_card=cloud.get("audience_card"),
-                            expert_raw_18=expert_raw_18,
-                            prior_applied=bool(est["prior_applied"]),
-                            prior_version=est["prior_version"],
-                            edit_advice=cloud.get("one_line_edit_tip", ""),
-                            edit_advice_present=bool(cloud.get("edit_advice_present")),
-                            seen_0_1s=cloud.get("seen_0_1s", ""),
-                            seen_1_2s=cloud.get("seen_1_2s", ""),
-                            modality=cloud["modality"],
-                            source_has_audio=bool(cloud["source_has_audio"]),
-                            sent_audio_to_cloud=bool(cloud["sent_audio_to_cloud"]),
-                            silence_padded=bool(cloud["silence_padded"]),
-                            includes_audio=bool(cloud["includes_audio"]),
-                            vec=cloud["vec"],
-                            bank_sha=bank_sha,
-                            shadow_challenger=est.get("shadow_challenger"),
-                        )
+                        if pred_profile == "official_strict":
+                            loop_memory.freeze_sources(t.DATA,est,hist,scope,trk,op16)
+                            sealed = loop_memory.record_prepublish(
+                                t.DATA,
+                                opening_sha16=op16,
+                                tier=tier,
+                                predicted_pct=float(est["predicted_pct"]),
+                                account_scope=scope,
+                                track=trk,
+                                model_id=cloud["model"],
+                                algorithm_version=mm_engine.VERSION,
+                                provenance="server_sealed",
+                                base_pred=est.get("base_pred"),
+                                anchor_pct=est.get("anchor_pct"),
+                                controls=est.get("controls"),
+                                top_neighbors=est.get("top_neighbors"),
+                                prediction_snapshot=est,
+                                audience_card=cloud.get("audience_card"),
+                                expert_raw_18=expert_raw_18,
+                                prior_applied=bool(est["prior_applied"]),
+                                prior_version=est["prior_version"],
+                                edit_advice=cloud.get("one_line_edit_tip", ""),
+                                edit_advice_present=bool(cloud.get("edit_advice_present")),
+                                seen_0_1s=cloud.get("seen_0_1s", ""),
+                                seen_1_2s=cloud.get("seen_1_2s", ""),
+                                modality=cloud["modality"],
+                                source_has_audio=bool(cloud["source_has_audio"]),
+                                sent_audio_to_cloud=bool(cloud["sent_audio_to_cloud"]),
+                                silence_padded=bool(cloud["silence_padded"]),
+                                includes_audio=bool(cloud["includes_audio"]),
+                                vec=cloud["vec"],
+                                bank_sha=bank_sha,
+                                shadow_challenger=est.get("shadow_challenger"),
+                            )
+                            sealed_tid = sealed["record"]["ticket_id"]
+                            sealed_sha = sealed["ledger_sha"]
+                        else:
+                            sealed_tid = None
+                            sealed_sha = loop_memory._canonical_sha(loop_memory.load_ledger(t.DATA))
                 finally:
                     with lock:
                         _state(h).setdefault("flagship_inflight", set()).discard(inflight_key)
 
+                live_card = cloud.get("audience_card")
+                live_brief = (
+                    mm_engine.build_shot_revision_brief_stdlib(
+                        audience_card=live_card,
+                        source_has_audio=bool(cloud["source_has_audio"]),
+                        audio_observed=bool(cloud["includes_audio"]),
+                        predicted_pct=est.get("predicted_pct"),
+                        shadow_pct=(est.get("shadow_challenger") or {}).get("predicted_pct"),
+                        track=trk,
+                    )
+                    if (tier != "tier1_local" and isinstance(live_card, dict) and live_card.get("feedback_present"))
+                    else None
+                )
                 return h.send({
                     "dry_run": False,
                     "reused": False,
                     "account_scope": scope,
                     "tier": tier,
                     "track": trk,
+                    "prediction_profile": pred_profile,
+                    "counts_toward_official_prepublish": (pred_profile == "official_strict"),
                     "opening_sha16": op16,
                     "payload_sha": payload_sha,
                     "outbound_calls": 1,
@@ -1883,9 +2122,10 @@ def handle(h, route: str, n: int, get):
                     "seen_1_2s": cloud["seen_1_2s"],
                     "one_line_edit_tip": cloud["one_line_edit_tip"],
                     "edit_advice_present": bool(cloud["edit_advice_present"]),
-                    "audience_card": cloud.get("audience_card"),
-                    "ticket_id": sealed["record"]["ticket_id"],
-                    "ledger_sha": sealed["ledger_sha"],
+                    "audience_card": live_card,
+                    "shot_revision_brief": live_brief,
+                    "ticket_id": sealed_tid,
+                    "ledger_sha": sealed_sha,
                 })
         if route == "/personal/pk/stage":
             # Hero Pillar 1 (step 0): Stream raw candidate video -> strict <2.000s local slice (0 cloud calls!)
@@ -2089,6 +2329,25 @@ def handle(h, route: str, n: int, get):
                     (_state(h).get("five_sec_running") or set()).discard(inflight_key)
             with lock:
                 dash = loop_memory.get_loop_dashboard(t.DATA, account_scope=scope, track=trk)
+                led_5s = loop_memory.load_ledger(t.DATA)
+                matched_ac = None
+                for rec in reversed(led_5s.get("records") or []):
+                    if (
+                        rec.get("account_scope") == scope
+                        and rec.get("track") == trk
+                        and str(rec.get("opening_sha16") or "").lower() == str(op16 or "").lower()
+                        and isinstance(rec.get("audience_card"), dict)
+                        and rec["audience_card"].get("feedback_present")
+                    ):
+                        matched_ac = rec["audience_card"]
+                        break
+            brief_5s = mm_engine.build_shot_revision_brief_stdlib(
+                audience_card=matched_ac,
+                five_sec_card=card_5s,
+                source_has_audio=bool(frozen_aud),
+                audio_observed=bool(use_gemini and frozen_aud),
+                track=trk,
+            )
             return h.send({
                 "dry_run": False,
                 "op_id": secrets.token_hex(6),
@@ -2099,6 +2358,7 @@ def handle(h, route: str, n: int, get):
                 "is_custom_endpoint": is_custom_ep,
                 "five_sec_card": card_5s,
                 "five_sec_summary": dash.get("five_sec_summary"),
+                "shot_revision_brief": brief_5s,
                 "attempted_requests": attempts[0],
                 "may_have_billed": attempts[0] > 0,
                 "outbound_calls": attempts[0],

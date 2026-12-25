@@ -2105,13 +2105,21 @@ def predict_complete_stdlib(
     use_fixed_share_base: bool = True,
     expected_config: dict | None = None,
     now_ts: float | None = None,
+    prediction_profile: str = "official_strict",
 ) -> dict:
-    """Unified Shine v1.1 Complete-Form single-clip predictor (Zero Fork between Research & Product!).
-    - Keeps v1.0.1 official formula untouched (`predicted_pct`), while exposing authoritative server-branch
-      truthful status (`content_adjustment_enabled`, `content_adjustment_status`, `level_reference_kind`, etc.).
-    - Computes zero-extra-cost independent `shadow_challenger` (`causal_joint_ridge_stdlib` over all eligible
-      same-scope same-config references) strictly for side-by-side settlement verification!
+    """Unified Shine v1.5 single-clip predictor supporting TWO explicitly separated semantics:
+    - `official_strict` (default): Keeps v1.0.1 official 24h anti-cheat formula untouched (`predicted_pct`),
+      only activating main-line content adjustment from genuine matured 24-25h prepublish errors, while
+      computing zero-extra-cost `shadow_challenger` (`causal_joint_ridge_stdlib`).
+    - `history_trained`: Explicit separate mode requested by creators with 5-100+ imported historical clips!
+      Trains standardized Joint Ridge directly on all eligible same-config historical references (including
+      imported refs) to output per-clip content-differentiated predictions, with Fixed-Share Recent-5 drift
+      guarding (`account_mean` fallback when recent-5 swings >= 2.5pp off mean), strictly tagged
+      `counts_toward_official_prepublish=False` so it NEVER contaminates official 24h prepublish tickets.
     """
+    profile = str(prediction_profile or "official_strict").strip()
+    if profile not in ("official_strict", "history_trained"):
+        raise ValueError("prediction_profile 仅支持 official_strict 或 history_trained。")
     clock_ts = (
         float(now_ts)
         if type(now_ts) in (int, float) and math.isfinite(float(now_ts))
@@ -2138,6 +2146,8 @@ def predict_complete_stdlib(
         # Never report (pred - mean) as `content_adjustment_pp`; expose read-only diff separately.
         out["content_adjustment_enabled"] = False
         out["content_adjustment_status"] = "cold_start_content_only_lt5"
+        out["prediction_profile"] = profile
+        out["counts_toward_official_prepublish"] = (profile == "official_strict")
         out["prediction_mode"] = "cold_start_content_only"
         out["prediction_mode_note"] = "同配置参考不足 5 条，当前按单条新片内容估算，旧片尚未参与水平校准。"
         out["level_reference_pct"] = lvl_pct
@@ -2226,6 +2236,90 @@ def predict_complete_stdlib(
         query_op16=query_op16, expected_config=expected_config,
     )
 
+    if profile == "history_trained" and shadow.get("status") == "ready":
+        ht_on_mean = causal_joint_ridge_stdlib(X_h, y_h, query_vec, hist_mean, lam=15.0)
+        ht_on_fs = float(shadow["raw_pred"])
+        fs_drift_gap = round(loc_base - hist_mean, 2)
+        r5_drift_gap = round(float(fs["recent5"]) - hist_mean, 2)
+        drift_guarded = (n >= 12) and (abs(fs_drift_gap) >= 2.5 or abs(r5_drift_gap) >= 5.0)
+        if drift_guarded:
+            ht_base = hist_mean
+            ht_pred = ht_on_mean
+            ht_base_kind = "account_mean_drift_guarded"
+            drift_msg = (
+                f"检测到近期 5 条均值（{float(fs['recent5']):.1f}%）偏离全号均值（{hist_mean:.1f}%）{r5_drift_gap:+.1f} 点，"
+                f"已自动以全号均值作为锚点防止基线漂移（若按滑动基线锚定则为 {ht_on_fs:.1f}%）。"
+            )
+        else:
+            ht_base = loc_base
+            ht_pred = ht_on_fs
+            ht_base_kind = "dynamic_fixed_share" if fs["active"] else "account_mean"
+            drift_msg = f"当前近期基线稳定（全号均值 {hist_mean:.1f}%，滑动基线 {loc_base:.1f}%）。"
+        ht_delta = round(float(ht_pred) - float(ht_base), 2)
+        return {
+            "ready": True,
+            "mode": "history_trained_joint_ridge",
+            "prediction_profile": "history_trained",
+            "counts_toward_official_prepublish": False,
+            "prediction_mode": "history_trained_content",
+            "prediction_mode_note": (
+                f"历史旧片直接内容建模模式（prediction_profile=history_trained · 复用 {n} 条同配置旧片，"
+                f"独立于 24h 正式发布前票语义）：按本条新片 18 维内容特征输出差异化预估，不计入正式 24–25h 核对账本。{drift_msg}"
+            ),
+            "is_dual_36d": (len(query_vec) == 36),
+            "algorithm_version": VERSION,
+            "track_class": TRACK_CLASS.get(track, "unknown"),
+            "track_hook6_enabled": track_uses_speech_hook6(track),
+            "prior_applied": False,
+            "prior_version": None,
+            "predicted_pct": round(float(ht_pred), 1),
+            "final_predicted_pct": round(float(ht_pred), 1),
+            "raw_pred": round(float(ht_pred), 4),
+            "pre_recal_pred": round(float(ht_pred), 4),
+            "anti_shrink_recal": {"active": False, "n_cal": 0, "beta": 1.0, "recalibrated_pred": round(float(ht_pred), 4)},
+            "base_pred": round(float(ht_base), 2),
+            "level_reference_pct": round(float(ht_base), 2),
+            "level_reference_kind": ht_base_kind,
+            "anchor_pct": round(float(ht_base), 2),
+            "delta_pp": ht_delta,
+            "content_adjustment_enabled": True,
+            "content_adjustment_status": "history_trained_joint_ridge",
+            "content_adjustment_pp": ht_delta,
+            "reference_count": n,
+            "imported_reference_count": n_imp,
+            "official_settled_count": n_off,
+            "matured_error_steps_used": len(errs_h),
+            "adaptive_strength": 1.0,
+            "n_matured_error_steps": len(errs_h),
+            "loop_activation_threshold": 5,
+            "loop_learning_state": "history_trained_direct",
+            "history_maturity_rule": "explicit_history_trained_separate_from_official_24h",
+            "research_benchmark_gap_hours": 25.0,
+            "gepa_applied_to_single_preview": False,
+            "level_base_info": fs,
+            "history_trained_details": {
+                "anchor_kind": ht_base_kind,
+                "anchor_pct": round(float(ht_base), 2),
+                "on_mean_pct": round(float(ht_on_mean), 1),
+                "on_fixed_share_pct": round(float(ht_on_fs), 1),
+                "drift_guarded": drift_guarded,
+                "drift_gap_pp": fs_drift_gap,
+                "recent5_gap_pp": r5_drift_gap,
+                "drift_note_zh": drift_msg,
+                "n_references": n,
+            },
+            "conformal_80": ci80,
+            "top_neighbors": top_nb,
+            "regime_drift_warning": ood_warn,
+            "shadow_challenger": shadow,
+            "expert_raw_18_internal": [round(float(v), 6) for v in raw_shifted],
+            "controls": {
+                "n_settled": n,
+                "mean": round(hist_mean, 2),
+                "recent5": round(float(fs["recent5"]), 2),
+            },
+        }
+
     pred_mode = "content_adjusted" if adj_enabled else "base_only"
     if pred_mode == "content_adjusted":
         pred_mode_note = f"已结合本号水平基线与 {len(errs_h)} 次正式 24h 成熟核对误差，按这条新片内容做了修正。"
@@ -2246,6 +2340,8 @@ def predict_complete_stdlib(
     return {
         "ready": True,
         "mode": "adaptive95_single_stream_loop",
+        "prediction_profile": "official_strict",
+        "counts_toward_official_prepublish": True,
         "prediction_mode": pred_mode,
         "prediction_mode_note": pred_mode_note,
         "is_dual_36d": (len(query_vec) == 36),
@@ -3507,4 +3603,398 @@ def call_pk_5s_swapped_pair(
             "one_line_edit_tip": fwd["second_edit_tip"] or rev["first_edit_tip"],
         },
         "gepa_criteria_used": norm_criteria,
+    }
+
+
+def _fit_standardized_ridge_weights_stdlib(
+    X: list[list[float]],
+    y: list[float],
+    *,
+    lam: float = 15.0,
+) -> list[float]:
+    """Fit standardized Ridge weights on (X, y) returning pp-per-SD slopes."""
+    n = len(y)
+    if n < 5 or len(X) != n or not X[0]:
+        return []
+    d = len(X[0])
+    yv = [float(v) for v in y]
+    mu_y = sum(yv) / n
+    mu_x = [sum(float(X[i][j]) for i in range(n)) / n for j in range(d)]
+    sd_x = [
+        max(0.08, math.sqrt(sum((float(X[i][j]) - mu_x[j]) ** 2 for i in range(n)) / n))
+        for j in range(d)
+    ]
+    Z = [
+        [max(-2.75, min(2.75, (float(X[i][j]) - mu_x[j]) / sd_x[j])) for j in range(d)]
+        for i in range(n)
+    ]
+    ata = [[0.0] * d for _ in range(d)]
+    atb = [0.0] * d
+    for i in range(n):
+        ry = yv[i] - mu_y
+        zi = Z[i]
+        for a in range(d):
+            atb[a] += zi[a] * ry
+            za = zi[a]
+            for b in range(a, d):
+                ata[a][b] += za * zi[b]
+    for a in range(d):
+        ata[a][a] += float(lam)
+        for b in range(a + 1, d):
+            ata[b][a] = ata[a][b]
+    return _solve_linear(ata, atb)
+
+
+def run_causal_backtest_stdlib(
+    rows: list[dict],
+    *,
+    min_warmup: int = 5,
+    lam: float = 15.0,
+    min_pair_gap_pp: float = 3.0,
+) -> dict:
+    """Strictly causal local chronological walk-forward backtest + Fixed-Share drift alert
+    + per-account 18D retention attribution (v1.5.0 · pure stdlib · 0 API cost).
+
+    At every step i >= min_warmup, predicts rows[i]['actual_pct'] using ONLY rows[:i].
+    Zero future leakage, zero synthetic smoothing, honest reporting of wins AND losses.
+    """
+    mw = max(5, min(20, int(min_warmup)))
+    lam_v = max(1.0, min(200.0, float(lam)))
+    gap_v = max(0.5, min(20.0, float(min_pair_gap_pp)))
+
+    clean: list[dict] = []
+    for r in rows or []:
+        if not isinstance(r, dict):
+            continue
+        act = r.get("actual_pct")
+        vec = r.get("vec")
+        if type(act) not in (int, float) or not math.isfinite(float(act)):
+            continue
+        av = float(act)
+        if not (0.0 <= av <= 100.0):
+            continue
+        if not isinstance(vec, list) or len(vec) != 18:
+            continue
+        try:
+            vc = [_check_finite_number(v, "vec", 0.0, 1.0) for v in vec]
+        except ValueError:
+            continue
+        clean.append({
+            "op16": str(r.get("op16") or ""),
+            "actual_pct": av,
+            "vec": vc,
+            "source_kind": str(r.get("source_kind") or "imported_history_reference"),
+            "source_has_audio": bool(r.get("source_has_audio")),
+            "modality": str(r.get("modality") or ""),
+        })
+
+    n = len(clean)
+    audio_observed = any(
+        r["source_has_audio"] and r["modality"] in ("native_video_audio_2s", "native_video_audio")
+        for r in clean
+    )
+    if n < mw + 1:
+        return {
+            "schema": "shine-causal-backtest-v1",
+            "ready": False,
+            "n_total": n,
+            "n_evaluated": 0,
+            "min_warmup": mw,
+            "lam": lam_v,
+            "audio_dims_evaluated": audio_observed,
+            "methods": {},
+            "best_method": None,
+            "gain_ridge_vs_mean_pp": None,
+            "gain_ridge_vs_fixed_share_pp": None,
+            "drift_alert": {"triggered": False},
+            "top_boosters": [],
+            "top_risks": [],
+            "plain_summary_zh": f"当前同配置有效样本共 {n} 条，至少需要 {mw + 1} 条才能跑因果时间回放对比。",
+            "outbound_calls": 0,
+        }
+
+    X_all = [r["vec"] for r in clean]
+    y_all = [r["actual_pct"] for r in clean]
+    eval_actuals = y_all[mw:]
+
+    preds: dict[str, list[float]] = {
+        "account_mean": [],
+        "fixed_share": [],
+        "joint_ridge": [],
+        "joint_ridge_on_mean": [],
+    }
+    for i in range(mw, n):
+        yh = y_all[:i]
+        Xh = X_all[:i]
+        xq = X_all[i]
+        b_mean = sum(yh) / i
+        b_fs = fixed_share_level_base_stdlib(yh)["base_pred"]
+        p_ridge_fs = causal_joint_ridge_stdlib(Xh, yh, xq, b_fs, lam=lam_v)
+        p_ridge_mean = causal_joint_ridge_stdlib(Xh, yh, xq, b_mean, lam=lam_v)
+        preds["account_mean"].append(round(b_mean, 4))
+        preds["fixed_share"].append(round(b_fs, 4))
+        preds["joint_ridge"].append(round(p_ridge_fs, 4))
+        preds["joint_ridge_on_mean"].append(round(p_ridge_mean, 4))
+
+    def _summarize(ps: list[float], label_zh: str) -> dict:
+        m_n = len(ps)
+        errs = [abs(ps[k] - eval_actuals[k]) for k in range(m_n)]
+        mae = round(sum(errs) / m_n, 2)
+        w5 = round(100.0 * sum(1 for e in errs if e <= 5.0) / m_n, 1)
+        pw_ok = 0
+        pw_tot = 0
+        pw_ties = 0
+        for a in range(m_n):
+            for b in range(a + 1, m_n):
+                dy = eval_actuals[a] - eval_actuals[b]
+                if abs(dy) < gap_v:
+                    continue
+                pw_tot += 1
+                dp = ps[a] - ps[b]
+                if abs(dp) <= 1e-6:
+                    pw_ties += 1
+                elif dp * dy > 0:
+                    pw_ok += 1
+        pw_acc = round(100.0 * pw_ok / pw_tot, 1) if (pw_tot > 0 and pw_ties < pw_tot) else None
+        return {
+            "label_zh": label_zh,
+            "mae": mae,
+            "within_5pp_pct": w5,
+            "pairwise_acc_pct": pw_acc,
+            "pairwise_correct": pw_ok,
+            "pairwise_total": pw_tot,
+            "pairwise_ties": pw_ties,
+        }
+
+    methods = {
+        "account_mean": _summarize(preds["account_mean"], "账号历史均值（纯基线）"),
+        "fixed_share": _summarize(preds["fixed_share"], "近期滑动基线（Fixed-Share）"),
+        "joint_ridge": _summarize(preds["joint_ridge"], "联合回归内容预估（滑动基线 + 18维）"),
+        "joint_ridge_on_mean": _summarize(preds["joint_ridge_on_mean"], "联合回归内容预估（账号均值 + 18维）"),
+    }
+    best_method = min(methods.keys(), key=lambda k: (methods[k]["mae"], 0 if k.startswith("joint_ridge") else 1))
+    gain_vs_mean = round(methods["account_mean"]["mae"] - methods["joint_ridge"]["mae"], 2)
+    gain_vs_fs = round(methods["fixed_share"]["mae"] - methods["joint_ridge"]["mae"], 2)
+
+    # Fixed-Share recent-5 drift alert on full history
+    fs_now = fixed_share_level_base_stdlib(y_all)
+    gap_base = round(fs_now["base_pred"] - fs_now["hist_mean"], 2)
+    gap_r5 = round(fs_now["recent5"] - fs_now["hist_mean"], 2)
+    drift_triggered = (n >= 12) and (abs(gap_base) >= 2.5 or abs(gap_r5) >= 5.0)
+    if drift_triggered:
+        direction = "拉低" if gap_base < 0 else "拉高"
+        drift_summary = (
+            f"近期 5 条均值（{fs_now['recent5']:.1f}%）与全号历史均值（{fs_now['hist_mean']:.1f}%）相差 {gap_r5:+.1f} 个百分点，"
+            f"已把默认滑动基线{direction}到 {fs_now['base_pred']:.1f}%。若近期 5 条属于特殊选题波动，建议同时对照「账号均值 + 联合回归」结果。"
+        )
+    else:
+        drift_summary = (
+            f"近期 5 条均值（{fs_now['recent5']:.1f}%）与全号均值（{fs_now['hist_mean']:.1f}%）基本一致，当前基线稳定。"
+        )
+    drift_alert = {
+        "triggered": drift_triggered,
+        "hist_mean": round(fs_now["hist_mean"], 2),
+        "recent15": round(fs_now["recent15"], 2),
+        "recent5": round(fs_now["recent5"], 2),
+        "fixed_share_base": round(fs_now["base_pred"], 2),
+        "gap_pp": gap_base,
+        "recent5_gap_pp": gap_r5,
+        "summary_zh": drift_summary,
+    }
+
+    # Per-account standardized Ridge factor attribution (only actionable dims; audio guarded!)
+    weights = _fit_standardized_ridge_weights_stdlib(X_all, y_all, lam=lam_v)
+    boosters: list[dict] = []
+    risks: list[dict] = []
+    if len(weights) == 18:
+        candidates: list[dict] = []
+        for j, key in enumerate(UNIVERSAL_18D_KEYS):
+            if key in ("q_holistic_stay", "q_leave_risk"):
+                continue
+            if not audio_observed and (key in AUDIO_ONLY_18D_KEYS or key == "q_ad_preach_tone"):
+                continue
+            w_val = float(weights[j])
+            if not math.isfinite(w_val) or abs(w_val) < 0.05:
+                continue
+            zh = UNIVERSAL_18D_LABELS_ZH.get(key, key)
+            candidates.append({
+                "key": key,
+                "label_zh": zh,
+                "weight_pp_per_sd": round(w_val, 2),
+                "abs_weight": abs(w_val),
+            })
+        neg = sorted([c for c in candidates if c["weight_pp_per_sd"] < 0], key=lambda x: x["weight_pp_per_sd"])
+        pos = sorted([c for c in candidates if c["weight_pp_per_sd"] > 0], key=lambda x: x["weight_pp_per_sd"], reverse=True)
+        for c in neg[:3]:
+            boosters.append({
+                "key": c["key"],
+                "label_zh": c["label_zh"],
+                "weight_pp_per_sd": c["weight_pp_per_sd"],
+                "direction": "lower_dropoff",
+                "summary_zh": f"「{c['label_zh']}」每高 1 个标准差，本号历史 2s 跳出平均偏低 {abs(c['weight_pp_per_sd']):.2f} 点（相关方向，供改片假设）",
+            })
+        for c in pos[:3]:
+            risks.append({
+                "key": c["key"],
+                "label_zh": c["label_zh"],
+                "weight_pp_per_sd": c["weight_pp_per_sd"],
+                "direction": "higher_dropoff",
+                "summary_zh": f"「{c['label_zh']}」每高 1 个标准差，本号历史 2s 跳出平均偏高 +{c['weight_pp_per_sd']:.2f} 点（相关方向，供排雷假设）",
+            })
+
+    best_info = methods[best_method]
+    plain_summary = (
+        f"按时间顺序严格因果回放 {n - mw} 条（前 {mw} 条热身）："
+        f"最优方案为「{best_info['label_zh']}」（MAE {best_info['mae']} 点，5 点内命中 {best_info['within_5pp_pct']}%）；"
+        f"联合回归相对账号均值 {gain_vs_mean:+.2f} 点、相对滑动基线 {gain_vs_fs:+.2f} 点。"
+    )
+    return {
+        "schema": "shine-causal-backtest-v1",
+        "ready": True,
+        "n_total": n,
+        "n_evaluated": n - mw,
+        "min_warmup": mw,
+        "lam": lam_v,
+        "min_pair_gap_pp": gap_v,
+        "audio_dims_evaluated": audio_observed,
+        "methods": methods,
+        "best_method": best_method,
+        "gain_ridge_vs_mean_pp": gain_vs_mean,
+        "gain_ridge_vs_fixed_share_pp": gain_vs_fs,
+        "drift_alert": drift_alert,
+        "top_boosters": boosters,
+        "top_risks": risks,
+        "plain_summary_zh": plain_summary,
+        "outbound_calls": 0,
+    }
+
+
+def build_shot_revision_brief_stdlib(
+    *,
+    audience_card: dict | None = None,
+    five_sec_card: dict | None = None,
+    script_review: dict | None = None,
+    source_has_audio: bool = False,
+    audio_observed: bool = False,
+    predicted_pct: float | None = None,
+    shadow_pct: float | None = None,
+    track: str = "other",
+) -> dict:
+    """Zero-extra-API-cost structured AI Video Shot-Revision Brief (v1.5.0).
+
+    Converts audience diagnosis (2s card / 2-5s continuity / script review) into a
+    copy-paste-ready 4-part prompt (MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY)
+    for AI video generation tools (LibTV / Kling / Jimeng / Veo / Sora).
+    """
+    def _clean(val) -> str:
+        s = str(val or "").strip()
+        if not s or s in ("—", "未提供", "无", "无明确对象"):
+            return ""
+        return re.sub(r"^\s*[（(]演示[）)]\s*", "", s).strip()
+
+    must_keep: list[str] = []
+    only_change: list[str] = []
+    do_not_break: list[str] = []
+    windows: list[str] = []
+
+    ac = audience_card if isinstance(audience_card, dict) else {}
+    fc = five_sec_card if isinstance(five_sec_card, dict) else {}
+    sr = script_review if isinstance(script_review, dict) else {}
+
+    if ac:
+        windows.append("0–2s")
+        seen = _clean(ac.get("seen_0_2s"))
+        heard = _clean(ac.get("heard_0_2s")) if audio_observed else ""
+        stays = _clean(ac.get("behavior_who_stays"))
+        tip = _clean(ac.get("one_line_edit_tip"))
+        trig = _clean(ac.get("leave_trigger") or ac.get("behavior_who_leaves"))
+        wait = _clean(ac.get("waiting_for"))
+        if seen:
+            must_keep.append(f"保住前 2 秒已成立的主体与视觉信息：{seen}")
+        if heard:
+            must_keep.append(f"保住前 2 秒自然声音/语气基调：{heard}")
+        if stays:
+            must_keep.append(f"保住已留住的核心观众抓手：{stays}")
+        if tip:
+            only_change.append(f"[0–2s 单点改动] {tip}")
+        elif trig:
+            only_change.append(f"[0–2s 消除划走触发点] 重点解决：{trig}")
+        if wait:
+            do_not_break.append(f"观众在前 2 秒已经开始期待「{wait}」，改镜后不要打断或推迟这个预期。")
+
+    if fc:
+        windows.append("2–5s")
+        exp = _clean(fc.get("hook_expectation_0_2s"))
+        fix5 = _clean(fc.get("one_line_fix_2_5s"))
+        drop5 = _clean(fc.get("drop_risk_moment"))
+        if exp and not any(exp in x for x in must_keep):
+            must_keep.append(f"延续 0–2 秒已建立的观看预期：{exp}")
+        if fix5:
+            only_change.append(f"[2–5s 续看改动] {fix5}")
+        if drop5:
+            do_not_break.append(f"规避 2–5 秒掉人风险点：{drop5}")
+
+    if sr:
+        windows.append("脚本/首镜")
+        auth = _clean(sr.get("authentic_vs_ad"))
+        rw = _clean(sr.get("rewrite_hook_3s") or sr.get("best_rewrite_hook_3s") or (sr.get("upgrade_hint") or {}).get("hook_3s"))
+        act = _clean(sr.get("first_frame_action") or (sr.get("upgrade_hint") or {}).get("first_frame_action"))
+        casual = _clean(sr.get("casual_viewer"))
+        if auth:
+            must_keep.append(f"保住已让观众信服的真实细节：{auth}")
+        if rw:
+            only_change.append(f"[开场前 3 秒口播/字幕改写] 「{rw}」")
+        if act:
+            only_change.append(f"[首帧自然动作] {act}")
+        if casual:
+            do_not_break.append(f"避免触发泛路人划走反应：{casual}")
+
+    if not must_keep:
+        must_keep.append("保住当前人物主体、景别光线、核心道具与已经满意的镜头质感，不要整段重绘换皮。")
+    if not only_change:
+        only_change.append("只改 0–2 秒内最影响第一眼看懂的一个动作或一句开场字幕，其余镜头保持不动。")
+
+    if not audio_observed and not sr:
+        do_not_break.insert(0, "本次体验体检仅看了画面（未听原声），重生成时请自行核对原片人声与配乐节奏。")
+    do_not_break.append("严格单变量局部修改：保持主角外貌、光线色温与场景连续，不重绘已满意区域。")
+    do_not_break.append("0–2 秒禁止突然加入推销口播腔、硬推价格或超过 1.5 秒的纯静态停顿。")
+
+    win_scope = " + ".join(dict.fromkeys(windows)) or "0–2s"
+    verify_step = (
+        f"用视频 AI 生成新版本后，把「原版 vs 改版」一起放进 Shine「开头 PK（{win_scope}）」做正反换序对照，"
+        "确认新版本两轮一致胜出再正式发布。"
+    )
+
+    lines = [
+        f"【AI 局部改镜指令单 · Shine Audience Lab（范围：{win_scope}）】",
+        "",
+        "1. MUST KEEP（必须保住，严禁改丢的细节）：",
+        *[f"   - {x}" for x in must_keep[:3]],
+        "",
+        "2. ONLY CHANGE（只改这一处，精确单点手术）：",
+        *[f"   - {x}" for x in only_change[:3]],
+        "",
+        "3. DO NOT BREAK（防返工红线）：",
+        *[f"   - {x}" for x in do_not_break[:4]],
+        "",
+        "4. VERIFY（生成后验收）：",
+        f"   - {verify_step}",
+    ]
+    if predicted_pct is not None and math.isfinite(float(predicted_pct)):
+        meta_tail = f"当前 2s 参考值：{float(predicted_pct):.1f}%"
+        if shadow_pct is not None and math.isfinite(float(shadow_pct)):
+            meta_tail += f"（联合回归内容预估：{float(shadow_pct):.1f}%）"
+        lines.append(f"\n备注：{meta_tail} · 赛道：{track}")
+
+    return {
+        "schema": "shine-shot-revision-brief-v1",
+        "window_scope": win_scope,
+        "audio_observed": bool(audio_observed),
+        "source_has_audio": bool(source_has_audio),
+        "must_keep": must_keep[:3],
+        "only_change": only_change[:3],
+        "do_not_break": do_not_break[:4],
+        "verify_step": verify_step,
+        "copy_prompt": "\n".join(lines),
+        "outbound_calls": 0,
     }

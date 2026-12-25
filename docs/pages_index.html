@@ -3,144 +3,2384 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shine · AI 虚拟观众实验室 v1.4.0 静态预览</title>
+<title>Shine · Audience Lab v1.5.0 — AI 短视频发前观众理解与局部改镜实验室</title>
+<meta name="description" content="Shine-audience-lab v1.5.0：零第三方依赖的开源本地观众实验室。提供 0–5s 正反换序 PK、零额外费用 AI 改镜指令单、拍摄前脚本双视角试映与严格因果 24–25h 回放自检。">
 <style>
+  :root {
+    --bg-0: #090a0e;
+    --bg-1: #11131a;
+    --bg-2: #171a24;
+    --bg-3: #1e2230;
+    --text-0: #f6f7fb;
+    --text-1: #c7cedd;
+    --text-2: #8a94a8;
+    --text-3: #636d82;
+    --gold: #f0c475;
+    --gold-bright: #f8d994;
+    --gold-dim: rgba(240, 196, 117, 0.14);
+    --cyan: #5ec4ff;
+    --cyan-dim: rgba(94, 196, 255, 0.13);
+    --emerald: #52d18a;
+    --emerald-dim: rgba(82, 209, 138, 0.13);
+    --coral: #ff7a5c;
+    --coral-dim: rgba(255, 122, 92, 0.14);
+    --amber: #f5b041;
+    --amber-dim: rgba(245, 176, 65, 0.14);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --shadow-xl: 0 28px 72px rgba(0, 0, 0, 0.62);
+    --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: var(--bg-0); color: var(--text-0); }
   body {
-    background: radial-gradient(circle at 15% 10%, #192030 0%, #0b0e14 55%, #07090d 100%);
-    color: #f3f5f9;
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-family: var(--font-sans);
+    background: var(--bg-0);
+    color: var(--text-0);
     line-height: 1.65;
-    padding: 32px 20px 56px;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
-  .wrap { max-width: 980px; margin: 0 auto; }
-  .eyebrow {
-    display: inline-flex; align-items: center; gap: 8px;
-    font-size: 12px; font-weight: 700; letter-spacing: 1.2px;
-    color: #f5b041; margin-bottom: 10px;
+
+  /* Ambient Cinema Backdrop */
+  .cinema-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(62% 48% at 18% 0%, rgba(240, 196, 117, 0.11) 0%, rgba(240, 196, 117, 0) 68%),
+      radial-gradient(50% 42% at 86% 6%, rgba(94, 196, 255, 0.09) 0%, rgba(94, 196, 255, 0) 65%),
+      radial-gradient(45% 40% at 50% 100%, rgba(82, 209, 138, 0.05) 0%, rgba(9, 10, 14, 0) 70%);
   }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: #f5b041; }
-  h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 800; line-height: 1.25; color: #fff; }
-  .lead { margin-top: 12px; font-size: 16px; color: #a7b1c4; max-width: 720px; }
-  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+  .cinema-grid {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 18%, transparent 80%);
+    -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 18%, transparent 80%);
+  }
+
+  .page-shell { position: relative; z-index: 1; }
+  .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* Sticky Top Navigation */
+  .topnav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(9, 10, 14, 0.78);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topnav-inner {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 0 24px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text-0);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    flex-shrink: 0;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, rgba(248, 217, 148, 0.22), rgba(94, 196, 255, 0.16));
+    border: 1px solid rgba(240, 196, 117, 0.45);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 20px rgba(240, 196, 117, 0.18);
+  }
+  .brand-mark svg { width: 15px; height: 15px; }
+  .ver-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--gold-dim);
+    color: var(--gold-bright);
+    border: 1px solid rgba(240, 196, 117, 0.35);
+    letter-spacing: 0.02em;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-links a {
+    text-decoration: none;
+    color: var(--text-1);
+    font-size: 13.5px;
+    font-weight: 500;
+    padding: 6px 11px;
+    border-radius: 8px;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+  .nav-links a:hover {
+    color: var(--text-0);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .nav-star {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-0);
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--border-strong);
+    padding: 7px 14px;
+    border-radius: 999px;
+    transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
+    flex-shrink: 0;
+  }
+  .nav-star:hover {
+    border-color: rgba(240, 196, 117, 0.55);
+    background: rgba(240, 196, 117, 0.12);
+    transform: translateY(-1px);
+  }
+  .nav-star svg { width: 15px; height: 15px; color: var(--gold); }
+
+  /* Hero Section */
+  .hero {
+    padding: 72px 0 56px;
+  }
+  .hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 5px 13px 5px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-strong);
+    font-size: 12.5px;
+    color: var(--text-1);
+    margin-bottom: 24px;
+  }
+  .pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 0 4px rgba(240, 196, 117, 0.22);
+  }
+  .hero-kicker strong { color: var(--gold-bright); font-weight: 600; }
+
+  .hero h1 {
+    font-size: clamp(32px, 4.7vw, 56px);
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+    max-width: 1020px;
+    text-wrap: balance;
+    color: #fff;
+  }
+  .hero h1 .hl-gold {
+    background: linear-gradient(120deg, var(--gold-bright) 0%, var(--gold) 52%, #e9a94b 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero-en {
+    margin-top: 16px;
+    font-size: clamp(14.5px, 1.55vw, 17.5px);
+    color: var(--cyan);
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    opacity: 0.92;
+  }
+  .hero-sub {
+    margin-top: 14px;
+    font-size: 16px;
+    color: var(--text-1);
+    max-width: 790px;
+    line-height: 1.72;
+  }
+
+  .proof-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 26px;
+  }
+  .proof-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 10px;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-1);
+  }
+  .proof-pill i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .proof-pill.p-gold i { background: var(--gold); }
+  .proof-pill.p-cyan i { background: var(--cyan); }
+  .proof-pill.p-green i { background: var(--emerald); }
+
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 30px;
+  }
   .btn {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 12px 20px; border-radius: 12px; font-size: 14.5px; font-weight: 700;
-    text-decoration: none; transition: opacity .15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 13px 22px;
+    border-radius: 12px;
+    font-size: 14.5px;
+    font-weight: 700;
+    text-decoration: none;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.16s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
   }
-  .btn:hover { opacity: 0.9; }
-  .btn-primary { background: linear-gradient(135deg, #f5b041, #e67e22); color: #0b0e14; }
-  .btn-sec { background: rgba(255,255,255,0.08); color: #e8edf5; border: 1px solid rgba(255,255,255,0.14); }
-  .shot {
-    margin-top: 28px; border-radius: 16px; overflow: hidden;
-    border: 1px solid rgba(245,176,65,0.30);
-    box-shadow: 0 22px 54px rgba(0,0,0,0.55); background: #0d111a;
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold-bright) 0%, var(--gold) 58%, #dfa145 100%);
+    color: #090a0e;
+    box-shadow: 0 10px 28px rgba(240, 196, 117, 0.24);
   }
-  .shot img { display: block; width: 100%; height: auto; }
-  .shot-cap { padding: 12px 16px; font-size: 13px; color: #9ba5b7; border-top: 1px solid rgba(255,255,255,0.08); }
-  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 26px; }
-  .card {
-    background: rgba(20,25,36,0.88); border: 1px solid rgba(255,255,255,0.09);
-    border-radius: 14px; padding: 18px 20px;
+  .btn-primary:hover {
+    box-shadow: 0 14px 36px rgba(240, 196, 117, 0.34);
   }
-  .card h2 { font-size: 16px; color: #f5b041; margin-bottom: 8px; }
-  .card p { font-size: 14px; color: #cbd5e1; }
-  .box {
-    margin-top: 26px; padding: 20px 22px; border-radius: 14px;
-    background: rgba(20,25,36,0.92); border: 1px solid rgba(255,255,255,0.10);
+  .btn-secondary {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-0);
+    border-color: var(--border-strong);
   }
-  .box h3 { font-size: 15.5px; color: #fff; margin-bottom: 10px; }
-  pre {
-    background: #090c12; border: 1px solid rgba(255,255,255,0.10);
-    border-radius: 10px; padding: 14px; overflow-x: auto;
-    font-size: 13px; color: #fde68a; white-space: pre-wrap; word-break: break-word;
+  .btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.28);
   }
-  .nav-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-  .pill {
-    font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px;
-    background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12);
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-1);
+    border-color: var(--border);
   }
-  .pill.active { background: rgba(245,176,65,0.18); color: #f5b041; border-color: rgba(245,176,65,0.45); }
-  .sample-box {
-    margin-top: 22px; padding: 18px 20px; border-radius: 14px;
-    background: rgba(20,25,36,0.90); border: 1px solid rgba(245,176,65,0.22);
-    display: grid; grid-template-columns: minmax(220px, 320px) 1fr; gap: 18px; align-items: center;
+  .btn-ghost:hover {
+    color: var(--text-0);
+    border-color: var(--border-strong);
+    background: rgba(255, 255, 255, 0.04);
   }
-  @media (max-width: 680px) { .sample-box { grid-template-columns: 1fr; } }
-  .sample-box video { width: 100%; border-radius: 10px; background: #000; display: block; }
-  .sample-box h3 { font-size: 15.5px; color: #f5b041; margin-bottom: 6px; }
-  .sample-box p { font-size: 13.5px; color: #cbd5e1; }
-  .note { margin-top: 18px; font-size: 13px; color: #8c96a8; }
-  .note a { color: #93c5fd; }
+
+  /* Section Headings */
+  .section {
+    padding: 64px 0;
+    border-top: 1px solid var(--border);
+  }
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .section-head > div {
+    flex: 1;
+    min-width: 280px;
+  }
+  .section-tag {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .section h2 {
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.22;
+    color: #fff;
+  }
+  .section-desc {
+    margin-top: 8px;
+    font-size: 15px;
+    color: var(--text-2);
+    max-width: 72ch;
+    text-wrap: pretty;
+  }
+  .module-lead, .spec-item p, .arch-node p, .pk-round-pick {
+    text-wrap: pretty;
+  }
+
+  /* Interactive 4-Module Deck */
+  .deck-shell {
+    background: linear-gradient(180deg, rgba(23, 26, 36, 0.86) 0%, rgba(17, 19, 26, 0.94) 100%);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xl);
+    overflow: hidden;
+  }
+  .deck-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: 1px solid var(--border);
+    background: rgba(9, 10, 14, 0.56);
+  }
+  .deck-tab {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-right: 1px solid var(--border);
+    padding: 16px 18px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--text-2);
+    font-family: inherit;
+    position: relative;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+  .deck-tab:last-child { border-right: 0; }
+  .deck-tab:hover {
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-0);
+  }
+  .deck-tab[aria-selected="true"] {
+    background: rgba(240, 196, 117, 0.08);
+    color: var(--text-0);
+  }
+  .deck-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--gold-bright), var(--cyan));
+  }
+  .tab-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .tab-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .tab-new {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--emerald-dim);
+    color: var(--emerald);
+    border: 1px solid rgba(82, 209, 138, 0.32);
+  }
+  .tab-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: inherit;
+    line-height: 1.3;
+  }
+  .tab-sub {
+    font-size: 12px;
+    color: var(--text-2);
+    margin-top: 2px;
+  }
+
+  .deck-body { padding: 26px; }
+  .tab-panel { display: none; animation: panelFade 0.24s ease; }
+  .tab-panel.active { display: block; }
+  @keyframes panelFade {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .panel-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+  }
+  .screen-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 14px 12px;
+    background: rgba(9, 10, 14, 0.72);
+    border-top: 1px solid var(--border);
+  }
+  .screen-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-1);
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .screen-pill i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    display: inline-block;
+  }
+  .panel-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  /* Studio Window Screenshot Frame */
+  .screen-frame {
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-strong);
+    background: #0b0d13;
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+  .screen-bar {
+    height: 36px;
+    padding: 0 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .dots { display: flex; gap: 6px; }
+  .dots span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .screen-url {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .zoom-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border);
+    color: var(--text-1);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .zoom-btn:hover { background: rgba(240, 196, 117, 0.16); color: var(--gold-bright); }
+  .screen-media {
+    position: relative;
+    background: #0a0c12;
+    min-height: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .screen-media img {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: zoom-in;
+  }
+  .screen-fallback {
+    display: none;
+    padding: 36px 24px;
+    text-align: center;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  .screen-media.is-fallback img { display: none; }
+  .screen-media.is-fallback .screen-fallback { display: block; }
+  .screen-cap {
+    padding: 11px 14px;
+    font-size: 12.5px;
+    color: var(--text-2);
+    border-top: 1px solid var(--border);
+    background: rgba(9, 10, 14, 0.55);
+  }
+
+  /* Info / Feature Explanation Column */
+  .module-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--cyan);
+    margin-bottom: 8px;
+  }
+  .module-title {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+  .module-lead {
+    margin-top: 10px;
+    font-size: 14.5px;
+    color: var(--text-1);
+  }
+
+  .spec-list {
+    margin-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .spec-item {
+    background: rgba(9, 10, 14, 0.58);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 13px 15px;
+  }
+  .spec-item h4 {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-0);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .spec-item p {
+    font-size: 13px;
+    color: var(--text-2);
+    line-height: 1.6;
+  }
+  .badge-mini {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .b-gold { background: var(--gold-dim); color: var(--gold-bright); }
+  .b-cyan { background: var(--cyan-dim); color: var(--cyan); }
+  .b-green { background: var(--emerald-dim); color: var(--emerald); }
+  .b-coral { background: var(--coral-dim); color: var(--coral); }
+
+  /* Interactive Swapped PK Mini Visualizer (Tab 1) */
+  .pk-sim {
+    margin-top: 16px;
+    background: rgba(9, 10, 14, 0.72);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 15px 16px;
+  }
+  .pk-sim-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .pk-sim-head span {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--gold-bright);
+  }
+  .seg-group {
+    display: inline-flex;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    background: transparent;
+    border: 0;
+    color: var(--text-2);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .seg-btn.active {
+    background: rgba(240, 196, 117, 0.18);
+    color: var(--gold-bright);
+  }
+  .pk-rounds {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .pk-round {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 12.5px;
+  }
+  .pk-round-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-2);
+    margin-bottom: 4px;
+  }
+  .pk-round-pick {
+    font-weight: 700;
+    color: var(--text-0);
+  }
+  .pk-verdict {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .pk-verdict.ok {
+    background: var(--emerald-dim);
+    border: 1px solid rgba(82, 209, 138, 0.32);
+    color: #d7fbe5;
+  }
+  .pk-verdict.abstain {
+    background: var(--amber-dim);
+    border: 1px solid rgba(245, 176, 65, 0.35);
+    color: #fde8bc;
+  }
+
+  /* Tab 2: Live AI Shot-Revision Brief */
+  .brief-workbench {
+    background: rgba(9, 10, 14, 0.78);
+    border: 1px solid rgba(240, 196, 117, 0.28);
+    border-radius: var(--radius-md);
+    padding: 20px;
+  }
+  .brief-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .brief-head-left h3 {
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brief-head-left p {
+    font-size: 12.5px;
+    color: var(--text-2);
+    margin-top: 3px;
+  }
+  .brief-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .brief-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .brief-card {
+    border-radius: 12px;
+    padding: 14px 15px;
+    border: 1px solid var(--border);
+    background: var(--bg-1);
+  }
+  .brief-card.c-keep { border-left: 3px solid var(--emerald); background: linear-gradient(135deg, rgba(82, 209, 138, 0.07), var(--bg-1) 55%); }
+  .brief-card.c-change { border-left: 3px solid var(--gold); background: linear-gradient(135deg, rgba(240, 196, 117, 0.08), var(--bg-1) 55%); }
+  .brief-card.c-guard { border-left: 3px solid var(--coral); background: linear-gradient(135deg, rgba(255, 122, 92, 0.08), var(--bg-1) 55%); }
+  .brief-card.c-verify { border-left: 3px solid var(--cyan); background: linear-gradient(135deg, rgba(94, 196, 255, 0.08), var(--bg-1) 55%); }
+
+  .brief-card-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+  }
+  .c-keep .brief-card-tag { color: var(--emerald); }
+  .c-change .brief-card-tag { color: var(--gold-bright); }
+  .c-guard .brief-card-tag { color: var(--coral); }
+  .c-verify .brief-card-tag { color: var(--cyan); }
+  .brief-card ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-1);
+  }
+  .brief-card li {
+    position: relative;
+    padding-left: 14px;
+    line-height: 1.55;
+  }
+  .brief-card li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: var(--text-3);
+  }
+
+  .prompt-preview-bar {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #07080c;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .prompt-targets {
+    font-size: 12.5px;
+    color: var(--text-2);
+  }
+  .prompt-targets strong { color: var(--text-0); }
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    border: 1px solid rgba(240, 196, 117, 0.45);
+    background: rgba(240, 196, 117, 0.14);
+    color: var(--gold-bright);
+    transition: background 0.15s ease, transform 0.12s ease;
+  }
+  .copy-btn:hover { background: rgba(240, 196, 117, 0.24); transform: translateY(-1px); }
+  .copy-btn.copied {
+    background: var(--emerald-dim);
+    border-color: rgba(82, 209, 138, 0.48);
+    color: var(--emerald);
+  }
+
+  /* Tab 3: Dual-Lens Script Cards */
+  .dual-lens {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .lens-card {
+    background: rgba(9, 10, 14, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .lens-card h4 {
+    font-size: 13.5px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .lens-score {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .lens-card p { font-size: 12.8px; color: var(--text-2); line-height: 1.58; }
+
+  .hook5-box {
+    margin-top: 14px;
+    background: rgba(9, 10, 14, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .hook5-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--gold-bright);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .hook5-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .hook5-q {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 10px;
+    font-size: 11.8px;
+    color: var(--text-1);
+  }
+  .hook5-q b {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--cyan);
+    margin-bottom: 3px;
+  }
+
+  /* Tab 4: Causal Backtest & Retention Radar */
+  .causal-workbench {
+    background: rgba(9, 10, 14, 0.78);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 20px;
+  }
+  .causal-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .demo-disclaimer {
+    font-size: 12px;
+    color: var(--text-2);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .drift-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 15px;
+    border-radius: 12px;
+    background: var(--amber-dim);
+    border: 1px solid rgba(245, 176, 65, 0.38);
+    margin-bottom: 16px;
+  }
+  .drift-icon {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: rgba(245, 176, 65, 0.24);
+    color: var(--gold-bright);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .drift-text { font-size: 13px; color: #fce9c5; line-height: 1.55; }
+  .drift-text strong { color: #fff; }
+
+  .table-wrap { overflow-x: auto; }
+  .bt-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 560px;
+  }
+  .bt-table th, .bt-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .bt-table th {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-2);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: rgba(255, 255, 255, 0.025);
+  }
+  .bt-table tr.row-best {
+    background: rgba(82, 209, 138, 0.07);
+  }
+  .bt-table td code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--cyan);
+  }
+  .bt-table tr.row-best td code { color: var(--emerald); }
+
+  .radar-grid {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .radar-col {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .radar-col h4 {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .radar-col.boosters h4 { color: var(--emerald); }
+  .radar-col.risks h4 { color: var(--coral); }
+  .bar-item { margin-bottom: 11px; }
+  .bar-item:last-child { margin-bottom: 0; }
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    margin-bottom: 5px;
+    gap: 8px;
+  }
+  .bar-name { color: var(--text-0); font-weight: 600; }
+  .bar-val { font-family: var(--font-mono); font-size: 12px; font-weight: 700; }
+  .boosters .bar-val { color: var(--emerald); }
+  .risks .bar-val { color: var(--coral); }
+  .bar-track {
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+  .boosters .bar-fill { background: linear-gradient(90deg, #2fb872, var(--emerald)); }
+  .risks .bar-fill { background: linear-gradient(90deg, #e85d40, var(--coral)); }
+  .audio-guard-pill {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--text-2);
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: rgba(94, 196, 255, 0.07);
+    border: 1px solid rgba(94, 196, 255, 0.22);
+  }
+
+  /* Full-Loop Architecture Strip */
+  .arch-flow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    position: relative;
+  }
+  .arch-node {
+    appearance: none;
+    text-align: left;
+    font-family: inherit;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 18px 16px;
+    cursor: pointer;
+    position: relative;
+    transition: border-color 0.18s ease, background 0.18s ease, transform 0.16s ease;
+  }
+  .arch-node:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
+  .arch-node.active {
+    border-color: rgba(240, 196, 117, 0.55);
+    background: linear-gradient(180deg, rgba(240, 196, 117, 0.09) 0%, var(--bg-1) 60%);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  }
+  .arch-step {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .arch-arrow {
+    color: var(--text-3);
+    font-size: 14px;
+  }
+  .arch-node h3 {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+  .arch-node p {
+    font-size: 12.8px;
+    color: var(--text-2);
+    line-height: 1.55;
+  }
+  .arch-detail {
+    margin-top: 16px;
+    background: linear-gradient(90deg, rgba(23, 26, 36, 0.92), rgba(17, 19, 26, 0.96));
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 18px 22px;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 20px;
+    align-items: center;
+  }
+  .arch-detail h4 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--gold-bright);
+    margin-bottom: 6px;
+  }
+  .arch-detail p { font-size: 13.5px; color: var(--text-1); }
+  .arch-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+  .arch-chip {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    background: rgba(9, 10, 14, 0.72);
+    border: 1px solid var(--border);
+    color: var(--text-1);
+  }
+
+  /* Playable Real Clip Demo (Ridge) */
+  .clip-card {
+    background: linear-gradient(135deg, rgba(23, 26, 36, 0.92), rgba(17, 19, 26, 0.96));
+    border: 1px solid rgba(240, 196, 117, 0.25);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    display: grid;
+    grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
+    gap: 26px;
+    align-items: center;
+    box-shadow: var(--shadow-md);
+  }
+  .video-shell {
+    background: #000;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+  }
+  .video-shell video {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 360px;
+    background: #000;
+  }
+  .video-caption {
+    padding: 9px 12px;
+    background: #0d0f15;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-2);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .breakdown-grid {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .bd-item {
+    background: rgba(9, 10, 14, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 13px;
+  }
+  .bd-item span {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+    margin-bottom: 3px;
+  }
+  .bd-item p { font-size: 12.8px; color: var(--text-1); line-height: 1.5; }
+
+  /* Quick Start & Copy to Agent */
+  .qs-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: 20px;
+    align-items: stretch;
+  }
+  .qs-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+  }
+  .qs-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .qs-head h3 { font-size: 16px; font-weight: 800; color: #fff; }
+  .qs-card p.qs-desc { font-size: 13.5px; color: var(--text-2); margin-bottom: 12px; }
+  pre.code-box {
+    background: #07080c;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 14px 16px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--gold-bright);
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    flex: 1;
+  }
+  pre.code-box.cli-pre {
+    white-space: pre;
+    word-break: normal;
+    overflow-x: auto;
+  }
+  .agent-pre-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .agent-pre-wrap::after {
+    content: "";
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    bottom: 1px;
+    height: 36px;
+    border-radius: 0 0 10px 10px;
+    background: linear-gradient(180deg, rgba(7, 8, 12, 0) 0%, rgba(7, 8, 12, 0.92) 100%);
+    pointer-events: none;
+  }
+  pre.code-box.agent-pre {
+    color: #d6e4ff;
+    max-height: 326px;
+    padding-bottom: 34px;
+    overflow-y: auto;
+  }
+  .qs-links {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .qs-links a {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cyan);
+    text-decoration: none;
+  }
+  .qs-links a:hover { text-decoration: underline; }
+
+  /* Honest Boundaries & Footer */
+  .footer {
+    padding: 52px 0 64px;
+    border-top: 1px solid var(--border);
+    background: rgba(7, 8, 12, 0.65);
+  }
+  .boundary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .boundary-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+  }
+  .boundary-card h4 {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-0);
+    margin-bottom: 6px;
+  }
+  .boundary-card p {
+    font-size: 12.8px;
+    color: var(--text-2);
+    line-height: 1.6;
+  }
+  .footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-2);
+  }
+  .footer-bottom a { color: var(--cyan); text-decoration: none; }
+  .footer-bottom a:hover { text-decoration: underline; }
+  .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+
+  /* Lightbox Modal for Screenshots */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(4, 5, 8, 0.9);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox-inner {
+    max-width: 1120px;
+    width: 100%;
+    background: var(--bg-1);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow-xl);
+  }
+  .lightbox-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-1);
+  }
+  .lightbox-close {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border);
+    color: #fff;
+    padding: 4px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .lightbox img {
+    display: block;
+    width: 100%;
+    max-height: 82vh;
+    object-fit: contain;
+    background: #07080c;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 120;
+    background: var(--bg-2);
+    color: var(--text-0);
+    border: 1px solid rgba(82, 209, 138, 0.45);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Responsive */
+  @media (max-width: 980px) {
+    .deck-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .deck-tab { border-bottom: 1px solid var(--border); }
+    .panel-grid, .qs-grid, .clip-card, .arch-detail { grid-template-columns: 1fr; }
+    .arch-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .arch-meta { justify-content: flex-start; }
+    .boundary-grid { grid-template-columns: 1fr; }
+    .hook5-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 680px) {
+    .container, .topnav-inner { padding: 0 16px; }
+    .nav-links { display: none; }
+    .hero { padding: 48px 0 40px; }
+    .deck-tabs { grid-template-columns: 1fr; }
+    .deck-tab { border-right: 0; }
+    .deck-body { padding: 18px 16px; }
+    .brief-grid, .radar-grid, .dual-lens, .pk-rounds, .breakdown-grid, .arch-flow { grid-template-columns: 1fr; }
+    .hook5-grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="eyebrow"><span class="dot"></span>SHINE AUDIENCE LAB v1.4.0 · 静态预览页（完整版需本机启动）</div>
-  <div class="nav-pills" aria-label="本机放映厅同名导航预览">
-    <span class="pill active">开头 PK</span>
-    <span class="pill">单条试映</span>
-    <span class="pill">脚本试映</span>
-    <span class="pill">我的观众</span>
-  </div>
-  <h1>两条开头，哪条更值得发？</h1>
-  <p class="lead">从开拍前脚本试映，到成片前 2 秒 / 前 5 秒双窗并排回看与换序 PK，再用自己发后 24–25 小时的真实数据持续核对。本页为公开静态介绍，不收集 API 密钥，也不上传你的任何视频。</p>
+<div class="cinema-bg" aria-hidden="true"></div>
+<div class="cinema-grid" aria-hidden="true"></div>
 
-  <div class="cta-row">
-    <a class="btn btn-primary" href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest">下载最新版创作者安装包（ZIP）</a>
-    <a class="btn btn-sec" href="https://github.com/shine9527-hash/Shine-audience-lab">查看 GitHub 仓库与文档</a>
-    <a class="btn btn-sec" href="./classic.html">体验经典版静态练习（《雨中来客》）</a>
-  </div>
+<div class="page-shell">
+  <!-- Sticky Top Nav -->
+  <header class="topnav">
+    <div class="topnav-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#f8d994">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="#f8d994" stroke="none"></polygon>
+          </svg>
+        </span>
+        <span>Shine · Audience Lab</span>
+        <span class="ver-badge">v1.5.0</span>
+      </a>
 
-  <div class="shot">
-    <img src="./examples/v1-creator-home.png" alt="Shine v1.0 开头选片暗黑放映厅界面">
-    <div class="shot-cap">▲ 新版暗黑放映厅首页示意（内置示例图）。v1.4.0 本机启动后顶部可见四个同名入口：开头 PK · 单条试映 · 脚本试映 · 我的观众。</div>
-  </div>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#modules">4 大模块</a>
+        <a href="#architecture">因果架构</a>
+        <a href="#clip-demo">实片试映</a>
+        <a href="#quickstart">60 秒部署</a>
+        <a href="#honesty">开源验真</a>
+      </nav>
 
-  <div class="sample-box">
-    <video controls playsinline preload="metadata" src="./examples/ridge.mp4"></video>
-    <div>
-      <h3>免费内置 2 秒示例：《山那边》</h3>
-      <p>没带自己的片子也能直接试：现在可先点击左侧播放这段内置 2 秒有声示例；下载本机启动后，进入<strong>「单条试映 → 免费看 5 种模拟反应」</strong>即可免密钥离线跑完完整试映体验。</p>
+      <a class="nav-star" href="https://github.com/shine9527-hash/Shine-audience-lab" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"></path></svg>
+        <span>GitHub Star</span>
+      </a>
     </div>
-  </div>
+  </header>
 
-  <div class="grid3">
-    <div class="card">
-      <h2>① 开头 PK · 2s / 5s 双窗</h2>
-      <p>免费并排回看「前 2 秒 | 前 5 秒」；按需跑 2s 官方选片（Gemini）或 0–5s 双窗换序 PK（豆包 / Gemini 均可用），冲突或差距过小直接留给你决定。</p>
-    </div>
-    <div class="card">
-      <h2>② 单条试映 · 2s 预估 + 2–5s 续看</h2>
-      <p>保留原 2 秒官方预估与 R154 双动机观众反馈，并可按需追加「2–5 秒续看诊断（5 秒完播体检）」，定位第 3–5 秒掉崖原因与「只改一处」。</p>
-    </div>
-    <div class="card">
-      <h2>③ 脚本试映 · Hook 五问防自嗨</h2>
-      <p>拍前贴入一稿或 A/B 两稿，0 元看本机 0–2s + 2–5s 体检与红黄蓝合规护栏；直连 AI 输出 4 维 10 分制停看分、Hook 5 秒防自嗨五问与改写台词。</p>
-    </div>
-    <div class="card">
-      <h2>④ 我的观众 · 开头体检与 5s 回流</h2>
-      <p>导入近期同类旧片（2 秒跳出率 + 选填 5 秒完播率），并排对照好坏开头、看本号 2→5 秒续看率，并支持免 Key 复制给豆包办公分析与 24–25h 同批对账。</p>
-    </div>
-  </div>
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-kicker">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span><strong>v1.5.0 开源发布</strong> · 本地暗黑放映厅静态交互预览（零安装 · 零上传）</span>
+        </div>
 
-  <div class="box">
-    <h3>30 秒在本机启动完整版（需 Python 3.10+、FFmpeg 和 FFprobe）</h3>
-    <p style="font-size:13.5px;color:#cbd5e1;margin-bottom:10px;">Windows 下载解压后双击 <strong>启动新版.cmd</strong> 即可；更省事的办法，直接把下面这段话复制给 <strong>豆包办公 / WorkBuddy / 千问办公</strong>（连下载安装都能帮着办好）：</p>
-    <pre>请帮我下载/安装并启动 Shine-audience-lab（https://github.com/shine9527-hash/Shine-audience-lab），在本机建立属于我的「观众实验室」（如果我当前文件夹已解压好，直接在这里启动即可）。
+        <h1>让 AI 视频从「抽流量彩票」，<br>走向<span class="hl-gold">可预测、可局部改镜</span>的观众理解闭环</h1>
+        <p class="hero-en">Pre-publish 0–5s Audience Screening, Zero-Cost AI Shot-Revision Briefs &amp; Strictly Causal Real-World Calibration</p>
+        <p class="hero-sub">
+          专为短视频创作者与 AI 视频生成工作流打造的开源观众实验室：拍前做目标受众 vs 路人双视角脚本排雷，出片后跑 0–2s / 0–5s 正反换序 PK，零额外 API 费用直出可粘贴给生成器的「局部改镜指令单」，再用发后严格 24–25 小时真实数据做零未来泄露的因果回放校准。
+        </p>
+
+        <div class="proof-pills" aria-label="核心工程特征">
+          <span class="proof-pill p-gold"><i></i>纯 Python 标准库 · 零第三方依赖</span>
+          <span class="proof-pill p-cyan"><i></i>正反换序 PK · 0–2s + 2–5s 双窗</span>
+          <span class="proof-pill p-green"><i></i>24–25h 实测因果回放 · 0 未来泄露</span>
+        </div>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#modules">
+            <span>体验 4 大交互模块</span>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:2px;flex-shrink:0;"><path d="M8 3v10M4 9l4 4 4-4"></path></svg>
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/shine9527-hash/Shine-audience-lab" target="_blank" rel="noopener">GitHub 源码与 60 秒部署 ↗</a>
+          <a class="btn btn-ghost" href="./classic.html">经典演示页（《雨中来客》） ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Module Live Showcase Deck -->
+    <section class="section" id="modules">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-tag">INTERACTIVE 4-MODULE DECK · v1.5.0</div>
+            <h2>四大核心模块交互预览</h2>
+            <p class="section-desc">点击切换放映厅真实界面，直接体验 v1.5.0 新增「AI 改镜指令单」与「因果回放雷达」。</p>
+          </div>
+          <a class="btn btn-ghost" style="padding:9px 15px;font-size:13px;" href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest" target="_blank" rel="noopener">下载创作者安装包 (ZIP) ↗</a>
+        </div>
+
+        <div class="deck-shell">
+          <div class="deck-tabs" role="tablist" aria-label="Shine Audience Lab 四大模块">
+            <button class="deck-tab" role="tab" id="tab-pk" aria-selected="true" aria-controls="panel-pk" data-tab="pk">
+              <div class="tab-top">
+                <span class="tab-num">MODULE 01</span>
+                <span class="badge-mini b-cyan">0–2s &amp; 0–5s</span>
+              </div>
+              <div class="tab-title">开头 PK（正反换序）</div>
+              <div class="tab-sub">A→B / B→A 双向复核 · 冲突弃权</div>
+            </button>
+
+            <button class="deck-tab" role="tab" id="tab-revision" aria-selected="false" aria-controls="panel-revision" data-tab="revision">
+              <div class="tab-top">
+                <span class="tab-num">MODULE 02</span>
+                <span class="tab-new">v1.5.0 NEW</span>
+              </div>
+              <div class="tab-title">单条试映 &amp; AI 改镜指令单</div>
+              <div class="tab-sub">0 额外调用 · 1 键复制局部改镜卡</div>
+            </button>
+
+            <button class="deck-tab" role="tab" id="tab-script" aria-selected="false" aria-controls="panel-script" data-tab="script">
+              <div class="tab-top">
+                <span class="tab-num">MODULE 03</span>
+                <span class="badge-mini b-gold">拍前排雷</span>
+              </div>
+              <div class="tab-title">脚本双视角试映</div>
+              <div class="tab-sub">目标受众 vs 路人 · Hook 五问防自嗨</div>
+            </button>
+
+            <button class="deck-tab" role="tab" id="tab-causal" aria-selected="false" aria-controls="panel-causal" data-tab="causal">
+              <div class="tab-top">
+                <span class="tab-num">MODULE 04</span>
+                <span class="tab-new">v1.5.0 NEW</span>
+              </div>
+              <div class="tab-title">因果回放 &amp; 留人因子雷达</div>
+              <div class="tab-sub">0 未来泄露自检 · 漂移预警 · Top-3 归因</div>
+            </button>
+          </div>
+
+          <div class="deck-body">
+            <!-- TAB 1: Opening PK -->
+            <div class="tab-panel active" id="panel-pk" role="tabpanel" aria-labelledby="tab-pk">
+              <div class="panel-grid">
+                <div class="screen-frame">
+                  <div class="screen-bar">
+                    <div class="dots"><span></span><span></span><span></span></div>
+                    <div class="screen-url">127.0.0.1:8800 · 开头 PK（0–2s &amp; 0–5s 双窗换序）</div>
+                    <button class="zoom-btn" type="button" data-zoom="./examples/v15-opening-pk.png" data-caption="模块 01 · 开头 PK（0–2s &amp; 0–5s 正反换序双向复核界面）">放大查看</button>
+                  </div>
+                  <div class="screen-media">
+                    <img src="./examples/v15-opening-pk.png" alt="Shine v1.5.0 开头 PK 0-2s 与 0-5s 正反换序界面" loading="eager">
+                    <div class="screen-fallback">预览图 <code>./examples/v15-opening-pk.png</code> 将在发布包构建后显示。</div>
+                  </div>
+                  <div class="screen-cap">实机截图：左侧先免 API 同步并排回看前 2 秒 / 前 5 秒；确认后再发正反换序 PK，支持豆包（10 格 5 秒帧拼图）与 Gemini（原生 5 秒有声视频）。</div>
+                  <div class="screen-pills" aria-label="本地运行与模型支持">
+                    <span class="screen-pill"><i></i>100% 本地运行</span>
+                    <span class="screen-pill"><i style="background:var(--emerald)"></i>零上传原片</span>
+                    <span class="screen-pill"><i style="background:var(--cyan)"></i>支持 Gemini / 豆包</span>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="module-eyebrow">SWAP-ORDER DUAL-WINDOW PK · 0–2s + 2–5s</div>
+                  <h3 class="module-title">不止看哪条好看，而是先查「广告警报」再核「第 3–5 秒兑现」</h3>
+                  <p class="module-lead">单次二选一易受顺序干扰。Shine 强制把两段开头按 A→B 与 B→A 换序各问一次，并同步核验 0–2s 停看与 2–5s 兑现。</p>
+
+                  <div class="spec-list">
+                    <div class="spec-item">
+                      <h4><span class="badge-mini b-cyan">防顺序偏差</span> 正反换序双向复核，反向即弃权</h4>
+                      <p>只有在 A→B 与 B→A 两轮指向同一条、且平均优势跨过门槛时才给出推荐；两轮冲突或差距微弱，直接标记「留给你决定」，拒绝硬编胜者。</p>
+                    </div>
+                    <div class="spec-item">
+                      <h4><span class="badge-mini b-gold">0–5s 双窗</span> 识破「前 2 秒唬人、第 3 秒垮掉」</h4>
+                      <p>独立拆分 0–2s 防卖课/广告警报与 2–5s 同指标信息兑现；不足 5 秒的视频自动拦截并保留合规 2 秒流程，绝不越界补脑。</p>
+                    </div>
+                  </div>
+
+                  <div class="pk-sim">
+                    <div class="pk-sim-head">
+                      <span>交互演示：换序裁判机制模拟</span>
+                      <div class="seg-group" role="group" aria-label="切换换序模拟案例">
+                        <button class="seg-btn active" type="button" data-pk-mode="agree">同向一致（推荐）</button>
+                        <button class="seg-btn" type="button" data-pk-mode="conflict">两轮冲突（弃权）</button>
+                      </div>
+                    </div>
+                    <div class="pk-rounds">
+                      <div class="pk-round">
+                        <div class="pk-round-label">ROUND 1 · 顺序 A → B</div>
+                        <div class="pk-round-pick" id="pk-r1">偏好 B（优势 +0.72 · 0–2s 无推销感，3.1s 兑现冲突）</div>
+                      </div>
+                      <div class="pk-round">
+                        <div class="pk-round-label">ROUND 2 · 换序 B → A</div>
+                        <div class="pk-round-pick" id="pk-r2">偏好 B（+0.64 · 换序稳胜）</div>
+                      </div>
+                    </div>
+                    <div class="pk-verdict ok" id="pk-verdict">
+                      <strong>裁决：推荐版本 B</strong> · 正反两轮同向且平均优势达标；仍建议发后 24–25h 回填真实数据对账。
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: Single Screening & AI Shot-Revision Brief -->
+            <div class="tab-panel" id="panel-revision" role="tabpanel" aria-labelledby="tab-revision">
+              <div class="panel-stack">
+                <div class="panel-grid">
+                  <div class="screen-frame">
+                    <div class="screen-bar">
+                      <div class="dots"><span></span><span></span><span></span></div>
+                      <div class="screen-url">127.0.0.1:8800 · 单条试映 &amp; AI 改镜指令单（0 额外调用）</div>
+                      <button class="zoom-btn" type="button" data-zoom="./examples/v15-single-revision.png" data-caption="模块 02 · 单条试映与 v1.5.0 零额外费用 AI 改镜指令单">放大查看</button>
+                    </div>
+                    <div class="screen-media">
+                      <img src="./examples/v15-single-revision.png" alt="Shine v1.5.0 单条试映与 AI 改镜指令单界面" loading="lazy">
+                      <div class="screen-fallback">预览图 <code>./examples/v15-single-revision.png</code> 将在发布包构建后显示。</div>
+                    </div>
+                    <div class="screen-cap">实机截图：保留原 2 秒官方预估与 2–5 秒续看体检，并在下方零额外 API 费用自动装配 4 段式改镜指令单。</div>
+                  </div>
+
+                  <div>
+                    <div class="module-eyebrow">NEW IN v1.5.0 · ZERO-EXTRA-API SHOT-REVISION BRIEF</div>
+                    <h3 class="module-title">把「观众哪里想划走」，直接翻译成 AI 视频生成器听得懂的局部改镜单</h3>
+                    <p class="module-lead">AI 视频抽卡最大的浪费不是生成慢，而是「重抽整条时把原本留人的好镜头一起洗掉了」。v1.5.0 在本机用纯规则引擎把试映结论封装成 <code>shine-shot-revision-brief-v1</code> 四段式改镜单，<strong>0 次额外云端请求</strong>。</p>
+
+                    <div class="spec-list">
+                      <div class="spec-item">
+                        <h4><span class="badge-mini b-green">锁死有效资产</span> 保住 0–2s 已生效的钩子，只动单一掉崖点</h4>
+                        <p>强制区分「必须保留」与「唯一改动」，把多变量乱改收敛为单变量手术，直接粘贴给 LibTV / 可灵 / 即梦 / Veo / Sora 做局部重绘或续镜。</p>
+                      </div>
+                      <div class="spec-item">
+                        <h4><span class="badge-mini b-coral">视觉档防幻觉锁</span> 未听原声绝不编造台词或配音指令</h4>
+                        <p>当素材无音轨或走纯视觉 6/10 帧模式时，指令单会自动写入「未听原声」护栏，防止下游生成器误改音频轨。</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Interactive Live AI Shot-Revision Brief Workbench -->
+                <div class="brief-workbench">
+                  <div class="brief-head">
+                    <div class="brief-head-left">
+                      <h3>在线体验：AI 改镜指令单（可 1 键复制直贴生成器）</h3>
+                      <p>切换下方真实业务场景，实时查看 4 色结构化改镜卡并复制完整 Prompt</p>
+                    </div>
+                    <div class="brief-actions">
+                      <div class="seg-group" role="group" aria-label="切换改镜指令场景">
+                        <button class="seg-btn active" type="button" data-brief-scene="emotion">情感微剧场 · 0–5s</button>
+                        <button class="seg-btn" type="button" data-brief-scene="store">探店/口播 · 去广告感</button>
+                      </div>
+                      <button class="copy-btn" type="button" id="copy-brief-btn">
+                        <span>复制完整改镜 Prompt</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="brief-grid">
+                    <div class="brief-card c-keep">
+                      <div class="brief-card-tag">① MUST KEEP · 保住别改丢</div>
+                      <ul id="brief-keep"></ul>
+                    </div>
+                    <div class="brief-card c-change">
+                      <div class="brief-card-tag">② ONLY CHANGE · 只改这一处</div>
+                      <ul id="brief-change"></ul>
+                    </div>
+                    <div class="brief-card c-guard">
+                      <div class="brief-card-tag">③ DO NOT BREAK · 防返工红线</div>
+                      <ul id="brief-guard"></ul>
+                    </div>
+                    <div class="brief-card c-verify">
+                      <div class="brief-card-tag">④ VERIFY · 放回 PK 验收</div>
+                      <ul id="brief-verify"></ul>
+                    </div>
+                  </div>
+
+                  <div class="prompt-preview-bar">
+                    <div class="prompt-targets">
+                      <strong>适配下游：</strong>LibTV · 可灵（Kling） · 即梦（Jimeng） · Google Veo · OpenAI Sora · 剪映局部重剪
+                    </div>
+                    <span class="num" style="font-size:11.5px;color:var(--emerald);">schema: shine-shot-revision-brief-v1 · outbound_calls = 0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 3: Script Dual-Lens Screening -->
+            <div class="tab-panel" id="panel-script" role="tabpanel" aria-labelledby="tab-script">
+              <div class="panel-grid">
+                <div class="screen-frame">
+                  <div class="screen-bar">
+                    <div class="dots"><span></span><span></span><span></span></div>
+                    <div class="screen-url">127.0.0.1:8800 · 脚本双视角试映（拍摄前防自嗨）</div>
+                    <button class="zoom-btn" type="button" data-zoom="./examples/v15-script-dual-lens.png" data-caption="模块 03 · 脚本试映：目标受众 vs 泛公域路人双视角 + Hook 五问">放大查看</button>
+                  </div>
+                  <div class="screen-media">
+                    <img src="./examples/v15-script-dual-lens.png" alt="Shine v1.5.0 脚本双视角试映界面" loading="lazy">
+                    <div class="screen-fallback">预览图 <code>./examples/v15-script-dual-lens.png</code> 将在发布包构建后显示。</div>
+                  </div>
+                  <div class="screen-cap">实机截图：花一分钱算力生成视频之前，先用目标受众与泛公域路人两套眼光审前 5 秒台词与第一镜构想。</div>
+                </div>
+
+                <div>
+                  <div class="module-eyebrow">PRE-PRODUCTION GUARD · DUAL-LENS ADVISORY</div>
+                  <h3 class="module-title">在消耗任何视频生成额度之前，先掐灭「创作者自嗨」</h3>
+                  <p class="module-lead">同一句开头，核心目标人群可能觉得“说到心坎里”，泛公域路人却在 1.5 秒就以为是硬广。脚本试映将两类视角显式拆开，并在本地先跑 0 元 4 格体检与红黄蓝合规护栏。</p>
+
+                  <div class="dual-lens">
+                    <div class="lens-card">
+                      <h4>
+                        <span style="color:var(--emerald);">视角 A · 目标受众</span>
+                        <span class="lens-score b-green">实用/共鸣</span>
+                      </h4>
+                      <p>代入你填写的 200 字目标人群画像，检查前 3 秒是否精准命中痛点、身份认领与真实消费/情绪动机。</p>
+                    </div>
+                    <div class="lens-card">
+                      <h4>
+                        <span style="color:var(--coral);">视角 B · 泛公域路人</span>
+                        <span class="lens-score b-coral">防划走压力</span>
+                      </h4>
+                      <p>零背景陌生人冷刷视角：检测卖课腔、术语门槛、慢热铺垫与前 2 秒信息模糊风险，输出分歧选稿建议。</p>
+                    </div>
+                  </div>
+
+                  <div class="hook5-box">
+                    <div class="hook5-title">
+                      <span>Hook 5 秒防自嗨五问（结构化诊断）</span>
+                      <span class="badge-mini b-gold">ADVISORY 拍前顾问</span>
+                    </div>
+                    <div class="hook5-grid">
+                      <div class="hook5-q"><b>Q1 · 停下理由</b>0–2s 凭什么不划走？</div>
+                      <div class="hook5-q"><b>Q2 · 画面可演</b>不靠字幕能看懂吗？</div>
+                      <div class="hook5-q"><b>Q3 · 谁在看我</b>目标与路人冲突吗？</div>
+                      <div class="hook5-q"><b>Q4 · 3–5s 兑现</b>有没有接住前 2s 期待？</div>
+                      <div class="hook5-q"><b>Q5 · 删掉废话</b>哪一句删掉立刻更狠？</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 4: Causal Backtest & Retention Factor Radar -->
+            <div class="tab-panel" id="panel-causal" role="tabpanel" aria-labelledby="tab-causal">
+              <div class="panel-stack">
+                <div class="panel-grid">
+                  <div class="screen-frame">
+                    <div class="screen-bar">
+                      <div class="dots"><span></span><span></span><span></span></div>
+                      <div class="screen-url">127.0.0.1:8800 · 我的观众 · 因果回放自检与因子雷达</div>
+                      <button class="zoom-btn" type="button" data-zoom="./examples/v15-causal-backtest.png" data-caption="模块 04 · 严格因果 Walk-Forward 回放自检、漂移预警与留人因子雷达">放大查看</button>
+                    </div>
+                    <div class="screen-media">
+                      <img src="./examples/v15-causal-backtest.png" alt="Shine v1.5.0 因果回放自检与留人因子雷达界面" loading="lazy">
+                      <div class="screen-fallback">预览图 <code>./examples/v15-causal-backtest.png</code> 将在发布包构建后显示。</div>
+                    </div>
+                    <div class="screen-cap">实机截图：完全在本地 0 外部调用运行 <code>POST /personal/loop/backtest</code>，按发布时间严格逐条滚动检验，绝不用未来片子反推过去。</div>
+                  </div>
+
+                  <div>
+                    <div class="module-eyebrow">NEW IN v1.5.0 · STRICTLY CAUSAL WALK-FORWARD</div>
+                    <h3 class="module-title">用你自己的 24–25h 真实账本，科学验证「模型到底帮没帮你」</h3>
+                    <p class="module-lead">拒绝黑盒吹嘘。系统按时间顺序逐条滚动回放：预测第 <em>t</em> 条时，严格只允许看到第 <em>1…t−1</em> 条同账号、同配置的历史记录，正面与两条无废话确定性基线同场对决。</p>
+
+                    <div class="spec-list">
+                      <div class="spec-item">
+                        <h4><span class="badge-mini b-green">0 未来泄露</span> Walk-Forward 因果隔离 + 标准化岭回归</h4>
+                        <p>修改未来任意一条记录，都不会改变此前任何一步的预测与误差；仅采信发后严格落在 <code>[24.0h, 25.0h]</code> 闭区间的实测数据。</p>
+                      </div>
+                      <div class="spec-item">
+                        <h4><span class="badge-mini b-gold">漂移预警 + 因子雷达</span> 自动捕捉近期 5 条流量/状态突变</h4>
+                        <p>当最近 5 条真实 2s 跳出率相对历史均值出现显著偏离时自动拉响琥珀色警报，并拆出本号 Top-3 留人因子与 Top-3 划走风险（视觉档自动屏蔽音频维度）。</p>
+                      </div>
+                      <div class="spec-item">
+                        <h4><span class="badge-mini b-cyan">history_trained</span> 显式历史拟合档 · 差异出分且不污染官方账本</h4>
+                        <p>已导入 5–100+ 条旧片的创作者可显式启用 <code>prediction_profile="history_trained"</code>，获得基于自身历史特征的内容差异化预估，同时与正式 24–25h 发前试映票严格隔离。</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Interactive Causal Backtest Preview -->
+                <div class="causal-workbench">
+                  <div class="causal-top">
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                      <strong style="font-size:15.5px;color:#fff;">交互式因果回放自检预览</strong>
+                      <span class="demo-disclaimer">演示用合成队列数据（真号须以本机 24–25h 实测为准）</span>
+                    </div>
+                    <div class="seg-group" role="group" aria-label="切换因果回放示例队列">
+                      <button class="seg-btn active" type="button" data-bt-cohort="vision80">队列 A · 80 条视觉档（含近期漂移）</button>
+                      <button class="seg-btn" type="button" data-bt-cohort="audio48">队列 B · 48 条原生有声档</button>
+                    </div>
+                  </div>
+
+                  <div class="drift-banner" id="bt-drift-box">
+                    <div class="drift-icon" aria-hidden="true">!</div>
+                    <div class="drift-text" id="bt-drift-text"></div>
+                  </div>
+
+                  <div class="table-wrap">
+                    <table class="bt-table" aria-label="因果回放方法对比表">
+                      <thead>
+                        <tr>
+                          <th>预测方法（Walk-Forward 逐条因果）</th>
+                          <th>说明</th>
+                          <th>平均误差 MAE (pp)</th>
+                          <th>成对排序准确率</th>
+                          <th>云端额外请求</th>
+                        </tr>
+                      </thead>
+                      <tbody id="bt-tbody"></tbody>
+                    </table>
+                  </div>
+
+                  <div class="radar-grid">
+                    <div class="radar-col boosters">
+                      <h4>
+                        <span>▲ Top-3 留人因子（降低 2s 跳出）</span>
+                        <span class="num" style="font-size:11px;opacity:0.85;">pp / SD（越负越留人）</span>
+                      </h4>
+                      <div id="radar-boosters"></div>
+                    </div>
+                    <div class="radar-col risks">
+                      <h4>
+                        <span>▼ Top-3 划走风险（推高 2s 跳出）</span>
+                        <span class="num" style="font-size:11px;opacity:0.85;">pp / SD（越正越易划走）</span>
+                      </h4>
+                      <div id="radar-risks"></div>
+                    </div>
+                  </div>
+
+                  <div class="audio-guard-pill" id="bt-audio-guard"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Full-Loop Architecture Strip -->
+    <section class="section" id="architecture">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-tag">FULL-LOOP ARCHITECTURE · PLATFORM EMBEDDING</div>
+            <h2>如何无缝嵌入 AI 视频生产闭环</h2>
+            <p class="section-desc">对视频生成平台与专业团队而言，Shine 不抢渲染算力，而是补上上游最缺的一环：用可验证的观众反馈把「盲目重抽」变成「定向迭代」。点击任意阶段查看输入输出契约。</p>
+          </div>
+        </div>
+
+        <div class="arch-flow" role="tablist" aria-label="四阶段闭环架构">
+          <button class="arch-node active" type="button" data-arch="0">
+            <div class="arch-step"><span>STEP 01 · PRE-GEN</span><span class="arch-arrow">→</span></div>
+            <h3>脚本双视角试映</h3>
+            <p>生成前先做目标受众 vs 路人双视角排雷、Hook 五问与红黄蓝合规护栏。</p>
+          </button>
+
+          <button class="arch-node" type="button" data-arch="1">
+            <div class="arch-step"><span>STEP 02 · EDIT BRIEF</span><span class="arch-arrow">→</span></div>
+            <h3>AI 局部改镜指令单</h3>
+            <p>试映后 0 额外调用直出 4 段改镜 Prompt，锁死好镜头，只改掉崖点。</p>
+          </button>
+
+          <button class="arch-node" type="button" data-arch="2">
+            <div class="arch-step"><span>STEP 03 · DUAL PK</span><span class="arch-arrow">→</span></div>
+            <h3>0–5s 正反换序 PK</h3>
+            <p>原版与改镜版送入 A→B / B→A 换序 PK，双窗验证 0–5s 真实提升。</p>
+          </button>
+
+          <button class="arch-node" type="button" data-arch="3">
+            <div class="arch-step"><span>STEP 04 · CALIBRATE</span><span class="arch-arrow">↺</span></div>
+            <h3>24–25h 因果校准飞轮</h3>
+            <p>发后 24–25h 回填真实跳出与 5s 完播，跑 0 未来泄露回放与留人因子雷达。</p>
+          </button>
+        </div>
+
+        <div class="arch-detail" aria-live="polite">
+          <div>
+            <h4 id="arch-title">STEP 01 · 拍摄/生成前：把无效分镜拦在算力账单之外</h4>
+            <p id="arch-body">输入一稿或 A/B 两稿口播与首镜构想，先在本地零费用完成节奏与合规护栏扫描，再按需调用模型做目标受众 vs 路人双视角诊断。严守 ADVISORY 定位，不编造爆款率，不污染发后成片账本。</p>
+          </div>
+          <div class="arch-meta" id="arch-chips">
+            <span class="arch-chip">输入：口播稿 + 目标画像</span>
+            <span class="arch-chip">输出：双视角分歧 + Hook 5 问</span>
+            <span class="arch-chip">边界：不写入 24h 实绩账本</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Playable Real Clip Demo -->
+    <section class="section" id="clip-demo">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-tag">LIVE 2-SECOND SAMPLE · NO INSTALL NEEDED</div>
+            <h2>现在就看 2 秒：真实内嵌样片《山那边》</h2>
+            <p class="section-desc">不用装软件，直接点开左侧 2 秒有声示例，对照右侧观众视角拆解卡，体会「画面未演即未发生」的逐拍观察方法。</p>
+          </div>
+        </div>
+
+        <div class="clip-card">
+          <div class="video-shell">
+            <video controls playsinline muted preload="metadata" src="./examples/ridge.mp4"></video>
+            <div class="video-caption">
+              <span>内置示例：<strong>《山那边》</strong>（默认静音预加载，可点音量键试听原声）</span>
+              <span class="num">00:00 – 00:02</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="module-eyebrow">2-SECOND AUDIENCE BREAKDOWN · DEMO VIEW</div>
+            <h3 class="module-title" style="font-size:21px;">陌生观众在 2 秒内如何决定「留下来」还是「划走」？</h3>
+            <p class="module-lead" style="margin-top:8px;">
+              下载本机启动后，进入<strong>「单条试映 → 免费看 5 种模拟反应」</strong>即可免 API 密钥离线跑通《山那边》完整演示；也可打开 <a href="./classic.html" style="color:var(--gold-bright);">经典演示页《雨中来客》</a> 体验静态盲测练习。
+            </p>
+
+            <div class="breakdown-grid">
+              <div class="bd-item">
+                <span>0.0–1.0s · 第一眼可见事实</span>
+                <p>开屏即给清晰主体与景深空间，不用等黑屏淡入，陌生人 0.5 秒内能定位画面重心。</p>
+              </div>
+              <div class="bd-item">
+                <span>1.0–2.0s · 我在等什么（钩子）</span>
+                <p>视线与动作/声场共同指向「山那边有什么」，把好奇心锚定在下一秒画面而不是空洞口号。</p>
+              </div>
+              <div class="bd-item">
+                <span>LEAVE TRIGGER · 潜在划走风险</span>
+                <p>若第 2 秒后仍停留在空镜抒情而未给出具体反差或人物回应，路人耐心会在 2.5–3.5s 骤降。</p>
+              </div>
+              <div class="bd-item">
+                <span>ONLY CHANGE · 下一步验证动作</span>
+                <p>保留前 2 秒主体构图，切入 2–5s 续看体检并生成改镜指令单，把两版开头送回 PK 对比。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start (60s & Copy to Coding Agent) -->
+    <section class="section" id="quickstart">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-tag">60-SECOND LOCAL DEPLOYMENT · ZERO TELEMETRY</div>
+            <h2>60 秒在本机启动完整版（或直接交给你的 AI 助手）</h2>
+            <p class="section-desc">需 Python 3.10+、FFmpeg 与 FFprobe；零第三方 Python 包依赖，完全运行在 <code>http://127.0.0.1:8800/</code>。</p>
+          </div>
+        </div>
+
+        <div class="qs-grid">
+          <div class="qs-card">
+            <div class="qs-head">
+              <h3>方式一：命令行 3 行启动</h3>
+              <button class="copy-btn" type="button" id="copy-cli-btn">复制命令</button>
+            </div>
+            <p class="qs-desc">开发者、团队评测或离线校验（含零 API 离线自检脚本 <code>verify_offline.py</code>）：</p>
+            <pre class="code-box cli-pre" id="cli-code">git clone https://github.com/shine9527-hash/Shine-audience-lab.git
+cd Shine-audience-lab
+python room.py</pre>
+            <p class="qs-desc" style="margin-top:12px;margin-bottom:0;">Windows 创作者也可以直接下载最新 Release ZIP，解压后双击 <strong>启动新版.cmd</strong> 即可自动打开暗黑放映厅。</p>
+            <div class="qs-links">
+              <a href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest" target="_blank" rel="noopener">下载最新安装包 ZIP ↗</a>
+              <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/AI_SETUP.md" target="_blank" rel="noopener">阅读 AI_SETUP.md ↗</a>
+              <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/README.zh-CN.md" target="_blank" rel="noopener">中文完整文档 ↗</a>
+            </div>
+          </div>
+
+          <div class="qs-card">
+            <div class="qs-head">
+              <h3>方式二：1 键复制给 AI 办公助手自动安装</h3>
+              <button class="copy-btn" type="button" id="copy-agent-btn">复制给 Agent</button>
+            </div>
+            <p class="qs-desc">直接粘贴给 <strong>豆包办公 / WorkBuddy / 千问办公 / Claude Code / Codex</strong>，连环境检查、启动与新手教学一起办好：</p>
+            <div class="agent-pre-wrap">
+              <pre class="code-box agent-pre" id="agent-prompt">请帮我下载/安装并启动 Shine-audience-lab（https://github.com/shine9527-hash/Shine-audience-lab），在本机建立属于我的「观众实验室」（如果我当前文件夹已解压好，直接在这里启动即可）。
 1. 先读仓库里的 AI_SETUP.md，检查 Python 3.10+、ffmpeg 和 ffprobe；缺依赖先告诉我怎么装，不要上传我的视频，也不要读取或索要我的 API 密钥。
 2. 只在本机 127.0.0.1 的空闲端口 8800 启动 room.py，确认页面能打开并看到“哪条开头更留人？”，把可点击的本机网址发给我；不要替我选作品，也不要私自调用付费模型。
 3. 启动完成后，结合界面里的四个入口，用大白话教我怎么长期用好它：
    - 【脚本试映】开机拍摄前，如何用陌生观众视角做 0–2s + 2–5s 分段诊断与「Hook 5 秒防自嗨五问」、跑双稿 A/B 双向 PK，并用折叠的合规与商家约束护栏（如产品出镜、备案号、禁词）做拍前核对；
    - 【开头 PK】当我有多个待发视频开头（hook）拿不准时，如何先免费并排回看「前 2 秒 / 前 5 秒」，再按需跑 2s 官方选片（Gemini）或 0–5s 双窗 PK（豆包 / Gemini 均可用）挑出更留人的版本；
-   - 【我的观众】如何建立我自己的历史视频数据档案（先导入 5 条有好有差的近期旧片与真实 2 秒跳出率，选填 5 秒完播率），立刻查看「本号开头体检」、2→5 秒续看率、用「复制给豆包办公分析」或「让 AI 拆解这些开头」拿到下一条创作建议，并在每次发完满 24–25 小时后回来填真实数据，让每次发布都成为下一次判断的养料；
-   - 【单条试映】如何持续迭代我的作品、看前 2 秒官方预估与 4+1 双动机改片建议，并按需追加「2–5 秒续看诊断（5 秒完播体检）」，让开头留人与 5 秒完播越来越稳。</pre>
-  </div>
+   - 【单条试映】如何持续迭代我的作品、看前 2 秒官方预估与双动机改片建议，按需追加「2–5 秒续看诊断（5 秒完播体检）」，并一键复制 v1.5.0 零额外费用的「AI 改镜指令单」直接发给视频生成器局部改镜；
+   - 【我的观众】如何建立我自己的历史视频数据档案（先导入近期同类旧片与真实 2 秒跳出率，选填 5 秒完播率），运行 v1.5.0「因果回放自检与留人因子雷达」查验模型是否真的帮上忙，并在每次发完满 24–25 小时后回来填真实数据，让每次发布都成为下一次判断的养料。</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
 
-  <p class="note">
-    <strong>研究与能力边界</strong>：完整功能说明与探店赛道专项回放边界见 <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/CAPABILITY_MATRIX.md">能力边界</a> 与 <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/README.md">README</a>；欢迎创作者联系 <a href="mailto:ts2011nirvana@qq.com">ts2011nirvana@qq.com</a> 参与赛道共创。<br>
-    说明：完整版运行在你自己的电脑 <code>http://127.0.0.1:8800/</code>，本地档案不上传作者服务器（仅在你明确确认 AI 试映或 PK 时，将严格裁剪后的前 2 秒或前 5 秒片段发送给所选模型服务）。旧版静态练习页位于 <a href="./classic.html">classic.html</a>（离线单条粗估体验，与新版多标签放映厅不同）。
-  </p>
+  <!-- Honest Boundaries & Footer -->
+  <footer class="footer" id="honesty">
+    <div class="container">
+      <div class="section-tag">HONEST BOUNDARIES · OPEN-SOURCE VERIFIABILITY</div>
+      <h2 style="font-size:22px;font-weight:800;margin-bottom:18px;color:#fff;">公开边界与诚实声明</h2>
+
+      <div class="boundary-grid">
+        <div class="boundary-card">
+          <h4>1. 本地优先，无作者服务器中转</h4>
+          <p>本页为纯公开静态展示页，不收集 API Key 也不上传任何视频。完整版运行在你自己的电脑 <code>http://127.0.0.1:8800/</code>；仅在你明确点击确认发起 AI 试映或 PK 时，将严格裁剪后的前 2 秒或前 5 秒素材直连发送至你自己选择的模型服务商。</p>
+        </div>
+        <div class="boundary-card">
+          <h4>2. AI 模拟 ≠ 真人访谈，不承诺爆款</h4>
+          <p>试映反馈、改镜指令单与换序 PK 衡量的是多模态模型的模拟偏好与结构风险，不能替代真实市场发布。页内因果回放演示使用的是合成队列示例；真实账号效果须以自身同配置新片在发后严格 <code>[24.0h, 25.0h]</code> 闭区间的实测数据持续核验。</p>
+        </div>
+        <div class="boundary-card">
+          <h4>3. 指标透明可复现，欢迎同行挑刺</h4>
+          <p>仓库公开了离线自检脚本（<code>verify_offline.py</code>）、结构化指标快照与各模块适用边界。完整功能范围、多模型实验样本局限与赛道共创说明均公开于仓库文档，不做夸大宣传。</p>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div>
+          <strong>Shine · Audience Lab v1.5.0</strong> · MIT Open Source · 创作者共创与合作联系：
+          <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/shine9527-hash/Shine-audience-lab" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/CAPABILITY_MATRIX.md" target="_blank" rel="noopener">CAPABILITY_MATRIX.md</a>
+          <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/README.md" target="_blank" rel="noopener">README.md</a>
+          <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/README.zh-CN.md" target="_blank" rel="noopener">README.zh-CN.md</a>
+          <a href="./classic.html">classic.html</a>
+        </div>
+      </div>
+    </div>
+  </footer>
 </div>
+
+<!-- Lightbox Modal -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="界面截图大图预览">
+  <div class="lightbox-inner">
+    <div class="lightbox-bar">
+      <span id="lightbox-cap">截图预览</span>
+      <button class="lightbox-close" type="button" id="lightbox-close">关闭 (ESC)</button>
+    </div>
+    <img id="lightbox-img" src="" alt="放大预览截图">
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Toast & Safe Clipboard ---------- */
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toastEl.classList.remove('show');
+    }, 2400);
+  }
+
+  function copyText(text, btn, okLabel) {
+    function markDone() {
+      showToast(okLabel || '已复制到剪贴板');
+      if (btn) {
+        var orig = btn.getAttribute('data-orig') || btn.textContent;
+        btn.setAttribute('data-orig', orig);
+        btn.classList.add('copied');
+        btn.textContent = '✓ 已复制';
+        setTimeout(function () {
+          btn.classList.remove('copied');
+          btn.textContent = orig;
+        }, 1800);
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(markDone).catch(function () {
+        fallbackCopy(text, markDone);
+      });
+    } else {
+      fallbackCopy(text, markDone);
+    }
+  }
+
+  function fallbackCopy(text, cb) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    if (cb) cb();
+  }
+
+  /* ---------- Image Fallback & Lightbox ---------- */
+  var screenImgs = document.querySelectorAll('.screen-media img');
+  screenImgs.forEach(function (img) {
+    img.addEventListener('error', function () {
+      if (img.parentElement) img.parentElement.classList.add('is-fallback');
+    });
+    img.addEventListener('click', function () {
+      openLightbox(img.getAttribute('src'), img.getAttribute('alt'));
+    });
+  });
+
+  var lb = document.getElementById('lightbox');
+  var lbImg = document.getElementById('lightbox-img');
+  var lbCap = document.getElementById('lightbox-cap');
+  function openLightbox(src, cap) {
+    lbImg.src = src;
+    lbCap.textContent = cap || '界面截图预览';
+    lb.classList.add('open');
+  }
+  function closeLightbox() {
+    lb.classList.remove('open');
+    lbImg.src = '';
+  }
+  document.querySelectorAll('.zoom-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      openLightbox(btn.getAttribute('data-zoom'), btn.getAttribute('data-caption'));
+    });
+  });
+  document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+  lb.addEventListener('click', function (e) {
+    if (e.target === lb) closeLightbox();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && lb.classList.contains('open')) closeLightbox();
+  });
+
+  /* ---------- 4-Module Interactive Deck Tabs ---------- */
+  var tabs = document.querySelectorAll('.deck-tab');
+  var panels = document.querySelectorAll('.tab-panel');
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var target = tab.getAttribute('data-tab');
+      tabs.forEach(function (t) {
+        t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+      });
+      panels.forEach(function (p) {
+        p.classList.toggle('active', p.id === 'panel-' + target);
+      });
+    });
+  });
+
+  /* ---------- Tab 1: Swapped PK Simulator ---------- */
+  var pkData = {
+    agree: {
+      r1: '偏好 B（优势 +0.72 · 0–2s 无推销感，3.1s 动作兑现冲突）',
+      r2: '偏好 B（+0.64 · 换序稳胜）',
+      cls: 'pk-verdict ok',
+      verdict: '<strong>裁决：推荐版本 B</strong> · 正反两轮同向且平均优势达标；仍建议发后 24–25h 回填真实数据对账。'
+    },
+    conflict: {
+      r1: '偏好 A（优势 +0.18 · 先看 A 时略倾向 A）',
+      r2: '偏好 B（优势 +0.21 · 换序后改选先出场的 B，暴露顺序偏差）',
+      cls: 'pk-verdict abstain',
+      verdict: '<strong>裁决：弃权 · 留给你决定</strong> · 两轮换序指向相反，说明两条开头差距小于模型顺序波动，系统拒绝硬编胜者。'
+    }
+  };
+  document.querySelectorAll('[data-pk-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var mode = btn.getAttribute('data-pk-mode');
+      var item = pkData[mode];
+      document.querySelectorAll('[data-pk-mode]').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      document.getElementById('pk-r1').textContent = item.r1;
+      document.getElementById('pk-r2').textContent = item.r2;
+      var vEl = document.getElementById('pk-verdict');
+      vEl.className = item.cls;
+      vEl.innerHTML = item.verdict;
+    });
+  });
+
+  /* ---------- Tab 2: Interactive AI Shot-Revision Brief ---------- */
+  var briefScenes = {
+    emotion: {
+      keep: [
+        '保留 0.0–1.2s 女孩把雨伞往男生那边倾斜、自己肩头淋湿的清晰大廓形画面',
+        '保留冷暖撞色雨夜光影与自然微动作节奏（陌生人 1 秒即可看懂关系张力）'
+      ],
+      change: [
+        '删除第 3.0s 提前剧透情绪的大段金句字幕，改为第 1.2s 切男生转头发现她湿肩的近景反应',
+        '在 2.4–4.2s 用「男生默默把伞推回来的手部特写」兑现观众在等的情绪回应'
+      ],
+      guard: [
+        '本片为视觉档试映（未听原声）：严禁凭空编造人物台词或修改原有自然雨声/BGM 节奏',
+        '不得重绘角色服装与雨夜场景底色，避免丢失前 2 秒已经成立的识别度'
+      ],
+      verify: [
+        '局部生成新版后，与原版组成 A/B 对送入「开头 PK · 0–5s 双窗正反换序」复核',
+        '确认第 3 秒掉崖风险解除、且正反两轮均支持新版后再导出母片'
+      ],
+      prompt: [
+        '[Shine AI 局部改镜指令单 · shine-shot-revision-brief-v1 | 窗口: 0–2s + 2–5s]',
+        '请基于当前原视频做局部改镜（不要推倒重做整条）：',
+        '',
+        '① MUST KEEP（保住别改丢）:',
+        '- 保留 0.0–1.2s 女孩把雨伞往男生那边倾斜、肩头淋湿的清晰主体构图与雨夜光影。',
+        '- 保留前 1 秒已建立的人物关系张力。',
+        '',
+        '② ONLY CHANGE（只改这一处）:',
+        '- 删掉第 3.0s 提前说破情绪的大段金句字幕。',
+        '- 在 1.2s 切入男生转头看向她湿肩的近景微反应，并于 2.4–4.2s 补足「男生把伞默默推回」的手部动作兑现。',
+        '',
+        '③ DO NOT BREAK（防返工红线）:',
+        '- 注意：本次试映未听原声，严禁编造人物新台词或擅自改动音轨；保持角色服装、画风与景别连贯一致。',
+        '',
+        '④ VERIFY（放回 PK 验收）:',
+        '- 导出 5 秒样片后与原版放入 Shine 0–5s 双窗正反换序 PK，验证 2–5s 续看兑现提升后再封板。'
+      ].join('\n')
+    },
+    store: {
+      keep: [
+        '保留 0.0–0.8s 热油浇在炭火烤肉上的高饱和近景特写（视觉焦点抓眼，非静态空镜）',
+        '保留真实门店环境与自然烟火气（避免棚拍宣传片质感）'
+      ],
+      change: [
+        '去掉第 0.5s“家人们今天挖到宝了”的模板化口播与满屏促销价签弹窗',
+        '改为 1.0–2.0s 直接切出「一口咬开流汁 + 老板手写今日限售牌」的无解说具象信息'
+      ],
+      guard: [
+        '不得加入夸大价格承诺或绝对化违禁词，保持画面主体在手机竖屏安全区内完整可读',
+        '严禁把前 2 秒拉慢成 3 秒门头远景空镜（容易触发路人立刻划走）'
+      ],
+      verify: [
+        '将「去广告感新版」与「原版」放入 0–5s 双窗 PK，核对 0–2s 广告警报是否下降',
+        '发后 24–25 小时回填真实 2s 跳出率与 5s 完播率，写入本号因果账本校准'
+      ],
+      prompt: [
+        '[Shine AI 局部改镜指令单 · shine-shot-revision-brief-v1 | 窗口: 0–2s + 2–5s]',
+        '请对当前探店开头做去广告感局部改镜（不要推倒重做整条）：',
+        '',
+        '① MUST KEEP（保住别改丢）:',
+        '- 保留 0.0–0.8s 热油浇在炭火烤肉上的高饱和近景特写与真实门店烟火气。',
+        '',
+        '② ONLY CHANGE（只改这一处）:',
+        '- 移除第 0.5s 模板化推销口播与满屏促销弹窗。',
+        '- 在 1.0–2.0s 直接衔接「咬开流汁特写 + 手写限售牌」具象视觉信息，降低路人广告警报。',
+        '',
+        '③ DO NOT BREAK（防返工红线）:',
+        '- 严禁切回静态门头远景；避免夸大/绝对化违规词；核心画面保持在竖屏安全区内。',
+        '',
+        '④ VERIFY（放回 PK 验收）:',
+        '- 与原版一起跑 Shine 0–5s 双窗正反换序 PK，确认 0–2s 停看与 2–5s 兑现同步改善。'
+      ].join('\n')
+    }
+  };
+
+  var currentBriefKey = 'emotion';
+  function renderBrief(key) {
+    currentBriefKey = key;
+    var s = briefScenes[key];
+    function fillList(id, arr) {
+      var ul = document.getElementById(id);
+      ul.innerHTML = '';
+      arr.forEach(function (txt) {
+        var li = document.createElement('li');
+        li.textContent = txt;
+        ul.appendChild(li);
+      });
+    }
+    fillList('brief-keep', s.keep);
+    fillList('brief-change', s.change);
+    fillList('brief-guard', s.guard);
+    fillList('brief-verify', s.verify);
+  }
+  renderBrief('emotion');
+
+  document.querySelectorAll('[data-brief-scene]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-brief-scene');
+      document.querySelectorAll('[data-brief-scene]').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      renderBrief(key);
+    });
+  });
+
+  document.getElementById('copy-brief-btn').addEventListener('click', function () {
+    copyText(briefScenes[currentBriefKey].prompt, this, '已复制 AI 改镜指令单 Prompt，可直接粘贴给视频生成器');
+  });
+
+  /* ---------- Tab 4: Interactive Causal Backtest Preview ---------- */
+  var btCohorts = {
+    vision80: {
+      driftHtml: '<strong>Fixed-Share 最近 5 条漂移预警已触发（−12.4 pp）</strong>：最近 5 条合成样本的真实 2s 跳出率显著低于历史均值；系统提醒先检查近期选题/流量池结构变化，避免把短期波动误当成模型失效。',
+      rows: [
+        { name: 'account_mean', desc: '账户历史滚动均值基线（仅看第 1…t−1 条）', mae: '6.84', pair: '51.2%', calls: '0', best: false },
+        { name: 'fixed_share', desc: '固定基准占比 / 最近 5 条锚点基线', mae: '7.41', pair: '53.8%', calls: '0', best: false },
+        { name: 'joint_ridge', desc: '标准化岭回归（全 18D 视觉子集 · λ=15）', mae: '4.12', pair: '76.4%', calls: '0', best: false },
+        { name: 'joint_ridge_on_mean', desc: '历史均值残差 + 标准化岭回归（严格因果）', mae: '3.68', pair: '79.1%', calls: '0', best: true }
+      ],
+      boosters: [
+        { name: 'q_visual_pop_focus · 首帧视觉焦点抓眼', val: '-4.28 pp/SD', pct: 88 },
+        { name: 'q_clear_topic_1s · 1 秒内看懂主体与冲突', val: '-3.15 pp/SD', pct: 66 },
+        { name: 'q_motion_progression · 0–2s 有效动作推进', val: '-1.94 pp/SD', pct: 44 }
+      ],
+      risks: [
+        { name: 'q_static_slow_drag · 静态拖沓与空镜停滞', val: '+4.52 pp/SD', pct: 92 },
+        { name: 'q_dark_clutter_hard_read · 画面暗杂难辨焦点', val: '+3.41 pp/SD', pct: 71 },
+        { name: 'q_text_wall_overload · 开屏大字堆叠遮挡动作', val: '+2.08 pp/SD', pct: 48 }
+      ],
+      guard: '视觉档防幻觉保护已开启（audio_dims_evaluated = false）：该队列为纯视觉 6 帧拼图，已自动过滤所有纯听觉维度与口播语气项，防止无中生有。'
+    },
+    audio48: {
+      driftHtml: '<strong>漂移状态平稳（最近 5 条偏差 +1.3 pp，未触发预警）</strong>：最近 5 条样本 2s 跳出率处于历史波动带内，可继续按同配置稳定积累 24–25h 有效闭环。',
+      rows: [
+        { name: 'account_mean', desc: '账户历史滚动均值基线（仅看第 1…t−1 条）', mae: '5.92', pair: '50.0%', calls: '0', best: false },
+        { name: 'fixed_share', desc: '固定基准占比 / 最近 5 条锚点基线', mae: '6.15', pair: '52.4%', calls: '0', best: false },
+        { name: 'joint_ridge', desc: '标准化岭回归（全 18D 视听联合 · λ=15）', mae: '4.05', pair: '74.2%', calls: '0', best: false },
+        { name: 'joint_ridge_on_mean', desc: '历史均值残差 + 标准化岭回归（严格因果）', mae: '3.74', pair: '77.8%', calls: '0', best: true }
+      ],
+      boosters: [
+        { name: 'q_audio_hook_clarity · 0–1s 原声/首句抓耳', val: '-3.86 pp/SD', pct: 84 },
+        { name: 'q_visual_pop_focus · 首帧视觉焦点抓眼', val: '-3.22 pp/SD', pct: 70 },
+        { name: 'q_clear_topic_1s · 1 秒内看懂主体与冲突', val: '-2.35 pp/SD', pct: 52 }
+      ],
+      risks: [
+        { name: 'q_ad_preach_tone · 推销/说教感口播警报', val: '+4.18 pp/SD', pct: 88 },
+        { name: 'q_static_slow_drag · 静态拖沓与空镜停滞', val: '+3.09 pp/SD', pct: 65 },
+        { name: 'q_audio_dead_air · 开头静音空拍或杂音干扰', val: '+2.46 pp/SD', pct: 54 }
+      ],
+      guard: '原生有声档已激活（audio_dims_evaluated = true）：队列全部包含原生音轨，系统联合评估视听 18 维特征（仅作为演示数据参考）。'
+    }
+  };
+
+  function renderBacktest(key) {
+    var c = btCohorts[key];
+    document.getElementById('bt-drift-text').innerHTML = c.driftHtml;
+    var tbody = document.getElementById('bt-tbody');
+    tbody.innerHTML = '';
+    c.rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      if (r.best) tr.className = 'row-best';
+      tr.innerHTML =
+        '<td><code>' + r.name + '</code></td>' +
+        '<td>' + r.desc + '</td>' +
+        '<td class="num"><strong>' + r.mae + '</strong></td>' +
+        '<td class="num">' + r.pair + '</td>' +
+        '<td class="num">' + r.calls + '</td>';
+      tbody.appendChild(tr);
+    });
+
+    function fillBars(id, items) {
+      var box = document.getElementById(id);
+      box.innerHTML = '';
+      items.forEach(function (it) {
+        var wrap = document.createElement('div');
+        wrap.className = 'bar-item';
+        wrap.innerHTML =
+          '<div class="bar-meta"><span class="bar-name">' + it.name + '</span><span class="bar-val">' + it.val + '</span></div>' +
+          '<div class="bar-track"><div class="bar-fill" style="width:' + it.pct + '%"></div></div>';
+        box.appendChild(wrap);
+      });
+    }
+    fillBars('radar-boosters', c.boosters);
+    fillBars('radar-risks', c.risks);
+    document.getElementById('bt-audio-guard').textContent = c.guard;
+  }
+  renderBacktest('vision80');
+
+  document.querySelectorAll('[data-bt-cohort]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-bt-cohort');
+      document.querySelectorAll('[data-bt-cohort]').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      renderBacktest(key);
+    });
+  });
+
+  /* ---------- Full-Loop Architecture Strip ---------- */
+  var archSteps = [
+    {
+      title: 'STEP 01 · 拍摄/生成前：把无效分镜拦在算力账单之外',
+      body: '输入一稿或 A/B 两稿口播与首镜构想，先在本地零费用完成节奏与红黄蓝合规护栏扫描，再按需调用模型做目标受众 vs 路人双视角诊断。严守 ADVISORY 定位，不编造爆款率，不污染发后成片账本。',
+      chips: ['输入：口播稿 + 目标画像', '输出：双视角分歧 + Hook 5 问', '边界：不写入 24h 实绩账本']
+    },
+    {
+      title: 'STEP 02 · 单条试映后：0 额外费用直出结构化 AI 改镜单',
+      body: '将 0–2s 预估与 2–5s 续看诊断结论直接汇编为 4 段式局部改镜指令（MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY），并内建视觉档防音频幻觉护栏，直接喂给下游视频生成器做精准局部迭代。',
+      chips: ['额外调用：0 次云端 API', '契约：shine-shot-revision-brief-v1', '适配：LibTV / 可灵 / 即梦 / Veo / Sora']
+    },
+    {
+      title: 'STEP 03 · 改镜出片后：0–5s 双窗正反换序 PK 验收',
+      body: '把原版与局部改镜版并排回看，再执行 A→B 与 B→A 正反换序双轮裁判；同时核查 0–2s 广告/卖课警报与 2–5s 同指标兑现。两轮反向或差距不足自动弃权，把最终拍板权交还创作者。',
+      chips: ['模态：豆包 10 格拼图 / Gemini 原生有声', '风控：等价输入 0 请求拦截', '裁决：冲突即弃权']
+    },
+    {
+      title: 'STEP 04 · 发布 24–25h 后：严格因果回放与留人因子反哺',
+      body: '仅采信发后严格落在 [24.0h, 25.0h] 闭区间的真实跳出率与 5s 完播率。本地一键运行 Walk-Forward 因果回放，与历史均值/固定基线正面赛马，输出漂移预警与 Top-3 留人/风险因子，反哺下一条选题。',
+      chips: ['隔离：0 未来泄露 Walk-Forward', '窗口：严格 24.0–25.0h', '归因：标准化 Ridge 留人因子雷达']
+    }
+  ];
+
+  document.querySelectorAll('.arch-node').forEach(function (node) {
+    node.addEventListener('click', function () {
+      var idx = parseInt(node.getAttribute('data-arch'), 10);
+      var item = archSteps[idx];
+      document.querySelectorAll('.arch-node').forEach(function (n) {
+        n.classList.toggle('active', n === node);
+      });
+      document.getElementById('arch-title').textContent = item.title;
+      document.getElementById('arch-body').textContent = item.body;
+      var chipWrap = document.getElementById('arch-chips');
+      chipWrap.innerHTML = '';
+      item.chips.forEach(function (c) {
+        var span = document.createElement('span');
+        span.className = 'arch-chip';
+        span.textContent = c;
+        chipWrap.appendChild(span);
+      });
+    });
+  });
+
+  /* ---------- Copy Buttons for Quick Start ---------- */
+  document.getElementById('copy-cli-btn').addEventListener('click', function () {
+    copyText(document.getElementById('cli-code').textContent, this, '已复制 3 行启动命令');
+  });
+  document.getElementById('copy-agent-btn').addEventListener('click', function () {
+    copyText(document.getElementById('agent-prompt').textContent, this, '已复制 Agent 安装引导词');
+  });
+})();
+</script>
 </body>
 </html>
