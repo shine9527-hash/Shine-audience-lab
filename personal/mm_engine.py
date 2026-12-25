@@ -2256,6 +2256,23 @@ def predict_complete_stdlib(
             ht_base_kind = "dynamic_fixed_share" if fs["active"] else "account_mean"
             drift_msg = f"当前近期基线稳定（全号均值 {hist_mean:.1f}%，滑动基线 {loc_base:.1f}%）。"
         ht_delta = round(float(ht_pred) - float(ht_base), 2)
+        # Strictly causal walk-forward 80% conformal uncertainty interval (0 extra API cost, zero future leakage!)
+        ht_wf_errs: list[float] = []
+        if n >= 8:
+            for j in range(5, n):
+                yj = y_h[:j]
+                Xj = X_h[:j]
+                if drift_guarded:
+                    bj = sum(yj) / j
+                else:
+                    bj = float(fixed_share_level_base_stdlib(yj)["base_pred"])
+                pj = causal_joint_ridge_stdlib(Xj, yj, X_h[j], bj, lam=15.0)
+                ht_wf_errs.append(abs(pj - y_h[j]))
+        ht_ci80 = conformal_interval_stdlib(ht_wf_errs, ht_pred, alpha=0.20)
+        if ht_ci80.get("ready"):
+            n_res = len(ht_wf_errs)
+            ht_ci80["confidence_tier"] = "high" if n_res >= 20 else ("medium" if n_res >= 10 else "low")
+            ht_ci80["n_residuals"] = n_res
         return {
             "ready": True,
             "mode": "history_trained_joint_ridge",
@@ -2308,7 +2325,8 @@ def predict_complete_stdlib(
                 "drift_note_zh": drift_msg,
                 "n_references": n,
             },
-            "conformal_80": ci80,
+            "history_trained_interval_80": ht_ci80,
+            "conformal_80": ht_ci80,
             "top_neighbors": top_nb,
             "regime_drift_warning": ood_warn,
             "shadow_challenger": shadow,

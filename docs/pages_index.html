@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shine · Audience Lab v1.5.2 — AI 短视频发前观众理解与局部改镜实验室</title>
-<meta name="description" content="Shine-audience-lab v1.5.2：零第三方依赖的开源本地观众实验室。提供 0–5s 正反换序 PK、零额外费用 AI 改镜指令单、拍摄前脚本双视角试映与 24–25h 真实数据客观复盘自检。">
+<title>Shine · Audience Lab v1.6.0 — 10 秒免安装脚本试测与 AI 短视频观众理解实验室</title>
+<meta name="description" content="Shine-audience-lab v1.6.0：打开网页 10 秒免安装试测脚本是否自嗨；本机零第三方依赖提供脚本双视角试映、0–5s 正反换序开头 PK、零额外费用 AI 改镜指令单与 24–25h 旧片复盘留人雷达。">
 <style>
   :root {
     --bg-0: #090a0e;
@@ -301,6 +301,377 @@
     color: var(--text-0);
     border-color: var(--border-strong);
     background: rgba(255, 255, 255, 0.04);
+  }
+  .hero-legacy-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    color: var(--text-2);
+    text-decoration: none;
+    padding: 6px 4px;
+    transition: color 0.15s ease;
+  }
+  .hero-legacy-link:hover {
+    color: var(--gold-bright);
+    text-decoration: underline;
+  }
+
+  /* v1.6 Live Interactive Sandbox */
+  .sandbox-section {
+    padding: 20px 0 64px;
+  }
+  .sandbox-shell {
+    background: linear-gradient(180deg, rgba(24, 28, 40, 0.92) 0%, rgba(15, 17, 24, 0.98) 100%);
+    border: 1px solid rgba(240, 196, 117, 0.34);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xl), 0 0 0 1px rgba(240, 196, 117, 0.06) inset;
+    overflow: hidden;
+  }
+  .sandbox-topbar {
+    padding: 22px 26px 18px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(90deg, rgba(240, 196, 117, 0.08) 0%, rgba(9, 10, 14, 0.45) 55%, rgba(94, 196, 255, 0.06) 100%);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .sandbox-topbar h2 {
+    font-size: clamp(21px, 2.6vw, 29px);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #fff;
+    margin-top: 6px;
+    line-height: 1.24;
+  }
+  .sandbox-sub {
+    margin-top: 6px;
+    font-size: 13.8px;
+    color: var(--text-1);
+    max-width: 720px;
+  }
+  .sandbox-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--emerald-dim);
+    color: var(--emerald);
+    border: 1px solid rgba(82, 209, 138, 0.35);
+    flex-shrink: 0;
+  }
+  .sandbox-live-pill i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+    display: inline-block;
+  }
+  .sandbox-presets {
+    padding: 13px 26px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(9, 10, 14, 0.56);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .preset-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-2);
+    margin-right: 4px;
+  }
+  .preset-btn {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-strong);
+    color: var(--text-1);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+  }
+  .preset-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: #fff;
+    transform: translateY(-1px);
+  }
+  .preset-btn.active {
+    background: rgba(240, 196, 117, 0.17);
+    border-color: rgba(240, 196, 117, 0.58);
+    color: var(--gold-bright);
+  }
+  .sandbox-body {
+    padding: 24px 26px 26px;
+    display: grid;
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.16fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .sb-input-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sb-field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .sb-field-head label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-0);
+  }
+  .sb-char-meta {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+  .sb-textarea, .sb-input {
+    width: 100%;
+    background: #08090e;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    color: var(--text-0);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.65;
+    padding: 12px 14px;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .sb-textarea {
+    resize: vertical;
+    min-height: 126px;
+  }
+  .sb-textarea:focus, .sb-input:focus {
+    outline: none;
+    border-color: rgba(240, 196, 117, 0.62);
+    box-shadow: 0 0 0 3px rgba(240, 196, 117, 0.12);
+  }
+  .sb-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .sb-run-btn {
+    flex: 1;
+    min-width: 200px;
+    padding: 12px 18px;
+    font-size: 14px;
+  }
+  .sb-clear-btn {
+    padding: 11px 14px;
+    font-size: 13px;
+  }
+  .sb-privacy-note {
+    font-size: 12px;
+    color: var(--text-2);
+    line-height: 1.55;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border);
+  }
+  .sb-output-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sb-slices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .sb-slice-card {
+    background: rgba(8, 9, 14, 0.86);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .sb-slice-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+  .sb-slice-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-0);
+  }
+  .sb-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .sb-dot.ok { background: var(--emerald); box-shadow: 0 0 8px rgba(82, 209, 138, 0.55); }
+  .sb-dot.warn { background: var(--amber); box-shadow: 0 0 8px rgba(245, 176, 65, 0.55); }
+  .sb-dot.bad { background: var(--coral); box-shadow: 0 0 8px rgba(255, 122, 92, 0.6); }
+  .sb-slice-stat {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-2);
+  }
+  .sb-slice-text {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--gold-bright);
+    line-height: 1.55;
+    min-height: 42px;
+    word-break: break-word;
+  }
+  .sb-slice-text.is-empty {
+    color: var(--text-3);
+    font-weight: 400;
+    font-style: italic;
+  }
+  .sb-lights {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .sb-light {
+    background: rgba(8, 9, 14, 0.78);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--border-strong);
+    border-radius: 11px;
+    padding: 11px 13px;
+  }
+  .sb-light.st-ok { border-left-color: var(--emerald); background: linear-gradient(135deg, rgba(82, 209, 138, 0.06), rgba(8, 9, 14, 0.85) 60%); }
+  .sb-light.st-warn { border-left-color: var(--amber); background: linear-gradient(135deg, rgba(245, 176, 65, 0.08), rgba(8, 9, 14, 0.85) 60%); }
+  .sb-light.st-bad { border-left-color: var(--coral); background: linear-gradient(135deg, rgba(255, 122, 92, 0.09), rgba(8, 9, 14, 0.85) 60%); }
+  .sb-light-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .sb-light-name {
+    font-size: 12.8px;
+    font-weight: 700;
+    color: var(--text-0);
+  }
+  .sb-pill {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .st-ok .sb-pill { background: var(--emerald-dim); color: var(--emerald); }
+  .st-warn .sb-pill { background: var(--amber-dim); color: var(--gold-bright); }
+  .st-bad .sb-pill { background: var(--coral-dim); color: var(--coral); }
+  .sb-light-msg {
+    font-size: 12.3px;
+    color: var(--text-1);
+    line-height: 1.5;
+  }
+  .sb-verdict {
+    padding: 13px 15px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    line-height: 1.58;
+    border: 1px solid var(--border);
+  }
+  .sb-verdict.v-bad {
+    background: rgba(255, 122, 92, 0.11);
+    border-color: rgba(255, 122, 92, 0.36);
+    color: #ffdcd3;
+  }
+  .sb-verdict.v-warn {
+    background: rgba(245, 176, 65, 0.11);
+    border-color: rgba(245, 176, 65, 0.36);
+    color: #fde8bc;
+  }
+  .sb-verdict.v-ok {
+    background: rgba(82, 209, 138, 0.11);
+    border-color: rgba(82, 209, 138, 0.34);
+    color: #d7fbe5;
+  }
+  .sb-verdict strong { color: #fff; }
+  .sb-footer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 2px;
+  }
+  .sb-copy-btn {
+    padding: 10px 16px;
+    font-size: 13px;
+  }
+  .sb-next-link {
+    font-size: 12.5px;
+    color: var(--cyan);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .sb-next-link:hover { text-decoration: underline; }
+
+  /* Collapsible Lab Proof inside Module 04 */
+  .lab-proof-details {
+    margin-top: 14px;
+    background: rgba(9, 10, 14, 0.68);
+    border: 1px solid var(--border-strong);
+    border-radius: 11px;
+    overflow: hidden;
+  }
+  .lab-proof-details summary {
+    cursor: pointer;
+    padding: 11px 14px;
+    font-size: 12.8px;
+    font-weight: 700;
+    color: var(--cyan);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    user-select: none;
+  }
+  .lab-proof-details summary::-webkit-details-marker { display: none; }
+  .lab-proof-details summary::after {
+    content: "展开 ▾";
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-2);
+  }
+  .lab-proof-details[open] summary::after { content: "收起 ▴"; }
+  .lab-proof-details[open] summary { border-bottom: 1px solid var(--border); }
+  .lab-proof-body {
+    padding: 12px 14px;
+    font-size: 12.5px;
+    color: var(--text-2);
+    line-height: 1.65;
+  }
+  .lab-proof-body code {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--gold-bright);
+    background: rgba(240, 196, 117, 0.1);
+    padding: 1px 5px;
+    border-radius: 4px;
   }
 
   /* Section Headings */
@@ -1530,7 +1901,7 @@
   @media (max-width: 980px) {
     .deck-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .deck-tab { border-bottom: 1px solid var(--border); }
-    .panel-grid, .qs-grid, .clip-card, .arch-detail { grid-template-columns: 1fr; }
+    .sandbox-body, .panel-grid, .qs-grid, .clip-card, .arch-detail { grid-template-columns: 1fr; }
     .arch-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .arch-meta { justify-content: flex-start; }
     .boundary-grid, .platform-grid { grid-template-columns: 1fr; }
@@ -1539,7 +1910,9 @@
   @media (max-width: 680px) {
     .container, .topnav-inner { padding: 0 16px; }
     .nav-links { display: none; }
-    .hero { padding: 48px 0 40px; }
+    .hero { padding: 48px 0 36px; }
+    .sandbox-topbar, .sandbox-presets, .sandbox-body { padding-left: 16px; padding-right: 16px; }
+    .sb-slices, .sb-lights { grid-template-columns: 1fr; }
     .deck-tabs { grid-template-columns: 1fr; }
     .deck-tab { border-right: 0; }
     .deck-body { padding: 18px 16px; }
@@ -1564,10 +1937,11 @@
           </svg>
         </span>
         <span>Shine · Audience Lab</span>
-        <span class="ver-badge">v1.5.2</span>
+        <span class="ver-badge">v1.6.0</span>
       </a>
 
       <nav class="nav-links" aria-label="主导航">
+        <a href="#live-sandbox">10 秒试测</a>
         <a href="#modules">4 大模块</a>
         <a href="#architecture">4 步闭环</a>
         <a href="#clip-demo">实片试映</a>
@@ -1588,13 +1962,13 @@
       <div class="container">
         <div class="hero-kicker">
           <span class="pulse-dot" aria-hidden="true"></span>
-          <span><strong>v1.5.2 开源发布</strong> · 本地暗黑放映厅静态交互预览（零安装 · 零上传）</span>
+          <span><strong>v1.6.0 开源发布</strong> · 打开网页 10 秒免安装试测脚本 + 本地暗黑放映厅预览（零上传）</span>
         </div>
 
         <h1>让 AI 视频从「抽流量彩票」，<br>走向<span class="hl-gold">可预测、可局部改镜</span>的观众理解闭环</h1>
-        <p class="hero-en">Pre-publish 0–5s Audience Screening, Zero-Cost AI Shot-Revision Briefs &amp; Strictly Causal Real-World Calibration</p>
+        <p class="hero-en">10-Second Zero-Install Hook Check, Pre-Publish 0–5s Audience Screening &amp; Strictly Causal Real-World Calibration</p>
         <p class="hero-sub">
-          专为短视频创作者与 AI 视频生成工作流打造的开源观众实验室：拍前做目标受众 vs 路人双视角脚本排雷，出片后跑 0–2s / 0–5s 正反换序 PK，零额外 API 费用直出可粘贴给生成器的「局部改镜指令单」，再用发后严格 24–25 小时真实数据按发布时间客观复盘，不马后炮。
+          专为短视频创作者与 AI 视频生成工作流打造的开源观众实验室：打开页面即可 10 秒免费测你的开头自不自嗨；本机完整版提供拍前脚本双视角试映、0–5s 正反换序开头 PK、零额外 API 费用 AI 改镜指令单，以及发后 24–25h 真实旧片复盘与留人雷达。
         </p>
 
         <div class="proof-pills" aria-label="核心工程特征">
@@ -1604,12 +1978,130 @@
         </div>
 
         <div class="cta-row">
-          <a class="btn btn-primary" href="#modules">
-            <span>体验 4 大交互模块</span>
+          <a class="btn btn-primary" href="#live-sandbox">
+            <span>10 秒免安装试测脚本</span>
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:2px;flex-shrink:0;"><path d="M8 3v10M4 9l4 4 4-4"></path></svg>
           </a>
           <a class="btn btn-secondary" href="https://github.com/shine9527-hash/Shine-audience-lab" target="_blank" rel="noopener">GitHub 源码与 60 秒部署 ↗</a>
-          <a class="btn btn-ghost" href="./classic.html">经典演示页（《雨中来客》） ↗</a>
+          <a class="hero-legacy-link" href="./classic.html">经典静态演示（《雨中来客》）↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- v1.6 KILLER FEATURE: 10-Second Zero-Install Live Sandbox -->
+    <section class="sandbox-section" id="live-sandbox">
+      <div class="container">
+        <div class="sandbox-shell">
+          <div class="sandbox-topbar">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="tab-new" style="font-size:11px;padding:2px 8px;">v1.6 NEW</span>
+                <span class="section-tag" style="margin-bottom:0;">ZERO-INSTALL LIVE SANDBOX · RUNS IN BROWSER</span>
+              </div>
+              <h2>10 秒免安装 · 测你的开头自不自嗨</h2>
+              <p class="sandbox-sub">不用装软件、不用填 API Key、不上传一个字。粘贴你的前 5 秒口播，或点下方 3 个典型预设，立即按真实语速切出 0–2s / 2–5s 并跑完 4 格防自嗨体检灯。</p>
+            </div>
+            <div class="sandbox-live-pill">
+              <i></i>
+              <span>0 费用 · 纯浏览器本地演算 &lt;5ms</span>
+            </div>
+          </div>
+
+          <div class="sandbox-presets" role="group" aria-label="一键体验 3 个真实预设">
+            <span class="preset-label">一键试测预设：</span>
+            <button class="preset-btn active" type="button" data-preset="0">① 踩雷反例 · 慢热卖课腔</button>
+            <button class="preset-btn" type="button" data-preset="1">② 痛点反常识 · 干货口播</button>
+            <button class="preset-btn" type="button" data-preset="2">③ 情感微剧场 · 极简动作</button>
+          </div>
+
+          <div class="sandbox-body">
+            <div class="sb-input-col">
+              <div>
+                <div class="sb-field-head">
+                  <label for="sb-script">你的开头脚本（前 5 秒口播 / 画面动作，最多 300 字）</label>
+                  <span class="sb-char-meta" id="sb-char-meta">0 / 300 字 · 约 0.0s</span>
+                </div>
+                <textarea class="sb-textarea" id="sb-script" maxlength="300" placeholder="粘贴你打算拍的短视频开头前 2–3 句话，例如：其实你的视频卡在 500 播放，真不是被限流了……"></textarea>
+              </div>
+
+              <div>
+                <div class="sb-field-head">
+                  <label for="sb-visual">第一镜画面（选填，用来测静音刷到能不能看懂）</label>
+                  <span class="sb-char-meta">选填 · 1 句话</span>
+                </div>
+                <input class="sb-input" id="sb-visual" type="text" maxlength="120" placeholder="例：固定机位对镜头念稿 / 暗调放映厅 60 位观众第 2 秒起身离席">
+              </div>
+
+              <div class="sb-actions">
+                <button class="btn btn-primary sb-run-btn" type="button" id="sb-run-btn">10 秒测自嗨（0 费用纯本地）</button>
+                <button class="btn btn-ghost sb-clear-btn" type="button" id="sb-clear-btn">清空重写</button>
+              </div>
+
+              <div class="sb-privacy-note">
+                按本机 <code>script_lab.py</code> 同源语速模型（约 5.5 字/秒）与规则引擎直接在浏览器本地运算，零网络请求；仅作开拍前防自嗨初筛，不预测爆款概率，合规提醒以平台最新官方细则为准。
+              </div>
+            </div>
+
+            <div class="sb-output-col" aria-live="polite">
+              <div class="sb-slices">
+                <div class="sb-slice-card">
+                  <div class="sb-slice-head">
+                    <span class="sb-slice-label"><span class="sb-dot bad" id="sb-dot-02"></span>0–2.0s 停看区（约前 11 字）</span>
+                    <span class="sb-slice-stat" id="sb-stat-02">0 字 · 0.0s</span>
+                  </div>
+                  <div class="sb-slice-text" id="sb-text-02"></div>
+                </div>
+                <div class="sb-slice-card">
+                  <div class="sb-slice-head">
+                    <span class="sb-slice-label"><span class="sb-dot warn" id="sb-dot-25"></span>2.0–5.0s 续看区（约第 12–28 字）</span>
+                    <span class="sb-slice-stat" id="sb-stat-25">0 字 · 0.0s</span>
+                  </div>
+                  <div class="sb-slice-text" id="sb-text-25"></div>
+                </div>
+              </div>
+
+              <div class="sb-lights">
+                <div class="sb-light st-bad" id="sb-light-speed">
+                  <div class="sb-light-top">
+                    <span class="sb-light-name">1. 出钩速度</span>
+                    <span class="sb-pill" id="sb-pill-speed">红灯</span>
+                  </div>
+                  <div class="sb-light-msg" id="sb-msg-speed"></div>
+                </div>
+
+                <div class="sb-light st-bad" id="sb-light-ad">
+                  <div class="sb-light-top">
+                    <span class="sb-light-name">2. 去推销 / 防自嗨</span>
+                    <span class="sb-pill" id="sb-pill-ad">红灯</span>
+                  </div>
+                  <div class="sb-light-msg" id="sb-msg-ad"></div>
+                </div>
+
+                <div class="sb-light st-bad" id="sb-light-visual">
+                  <div class="sb-light-top">
+                    <span class="sb-light-name">3. 画面与冲突锚点</span>
+                    <span class="sb-pill" id="sb-pill-visual">红灯</span>
+                  </div>
+                  <div class="sb-light-msg" id="sb-msg-visual"></div>
+                </div>
+
+                <div class="sb-light st-ok" id="sb-light-compliance">
+                  <div class="sb-light-top">
+                    <span class="sb-light-name">4. 合规与禁词提醒</span>
+                    <span class="sb-pill" id="sb-pill-compliance">通过</span>
+                  </div>
+                  <div class="sb-light-msg" id="sb-msg-compliance"></div>
+                </div>
+              </div>
+
+              <div class="sb-verdict v-bad" id="sb-verdict"></div>
+
+              <div class="sb-footer-bar">
+                <button class="copy-btn sb-copy-btn" type="button" id="sb-copy-prompt-btn">一键复制完整双视角 Prompt（发给豆包/Gemini/Claude 深度审稿）</button>
+                <a class="sb-next-link" href="#quickstart">想连真实视频画面一起测？60 秒本机启动 ↓</a>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1619,64 +2111,124 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="section-tag">INTERACTIVE 4-MODULE DECK · v1.5.2</div>
-            <h2>四大核心模块交互预览</h2>
-            <p class="section-desc">点击切换放映厅真实界面，直接体验 v1.5.2 新增「AI 改镜指令单」与「旧片复盘与留人雷达」。</p>
+            <div class="section-tag">INTERACTIVE 4-MODULE DECK · v1.6.0</div>
+            <h2>四大核心模块交互预览（按真实创作顺序排列）</h2>
+            <p class="section-desc">从拍前筛稿 → 开头 PK → 局部改镜 → 24–25h 旧片复盘，四个界面严格对齐创作时间线，点击切换实机预览。</p>
           </div>
           <a class="btn btn-ghost" style="padding:9px 15px;font-size:13px;" href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest" target="_blank" rel="noopener">下载创作者安装包 (ZIP) ↗</a>
         </div>
 
         <div class="deck-shell">
           <div class="deck-tabs" role="tablist" aria-label="Shine Audience Lab 四大模块">
-            <button class="deck-tab" role="tab" id="tab-pk" aria-selected="true" aria-controls="panel-pk" data-tab="pk">
+            <button class="deck-tab" role="tab" id="tab-script" aria-selected="true" aria-controls="panel-script" data-tab="script">
               <div class="tab-top">
                 <span class="tab-num">MODULE 01</span>
+                <span class="badge-mini b-gold">拍前排雷</span>
+              </div>
+              <div class="tab-title">脚本试映</div>
+              <div class="tab-sub">目标受众 vs 路人 · Hook 五问防自嗨</div>
+            </button>
+
+            <button class="deck-tab" role="tab" id="tab-pk" aria-selected="false" aria-controls="panel-pk" data-tab="pk">
+              <div class="tab-top">
+                <span class="tab-num">MODULE 02</span>
                 <span class="badge-mini b-cyan">0–2s &amp; 0–5s</span>
               </div>
-              <div class="tab-title">开头 PK（正反换序）</div>
-              <div class="tab-sub">A→B / B→A 双向复核 · 冲突弃权</div>
+              <div class="tab-title">开头 PK</div>
+              <div class="tab-sub">A→B / B→A 正反换序 · 冲突弃权</div>
             </button>
 
             <button class="deck-tab" role="tab" id="tab-revision" aria-selected="false" aria-controls="panel-revision" data-tab="revision">
               <div class="tab-top">
-                <span class="tab-num">MODULE 02</span>
-                <span class="tab-new">v1.5.2 NEW</span>
-              </div>
-              <div class="tab-title">单条试映 &amp; AI 改镜指令单</div>
-              <div class="tab-sub">0 额外调用 · 1 键复制局部改镜卡</div>
-            </button>
-
-            <button class="deck-tab" role="tab" id="tab-script" aria-selected="false" aria-controls="panel-script" data-tab="script">
-              <div class="tab-top">
                 <span class="tab-num">MODULE 03</span>
-                <span class="badge-mini b-gold">拍前排雷</span>
+                <span class="tab-new">v1.5</span>
               </div>
-              <div class="tab-title">脚本双视角试映</div>
-              <div class="tab-sub">目标受众 vs 路人 · Hook 五问防自嗨</div>
+              <div class="tab-title">单条试映 &amp; 改镜指令</div>
+              <div class="tab-sub">0 额外调用 · 1 键复制局部改镜卡</div>
             </button>
 
             <button class="deck-tab" role="tab" id="tab-causal" aria-selected="false" aria-controls="panel-causal" data-tab="causal">
               <div class="tab-top">
                 <span class="tab-num">MODULE 04</span>
-                <span class="tab-new">v1.5.2 NEW</span>
+                <span class="tab-new">v1.5</span>
               </div>
-              <div class="tab-title">因果回放 &amp; 留人因子雷达</div>
-              <div class="tab-sub">按时间线客观复盘 · 波动预警 · Top-3 归因</div>
+              <div class="tab-title">旧片复盘 &amp; 留人雷达</div>
+              <div class="tab-sub">24–25h 真实回流 · 波动预警 · Top-3 归因</div>
             </button>
           </div>
 
           <div class="deck-body">
-            <!-- TAB 1: Opening PK -->
-            <div class="tab-panel active" id="panel-pk" role="tabpanel" aria-labelledby="tab-pk">
+            <!-- TAB 1: Script Dual-Lens Screening -->
+            <div class="tab-panel active" id="panel-script" role="tabpanel" aria-labelledby="tab-script">
+              <div class="panel-grid">
+                <div class="screen-frame">
+                  <div class="screen-bar">
+                    <div class="dots"><span></span><span></span><span></span></div>
+                    <div class="screen-url">127.0.0.1:8800 · 脚本双视角试映（拍摄前防自嗨）</div>
+                    <button class="zoom-btn" type="button" data-zoom="./examples/v15-script-dual-lens.png" data-caption="模块 01 · 脚本试映：目标受众 vs 泛公域路人双视角 + Hook 五问">放大查看</button>
+                  </div>
+                  <div class="screen-media">
+                    <img src="./examples/v15-script-dual-lens.png" alt="Shine v1.6.0 脚本双视角试映界面" loading="eager">
+                    <div class="screen-fallback">预览图 <code>./examples/v15-script-dual-lens.png</code> 将在发布包构建后显示。</div>
+                  </div>
+                  <div class="screen-cap">实机截图：花一分钱算力生成视频之前，先用目标受众与泛公域路人两套眼光审前 5 秒台词与第一镜构想。</div>
+                  <div class="screen-pills" aria-label="本地运行与模型支持">
+                    <span class="screen-pill"><i></i>100% 本地运行</span>
+                    <span class="screen-pill"><i style="background:var(--emerald)"></i>0 元初筛 + 选配深度双视角</span>
+                    <span class="screen-pill"><i style="background:var(--cyan)"></i>支持 Gemini / 豆包</span>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="module-eyebrow">MODULE 01 · PRE-PRODUCTION GUARD · DUAL-LENS ADVISORY</div>
+                  <h3 class="module-title">在消耗任何视频生成额度之前，先掐灭「创作者自嗨」</h3>
+                  <p class="module-lead">同一句开头，核心目标人群可能觉得“说到心坎里”，泛公域路人却在 1.5 秒就以为是硬广。脚本试映将两类视角显式拆开，并在本地先跑 0 元 4 格体检与红黄蓝合规护栏。</p>
+
+                  <div class="dual-lens">
+                    <div class="lens-card">
+                      <h4>
+                        <span style="color:var(--emerald);">视角 A · 目标受众</span>
+                        <span class="lens-score b-green">实用/共鸣</span>
+                      </h4>
+                      <p>代入你填写的 200 字目标人群画像，检查前 3 秒是否精准命中痛点、身份认领与真实消费/情绪动机。</p>
+                    </div>
+                    <div class="lens-card">
+                      <h4>
+                        <span style="color:var(--coral);">视角 B · 泛公域路人</span>
+                        <span class="lens-score b-coral">防划走压力</span>
+                      </h4>
+                      <p>零背景陌生人冷刷视角：检测卖课腔、术语门槛、慢热铺垫与前 2 秒信息模糊风险，输出分歧选稿建议。</p>
+                    </div>
+                  </div>
+
+                  <div class="hook5-box">
+                    <div class="hook5-title">
+                      <span>Hook 5 秒防自嗨五问（结构化诊断）</span>
+                      <span class="badge-mini b-gold">拍前避坑顾问</span>
+                    </div>
+                    <div class="hook5-grid">
+                      <div class="hook5-q"><b>Q1 · 停下理由</b>0–2s 凭什么不划走？</div>
+                      <div class="hook5-q"><b>Q2 · 画面可演</b>不靠字幕能看懂吗？</div>
+                      <div class="hook5-q"><b>Q3 · 谁在看我</b>目标与路人冲突吗？</div>
+                      <div class="hook5-q"><b>Q4 · 3–5s 兑现</b>有没有接住前 2s 期待？</div>
+                      <div class="hook5-q"><b>Q5 · 删掉废话</b>哪一句删掉立刻更狠？</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: Opening PK -->
+            <div class="tab-panel" id="panel-pk" role="tabpanel" aria-labelledby="tab-pk">
               <div class="panel-grid">
                 <div class="screen-frame">
                   <div class="screen-bar">
                     <div class="dots"><span></span><span></span><span></span></div>
                     <div class="screen-url">127.0.0.1:8800 · 开头 PK（0–2s &amp; 0–5s 双窗换序）</div>
-                    <button class="zoom-btn" type="button" data-zoom="./examples/v15-opening-pk.png" data-caption="模块 01 · 开头 PK（0–2s &amp; 0–5s 正反换序双向复核界面）">放大查看</button>
+                    <button class="zoom-btn" type="button" data-zoom="./examples/v15-opening-pk.png" data-caption="模块 02 · 开头 PK（0–2s &amp; 0–5s 正反换序双向复核界面）">放大查看</button>
                   </div>
                   <div class="screen-media">
-                    <img src="./examples/v15-opening-pk.png" alt="Shine v1.5.2 开头 PK 0-2s 与 0-5s 正反换序界面" loading="eager">
+                    <img src="./examples/v15-opening-pk.png" alt="Shine v1.6.0 开头 PK 0-2s 与 0-5s 正反换序界面" loading="lazy">
                     <div class="screen-fallback">预览图 <code>./examples/v15-opening-pk.png</code> 将在发布包构建后显示。</div>
                   </div>
                   <div class="screen-cap">实机截图：左侧先免 API 同步并排回看前 2 秒 / 前 5 秒；确认后再发正反换序 PK，支持豆包（10 格 5 秒帧拼图）与 Gemini（原生 5 秒有声视频）。</div>
@@ -1688,7 +2240,7 @@
                 </div>
 
                 <div>
-                  <div class="module-eyebrow">SWAP-ORDER DUAL-WINDOW PK · 0–2s + 2–5s</div>
+                  <div class="module-eyebrow">MODULE 02 · SWAP-ORDER DUAL-WINDOW PK · 0–2s + 2–5s</div>
                   <h3 class="module-title">不止看哪条好看，而是先查「广告警报」再核「第 3–5 秒兑现」</h3>
                   <p class="module-lead">单次二选一易受顺序干扰。Shine 强制把两段开头按 A→B 与 B→A 换序各问一次，并同步核验 0–2s 停看与 2–5s 有没有兑现开头承诺。</p>
 
@@ -1729,27 +2281,27 @@
               </div>
             </div>
 
-            <!-- TAB 2: Single Screening & AI Shot-Revision Brief -->
+            <!-- TAB 3: Single Screening & AI Shot-Revision Brief -->
             <div class="tab-panel" id="panel-revision" role="tabpanel" aria-labelledby="tab-revision">
               <div class="panel-stack">
                 <div class="panel-grid">
                   <div class="screen-frame">
                     <div class="screen-bar">
                       <div class="dots"><span></span><span></span><span></span></div>
-                      <div class="screen-url">127.0.0.1:8800 · 单条试映 &amp; AI 改镜指令单（0 额外调用）</div>
-                      <button class="zoom-btn" type="button" data-zoom="./examples/v15-single-revision.png" data-caption="模块 02 · 单条试映与 v1.5.2 零额外费用 AI 改镜指令单">放大查看</button>
+                      <div class="screen-url">127.0.0.1:8800 · 单条试映 &amp; 改镜指令（0 额外调用）</div>
+                      <button class="zoom-btn" type="button" data-zoom="./examples/v15-single-revision.png" data-caption="模块 03 · 单条试映与 v1.5 零额外费用 AI 改镜指令单">放大查看</button>
                     </div>
                     <div class="screen-media">
-                      <img src="./examples/v15-single-revision.png" alt="Shine v1.5.2 单条试映与 AI 改镜指令单界面" loading="lazy">
+                      <img src="./examples/v15-single-revision.png" alt="Shine v1.6.0 单条试映与 AI 改镜指令单界面" loading="lazy">
                       <div class="screen-fallback">预览图 <code>./examples/v15-single-revision.png</code> 将在发布包构建后显示。</div>
                     </div>
                     <div class="screen-cap">实机截图：保留原 2 秒官方预估与 2–5 秒续看体检，并在下方零额外 API 费用自动装配 4 段式改镜指令单。</div>
                   </div>
 
                   <div>
-                    <div class="module-eyebrow">NEW IN v1.5.2 · ZERO-EXTRA-API SHOT-REVISION BRIEF</div>
+                    <div class="module-eyebrow">MODULE 03 · v1.5 · ZERO-EXTRA-API SHOT-REVISION BRIEF</div>
                     <h3 class="module-title">把「观众哪里想划走」，直接翻译成 AI 视频生成器听得懂的局部改镜单</h3>
-                    <p class="module-lead">AI 视频抽卡最大的浪费不是生成慢，而是「重抽整条时把原本留人的好镜头一起洗掉了」。v1.5.2 在本机用纯规则引擎把试映结论封装成 <code>shine-shot-revision-brief-v1</code> 四段式改镜单，<strong>0 次额外云端请求</strong>。</p>
+                    <p class="module-lead">AI 视频抽卡最大的浪费不是生成慢，而是「重抽整条时把原本留人的好镜头一起洗掉了」。v1.5 引入的本机纯规则引擎会把试映结论直接封装成 <code>shine-shot-revision-brief-v1</code> 四段式改镜单，<strong>0 次额外云端请求</strong>。</p>
 
                     <div class="spec-list">
                       <div class="spec-item">
@@ -1811,108 +2363,56 @@
               </div>
             </div>
 
-            <!-- TAB 3: Script Dual-Lens Screening -->
-            <div class="tab-panel" id="panel-script" role="tabpanel" aria-labelledby="tab-script">
-              <div class="panel-grid">
-                <div class="screen-frame">
-                  <div class="screen-bar">
-                    <div class="dots"><span></span><span></span><span></span></div>
-                    <div class="screen-url">127.0.0.1:8800 · 脚本双视角试映（拍摄前防自嗨）</div>
-                    <button class="zoom-btn" type="button" data-zoom="./examples/v15-script-dual-lens.png" data-caption="模块 03 · 脚本试映：目标受众 vs 泛公域路人双视角 + Hook 五问">放大查看</button>
-                  </div>
-                  <div class="screen-media">
-                    <img src="./examples/v15-script-dual-lens.png" alt="Shine v1.5.2 脚本双视角试映界面" loading="lazy">
-                    <div class="screen-fallback">预览图 <code>./examples/v15-script-dual-lens.png</code> 将在发布包构建后显示。</div>
-                  </div>
-                  <div class="screen-cap">实机截图：花一分钱算力生成视频之前，先用目标受众与泛公域路人两套眼光审前 5 秒台词与第一镜构想。</div>
-                </div>
-
-                <div>
-                  <div class="module-eyebrow">PRE-PRODUCTION GUARD · DUAL-LENS ADVISORY</div>
-                  <h3 class="module-title">在消耗任何视频生成额度之前，先掐灭「创作者自嗨」</h3>
-                  <p class="module-lead">同一句开头，核心目标人群可能觉得“说到心坎里”，泛公域路人却在 1.5 秒就以为是硬广。脚本试映将两类视角显式拆开，并在本地先跑 0 元 4 格体检与红黄蓝合规护栏。</p>
-
-                  <div class="dual-lens">
-                    <div class="lens-card">
-                      <h4>
-                        <span style="color:var(--emerald);">视角 A · 目标受众</span>
-                        <span class="lens-score b-green">实用/共鸣</span>
-                      </h4>
-                      <p>代入你填写的 200 字目标人群画像，检查前 3 秒是否精准命中痛点、身份认领与真实消费/情绪动机。</p>
-                    </div>
-                    <div class="lens-card">
-                      <h4>
-                        <span style="color:var(--coral);">视角 B · 泛公域路人</span>
-                        <span class="lens-score b-coral">防划走压力</span>
-                      </h4>
-                      <p>零背景陌生人冷刷视角：检测卖课腔、术语门槛、慢热铺垫与前 2 秒信息模糊风险，输出分歧选稿建议。</p>
-                    </div>
-                  </div>
-
-                  <div class="hook5-box">
-                    <div class="hook5-title">
-                      <span>Hook 5 秒防自嗨五问（结构化诊断）</span>
-                      <span class="badge-mini b-gold">拍前避坑顾问</span>
-                    </div>
-                    <div class="hook5-grid">
-                      <div class="hook5-q"><b>Q1 · 停下理由</b>0–2s 凭什么不划走？</div>
-                      <div class="hook5-q"><b>Q2 · 画面可演</b>不靠字幕能看懂吗？</div>
-                      <div class="hook5-q"><b>Q3 · 谁在看我</b>目标与路人冲突吗？</div>
-                      <div class="hook5-q"><b>Q4 · 3–5s 兑现</b>有没有接住前 2s 期待？</div>
-                      <div class="hook5-q"><b>Q5 · 删掉废话</b>哪一句删掉立刻更狠？</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- TAB 4: Causal Backtest & Retention Factor Radar -->
+            <!-- TAB 4: Old-Clip Review & Retention Radar -->
             <div class="tab-panel" id="panel-causal" role="tabpanel" aria-labelledby="tab-causal">
               <div class="panel-stack">
                 <div class="panel-grid">
                   <div class="screen-frame">
                     <div class="screen-bar">
                       <div class="dots"><span></span><span></span><span></span></div>
-                      <div class="screen-url">127.0.0.1:8800 · 我的观众 · 因果回放自检与因子雷达</div>
-                      <button class="zoom-btn" type="button" data-zoom="./examples/v15-causal-backtest.png" data-caption="模块 04 · 严格因果 Walk-Forward 回放自检、漂移预警与留人因子雷达">放大查看</button>
+                      <div class="screen-url">127.0.0.1:8800 · 我的观众 · 旧片复盘 &amp; 留人雷达</div>
+                      <button class="zoom-btn" type="button" data-zoom="./examples/v15-causal-backtest.png" data-caption="模块 04 · 旧片复盘 &amp; 留人雷达（按时间线滚动检验、漂移预警与 Top-3 归因）">放大查看</button>
                     </div>
                     <div class="screen-media">
-                      <img src="./examples/v15-causal-backtest.png" alt="Shine v1.5.2 因果回放自检与留人因子雷达界面" loading="lazy">
+                      <img src="./examples/v15-causal-backtest.png" alt="Shine v1.6.0 旧片复盘与留人雷达界面" loading="lazy">
                       <div class="screen-fallback">预览图 <code>./examples/v15-causal-backtest.png</code> 将在发布包构建后显示。</div>
                     </div>
-                    <div class="screen-cap">实机截图：完全在本地 0 外部调用运行 <code>POST /personal/loop/backtest</code>，按发布时间严格逐条滚动检验，绝不用未来片子反推过去。</div>
+                    <div class="screen-cap">实机截图：完全在本地 0 外部调用运行 <code>POST /personal/loop/backtest</code>，按发布时间逐条复盘你自己的历史片子，绝不用未来数据反推过去。</div>
                   </div>
 
                   <div>
-                    <div class="module-eyebrow">NEW IN v1.5.2 · STRICTLY CAUSAL WALK-FORWARD</div>
-                    <h3 class="module-title">用你自己的 24–25h 真实账本，科学验证「模型到底帮没帮你」</h3>
-                    <p class="module-lead">拒绝黑盒吹嘘。系统按时间顺序逐条滚动回放：预测第 <em>t</em> 条时，严格只允许看到第 <em>1…t−1</em> 条同账号、同配置的历史记录，正面与两条无废话确定性基线同场对决。</p>
+                    <div class="module-eyebrow">MODULE 04 · v1.5 · OLD-CLIP REVIEW &amp; RETENTION RADAR</div>
+                    <h3 class="module-title">用你自己的 24–25h 真实账本，看清「到底什么留住了观众」</h3>
+                    <p class="module-lead">不吹黑盒神效。导入旧片与发后 24–25 小时真实跳出率后，本机 0 费用按发布时间顺序复盘，直接拆出你的账号最吃香的 Top-3 留人动作与 Top-3 劝退雷区。</p>
 
                     <div class="spec-list">
                       <div class="spec-item">
-                        <h4><span class="badge-mini b-green">按时间线不马后炮</span> Walk-Forward 因果隔离 + 标准化岭回归</h4>
-                        <p>修改未来任意一条记录，都不会改变此前任何一步的预测与误差；仅采信发后严格落在 <code>[24.0h, 25.0h]</code> 闭区间的实测数据。</p>
+                        <h4><span class="badge-mini b-gold">波动预警 + 留人雷达</span> 自动抓出近期 5 条流量/状态突变</h4>
+                        <p>当最近 5 条真实 2s 跳出率明显偏离历史水位时自动拉响琥珀色警报，并拆出本号 Top-3 留人因子与 Top-3 划走风险（纯视觉档自动屏蔽音频维度）。</p>
                       </div>
                       <div class="spec-item">
-                        <h4><span class="badge-mini b-gold">漂移预警 + 因子雷达</span> 自动捕捉近期 5 条流量/状态突变</h4>
-                        <p>当最近 5 条真实 2s 跳出率相对历史均值出现显著偏离时自动拉响琥珀色警报，并拆出本号 Top-3 留人因子与 Top-3 划走风险（视觉档自动屏蔽音频维度）。</p>
-                      </div>
-                      <div class="spec-item">
-                        <h4><span class="badge-mini b-cyan">history_trained</span> 显式历史拟合档 · 差异出分且不污染官方账本</h4>
-                        <p>已导入 5–100+ 条旧片的创作者可显式启用 <code>prediction_profile="history_trained"</code>，获得基于自身历史特征的内容差异化预估，同时与正式 24–25h 发前试映票严格隔离。</p>
+                        <h4><span class="badge-mini b-cyan">history_trained · 80% 参考区间</span> 用旧片特征给新片差异出分，且不污染官方账本</h4>
+                        <p>已导入 5–100+ 条旧片的创作者可显式切换 <code>prediction_profile="history_trained"</code>，获得基于自身历史特征的内容差异化预估与 <strong>80% 参考区间</strong>，同时与正式 24–25h 发前试映账本严格隔离。</p>
                       </div>
                     </div>
+
+                    <details class="lab-proof-details">
+                      <summary>🔬 Lab Proof · 查看按时间线严格因果验证细节（Walk-Forward + 标准化岭回归）</summary>
+                      <div class="lab-proof-body">
+                        系统在复盘第 <em>t</em> 条视频时，严格只允许读取第 <em>1…t−1</em> 条同账号、同配置且发后落在 <code>[24.0h, 25.0h]</code> 闭区间的历史记录，正面与 <code>account_mean</code> / <code>fixed_share</code> 两条确定性基线同场对决，并用标准化岭回归残差模型（<code>joint_ridge_on_mean</code>）核验误差与成对排序；改动未来任意一条记录都不会影响过去任何一步的结果，杜绝马后炮与数据泄露。
+                      </div>
+                    </details>
                   </div>
                 </div>
 
-                <!-- Interactive Causal Backtest Preview -->
+                <!-- Interactive Old-Clip Review & Retention Radar Preview -->
                 <div class="causal-workbench">
                   <div class="causal-top">
                     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                      <strong style="font-size:15.5px;color:#fff;">交互式因果回放自检预览</strong>
+                      <strong style="font-size:15.5px;color:#fff;">交互式旧片复盘 &amp; 留人雷达预览</strong>
                       <span class="demo-disclaimer">演示用合成队列数据（真号须以本机 24–25h 实测为准）</span>
                     </div>
-                    <div class="seg-group" role="group" aria-label="切换因果回放示例队列">
+                    <div class="seg-group" role="group" aria-label="切换旧片复盘示例队列">
                       <button class="seg-btn active" type="button" data-bt-cohort="vision80">队列 A · 80 条视觉档（含近期漂移）</button>
                       <button class="seg-btn" type="button" data-bt-cohort="audio48">队列 B · 48 条原生有声档</button>
                     </div>
@@ -1924,10 +2424,10 @@
                   </div>
 
                   <div class="table-wrap">
-                    <table class="bt-table" aria-label="因果回放方法对比表">
+                    <table class="bt-table" aria-label="旧片复盘方法对比表">
                       <thead>
                         <tr>
-                          <th>预测方法（Walk-Forward 逐条因果）</th>
+                          <th>复盘对照方法（按时间线滚动检验）</th>
                           <th>说明</th>
                           <th>平均误差 MAE (pp)</th>
                           <th>成对排序准确率</th>
@@ -1977,72 +2477,39 @@
 
         <div class="arch-flow" role="tablist" aria-label="四阶段闭环流程">
           <button class="arch-node active" type="button" data-arch="0">
-            <div class="arch-step"><span>STEP 01 · PRE-GEN</span><span class="arch-arrow">→</span></div>
-            <h3>开拍前 · 脚本双视角筛稿</h3>
+            <div class="arch-step"><span>STEP 01 · 脚本试映</span><span class="arch-arrow">→</span></div>
+            <h3>01 脚本试映 · 拍前双视角筛稿</h3>
             <p>目标受众 vs 泛路人双视角排雷，搭配防自嗨五问与拍前合规护栏。</p>
           </button>
 
           <button class="arch-node" type="button" data-arch="1">
-            <div class="arch-step"><span>STEP 02 · DUAL PK</span><span class="arch-arrow">→</span></div>
-            <h3>成片初剪 · 0–5s 开头 PK 与单条体检</h3>
-            <p>正反换序排除顺序干扰，同步诊断 0–2s 停看与 2–5s 有没有兑现开头承诺。</p>
+            <div class="arch-step"><span>STEP 02 · 开头 PK</span><span class="arch-arrow">→</span></div>
+            <h3>02 开头 PK · 0–5s 正反换序选片</h3>
+            <p>A→B 与 B→A 换序排除顺序干扰，同步核查 0–2s 停看与 2–5s 兑现。</p>
           </button>
 
           <button class="arch-node" type="button" data-arch="2">
-            <div class="arch-step"><span>STEP 03 · EDIT BRIEF</span><span class="arch-arrow">→</span></div>
-            <h3>AI 局部改镜 · 保住好画面只改一处</h3>
-            <p>0 额外费用一键生成 4 段改镜 Prompt 直连 LibTV / 可灵 / 即梦 / Veo / Sora，改完放回 STEP 02 复验。</p>
+            <div class="arch-step"><span>STEP 03 · 改镜指令</span><span class="arch-arrow">→</span></div>
+            <h3>03 单条试映 &amp; 改镜指令 · 只改一处</h3>
+            <p>0 额外费用一键生成 4 段改镜 Prompt 直连 LibTV / 可灵 / 即梦 / Veo / Sora，改完放回 02 复验。</p>
           </button>
 
           <button class="arch-node" type="button" data-arch="3">
-            <div class="arch-step"><span>STEP 04 · CALIBRATE</span><span class="arch-arrow">↺</span></div>
-            <h3>发布后 · 24–25h 实测回流与旧片复盘</h3>
-            <p>用真实跳出率校准本号水位，0 费用抓出 Top-3 留人/劝退因子反哺下一条。</p>
+            <div class="arch-step"><span>STEP 04 · 旧片复盘</span><span class="arch-arrow">↺</span></div>
+            <h3>04 旧片复盘 &amp; 留人雷达 · 24–25h 校准</h3>
+            <p>用发后 24–25h 真实跳出率校准本号水位，0 费用抓出 Top-3 留人/劝退因子反哺下一条。</p>
           </button>
         </div>
 
         <div class="arch-detail" aria-live="polite">
           <div>
-            <h4 id="arch-title">STEP 01 · 开拍前 · 脚本双视角筛稿：把无效分镜拦在算力账单之外</h4>
+            <h4 id="arch-title">STEP 01 · 脚本试映：把无效分镜拦在算力账单之外</h4>
             <p id="arch-body">输入一稿或 A/B 两稿口播与首镜构想，先在本机免费完成节奏与合规护栏扫描，再按需调用模型做目标受众 vs 泛路人双视角诊断与防自嗨五问。定位为拍前避坑顾问（不替你赌爆款），不污染发后成片账本。</p>
           </div>
           <div class="arch-meta" id="arch-chips">
             <span class="arch-chip">输入：口播稿 + 目标画像</span>
             <span class="arch-chip">产出：双视角分歧 + 防自嗨 5 问</span>
             <span class="arch-chip">边界：拍前避坑顾问，不污染实绩账本</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Platform Integration Roadmap Banner -->
-    <section class="section" id="platform" style="padding:44px 0;">
-      <div class="container">
-        <div class="platform-banner">
-          <div class="platform-head">
-            <div>
-              <div class="section-tag" style="margin-bottom:4px;">PLATFORM INTEGRATION · FOR AI VIDEO PLATFORMS</div>
-              <h2>从个人工作室，到 AI 视频平台原生内嵌（Platform Integration）</h2>
-            </div>
-            <a class="btn btn-ghost" style="padding:8px 14px;font-size:12.5px;" href="mailto:ts2011nirvana@gmail.com?subject=Shine%20Audience%20Lab%20Platform%20Integration">探讨平台内嵌与共创 ↗</a>
-          </div>
-
-          <div class="platform-grid">
-            <div class="platform-card">
-              <div class="platform-num">01 · ZERO-SETUP SCREENING</div>
-              <h3>免配环境 · 生成即预检</h3>
-              <p>内嵌至视频生成工作流，出片瞬间自动跑 0–5s 观众体检，无需创作者本地装 Python / FFmpeg，把观众反馈直接前置到生成框旁。</p>
-            </div>
-            <div class="platform-card">
-              <div class="platform-num">02 · TARGETED INPAINT</div>
-              <h3>局部重绘防洗丢</h3>
-              <p>把 <code>MUST KEEP / ONLY CHANGE</code> 结构化直连平台局部重绘与分镜编辑，保住已生效的好画面，减少无效抽卡算力浪费。</p>
-            </div>
-            <div class="platform-card">
-              <div class="platform-num">03 · RETENTION FLYWHEEL</div>
-              <h3>平台自动回流飞轮</h3>
-              <p>打通发布端真实 2s/5s 留存回流，按赛道沉淀专属观众模型，把「卖算力单价」升级为「卖高成片率与长期续费」。</p>
-            </div>
           </div>
         </div>
       </div>
@@ -2158,8 +2625,41 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
 3. 启动完成后，结合界面里的四个入口，用大白话教我怎么长期用好它：
    - 【脚本试映】开机拍摄前，如何用陌生观众视角做 0–2s + 2–5s 分段诊断与「Hook 5 秒防自嗨五问」、跑双稿 A/B 双向 PK，并用折叠的合规与商家约束护栏（如产品出镜、备案号、禁词）做拍前核对；
    - 【开头 PK】当我有多个待发视频开头（hook）拿不准时，如何先免费并排回看「前 2 秒 / 前 5 秒」，再按需跑 2s 官方选片（Gemini）或 0–5s 双窗 PK（豆包 / Gemini 均可用）挑出更留人的版本；
-   - 【单条试映】如何持续迭代我的作品、看前 2 秒官方预估与双动机改片建议，按需追加「2–5 秒续看诊断（5 秒完播体检）」，并一键复制 v1.5.2 零额外费用的「AI 改镜指令单」直接发给视频生成器局部改镜；
-   - 【我的观众】如何建立我自己的历史视频数据档案（先导入近期同类旧片与真实 2 秒跳出率，选填 5 秒完播率），运行 v1.5.2「因果回放自检与留人因子雷达」按发布时间客观复盘，并在每次发完满 24–25 小时后回来填真实数据，让每次发布都成为下一次判断的养料。</pre>
+   - 【单条试映】如何持续迭代我的作品、看前 2 秒官方预估与双动机改片建议，按需追加「2–5 秒续看诊断（5 秒完播体检）」，并一键复制零额外费用的「AI 改镜指令单」直接发给视频生成器局部改镜；
+   - 【我的观众】如何建立我自己的历史视频数据档案（先导入近期同类旧片与真实 2 秒跳出率，选填 5 秒完播率），运行「旧片复盘 &amp; 留人雷达」按发布时间客观复盘（可按需启用 history_trained 带 80% 参考区间预估），并在每次发完满 24–25 小时后回来填真实数据，让每次发布都成为下一次判断的养料。</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Platform Integration Roadmap Banner -->
+    <section class="section" id="platform" style="padding:48px 0;">
+      <div class="container">
+        <div class="platform-banner">
+          <div class="platform-head">
+            <div>
+              <div class="section-tag" style="margin-bottom:4px;">PLATFORM INTEGRATION · FOR AI VIDEO PLATFORMS</div>
+              <h2>面向 AI 视频平台原生内嵌（Platform Integration）</h2>
+            </div>
+            <a class="btn btn-ghost" style="padding:8px 14px;font-size:12.5px;" href="mailto:ts2011nirvana@gmail.com?subject=Shine%20Audience%20Lab%20Platform%20Integration">探讨平台内嵌与共创 ↗</a>
+          </div>
+
+          <div class="platform-grid">
+            <div class="platform-card">
+              <div class="platform-num">01 · ZERO-SETUP SCREENING</div>
+              <h3>免配环境 · 生成即预检</h3>
+              <p>内嵌至视频生成工作流，出片瞬间自动跑 0–5s 观众体检，无需创作者本地装 Python / FFmpeg，把观众反馈直接前置到生成框旁。</p>
+            </div>
+            <div class="platform-card">
+              <div class="platform-num">02 · TARGETED INPAINT</div>
+              <h3>局部重绘防洗丢</h3>
+              <p>把 <code>MUST KEEP / ONLY CHANGE</code> 结构化直连平台局部重绘与分镜编辑，保住已生效的好画面，减少无效抽卡算力浪费。</p>
+            </div>
+            <div class="platform-card">
+              <div class="platform-num">03 · RETENTION FLYWHEEL</div>
+              <h3>平台自动回流飞轮</h3>
+              <p>打通发布端真实 2s/5s 留存回流，按赛道沉淀专属观众模型，把「卖算力单价」升级为「卖高成片率与长期续费」。</p>
             </div>
           </div>
         </div>
@@ -2176,11 +2676,11 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       <div class="boundary-grid">
         <div class="boundary-card">
           <h4>1. 本地优先，无作者服务器中转</h4>
-          <p>本页为纯公开静态展示页，不收集 API Key 也不上传任何视频。完整版运行在你自己的电脑 <code>http://127.0.0.1:8800/</code>；仅在你明确点击确认发起 AI 试映或 PK 时，将严格裁剪后的前 2 秒或前 5 秒素材直连发送至你自己选择的模型服务商。</p>
+          <p>本页为纯公开静态展示页，10 秒在线沙盒全部在你的浏览器本地运行，不收集 API Key 也不上传任何文稿或视频。完整版运行在你自己的电脑 <code>http://127.0.0.1:8800/</code>；仅在你明确点击确认发起 AI 试映或 PK 时，将严格裁剪后的前 2 秒或前 5 秒素材直连发送至你自己选择的模型服务商。</p>
         </div>
         <div class="boundary-card">
           <h4>2. AI 模拟 ≠ 真人访谈，不承诺爆款</h4>
-          <p>试映反馈、改镜指令单与换序 PK 衡量的是多模态模型的模拟偏好与结构风险，不能替代真实市场发布。页内因果回放演示使用的是合成队列示例；真实账号效果须以自身同配置新片在发后严格 <code>[24.0h, 25.0h]</code> 闭区间的实测数据持续核验。</p>
+          <p>试映反馈、改镜指令单与换序 PK 衡量的是多模态模型的模拟偏好与结构风险，不能替代真实市场发布。页内旧片复盘演示使用的是合成队列示例；真实账号效果须以自身同配置新片在发后严格 <code>[24.0h, 25.0h]</code> 闭区间的实测数据持续核验。</p>
         </div>
         <div class="boundary-card">
           <h4>3. 指标透明可复现，欢迎同行挑刺</h4>
@@ -2190,7 +2690,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
 
       <div class="footer-bottom">
         <div>
-          <strong>Shine · Audience Lab v1.5.2</strong> · MIT Open Source · 创作者共创与合作联系：
+          <strong>Shine · Audience Lab v1.6.0</strong> · MIT Open Source · 创作者共创与合作联系：
           <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>
         </div>
         <div class="footer-links">
@@ -2550,27 +3050,404 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     });
   });
 
+  /* ---------- v1.6 Live Interactive Sandbox (0-API, <5ms) ---------- */
+  var sbPresets = [
+    {
+      name: '踩雷反例 · 慢热卖课腔',
+      script: '哈喽大家好，今天给大家分享一个做短视频底层逻辑的干货方法论，很多人都在问怎么才能涨粉，点个关注收藏一下…',
+      visual: '固定机位对镜头念稿'
+    },
+    {
+      name: '痛点反常识 · 干货口播',
+      script: '其实你的视频卡在 500 播放，真不是被限流了。是你压根没看见，观众到底在第几秒划走的。看这两条 11 秒真片曲线…',
+      visual: '暗调放映厅 60 位观众，第 2 秒一半人突然起身离席'
+    },
+    {
+      name: '情感微剧场 · 极简动作',
+      script: '（无口播，只留雨声）她把伞往那边斜了一寸，自己半边肩头已经湿透。第 2 秒，男生突然转头。',
+      visual: '灰蓝雨幕红衣近景，第 1.3 秒抬头眼神特写'
+    }
+  ];
+
+  var SB_CPS = 5.5;
+  var sbScriptEl = document.getElementById('sb-script');
+  var sbVisualEl = document.getElementById('sb-visual');
+  var sbCharMetaEl = document.getElementById('sb-char-meta');
+  var sbLastPrompt = '';
+
+  function sbIsEffChar(ch) {
+    return /[\u4e00-\u9fffA-Za-z0-9]/.test(ch);
+  }
+  function sbCountEff(str) {
+    var n = 0;
+    for (var i = 0; i < str.length; i++) {
+      if (sbIsEffChar(str.charAt(i))) n++;
+    }
+    return n;
+  }
+  function sbCutIndexAtChars(clean, targetChars) {
+    var cutIdx = clean.length;
+    var seen = 0;
+    for (var idx = 0; idx < clean.length; idx++) {
+      var ch = clean.charAt(idx);
+      if (sbIsEffChar(ch)) seen++;
+      if (seen >= targetChars) {
+        cutIdx = idx + 1;
+        if (/[0-9]/.test(ch)) {
+          var endNum = cutIdx;
+          while (endNum < clean.length && (endNum - cutIdx) < 6 && /[.%\uFF050-9]/.test(clean.charAt(endNum))) {
+            endNum++;
+          }
+          if (endNum < clean.length && /[0-9]/.test(clean.charAt(endNum))) {
+            endNum = cutIdx;
+          }
+          cutIdx = endNum;
+        }
+        while (cutIdx < clean.length && /[，,。！？!?；;、…]/.test(clean.charAt(cutIdx))) {
+          cutIdx++;
+        }
+        break;
+      }
+    }
+    return cutIdx;
+  }
+  function sbUniqueMatches(re, text) {
+    var hits = [];
+    var seen = {};
+    var m;
+    re.lastIndex = 0;
+    while ((m = re.exec(text)) !== null) {
+      var w = m[0];
+      if (!seen[w]) {
+        seen[w] = true;
+        hits.push(w);
+      }
+      if (m.index === re.lastIndex) re.lastIndex++;
+    }
+    return hits;
+  }
+  function sbComplianceMatches(text) {
+    var re = /(100\s*%|百分之百|百分百|绝对(?:不|有效|好用|包|能)?|根治|全网第一|行业第一|销量第一|第一|全网最|包赚|稳赚|无效退款|永久有效|永久改善|包治|治病|医生(?:强烈)?推荐|加(?:我)?(?:微信|薇信|威信|vx)|微信号|万能|顶级|最佳|国家级|零风险)/gi;
+    var negRe = /(?:不可|不要|不能|不承诺|不保证|不代表|拒绝|警惕|禁止|别信|无法|别|并非|不是|没有)(?:说|宣称|保证|承诺|相信)?[“「‘\s]*$/;
+    var hits = [];
+    var seen = {};
+    var m;
+    while ((m = re.exec(text)) !== null) {
+      var left = text.slice(Math.max(0, m.index - 12), m.index);
+      if (negRe.test(left)) continue;
+      var w = m[0];
+      if (!seen[w]) {
+        seen[w] = true;
+        hits.push(w);
+      }
+    }
+    return hits;
+  }
+  function sbSetLight(key, level, pillText, msg) {
+    var card = document.getElementById('sb-light-' + key);
+    var pill = document.getElementById('sb-pill-' + key);
+    var body = document.getElementById('sb-msg-' + key);
+    card.className = 'sb-light st-' + level;
+    pill.textContent = pillText;
+    body.textContent = msg;
+  }
+
+  function runSandbox() {
+    var rawScript = (sbScriptEl.value || '').trim();
+    var rawVisual = (sbVisualEl.value || '').trim();
+    var clean = rawScript.replace(/\r\n?/g, '\n');
+
+    var stagePrefixMatch = clean.match(/^[（(][^）)]*(?:无口播|静音|无台词|纯画面|只留)[^）)]*[）)]\s*/);
+    var isSilentAction = !!stagePrefixMatch;
+    var stagePrefix = stagePrefixMatch ? stagePrefixMatch[0] : '';
+    var spokenBody = isSilentAction ? clean.slice(stagePrefix.length).trim() : clean;
+
+    var totalEff = sbCountEff(spokenBody);
+    var estTotalS = (totalEff / SB_CPS).toFixed(1);
+    sbCharMetaEl.textContent = rawScript.length + ' / 300 字 · 约 ' + estTotalS + 's';
+
+    var cut2 = sbCutIndexAtChars(spokenBody, Math.round(2.0 * SB_CPS));
+    var cut5 = sbCutIndexAtChars(spokenBody, Math.round(5.0 * SB_CPS));
+    var seg02Body = spokenBody.slice(0, cut2).trim();
+    var seg25Body = spokenBody.slice(cut2, cut5).trim();
+    var seg02Display = (stagePrefix ? stagePrefix : '') + seg02Body;
+    var c02 = sbCountEff(seg02Body);
+    var c25 = sbCountEff(seg25Body);
+    var s02 = (c02 / SB_CPS).toFixed(1);
+    var s25 = (c25 / SB_CPS).toFixed(1);
+
+    var text02El = document.getElementById('sb-text-02');
+    var text25El = document.getElementById('sb-text-25');
+    document.getElementById('sb-stat-02').textContent = isSilentAction
+      ? ('无口播 · 动作约 ' + s02 + 's')
+      : (c02 + ' 字 · 约 ' + s02 + 's');
+    document.getElementById('sb-stat-25').textContent = c25 + ' 字 · 约 ' + s25 + 's';
+
+    if (!rawScript) {
+      text02El.textContent = '（输入开头脚本后，这里实时切出前 2 秒内容）';
+      text02El.classList.add('is-empty');
+      text25El.textContent = '（这里实时切出第 2–5 秒续看内容）';
+      text25El.classList.add('is-empty');
+      document.getElementById('sb-dot-02').className = 'sb-dot warn';
+      document.getElementById('sb-dot-25').className = 'sb-dot warn';
+      sbSetLight('speed', 'warn', '待输入', '先粘贴 1–3 句口播或点击上方 3 个预设体验。');
+      sbSetLight('ad', 'warn', '待输入', '将自动扫描卖课腔、开头求关注与推销话术。');
+      sbSetLight('visual', rawVisual ? 'ok' : 'warn', rawVisual ? '已填首镜' : '选填', rawVisual ? ('首镜：' + rawVisual) : '建议补 1 句第一镜画面，用来核验静音刷到能不能看懂。');
+      sbSetLight('compliance', 'ok', '待输入', '将自动扫描绝对化、包赚与功效承诺红黄线词。');
+      var emptyVerdict = document.getElementById('sb-verdict');
+      emptyVerdict.className = 'sb-verdict v-warn';
+      emptyVerdict.innerHTML = '<strong>观众实话：</strong>先在左侧输入你的开头前 2–3 句话，或点上方任意预设，10 秒内看清陌生人会在哪一秒划走。';
+      sbLastPrompt = '';
+      return;
+    }
+
+    text02El.textContent = seg02Display || '（前 2 秒内容为空）';
+    text02El.classList.toggle('is-empty', !seg02Display);
+    text25El.textContent = seg25Body || '（脚本在 2 秒内结束，建议补充 2–5 秒如何兑现开头期待）';
+    text25El.classList.toggle('is-empty', !seg25Body);
+
+    /* Light 1: Hook Speed */
+    var fillerRe = /(哈喽大家好|哈喽|大家好|家人们|今天给大家分享|今天跟大家聊聊|今天我们来聊聊|今天分享|欢迎来到|hello|hi\b|先说一下|很多人问我|最近很多|闺蜜们|姐妹们|宝子们|兄弟们|老铁们)/gi;
+    var fillerHits = sbUniqueMatches(fillerRe, spokenBody.slice(0, Math.max(cut2 + 8, 18)));
+    var firstClause = (spokenBody.split(/[，,。！？!?；;\n]+/)[0] || '').trim();
+    var firstClauseEff = sbCountEff(firstClause);
+    var tensionRe = /[?？]|能不能|别再|为什么|怎么|踩坑|翻车|实测|对比|真的|以为|其实|真不是|不是|没用|划走|突然|湿透|转头|卡在|限流|斜了/;
+    var hasTension = tensionRe.test(spokenBody.slice(0, cut5));
+
+    var speedLevel = 'ok';
+    var speedPill = '通过';
+    var speedMsg = '';
+    if (fillerHits.length > 0) {
+      speedLevel = 'bad';
+      speedPill = '红灯';
+      speedMsg = '前 2 秒命中慢热寒暄「' + fillerHits.slice(0, 2).join(' / ') + '」，陌生人还没听完开场白就会直接划走。';
+    } else if (firstClauseEff > 16) {
+      speedLevel = 'warn';
+      speedPill = '偏慢';
+      speedMsg = '首分句长达 ' + firstClauseEff + ' 字（约 ' + (firstClauseEff / SB_CPS).toFixed(1) + 's）才见停顿，建议压缩到 11 字内先给反差或痛点。';
+    } else if (isSilentAction) {
+      speedLevel = 'ok';
+      speedPill = '通过';
+      speedMsg = '无口播废话铺垫，开场即给具体人物动作与第 2 秒转折点，节奏利落。';
+    } else if (hasTension) {
+      speedLevel = 'ok';
+      speedPill = '通过';
+      speedMsg = '0 寒暄直入痛点/反差，首分句 ' + firstClauseEff + ' 字（约 ' + (firstClauseEff / SB_CPS).toFixed(1) + 's）内给出停看理由。';
+    } else {
+      speedLevel = 'warn';
+      speedPill = '待加强';
+      speedMsg = '没有寒暄拖沓，但前 2 秒缺少明确痛点、反常识或悬念钩子，路人可能不知道为什么要等下一秒。';
+    }
+    sbSetLight('speed', speedLevel, speedPill, speedMsg);
+
+    /* Light 2: Low Ad / Anti Self-Indulgence */
+    var adRe = /(点个关注|点关注|点赞|关注|收藏一下|收藏|课程|底层逻辑|干货方法论|干货分享|干货|方法论|涨粉|私信|橱窗|链接|买它|福利|闭眼入|冲就完了|赶紧拍|小黄车|手慢无|全网最低|必买清单|薅羊毛)/g;
+    var adHits = sbUniqueMatches(adRe, spokenBody);
+    var adIn02 = sbUniqueMatches(adRe, seg02Body).length > 0;
+    var adIn25 = sbUniqueMatches(adRe, seg25Body).length > 0;
+    var adLevel = 'ok';
+    var adPill = '通过';
+    var adMsg = '';
+    if (adHits.length >= 2) {
+      adLevel = 'bad';
+      adPill = '红灯';
+      adMsg = '命中卖课/推销/求互动词「' + adHits.slice(0, 4).join('、') + '」，还没给回报先讲大道理或要关注，路人广告警报拉满。';
+    } else if (adHits.length === 1) {
+      adLevel = 'warn';
+      adPill = '注意';
+      adMsg = '出现「' + adHits[0] + '」，易触发陌生人推销/卖课防备，建议换成具体现象或可眼见的证据。';
+    } else {
+      adLevel = 'ok';
+      adPill = '通过';
+      adMsg = '未检出推销催单、卖课黑话或开头求关注，口吻克制自然，不易触发广告警报。';
+    }
+    sbSetLight('ad', adLevel, adPill, adMsg);
+
+    /* Light 3: First-Frame Visual & Conflict Anchor */
+    var staticVisRe = /(固定机位|对镜头念稿|对镜头|坐着说话|站着讲|口播自拍|棚拍|精修|打光|摆拍|举着产品微笑|产品特写静帧|白底|PPT|念稿)/i;
+    var concreteVisRe = /(近景|特写|离席|转身|转头|雨|伞|曲线|放映厅|起身|动作|推|拿|拉|切|对比|眼神|湿透|手部|红衣|街|店|锅|人|画面|镜头|第\s*\d)/i;
+    var visLevel = 'ok';
+    var visPill = '通过';
+    var visMsg = '';
+    if (!rawVisual) {
+      visLevel = 'warn';
+      visPill = '未填首镜';
+      visMsg = '还没写第一镜画面：如果观众静音刷到这里，单看第 1 秒画面动作能懂你要讲什么吗？';
+    } else if (staticVisRe.test(rawVisual)) {
+      visLevel = 'bad';
+      visPill = '红灯';
+      visMsg = '「' + rawVisual.slice(0, 18) + '」属静态口播/摆拍画面，静音首刷几乎无视觉抓手，建议前 2 秒切入具体动作或反差场景。';
+    } else if (concreteVisRe.test(rawVisual) || rawVisual.length >= 10) {
+      visLevel = 'ok';
+      visPill = '通过';
+      visMsg = '首镜具备具体主体、动作或视觉反差，静音冷刷也能在 1 秒内建立画面冲突锚点。';
+    } else {
+      visLevel = 'warn';
+      visPill = '偏抽象';
+      visMsg = '第一镜描述偏笼统，建议写清「谁在做什么 + 第几秒出现什么可见变化」。';
+    }
+    sbSetLight('visual', visLevel, visPill, visMsg);
+
+    /* Light 4: Compliance & Banned Words */
+    var compHits = sbComplianceMatches(rawScript + '\n' + rawVisual);
+    var compLevel = 'ok';
+    var compPill = '通过';
+    var compMsg = '';
+    if (compHits.length > 0) {
+      compLevel = 'bad';
+      compPill = '红灯预警';
+      compMsg = '检出绝对化/功效/引流敏感词「' + compHits.slice(0, 4).join('、') + '」，易触发初审拦截或虚假宣传风险；请直接删除承诺，改用客观体感描述。';
+    } else {
+      compLevel = 'ok';
+      compPill = '通过';
+      compMsg = '未检出常见绝对化、包赚或医疗功效类红黄线词（仅供参考，最终以平台最新审核细则为准）。';
+    }
+    sbSetLight('compliance', compLevel, compPill, compMsg);
+
+    /* Timeline Dots */
+    var dot02 = (speedLevel === 'bad' || adIn02 || compLevel === 'bad')
+      ? 'bad'
+      : (speedLevel === 'warn' || visLevel === 'bad' ? 'warn' : 'ok');
+    var dot25 = (adIn25 || compLevel === 'bad')
+      ? 'bad'
+      : (!seg25Body || speedLevel === 'bad' || adLevel === 'warn' ? 'warn' : 'ok');
+    document.getElementById('sb-dot-02').className = 'sb-dot ' + dot02;
+    document.getElementById('sb-dot-25').className = 'sb-dot ' + dot25;
+
+    /* Blunt Verdict */
+    var badCount = [speedLevel, adLevel, visLevel, compLevel].filter(function (x) { return x === 'bad'; }).length;
+    var warnCount = [speedLevel, adLevel, visLevel, compLevel].filter(function (x) { return x === 'warn'; }).length;
+    var verdictEl = document.getElementById('sb-verdict');
+    var verdictText = '';
+    if (compLevel === 'bad') {
+      verdictEl.className = 'sb-verdict v-bad';
+      verdictText = '先删掉敏感绝对化/承诺词「' + compHits.slice(0, 3).join('、') + '」再谈留人——带硬伤的开头过不了审核，更会被路人一眼判成套路广告。';
+    } else if (speedLevel === 'bad' && adLevel === 'bad') {
+      verdictEl.className = 'sb-verdict v-bad';
+      verdictText = '前 2 秒全是寒暄加卖课腔，' + (visLevel === 'bad' ? '镜头又固定不动，' : '') + '陌生路人 1.2 秒大概率直接划走——把开场白全砍掉，第一句直接抛具体痛点或反差画面。';
+    } else if (badCount >= 1) {
+      verdictEl.className = 'sb-verdict v-bad';
+      if (speedLevel === 'bad') {
+        verdictText = '开头太慢热，前 2 秒没给陌生人停下来的理由；删掉寒暄，直接把最狠的结论或冲突画面顶到第 0.5 秒。';
+      } else if (adLevel === 'bad') {
+        verdictText = '推销/说教感偏重，路人还没看到你证明什么就先起防备；先亮具体事实或对比结果，把求关注挪到片尾。';
+      } else {
+        verdictText = '台词本身还行，但第一镜太静态，静音刷到容易一秒滑过；把第 0–2 秒换成有可见动作或视觉反差的画面。';
+      }
+    } else if (warnCount >= 1) {
+      verdictEl.className = 'sb-verdict v-warn';
+      verdictText = '大方向没踩硬雷，但还有 1 处明显软肋（见上方黄灯）——补齐具体首镜动作或收紧前 2 秒钩子后再开机，省下无效重拍。';
+    } else if (isSilentAction) {
+      verdictEl.className = 'sb-verdict v-ok';
+      verdictText = '极简动作 + 强冷暖视觉对比，陌生人 1 秒能看懂人物关系张力；重点确保第 1.3–2.0 秒转头反应清晰，别用大段金句字幕提前说破。';
+    } else {
+      verdictEl.className = 'sb-verdict v-ok';
+      verdictText = '0–2 秒直戳痛点且画面有具体冲突锚点，没有明显自嗨或推销感；下一步盯紧第 2–5 秒是否立刻亮出真凭实据兑现开头承诺。';
+    }
+    verdictEl.innerHTML = '<strong>观众实话：</strong>' + verdictText;
+
+    /* Build Copyable Dual-Lens Prompt for Doubao / Gemini / Claude */
+    sbLastPrompt = [
+      '请你充当 Shine-audience-lab 的「双视角开头审稿台」，对我下面这段短视频前 5 秒脚本做残酷但具体的开拍前诊断（不要客套，不要吹捧，直接说人话）：',
+      '',
+      '【我的开头脚本】',
+      rawScript,
+      '',
+      '【第一镜画面】',
+      rawVisual || '（暂未填写，请帮我补 1 个静音也能看懂的具体首镜动作）',
+      '',
+      '【按 5.5 字/秒切出的时间轴】',
+      '- 0–2.0s 停看区：' + (seg02Display || '（空）'),
+      '- 2.0–5.0s 续看区：' + (seg25Body || '（空）'),
+      '',
+      '【本地 4 格体检初筛结果】',
+      '1. 出钩速度：[' + speedPill + '] ' + speedMsg,
+      '2. 去推销/防自嗨：[' + adPill + '] ' + adMsg,
+      '3. 画面与冲突锚点：[' + visPill + '] ' + visMsg,
+      '4. 合规与禁词提醒：[' + compPill + '] ' + compMsg,
+      '',
+      '请严格按以下 4 部分输出：',
+      '① 视角 A（目标受众）与 视角 B（完全不认识我的泛公域陌生路人）：各自在 0–2 秒的第一反应，以及最可能在第几秒划走？',
+      '② Hook 5 秒防自嗨五问（逐问给 是/否 + 1 句原因）：',
+      '   Q1 用户能几乎不思考地听懂吗？',
+      '   Q2 会让用户代入自己吗？',
+      '   Q3 有击中真实痛点吗？',
+      '   Q4 这事儿用户真的关心吗？',
+      '   Q5 有反常识或让人眼前一亮的画面/观点吗？',
+      '③ 2–5 秒兑现风险：如果第 0–2 秒停下来了，第 3 秒会不会因为空泛或自嗨立刻掉人？',
+      '④ 只给我 1 版「最小改动、零寒暄、可直接开拍」的 0–5 秒改写稿（附第一镜画面动作）。'
+    ].join('\n');
+  }
+
+  document.querySelectorAll('[data-preset]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var idx = parseInt(btn.getAttribute('data-preset'), 10);
+      var p = sbPresets[idx];
+      if (!p) return;
+      document.querySelectorAll('[data-preset]').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      sbScriptEl.value = p.script;
+      sbVisualEl.value = p.visual;
+      runSandbox();
+    });
+  });
+
+  document.getElementById('sb-run-btn').addEventListener('click', function () {
+    runSandbox();
+    showToast('已完成本地 0–5s 防自嗨体检（0 费用 · 纯本地）');
+  });
+
+  document.getElementById('sb-clear-btn').addEventListener('click', function () {
+    document.querySelectorAll('[data-preset]').forEach(function (b) { b.classList.remove('active'); });
+    sbScriptEl.value = '';
+    sbVisualEl.value = '';
+    runSandbox();
+    sbScriptEl.focus();
+  });
+
+  sbScriptEl.addEventListener('input', function () {
+    document.querySelectorAll('[data-preset]').forEach(function (b) { b.classList.remove('active'); });
+    runSandbox();
+  });
+  sbVisualEl.addEventListener('input', function () {
+    runSandbox();
+  });
+
+  document.getElementById('sb-copy-prompt-btn').addEventListener('click', function () {
+    if (!sbLastPrompt) {
+      showToast('请先输入开头脚本或点上方预设');
+      return;
+    }
+    copyText(sbLastPrompt, this, '已复制双视角审稿 Prompt，可直接发给豆包 / Gemini / Claude');
+  });
+
+  /* Pre-load Preset 1 on page open so sandbox looks alive immediately */
+  sbScriptEl.value = sbPresets[0].script;
+  sbVisualEl.value = sbPresets[0].visual;
+  runSandbox();
+
   /* ---------- Full-Loop Architecture Strip ---------- */
   var archSteps = [
     {
-      title: 'STEP 01 · 开拍前 · 脚本双视角筛稿：把无效分镜拦在算力账单之外',
+      title: 'STEP 01 · 脚本试映：把无效分镜拦在算力账单之外',
       body: '输入一稿或 A/B 两稿口播与首镜构想，先在本机免费完成节奏与合规护栏扫描，再按需调用模型做目标受众 vs 泛路人双视角诊断与防自嗨五问。定位为拍前避坑顾问（不替你赌爆款），不污染发后成片账本。',
       chips: ['输入：口播稿 + 目标画像', '产出：双视角分歧 + 防自嗨 5 问', '边界：拍前避坑顾问，不污染实绩账本']
     },
     {
-      title: 'STEP 02 · 成片初剪 · 0–5s 开头 PK 与单条体检：正反换序抓掉崖点',
+      title: 'STEP 02 · 开头 PK：正反换序排除顺序干扰，核查 0–2s + 2–5s',
       body: '先把多个候选开头免费并排回看，再执行 A→B 与 B→A 正反换序双轮裁判；同时核查 0–2s 防卖课/停看与 2–5s 有没有兑现开头承诺。两轮方向冲突自动弃权，绝不硬编胜者。',
       chips: ['输入：2–5s 初剪成片 / 候选开头', '产出：双窗 10 分制体检 + 换序 PK 结论', '防错：冲突即弃权 · 等价输入 0 请求']
     },
     {
-      title: 'STEP 03 · AI 局部改镜 · 保住好画面只改一处：0 额外费用直出 Prompt',
-      body: '基于 STEP 02 的试映结论，在本机 0 次额外云端请求一键生成 4 段式改镜指令（MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY），直连 LibTV / 可灵 / 即梦 / Veo / Sora 局部改镜，改完直接放回 STEP 02 复验。',
+      title: 'STEP 03 · 单条试映 & 改镜指令：保住好画面只改一处，0 额外费用直出 Prompt',
+      body: '基于单条试映结论，在本机 0 次额外云端请求一键生成 4 段式改镜指令（MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY），直连 LibTV / 可灵 / 即梦 / Veo / Sora 局部改镜，改完直接放回 STEP 02 复验。',
       chips: ['额外调用：0 次云端 API', '产出：4 段式局部改镜 Prompt', '闭环：改完放回 STEP 02 复验']
     },
     {
-      title: 'STEP 04 · 发布后 · 24–25h 实测回流与旧片复盘：按时间线客观校准',
-      body: '仅采信发后严格落在 [24.0h, 25.0h] 闭区间的真实跳出率与 5s 完播率。本地 0 费用按发布时间客观复盘，不马后炮，校准本号水位并抓出 Top-3 留人/劝退因子，直接反哺下一条选题与开头。',
-      chips: ['窗口：严格 24.0–25.0h 实测', '复盘：按发布时间客观滚动，不马后炮', '产出：本号水位 + Top-3 留人/劝退因子']
+      title: 'STEP 04 · 旧片复盘 & 留人雷达：24–25h 真实回流，按时间线客观校准',
+      body: '仅采信发后严格落在 [24.0h, 25.0h] 闭区间的真实跳出率与 5s 完播率。本地 0 费用按发布时间客观复盘，不马后炮，校准本号水位并抓出 Top-3 留人/劝退因子，支持显式 history_trained 带 80% 参考区间预估。',
+      chips: ['窗口：严格 24.0–25.0h 实测', '复盘：按发布时间滚动，不马后炮', '产出：80% 参考区间 + Top-3 留人/劝退因子']
     }
   ];
 

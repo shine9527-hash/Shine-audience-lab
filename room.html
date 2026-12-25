@@ -3202,7 +3202,7 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 </style>
 <header class="top">
   <div class="brand"><svg viewBox="0 0 42 28" aria-hidden="true"><path d="M7 2h28q5 0 5 5v3a4 4 0 0 0 0 8v3q0 5-5 5H7q-5 0-5-5v-3a4 4 0 0 0 0-8V7q0-5 5-5Z"/><path stroke="none" fill="currentColor" d="M17 9q0-2 2-1l8.6 5q1.6 1 0 2L19 20q-2 1-2-1Z"/></svg>Shine</div>
-  <nav class="tabs" aria-label="观众放映厅"><button id="pk">开头 PK</button><button id="solo">单条试映</button><button id="script">脚本试映</button><button id="loop">我的观众</button></nav>
+  <nav class="tabs" aria-label="观众放映厅"><button id="script">脚本试映</button><button id="pk">开头 PK</button><button id="solo">单条试映</button><button id="loop">我的观众</button></nav>
   <button class="plain" id="settings" data-icon="gear">设置</button>
 </header>
 <div class="wrap" id="box">
@@ -8101,53 +8101,57 @@ function mountShineStudio(auth) {
       const coh=res.cohort||{};
       const cohLbl=(tierName[tiers.indexOf(coh.tier)]||coh.tier||'同配置')+(coh.model_id?' · '+coh.model_id:'')+(coh.source_has_audio?' · 有声':' · 纯画面');
       tb.append(
-        node('small','本号因果回放自检 & 留人因子雷达 · 纯本地 0 API 费用'),
-        node('h3','严格按时间顺序回放 '+bt.n_evaluated+' 条（前 '+bt.min_warmup+' 条热身 · 共 '+bt.n_total+' 条）'),
+        node('small','本号旧片复盘 & 留人特征雷达 · 纯本地 0 API 费用'),
+        node('h3','本号最留人的 3 个画面特征 & 最易划走的 3 个雷区（基于 '+bt.n_total+' 条旧片）'),
       );
       head.append(tb,node('span',cohLbl,'scBadge green'));
-      card.append(head,node('p',bt.plain_summary_zh,'hint'));
+      card.append(head);
       if(bt.drift_alert&&bt.drift_alert.triggered){
         const al=node('div','','btAlert');
-        al.append(node('b','⚠ 近期基线漂移提醒：'),document.createTextNode(bt.drift_alert.summary_zh));
+        al.append(node('b','⚠ 近期 5 条流量波动提醒：'),document.createTextNode(bt.drift_alert.summary_zh));
         card.append(al);
       }
+      if((bt.top_boosters&&bt.top_boosters.length)||(bt.top_risks&&bt.top_risks.length)){
+        const radar=node('div','','btRadar');
+        const colG=node('div','','btCol good');
+        colG.append(node('h4','▼ 本号 Top-3 留人特征（越强跳出越低）'));
+        for(const f of (bt.top_boosters||[])){
+          const row=node('div','','btFactor');
+          row.append(node('b',f.label_zh),node('span','跳出偏低约 '+Math.abs(f.weight_pp_per_sd).toFixed(1)+' 点'));
+          colG.append(row);
+        }
+        if(!(bt.top_boosters||[]).length)colG.append(node('p','样本区分度尚不足，继续积累。','hint'));
+        const colR=node('div','','btCol risk');
+        colR.append(node('h4','▲ 本号 Top-3 劝退雷区（越强跳出越高）'));
+        for(const f of (bt.top_risks||[])){
+          const row=node('div','','btFactor');
+          row.append(node('b',f.label_zh),node('span','跳出偏高约 +'+f.weight_pp_per_sd.toFixed(1)+' 点'));
+          colR.append(row);
+        }
+        if(!(bt.top_risks||[]).length)colR.append(node('p','样本区分度尚不足，继续积累。','hint'));
+        radar.append(colG,colR);card.append(radar);
+        card.append(node('p',bt.audio_dims_evaluated?'已联合画面与原声维度提炼（同号历史相关性参考，供改片假设，非因果证明）。':'当前分组为纯画面模式，已自动屏蔽声音维度防止音频脑补（同号历史相关性参考，供改片假设）。','hint'));
+      }
+      const bestM=bt.methods&&bt.methods[bt.best_method];
+      const labDet=node('details','','revPrompt');
+      const labSum='🔬 Lab Proof · 展开严格因果回测对比表（回放 '+bt.n_evaluated+' 条 · 最优平均误差 '+(bestM?Number(bestM.mae).toFixed(2)+' 点':'—')+(bestM&&bestM.pairwise_acc_pct!=null?' · 两两排序 '+Number(bestM.pairwise_acc_pct).toFixed(1)+'%':'')+'）';
+      labDet.append(node('summary',labSum),node('p',bt.plain_summary_zh,'hint'));
       const tbl=node('table','','btTable');
       const thead=node('thead'),hr=node('tr');
       for(const col of ['预测方式（严格因果，无未来泄露）','平均误差 MAE','±5 点内命中','两两排序准确率'])hr.append(node('th',col));
       thead.append(hr);tbl.append(thead);
       const tbody=node('tbody');
-      const order=['joint_ridge','joint_ridge_on_mean','fixed_share','account_mean'];
+      const order=['joint_ridge_on_mean','joint_ridge','fixed_share','account_mean'];
       for(const k of order){
         const m=bt.methods&&bt.methods[k];if(!m)continue;
         const tr=node('tr',null,k===bt.best_method?'best':'');
         const tdName=node('td',m.label_zh);
         if(k===bt.best_method)tdName.append(node('span','本号最优','btPill'));
-        const pwTxt=m.pairwise_acc_pct!=null?(m.pairwise_acc_pct+'%（'+m.pairwise_correct+'/'+m.pairwise_total+'）'):'—（基线无区分）';
-        tr.append(tdName,node('td',m.mae+' 点'),node('td',m.within_5pp_pct+'%'),node('td',pwTxt));
+        const pwTxt=m.pairwise_acc_pct!=null?(Number(m.pairwise_acc_pct).toFixed(1)+'%（'+m.pairwise_correct+'/'+m.pairwise_total+'）'):'—（基线无区分）';
+        tr.append(tdName,node('td',Number(m.mae).toFixed(2)+' 点'),node('td',Number(m.within_5pp_pct).toFixed(1)+'%'),node('td',pwTxt));
         tbody.append(tr);
       }
-      tbl.append(tbody);card.append(tbl);
-      if((bt.top_boosters&&bt.top_boosters.length)||(bt.top_risks&&bt.top_risks.length)){
-        const radar=node('div','','btRadar');
-        const colG=node('div','','btCol good');
-        colG.append(node('h4','▼ 本号 Top-3 留人因子（越强跳出越低）'));
-        for(const f of (bt.top_boosters||[])){
-          const row=node('div','','btFactor');
-          row.append(node('b',f.label_zh),node('span',f.weight_pp_per_sd.toFixed(2)+' 点 / SD'));
-          colG.append(row);
-        }
-        if(!(bt.top_boosters||[]).length)colG.append(node('p','样本区分度尚不足，继续积累。','hint'));
-        const colR=node('div','','btCol risk');
-        colR.append(node('h4','▲ 本号 Top-3 劝退风险（越强跳出越高）'));
-        for(const f of (bt.top_risks||[])){
-          const row=node('div','','btFactor');
-          row.append(node('b',f.label_zh),node('span','+'+f.weight_pp_per_sd.toFixed(2)+' 点 / SD'));
-          colR.append(row);
-        }
-        if(!(bt.top_risks||[]).length)colR.append(node('p','样本区分度尚不足，继续积累。','hint'));
-        radar.append(colG,colR);card.append(radar);
-        card.append(node('p',bt.audio_dims_evaluated?'已联合画面与原声维度计算标准岭回归权重（相关方向，供改片假设，非因果证明）。':'当前分组为纯画面模式，已自动屏蔽声音维度防止音频脑补（相关方向，供改片假设）。','hint'));
-      }
+      tbl.append(tbody);labDet.append(tbl);card.append(labDet);
       anchor.replaceWith(card);
     }).catch(()=>{});
   }
@@ -9055,7 +9059,7 @@ function mountShineStudio(auth) {
         }
         box.append(grid);
       }
-      if(p.conformal_80?.ready)box.append(node('p','参考过去的误差，估计范围为 '+p.conformal_80.low_pct+'% 至 '+p.conformal_80.high_pct+'%。','hint'));
+      if(p.conformal_80?.ready)box.append(node('p',(isHistTrained?'基于本号历史因果回放误差，80% 参考区间为 ':'参考过去的误差，估计范围为 ')+p.conformal_80.low_pct+'% 至 '+p.conformal_80.high_pct+'%'+(isHistTrained&&p.conformal_80.n_residuals?'（'+p.conformal_80.n_residuals+' 条回放残差校准）':'')+'。','hint'));
     }
     const cards=pk?[r.side_by_side_cards?.A,r.side_by_side_cards?.B]:[r.audience_card];
     const local=cards[0]?.feedback_status==='local_level_only'&&!pk;

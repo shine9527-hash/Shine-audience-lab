@@ -213,6 +213,8 @@ class TestV15BacktestAndRevisionBrief(unittest.TestCase):
         self.assertIn("drawCausalBacktest", html)
         self.assertIn("loop/backtest", html)
         self.assertIn("histTrainChk", html)
+        self.assertIn("Lab Proof", html)
+        self.assertLess(html.index('<button id="script">'), html.index('<button id="pk">'), "Tabs must follow 1. Script -> 2. PK -> 3. Single -> 4. Loop order")
         self.assertIn("ts2011nirvana@gmail.com", html)
         self.assertNotIn("ts2011nirvana@qq.com", html)
 
@@ -250,6 +252,11 @@ class TestV15BacktestAndRevisionBrief(unittest.TestCase):
             self.assertTrue(est_ht["content_adjustment_enabled"])
             self.assertTrue(est_ht["history_trained_details"]["drift_guarded"])
             self.assertEqual(est_ht["level_reference_kind"], "account_mean_drift_guarded")
+            ci = est_ht["history_trained_interval_80"]
+            self.assertTrue(ci["ready"])
+            self.assertLessEqual(ci["low_pct"], est_ht["predicted_pct"])
+            self.assertGreaterEqual(ci["high_pct"], est_ht["predicted_pct"])
+            self.assertEqual(ci["confidence_tier"], "high")
             official_preds.append(est_off["predicted_pct"])
             ht_preds.append(est_ht["predicted_pct"])
         self.assertEqual(len(set(official_preds)), 1)

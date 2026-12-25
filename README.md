@@ -4,10 +4,12 @@
 
 **Stop playing the traffic lottery with AI video tools. Turn 0–5s audience reaction into a measurable, self-calibrating pre-publish loop.**
 
-[![v1.5.2](https://img.shields.io/badge/release-v1.5.2-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v1.6.0](https://img.shields.io/badge/release-v1.6.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![Zero Python Deps](https://img.shields.io/badge/Python%20deps-Zero%20pip%20install-2ea44f?style=flat-square)](#quick-start)
-[![Live Demo (CN): shinefun.xyz](https://img.shields.io/badge/Live%20Demo%20(CN)-shinefun.xyz-0A66C2?style=flat-square)](https://shinefun.xyz)
+[![10s Live Sandbox: shinefun.xyz](https://img.shields.io/badge/10s%20Live%20Sandbox-shinefun.xyz-0A66C2?style=flat-square)](https://shinefun.xyz)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
+
+> **⚡ Try in 10 seconds (zero install):** Paste any `0–5s` opening script at **[shinefun.xyz](https://shinefun.xyz)** — **0 install, 0 API key, 0 uploads** — for instant `0–2s / 2–5s` pacing splits, a 4-check anti-self-indulgence scan, and a 1-click dual-lens review prompt before you even clone the repo.
 
 [Visual showcase](#4-module-live-visual-showcase) · [4-step loop](#how-the-4-step-loop-works) · [Quick start](#quick-start) · [Capabilities](#capability-overview) · [Platform integration](#from-solo-studio-to-platform-integration) · [Privacy & cost](#privacy--cost) · [Changelog](CHANGELOG.md)
 
@@ -15,17 +17,17 @@
 
 ## 4-Module Live Visual Showcase
 
-> **UI language note:** The local web interface is currently in Simplified Chinese (concise English annotations below each screen). CLI launch, agent skills, and offline verification run in English. **No clips yet?** After launch, open **Single-Clip Preview (`单条试映`) → Free 5 Simulated Reactions (`免费看 5 种模拟反应`)** to test the built-in sample offline with zero API keys.
+> **UI language & layout note:** The local web interface is currently in Simplified Chinese (concise English annotations below each screen), with top navigation tabs strictly aligned to the creation timeline (`脚本试映 → 开头 PK → 单条试映 → 我的观众`). CLI launch, agent skills, and offline verification run in English. **No clips yet?** Try the zero-install **[10-second live script sandbox on shinefun.xyz](https://shinefun.xyz)** right away, or after local launch open **Single-Clip Preview (`单条试映`) → Free 5 Simulated Reactions (`免费看 5 种模拟反应`)** to test the built-in sample offline with zero API keys.
 
 | 1. Script Screening (Dual-Lens + 5Q Guard) | 2. Opening PK (`0–2s` & `0–5s` Swapped A/B) |
 | :---: | :---: |
 | [![Script Screening Dual-Lens and 5-Question Guard](./examples/v15-script-dual-lens.png)](./examples/v15-script-dual-lens.png) | [![Opening PK 0-2s and 0-5s Swapped A/B](./examples/v15-opening-pk.png)](./examples/v15-opening-pk.png) |
 | Scores drafts before filming from two lenses — **Target Audience** (pain-point pull) vs. **General Passerby** (ad-alarm) — plus a **5-Question Anti-Self-Indulgence Hook Check**. | Free side-by-side **First 2s / First 5s** playback + optional swapped-order PK (`A→B` & `B→A`). Conflicting or tiny-margin pairs abstain instead of forcing a noisy winner. |
 
-| 3. Single-Clip Diagnosis + Zero-Cost AI Shot-Revision Brief | 4. My Audience: Causal Backtest + Drift Alert + Factor Radar |
+| 3. Single-Clip Diagnosis + Zero-Cost AI Shot-Revision Brief | 4. My Audience: Creator-First Radar + Drift Alert + Lab Proof |
 | :---: | :---: |
 | [![Single-Clip Preview and AI Shot-Revision Brief](./examples/v15-single-revision.png)](./examples/v15-single-revision.png) | [![My Audience Causal Walk-Forward Backtest and Retention Factor Radar](./examples/v15-causal-backtest.png)](./examples/v15-causal-backtest.png) |
-| `<2.0s` preview + optional `2–5s` continuity check + 1-click **MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY** prompt for **LibTV, Kling, Jimeng, Veo, and Sora** (0 extra API calls). | Local chronological walk-forward backtest over your SQLite history, Recent-5 Drift Alert, and Top-3 Retention Boosters & Drop-off Risks (with strict audio-dim guard on vision-only cohorts). |
+| `<2.0s` preview + optional `2–5s` continuity check + causal **80% reference band** on small-sample `history_trained` runs + 1-click **MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY** prompt for **LibTV, Kling, Jimeng, Veo, and Sora** (0 extra API calls). | Top-3 Retention Boosters & Drop-off Risks with plain-language impact notes upfront, Recent-5 Drift Alert, and the 4-method chronological walk-forward ablation table (`MAE / ±5pp / Pairwise`) tucked inside a collapsible **`🔬 Lab Proof`** drawer (with strict audio-dim guard on vision-only cohorts). |
 
 ---
 
@@ -52,9 +54,13 @@ flowchart LR
 
 ## Quick Start
 
-Requires **Python 3.10+**, **FFmpeg**, and **FFprobe**. Pure Python stdlib — **zero `pip install`** required for the default local app (optional Gemini SDK: `google-genai>=3.7.0`).
+### Option 0: 10-Second Zero-Install Script Sandbox (Browser Only)
 
-### Option 1: 3-Line CLI Launch (macOS / Linux / Windows)
+Open **[shinefun.xyz](https://shinefun.xyz)** and paste any `0–5s` opening script — **0 install, 0 API key, 0 uploads**. Get instant `0–2s / 2–5s` pacing splits, a 4-check anti-self-indulgence scan, and a 1-click dual-lens review prompt in 10 seconds before installing the full local studio.
+
+### Option 1: 3-Line Local Studio Launch (macOS / Linux / Windows)
+
+Requires **Python 3.10+**, **FFmpeg**, and **FFprobe**. Pure Python stdlib — **zero `pip install`** required for the default local app (optional Gemini SDK: `google-genai>=3.7.0`).
 
 ```bash
 git clone https://github.com/shine9527-hash/Shine-audience-lab.git
@@ -90,10 +96,10 @@ Please install and launch Shine-audience-lab (https://github.com/shine9527-hash/
 
 | Module | Local Free Path (0 API Calls) | Optional Direct-API Path (Per-Request Confirmation) | Honesty Guardrail |
 | :--- | :--- | :--- | :--- |
-| **1. Script Screening** (`脚本试映`) | 4-check local scan (`0–2s` + `2–5s` pacing + red/yellow/blue compliance). | 1 solo call or up to 2 swapped-order PK calls: 4-dim 0–10 score, 5-Question Hook Check, Target vs. Passerby split guidance, and shootable rewrite. | Pre-shoot advisor only; no viral probability; never writes to the 24h video ledger. |
+| **1. Script Screening** (`脚本试映`) | **10-second browser sandbox on [shinefun.xyz](https://shinefun.xyz)** (0 install, 0 API key, 0 uploads) + local 4-check scan (`0–2s` + `2–5s` pacing + red/yellow/blue compliance + 1-click dual-lens prompt). | 1 solo call or up to 2 swapped-order PK calls: 4-dim 0–10 score, 5-Question Hook Check, Target vs. Passerby split guidance, and shootable rewrite. | Pre-shoot advisor only; no viral probability; never writes to the 24h video ledger. |
 | **2. Opening PK** (`开头 PK`) | Side-by-side **First 2s / First 5s** playback with stop-scroll & continuation zones. | Max 2 swapped calls (`A→B`, `B→A`): 2s official audio-video PK (Gemini) or 0–5s dual-window PK (Doubao 10-frame or Gemini native video). | Conflicting or tiny-margin pairs abstain; 5s report stays off the 2s ledger. |
-| **3. Single-Clip & Shot-Revision Brief** (`单条试映`) | Local level reference + deterministic **AI Shot-Revision Brief** (`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`) for LibTV / Kling / Jimeng / Veo / Sora. | Max 1 `<2.0s` call (Doubao 6-frame vision or Gemini native audio+video) + optional 5 reactions + optional `2–5s` continuity check. | Imported history stays separate from `24–25h` settled tickets; opt-in history-trained mode never contaminates official 24h ledgers. |
-| **4. My Audience & Causal Backtest** (`我的观众`) | Import 5+ past clips, "holds vs. loses" frame audit, `2s→5s` survival tracking, **Causal Walk-Forward Backtest**, **Recent-5 Drift Alert**, **Top-3 Factor Radar**, and zero-key copy prompt. | Max 1 per-clip import call (batch cap 12) or 1 confirmed AI synthesis over redacted text excerpts. | Factor weights are labeled as correlational hypotheses, not causal proof; vision-only cohorts strip audio dimensions; logs after 25h go to late archive only. |
+| **3. Single-Clip & Shot-Revision Brief** (`单条试映`) | Local level reference + deterministic **AI Shot-Revision Brief** (`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`) for LibTV / Kling / Jimeng / Veo / Sora. | Max 1 `<2.0s` call (Doubao 6-frame vision or Gemini native audio+video) + optional 5 reactions + optional `2–5s` continuity check; opt-in `history_trained` mode adds a **causal 80% reference band** alongside the point estimate. | Imported history stays separate from `24–25h` settled tickets; opt-in `history_trained` mode never contaminates official 24h ledgers and surfaces an 80% uncertainty band on small cohorts instead of overconfident single-point claims. |
+| **4. My Audience & Factor Radar** (`我的观众`) | Import 5+ past clips, "holds vs. loses" frame audit, `2s→5s` survival tracking, **Top-3 Factor Radar** with plain-language impact notes, **Recent-5 Drift Alert**, collapsible **`🔬 Lab Proof`** causal walk-forward table, and zero-key copy prompt. | Max 1 per-clip import call (batch cap 12) or 1 confirmed AI synthesis over redacted text excerpts. | Factor weights are labeled as correlational hypotheses, not causal proof; vision-only cohorts strip audio dimensions; logs after 25h go to late archive only. |
 
 Full boundary table: [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · Method notes: [docs/method.md](docs/method.md)
 
@@ -128,9 +134,9 @@ The core loop in this repo is pure Python stdlib and decoupled from the local we
   - **`official_strict` (default):** Preserves strict anti-cheat `[24.0, 25.0]` hour pre-publish ticket semantics. When imported history exists with `0` settled 24h tickets, official `predicted_pct` honestly stays on `Fixed-Share` (`prediction_mode="base_only"`, `content_adjustment_status="disabled_no_matured_errors"`) while zero-cost `shadow_challenger.predicted_pct` auto-expands in the UI.
   - **`history_trained` (opt-in isolated mode):** Built for creators with `5–100+` imported clips who want immediate per-clip content-differentiated predictions without touching official 24h tickets (`counts_toward_official_prepublish=false`). Activate via the UI checkbox, the 0-cost 1-click switch on any `base_only` result, or URL-encoded `X-Fields` header:
     `X-Fields: ext=mp4&tier=tier2_multimodal&track=talk&prediction_profile=history_trained`
-    Includes automatic Recent-5 Fixed-Share drift guard (`account_mean_drift_guarded`), 0-extra-API-cost reuse of cached 18D vectors, and a `tier1_local` guard ensuring non-multimodal tiers never fabricate content adjustments.
-- **Local Causal Backtest & Factor Radar (`POST /personal/loop/backtest`, `run_causal_backtest_stdlib`):**
-  - Chronological walk-forward evaluation comparing `account_mean`, `fixed_share`, `joint_ridge`, and `joint_ridge_on_mean` on the exact same eligible sequence at 0 cloud API calls, plus Recent-5 Drift Alert and standardized 18D Ridge Top-3 Boosters/Risks with audio-dimension stripping on vision-only cohorts.
+    Includes automatic Recent-5 Fixed-Share drift guard (`account_mean_drift_guarded`), **strictly causal 80% conformal uncertainty interval (`history_trained_interval_80`)** computed walk-forward alongside the point estimate to prevent overconfident small-cohort readings, 0-extra-API-cost reuse of cached 18D vectors, and a `tier1_local` guard ensuring non-multimodal tiers never fabricate content adjustments.
+- **Local Causal Backtest, Creator-First Factor Radar & `🔬 Lab Proof` (`POST /personal/loop/backtest`, `run_causal_backtest_stdlib`):**
+  - Elevates standardized 18D Ridge Top-3 Boosters/Risks with plain-language impact notes and Recent-5 Drift Alert to the primary view, while tucking the chronological walk-forward 4-method ablation table (`account_mean`, `fixed_share`, `joint_ridge`, `joint_ridge_on_mean` across `MAE / ±5pp / Pairwise`) into a collapsible **`🔬 Lab Proof`** drawer at 0 cloud API calls (with audio-dimension stripping on vision-only cohorts).
 - **Deterministic Shot-Revision Brief (`build_shot_revision_brief_stdlib`):**
   - Converts existing `0–2s`, `2–5s`, and Script Screening payloads into a copyable 4-part prompt (`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`) at 0 extra API calls.
 - **Agent skills & offline checks:**
