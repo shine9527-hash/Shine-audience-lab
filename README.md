@@ -4,7 +4,7 @@
 
 **Stop playing the traffic lottery with AI video tools. Turn 0–5s audience reaction into a measurable, self-calibrating pre-publish loop.**
 
-[![v2.0.1](https://img.shields.io/badge/release-v2.0.1-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v2.0.3](https://img.shields.io/badge/release-v2.0.3-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![Zero Python Deps](https://img.shields.io/badge/Python%20deps-Zero%20pip%20install-2ea44f?style=flat-square)](#quick-start)
 [![10s Live Sandbox: shinefun.xyz](https://img.shields.io/badge/10s%20Live%20Sandbox-shinefun.xyz%20(EN%2F%E4%B8%AD)-0A66C2?style=flat-square)](https://shinefun.xyz/?lang=en#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="https://shinefun.xyz/?lang=en#live-sandbox">
-    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.0.1 Walkthrough: 10s Hook Sandbox, Second-by-Second Retention X-Ray, and 1-Click AI Shot-Revision Brief" width="880" />
+    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.0.3 Walkthrough: 10s Hook Sandbox, Second-by-Second Retention X-Ray, and 1-Click AI Shot-Revision Brief" width="880" />
   </a>
 </p>
 <p align="center"><em>17-second walkthrough: 10s browser sandbox → interactive second-by-second X-Ray curve pinning the 8.0s drop cliff → 1-click AI shot-revision brief.</em></p>
@@ -67,7 +67,7 @@ Open **[shinefun.xyz](https://shinefun.xyz/?lang=en#live-sandbox)** (supports in
 
 ### Option 1: 3-Line Local Studio Launch (macOS / Linux / Windows)
 
-Requires **Python 3.10+**, **FFmpeg**, and **FFprobe**. Pure Python stdlib — **zero `pip install`** required for the default local app (optional Gemini SDK: `google-genai>=3.7.0`).
+Requires **Python 3.11+**, **FFmpeg**, and **FFprobe**. Pure Python stdlib — **zero `pip install`** required for the default local app (optional Gemini SDK: `google-genai>=3.7.0`).
 
 ```bash
 git clone https://github.com/shine9527-hash/Shine-audience-lab.git
@@ -87,8 +87,8 @@ Then open **[http://127.0.0.1:8800/](http://127.0.0.1:8800/)** (loopback only �
 
 ```text
 Please install and launch Shine-audience-lab (https://github.com/shine9527-hash/Shine-audience-lab) locally on my machine (if already unpacked in this folder, start it right here).
-1. Read AI_SETUP.md first and verify Python 3.10+, ffmpeg, and ffprobe. If anything is missing, tell me how to install it. Do not upload my videos or read/ask for my API keys.
-2. Start room.py strictly on loopback 127.0.0.1 port 8800 (`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite`), verify the page loads, and send me the local URL. Do not call paid models automatically.
+1. Read AI_SETUP.md first and verify Python 3.11+, ffmpeg, and ffprobe. If anything is missing, tell me how to install it. Do not upload my videos or read/ask for my API keys.
+2. Start room.py in detached background mode strictly on loopback 127.0.0.1 port 8800 (`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite --detach`, or `python` on Windows) so the local server stays alive after our chat turn finishes. Verify the page loads, send me the local URL, and tell me I can restart anytime via `启动新版.cmd` or stop via `停止服务.cmd` / `--stop`. Do not call paid models automatically.
 3. Once running, briefly explain how to walk through the 4 tabs in plain English:
    - Script Screening (脚本试映): 0–2s + 2–5s segmented checks, 5-Question Hook Check, and dual-lens Target Audience vs. General Passerby A/B PK;
    - Opening PK (开头 PK): free First-2s / First-5s playback + optional swapped-order 2s PK (Gemini) or 0–5s dual-window PK (Doubao or Gemini);
@@ -136,7 +136,7 @@ The core loop in this repo is pure Python stdlib and decoupled from the local we
 <details>
 <summary>API & Developer Reference (prediction_profile, /personal/loop/backtest, Agent Skills)</summary>
 
-- **Zero-dependency core:** Pure Python 3.10+ stdlib + FFmpeg/FFprobe (`room.py` on `127.0.0.1:8800`, SQLite storage).
+- **Zero-dependency core:** Pure Python 3.11+ stdlib + FFmpeg/FFprobe (`room.py` on `127.0.0.1:8800`, SQLite storage).
 - **Explicit dual prediction profiles (`POST /personal/flagship/preview`):**
   - Every response exposes `prediction_profile` (`official_strict` | `history_trained`), `counts_toward_official_prepublish`, `prediction_mode` (`cold_start_content_only` | `base_only` | `content_adjusted` | `history_trained_content`), and `prediction_mode_note`.
   - **`official_strict` (default):** Preserves strict anti-cheat `[24.0, 25.0]` hour pre-publish ticket semantics. When imported history exists with `0` settled 24h tickets, official `predicted_pct` honestly stays on `Fixed-Share` (`prediction_mode="base_only"`, `content_adjustment_status="disabled_no_matured_errors"`) while zero-cost `shadow_challenger.predicted_pct` auto-expands in the UI.

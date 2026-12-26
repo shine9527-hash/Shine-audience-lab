@@ -2160,7 +2160,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   <summary>安装与使用帮助</summary>
   <div class="guide-grid">
 <div class="guide-box"><b>1 · 先免费试一条</b>打开完整版，选视频并查看估计。无需登录抖音，准备好旧片和后台数据后可以使用「个人校准」。</div>
-<div class="guide-box"><b>2 · 启动完整版</b>先安装 Python 3.11+ 和 FFmpeg。解压项目，Windows 双击 <code>start-windows.cmd</code>，Mac 在项目目录运行 <code>python3 room.py --open</code>。</div>
+<div class="guide-box"><b>2 · 启动完整版</b>先安装 Python 3.11+ 和 FFmpeg。解压项目，Windows 双击 <code>启动新版.cmd</code>，Mac 在项目目录运行 <code>python3 room.py --open</code>。</div>
 <div class="guide-box"><b>3 · 需要 AI 时再设置</b>点右上角的「AI 设置」，选服务，按提示临时启用密钥。密钥不要发给别人。由外部服务计费，发片段前单独确认。</div>
   </div>
   <div id="controlsHelp" class="muted" style="margin-top:10px">导出的核对表可以交给豆包工作复算。交表由你操作，与网页里的 AI 试映分开。</div>
@@ -4463,7 +4463,11 @@ async function task(fn,opts={}){
     const out=await fn();
     if(out)showToast(out,true);
     else if(!opts.silentToast)showToast('',false);
-  }catch(e){showToast(e.message,true)}
+  }catch(e){
+    const raw=String(e&&e.message||e||'');
+    const isNet=/Failed to fetch|NetworkError|Load failed|ERR_CONNECTION/i.test(raw);
+    showToast(isNet?'本机连接中断（服务可能已被关闭）。请双击项目文件夹里的「启动新版.cmd」重新启动，保持黑框不关，然后按 F5 刷新页面重试。':raw,true);
+  }
   finally{
     busy=false;
     lockIds.forEach(id=>{if($(id))$(id).disabled=false});
@@ -7299,7 +7303,7 @@ function mountShineStudio(auth) {
     const x=await r.json();
     if(!r.ok){
       const known={legacy_pk_reconfirm_required:'这条旧记录不能按新门槛重算。请用原门槛查看。',already_settled:'这条记录已核对，不能重复提交。',publish_time_locked:'发布时间已经确认，请填回原来的时间。'};
-      const msg=known[x.code]||((route==='/personal/loop/diagnose-ai'||route.startsWith('/personal/script/')||route==='/personal/mm/diagnose-5s'||route==='/personal/pk/compare-5s')&&x.error)||(r.status===502?'模型没有完整返回结果，可能已有请求计费。未自动重试。':x.error||'请重新选择视频，再试一次。');
+      const msg=known[x.code]||(r.status===403?'本机服务刚重启或会话已更新，请按 F5 刷新当前页面后再试。':((route==='/personal/loop/diagnose-ai'||route.startsWith('/personal/script/')||route==='/personal/mm/diagnose-5s'||route==='/personal/pk/compare-5s')&&x.error)||(r.status===502?'模型没有完整返回结果，可能已有请求计费。未自动重试。':x.error||'请重新选择视频，再试一次。'));
       const err=new Error(msg);
       err.httpStatus=r.status;
       err.code=x.code||null;
@@ -8701,7 +8705,7 @@ function mountShineStudio(auth) {
     if(locked)return;
     busyUI(true,label);
     try{await job()}catch(e){
-      const text=e instanceof TypeError?(cloud?'未收到回执，发送状态待确认。请检查服务是否仍在运行。':'本机连接中断。请检查服务是否仍在运行。'):e.message;
+      const text=e instanceof TypeError?(cloud?'未收到回执，发送状态待确认。请检查本机服务是否仍在运行（若通过豆包/AI 助手启动，对话结束后后台可能被回收，请双击仓库根目录的「启动新版.cmd」保持黑框不关，再回来核对）。':'本机服务连接中断（常见原因：关掉了小黑框，或豆包/AI 助手结束对话后自动回收了后台进程）。请双击仓库根目录的「启动新版.cmd」（保持小黑框不关）后刷新页面重试。'):e.message;
       const suffix=(cloud&&e.attempted_requests!==0&&!text.includes('没有自动重试'))?' 已停止，没有自动重试。':'';
       tell(text+suffix);
       el('msg').scrollIntoView({block:'nearest'});

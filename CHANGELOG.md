@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.0.3 (2026-12-26) — 根治豆包 / 桌面 AI 助手启动后「本机连接中断」问题（`--detach` / `--stop` 独立常驻 + 嵌入式 Python 全链路兼容 + 零代码一键启停）
+
+- **新增跨平台真后台常驻参数（`room.py --detach` / `--stop`）**：响应真实用户通过豆包办公等桌面 AI 助手一键安装后、AI 对话一结束即回收子进程导致页面弹出「本机连接中断」的痛点。Windows 下采用 `CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW | CREATE_BREAKAWAY_FROM_JOB`（不支持 Breakaway 时自动优雅降级）启动真正脱离父终端与 Job Object 的常驻服务；启动前先探测端口幂等复用（已是 Shine 放映厅直接复用、被别的应用占用直接报错且绝不覆盖 PID），严格确认子进程存活且 `GET /` 返回 `HTTP 200` 与 Shine 页面指纹后再落盘 `shine-room.pid` 并退出父进程；`--stop` 与 `停止服务.cmd` 停服前强制校验目标 PID 确为 `python` 运行 `room.py`，彻底杜绝 PID 复用误杀无关进程。
+- **全链路兼容 Windows 嵌入式 Python 运行时（`python3xx._pth` / `-I` 隔离模式）**：为 `room.py` 与 `skills/opening-2s/scripts/opening.py` 显式注入自身目录至 `sys.path`，彻底解决豆包等 AI 助手自动下载的免安装嵌入式 Python 在启动或点击「下一步，确认发送内容」时报错 `ModuleNotFoundError: No module named 'baseline5'` 的问题；同时 `room.py` 启动成功后自动将已验证的 Python 与 FFmpeg 路径记录到本地 `.shine-python-path.txt` / `.shine-ffmpeg-dir.txt`（已加入 `.gitignore`），供双击脚本直接复用。
+- **零代码一键启停与四端文档对齐（`启动新版.cmd` / `停止服务.cmd` / `room.html` / `AI_SETUP.md` / 双语 README / `shinefun.xyz`）**：
+  - `启动新版.cmd` 升级为先探测 `127.0.0.1:8800` 幂等直开浏览器、再按「`.shine-python-path.txt` → 项目内嵌 Python / `.venv` → `py -3` → `python`（过滤 Windows Store 占位假入口）」顺序寻找 `>= 3.11` 解释器，彻底兼容无全局 PATH 的嵌入式 Python 机器；
+  - 新增零代码双击停服脚本 `停止服务.cmd`；
+  - 升级 `room.html` 断连提示直指「双击 `启动新版.cmd`」，全仓统一最低版本说明为 `Python 3.11+`，同步更新 `AI_SETUP.md`、`README.zh-CN.md`、`README.md` 与 `docs/pages_index.html` 中英文一键安装提示词为 `--detach` 模式。
+- **新增端到端防退化单测（`tests/test_v203_detached_launcher.py`）**：真机拉起 `--detach` 子进程并等待父进程退出后验证页面持续返回 `HTTP 200`、二次 `--detach` 幂等复用、`--stop` 干净停服，并在 `python -I` 严格隔离模式下验证 `room.py` 与 `opening.py` 模块导入与可执行性，同时锁定双语 README / 官网 / `AI_SETUP.md` / `启动新版.cmd` / `停止服务.cmd` 与 `Python 3.11+` 一致性。
+
 ## v2.0.2 (2026-12-26) — 空回答/缺题防伪低分修复、超短片切点边界与全片覆盖透明化
 
 - **空回答与异常探针严格拒识（`personal/jev_xray.py`）**：彻底修复模型返回空 `answers`、单题缺失、非有限数或越界概率时静默折算为 `15.0` 分并误入掉崖判定的问题。现逐题校验存在性、有限性、合法范围与概率和结构；任何异常切点显式标为 `status: "invalid"`（`stay_intent_100: null`），自动排除出均值、掉崖谷底与双脑红灯判定，不触发自动重试或加费；全点无效时双脑统一返回 `overall_tier: "inconclusive"`。

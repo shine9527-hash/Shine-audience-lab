@@ -11,6 +11,11 @@ import sqlite3
 import statistics
 import sys
 
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    # Ensure Windows Python embeddable runtimes (python3xx._pth / isolated mode) can import sibling modules
+    sys.path.insert(0, _SCRIPT_DIR)
+
 import baseline5 as b5
 import calibration as cal_mod
 from estimate import calibration, estimate

@@ -19,6 +19,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    # Ensure Windows Python embeddable runtimes (python3xx._pth) can always import local `personal` package
+    sys.path.insert(0, str(HERE))
 SCRIPT = HERE / "skills/opening-2s/scripts/opening.py"
 TOKEN = secrets.token_hex(24)
 MAX = 256 * 1024 * 1024
@@ -40,7 +43,7 @@ def check_runtime_or_guide() -> None:
             f"【环境提示】未在 PATH 中找到：{'、'.join(missing)}。\n"
             "  Windows 安装命令：winget install Gyan.FFmpeg\n"
             "  macOS 安装命令：  brew install ffmpeg\n"
-            "  安装完成后重新打开终端，再运行 start-windows.cmd 或 python -B -X utf8 room.py --open。",
+            "  安装完成后重新打开终端，再双击「启动新版.cmd」或运行 python -B -X utf8 room.py --open。",
             file=sys.stderr,
         )
         raise SystemExit(1)
@@ -980,15 +983,204 @@ class Room(BaseHTTPRequestHandler):
             self.send({"error": "读取超时或本机文件不可用"}, code=400)
 
 
+def _save_runtime_hints() -> None:
+    """Persist verified Python executable & ffmpeg directory so 启动新版.cmd / 停止服务.cmd work even with embedded Python."""
+    try:
+        (HERE / ".shine-python-path.txt").write_text(str(Path(sys.executable).resolve()), encoding="utf-8")
+        ff = shutil.which("ffmpeg")
+        if ff:
+            (HERE / ".shine-ffmpeg-dir.txt").write_text(str(Path(ff).resolve().parent), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _probe_shine_port(port: int, timeout: float = 0.8) -> str:
+    """Return 'shine' if Shine is already serving on port, 'other' if occupied by another app, or 'free'.
+    Always bypasses HTTP_PROXY / system proxies so local Clash/v2rayN users never misclassify loopback."""
+    import urllib.request
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(f"http://127.0.0.1:{port}/", timeout=timeout) as resp:
+            if resp.status == 200:
+                head = resp.read(8192).decode("utf-8", errors="ignore")
+                if "Shine" in head or "个人赛道" in head or "哪条开头更留人" in head:
+                    return "shine"
+            return "other"
+    except Exception:
+        import socket
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(0.3)
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                return "other"
+        return "free"
+
+
+def _pid_file_path(db_path: Path | None) -> Path:
+    base = db_path.resolve().parent if db_path is not None else HERE
+    return base / "shine-room.pid"
+
+
+def _is_shine_room_pid(pid: int) -> bool:
+    """Verify the target PID is actually a running Python process executing room.py (prevents killing unrelated apps on PID reuse)."""
+    if pid <= 0:
+        return False
+    try:
+        if os.name == "nt":
+            ps_cmd = (
+                f"$p = Get-CimInstance Win32_Process -Filter \"ProcessId={pid}\" -ErrorAction SilentlyContinue; "
+                "if ($p -and ($p.Name -match 'python') -and ($p.CommandLine -match 'room\\.py')) { exit 0 } else { exit 1 }"
+            )
+            r = subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], capture_output=True, timeout=8)
+            return r.returncode == 0
+        proc_cmd = Path(f"/proc/{pid}/cmdline")
+        if proc_cmd.is_file():
+            raw = proc_cmd.read_bytes().decode("utf-8", "replace")
+            return "python" in raw.lower() and "room.py" in raw
+        r = subprocess.run(["ps", "-p", str(pid), "-o", "args="], capture_output=True, text=True, timeout=5)
+        out = (r.stdout or "").lower()
+        return r.returncode == 0 and "python" in out and "room.py" in out
+    except Exception:
+        return False
+
+
+def _stop_detached_server(db_path: Path | None) -> int:
+    pf = _pid_file_path(db_path)
+    if not pf.is_file():
+        print("未找到运行中的后台服务记录（shine-room.pid 不存在）。")
+        return 0
+    try:
+        meta = json.loads(pf.read_text(encoding="utf-8"))
+        pid = int(meta.get("pid") or 0)
+    except Exception:
+        pid = 0
+    if pid > 0:
+        if not _is_shine_room_pid(pid):
+            print(f"后台 Shine 服务未在运行（PID={pid} 已退出或已被其他程序复用，已清理过期记录，未影响其他软件）。")
+        else:
+            if os.name == "nt":
+                res = subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, text=True)
+                if res.returncode == 0:
+                    print(f"已停止后台本机服务（PID={pid}）。")
+                else:
+                    print(f"停止后台服务失败（PID={pid}）：{(res.stderr or res.stdout).strip()}", file=sys.stderr)
+                    return 1
+            else:
+                import signal
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                    print(f"已停止后台本机服务（PID={pid}）。")
+                except ProcessLookupError:
+                    print(f"后台本机服务（PID={pid}）已退出，已清理记录。")
+    try:
+        pf.unlink(missing_ok=True)
+    except OSError:
+        pass
+    return 0
+
+
+def _spawn_detached_server(args: argparse.Namespace) -> int:
+    """Spawn a truly detached OS background process so desktop AI assistants (Doubao/WorkBuddy/Claude) do not kill room.py when their turn ends."""
+    import socket
+    import time
+
+    _save_runtime_hints()
+    port = int(args.port or 0)
+    if port == 0:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 0))
+            port = int(s.getsockname()[1])
+    else:
+        existing = _probe_shine_port(port)
+        if existing == "shine":
+            url = f"http://127.0.0.1:{port}" + ("/personal" if args.personal else "")
+            print(f"{url} (already running; reused existing local Shine server)", flush=True)
+            if args.open:
+                webbrowser.open(url)
+            return 0
+        if existing == "other":
+            print(f"端口 127.0.0.1:{port} 已被其他程序占用，请更换 --port 端口。", file=sys.stderr)
+            return 1
+
+    cmd = [sys.executable, "-B", "-X", "utf8", str(Path(__file__).resolve()), "--port", str(port)]
+    if args.db is not None:
+        cmd += ["--db", str(args.db.resolve())]
+    if args.personal:
+        cmd.append("--personal")
+
+    pf = _pid_file_path(args.db)
+    log_path = pf.with_name("shine-room.log")
+    pf.parent.mkdir(parents=True, exist_ok=True)
+    log_fh = open(log_path, "ab")
+    base_kw: dict = {
+        "cwd": str(HERE),
+        "stdin": subprocess.DEVNULL,
+        "stdout": log_fh,
+        "stderr": log_fh,
+        "close_fds": True,
+    }
+    proc = None
+    if os.name == "nt":
+        # Use process group + no-window + breakaway so desktop AI assistant Job Objects do not kill room.py on turn exit
+        c_group = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+        c_nowin = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+        c_break = getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0x01000000)
+        try:
+            proc = subprocess.Popen(cmd, creationflags=(c_group | c_nowin | c_break), **base_kw)
+        except OSError:
+            proc = subprocess.Popen(cmd, creationflags=(c_group | c_nowin), **base_kw)
+    else:
+        proc = subprocess.Popen(cmd, start_new_session=True, **base_kw)
+    log_fh.close()
+
+    url = f"http://127.0.0.1:{port}" + ("/personal" if args.personal else "")
+    ready = False
+    deadline = time.time() + 10.0
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            break
+        if _probe_shine_port(port, timeout=1.0) == "shine" and proc.poll() is None:
+            ready = True
+            break
+        time.sleep(0.25)
+
+    if not ready or proc.poll() is not None:
+        if proc.poll() is None:
+            try:
+                if os.name == "nt":
+                    subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=5)
+                else:
+                    proc.terminate()
+                    proc.wait(timeout=3)
+            except Exception:
+                pass
+        print(f"后台服务启动未就绪，请查看日志：{log_path}", file=sys.stderr)
+        return 1
+
+    pf.write_text(json.dumps({"pid": proc.pid, "port": port, "url": url}, ensure_ascii=False), encoding="utf-8")
+    print(f"{url} (detached PID={proc.pid}; double-click 停止服务.cmd or run --stop to stop)", flush=True)
+    if args.open:
+        webbrowser.open(url)
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=f"AI 观众放映厅 · 本地服务 v{VERSION}")
     parser.add_argument("--open", action="store_true", help="启动后自动打开浏览器")
     parser.add_argument("--port", type=int, default=0, help="监听端口（默认自动分配）")
     parser.add_argument("--db", type=Path, default=None, help="可选：自定义本机 SQLite 路径")
+    parser.add_argument("--detach", action="store_true", help="脱离当前终端独立常驻后台运行（推荐豆包/桌面 AI 助手使用，防止对话结束后服务被回收）")
+    parser.add_argument("--stop", action="store_true", help="停止通过 --detach 启动的后台本机服务")
     parser.add_argument("--setup", action="store_true", help="临时接入豆包或 DeepSeek，关闭服务后失效")
     parser.add_argument("--personal", action="store_true", help="直接进入个人赛道校准台（独立本地库）")
     parser.add_argument("--personal-key", action="store_true", help="在终端隐藏输入临时 Gemini Key（仅存本机进程内存）")
     args = parser.parse_args()
+    if args.stop:
+        raise SystemExit(_stop_detached_server(args.db))
+    if args.detach:
+        if args.setup or args.personal_key:
+            parser.error("--detach 后台模式不可与交互参数 --setup / --personal-key 同时使用，请在打开的本机网页「设置」中临时填入密钥。")
+        check_runtime_or_guide()
+        raise SystemExit(_spawn_detached_server(args))
     personal_key = None
     if args.personal_key:
         import warnings
@@ -1003,6 +1195,7 @@ def main():
             personal_key = value
         del value
     check_runtime_or_guide()
+    _save_runtime_hints()
     if args.setup:
         if not sys.stdin.isatty():
             parser.error("请在本机交互终端配置。")
@@ -1019,7 +1212,22 @@ def main():
                     parser.error("未识别密钥格式，输入未保存。")
                 os.environ[name] = key
                 del key
-    with HTTPServer(("127.0.0.1", args.port), Room) as server:
+    try:
+        server = HTTPServer(("127.0.0.1", args.port), Room)
+    except OSError as err:
+        if args.port and _probe_shine_port(args.port) == "shine":
+            url = f"http://127.0.0.1:{args.port}" + ("/personal" if args.personal else "")
+            print(f"本机 Shine 服务已在 {url} 运行，可直接打开使用。", flush=True)
+            if args.open:
+                webbrowser.open(url)
+            raise SystemExit(0)
+        print(
+            f"【端口被占用】127.0.0.1:{args.port} 已被本机其他程序占用（{err}）。\n"
+            f"  请关闭占用端口的程序，或改用其他端口启动：python -B -X utf8 room.py --port {args.port + 1 if args.port else 8801} --open",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+    with server:
         server.host = "127.0.0.1:" + str(server.server_port)
         server.db_path = args.db
         if personal_key:

@@ -4,7 +4,7 @@
 
 **把 AI 做视频从「抽流量彩票」，变成一套开拍前可预演、发前可改镜、发后能复盘的「观众理解闭环」。**
 
-[![v2.0.1](https://img.shields.io/badge/release-v2.0.1-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v2.0.3](https://img.shields.io/badge/release-v2.0.3-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![免配 Python 依赖](https://img.shields.io/badge/Python%20%E4%BE%9D%E8%B5%96-%E5%85%8D%20pip%20install-2ea44f?style=flat-square)](#快速开始)
 [![10 秒在线试用: shinefun.xyz](https://img.shields.io/badge/10%E7%A7%92%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%94%A8-shinefun.xyz%20(%E4%B8%AD%2FEN)-0A66C2?style=flat-square)](https://shinefun.xyz/?lang=zh#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="https://shinefun.xyz/?lang=zh#live-sandbox">
-    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.0.1 实机演示：10秒脚本沙盒 → 逐秒留存 X 光掉崖曲线 → 1键复制改镜指令单" width="880" />
+    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.0.3 实机演示：10秒脚本沙盒 → 逐秒留存 X 光掉崖曲线 → 1键复制改镜指令单" width="880" />
   </a>
 </p>
 <p align="center"><em>17 秒无声实机演示：10 秒在线沙盒 → 逐秒留存 X 光曲线点击排查 8.0s 掉崖红谷 → 1 键复制 4 段式 AI 改镜指令。</em></p>
@@ -64,11 +64,11 @@ flowchart LR
 | 启动方式 | 适合谁 | 操作步骤 |
 | :--- | :--- | :--- |
 | **方式零：10 秒在线脚本沙盒** | 想先 10 秒看效果、不想装任何软件 | 打开 **[shinefun.xyz](https://shinefun.xyz/?lang=zh#live-sandbox)**（支持 `中 / EN` 切换），粘贴一段 `0–5` 秒口播开头 → 0 安装、0 API Key、0 上传，直接看前 2 秒 / 2–5 秒节奏切分、4 项防自嗨体检，并一键复制双视角审稿提示词。 |
-| **方式一：Windows 一键启动** | 想跑完整视频试映、不想碰命令行的创作者 | 装好 Python 3.10+ / FFmpeg 后，下载 [最新 Release ZIP](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) 解压 → 双击根目录 **`启动新版.cmd`**（保持黑框不关），浏览器自动打开 [http://127.0.0.1:8800/](http://127.0.0.1:8800/)。 |
+| **方式一：Windows 一键启动** | 想跑完整视频试映、不想碰命令行的创作者 | 装好 Python 3.11+ / FFmpeg 后，下载 [最新 Release ZIP](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) 解压 → 双击根目录 **`启动新版.cmd`**（保持黑框不关，如已在后台运行会自动直接开网页），浏览器自动打开 [http://127.0.0.1:8800/](http://127.0.0.1:8800/)；后台模式可双击 **`停止服务.cmd`** 停服。 |
 | **方式二：3 行命令启动** | macOS / Linux / 习惯终端的用户 | `git clone https://github.com/shine9527-hash/Shine-audience-lab.git`<br>`cd Shine-audience-lab`<br>`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite` |
 | **方式三：Agent 原生有声闭环 + 命令行逐秒 X 光（`v1.8–v2.0`）** | 已在使用多模态 Coding Agent（Antigravity Gemini / Claude Code / Codex）的创作者 | 用 `agent_bridge.py`（[skills/agent-native-loop/SKILL.md](skills/agent-native-loop/SKILL.md)）完成 **慢脑**（0 额外 REST API 费的原生有声 `<2s / <5s` 试映、换序 PK、改镜单与 `agent_native_sealed` 独立 24h 回流）+ 可选 **快脑**（纯标准库 `xray-jev` 逐秒留存 X 光扫描与 `dual-brain` 双脑把关）。 |
 
-> **本机完整版前置要求：** Python 3.10+、FFmpeg 和 FFprobe（纯 Python 标准库，免 `pip install`）。**费用与 Key 透明账：** 浏览器脚本沙盒、本机回看、防自嗨初筛、旧片复盘雷达和 AI 改镜指令卡**完全免费**；按需直连豆包 / Gemini 做 AI 试映单条约几分钱，每次外发前**必先弹窗预览发送内容并由你点确认，绝不暗中扣费**。密钥与启动细节见 [AI_SETUP.md](AI_SETUP.md)。
+> **本机完整版前置要求：** Python 3.11+、FFmpeg 和 FFprobe（纯 Python 标准库，免 `pip install`）。**费用与 Key 透明账：** 浏览器脚本沙盒、本机回看、防自嗨初筛、旧片复盘雷达和 AI 改镜指令卡**完全免费**；按需直连豆包 / Gemini 做 AI 试映单条约几分钱，每次外发前**必先弹窗预览发送内容并由你点确认，绝不暗中扣费**。密钥与启动细节见 [AI_SETUP.md](AI_SETUP.md)。
 
 <details>
 <summary>方式四：交给本机 AI 助手自动安装并带你上手（点击展开复制一段话）</summary>
@@ -77,8 +77,8 @@ flowchart LR
 
 ```text
 请帮我下载/安装并启动 Shine-audience-lab（https://github.com/shine9527-hash/Shine-audience-lab），在本机建立属于我的「观众实验室」（如果我当前文件夹已解压好，直接在这里启动即可）。
-1. 先读仓库里的 AI_SETUP.md，检查 Python 3.10+、ffmpeg 和 ffprobe；缺依赖先告诉我怎么装，不要上传我的视频，也不要读取或索要我的 API 密钥。
-2. 只在本机 127.0.0.1 的空闲端口 8800 启动 room.py，确认页面能打开并看到“哪条开头更留人？”，把可点击的本机网址发给我；不要替我选作品，也不要私自调用付费模型。
+1. 先读仓库里的 AI_SETUP.md，检查 Python 3.11+、ffmpeg 和 ffprobe；缺依赖先告诉我怎么装，不要上传我的视频，也不要读取或索要我的 API 密钥。
+2. **必须使用脱离父进程的常驻模式**在本机 127.0.0.1 的空闲端口 8800 启动 room.py：`python -B -X utf8 room.py --port 8800 --db shine-local.sqlite --detach`（严禁挂在会随对话结束被回收的临时子终端里，否则用户网页会提示“本机连接中断”！）。确认页面能打开后把可点击的本机网址发给我，并提醒我以后重开直接双击 `启动新版.cmd`（保持黑框不关）、停止后台双击 `停止服务.cmd`；不要替我选作品，也不要私自调用付费模型。
 3. 启动完成后，结合界面里的四个入口，用大白话教我怎么长期用好它：
    - 【脚本试映】开机前如何做 0–2s + 2–5s 体检、「Hook 5 秒防自嗨五问」和目标受众 vs 泛路人双视角 PK；
    - 【开头 PK】如何免费并排回看前 2 秒 / 前 5 秒，并按需跑正反换序 PK 挑出更留人的版本；
@@ -126,7 +126,7 @@ flowchart LR
 <details>
 <summary>开发者与 API / 算法参数参考（含 history_trained 与本地因果回放接口）</summary>
 
-- **纯标准库架构**：Python 3.10+ 标准库 + FFmpeg / FFprobe，服务默认绑定 `127.0.0.1:8800`，状态落盘本机 `shine-local.sqlite`（切勿暴露公网）。
+- **纯标准库架构**：Python 3.11+ 标准库 + FFmpeg / FFprobe，服务默认绑定 `127.0.0.1:8800`，状态落盘本机 `shine-local.sqlite`（切勿暴露公网）。
 - **显式双语义模式（`POST /personal/flagship/preview`）**：
   - 接口顶层显式返回 `prediction_profile`（`official_strict` | `history_trained`）、`counts_toward_official_prepublish`、`prediction_mode`（`cold_start_content_only` | `base_only` | `content_adjusted` | `history_trained_content`）与 `prediction_mode_note`。
   - **`official_strict`（默认）**：严格守住 `[24.0, 25.0]` 小时正式发布前票防作弊语义；当仅有导入旧片而无成熟 24h 结算票时，正式主线守住 `Fixed-Share` 基线（`prediction_mode="base_only"`，`content_adjustment_status="disabled_no_matured_errors"`），界面自动展开 0 额外费用的 `shadow_challenger.predicted_pct`。

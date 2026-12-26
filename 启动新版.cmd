@@ -1,4 +1,6 @@
 @echo off
-cd /d "%~dp0"
-python -B -X utf8 room.py --port 8800 --open --db "%~dp0shine-local.sqlite"
-if errorlevel 1 pause
+chcp 65001 >nul
+setlocal DisableDelayedExpansion
+set "SHINE_ROOT=%~dp0"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\win_launch.ps1"
+exit /b %ERRORLEVEL%

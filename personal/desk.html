@@ -1265,7 +1265,7 @@ function plainProblem(message){
   return '还缺少组件。可以先用本机免费版，或查看本机准备情况再安装。';
 }
 function networkHint(msg){
-  return /Failed to fetch|NetworkError|Load failed/i.test(msg)?'连接中断。请检查本机服务是否还在运行。若已请求 AI，请先核对用量。':msg;
+  return /Failed to fetch|NetworkError|Load failed/i.test(msg)?'连接中断（本机服务可能已退出）。请双击项目文件夹里的「启动新版.cmd」重新启动并保持黑框不关，再按 F5 刷新页面重试。若已请求 AI，请先核对用量。':msg;
 }
 function reviewTips(p){
   const tips=[],issues=new Set(p.rows.filter(r=>r.status==='blocked').flatMap(r=>r.issues||[]));
@@ -1348,7 +1348,7 @@ async function call(name,query={},body='',ct=''){
   if(ct)headers['Content-Type']=ct;
   const r=await fetch('/personal/'+name,{method:'POST',headers,body});
   const z=await r.json();
-  if(!r.ok)throw Object.assign(Error(z.error||'没有完成本次操作'),{code:z.code,status:r.status});
+  if(!r.ok)throw Object.assign(Error(r.status===403?'本机服务刚重启或会话已更新，请按 F5 刷新页面后再试。':(z.error||'没有完成本次操作')),{code:z.code,status:r.status});
   return z;
 }
 
@@ -1370,7 +1370,7 @@ async function fetchReplay(kind,mode){
 async function callRoot(path,bodyObj){
   const r=await fetch(path,{method:'POST',headers:{'X-Room':token,'Content-Type':'application/json'},body:JSON.stringify(bodyObj)});
   const z=await r.json();
-  if(!r.ok)throw Error(z.error||'请求失败');
+  if(!r.ok)throw Error(r.status===403?'本机服务刚重启或会话已更新，请按 F5 刷新页面后再试。':(z.error||'请求失败'));
   return z;
 }
 

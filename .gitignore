@@ -41,3 +41,8 @@ private/
 01_*.html
 02_*.cmd
 *.private.*
+.shine-python-path.txt
+.shine-ffmpeg-dir.txt
+.shine-runtime.json
+shine-room.pid
+shine-room.log
