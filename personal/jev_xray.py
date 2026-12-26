@@ -65,18 +65,19 @@ def probe_video_info(mp4_path: pathlib.Path) -> dict[str, Any]:
 def resolve_checkpoints(duration_s: float, profile: str = "universal_short", checkpoints: list[float] | None = None) -> list[float]:
     if profile not in PROFILE_DEFAULT_CPS:
         raise ValueError(f"不支持的 profile：{profile}（可选：{', '.join(PROFILE_DEFAULT_CPS)}）。")
-    if duration_s <= 0.6:
-        raise ValueError(f"视频时长过短（{duration_s:.2f}s），无法做因果切点扫描。")
+    if not math.isfinite(float(duration_s)) or duration_s < 0.95:
+        raise ValueError(f"视频时长过短（{duration_s:.2f}s < 0.95s），无法做因果切点扫描。")
+    max_valid = round(duration_s - 0.15, 2)
     raw_cps = list(checkpoints) if checkpoints else list(PROFILE_DEFAULT_CPS[profile])
     clean: list[float] = []
     for t in raw_cps:
         ft = round(float(t), 2)
         if not math.isfinite(ft) or ft < 0.8:
             raise ValueError(f"无效切点秒数：{t}（需 >= 0.8s）。")
-        if ft <= duration_s - 0.15:
+        if ft <= max_valid:
             clean.append(ft)
     if not clean:
-        clean = [round(max(0.8, duration_s - 0.15), 2)]
+        clean = [max_valid]
     dedup = sorted(set(clean))
     if len(dedup) > 12:
         raise ValueError("单次因果扫描最多支持 12 个切点，避免过度调用。")
@@ -92,15 +93,24 @@ def resolve_scope_checkpoints(
     """Resolve causal checkpoints for web UI scan scopes ('5s' or 'full')."""
     if scan_scope not in ("5s", "full"):
         raise ValueError("scan_scope 仅支持 '5s'（前 5 秒极速扫描）或 'full'（全片逐秒 X 光）。")
+    if not math.isfinite(float(duration_s)) or duration_s < 0.95:
+        raise ValueError(f"视频时长过短（{duration_s:.2f}s < 0.95s），无法做因果切点扫描。")
     if scan_scope == "5s":
         return resolve_checkpoints(duration_s, profile=profile, checkpoints=[2.0, 3.5, 5.0])
-    # Full-video adaptive checkpoints (up to 7 points, keeping 0-5s dense where drop-off spikes)
-    cap_end = min(max(0.8, duration_s - 0.2), 60.0)
+    # Full-video adaptive checkpoints (covers actual full video up to 180s; explicit coverage reported in output)
+    cap_end = min(round(duration_s - 0.2, 1), 180.0)
+    if cap_end < 0.8:
+        cap_end = round(duration_s - 0.15, 2)
     if profile == "long_form":
-        base = [4.0, 8.0, 12.0, 20.0, 35.0, 50.0]
-        raw = [t for t in base if t <= cap_end]
-        if not raw or cap_end - raw[-1] >= 4.0:
-            raw.append(round(cap_end, 1))
+        if cap_end <= 60.0:
+            base = [4.0, 8.0, 12.0, 20.0, 35.0, 50.0]
+            raw = [t for t in base if t <= cap_end]
+            if not raw or cap_end - raw[-1] >= 4.0:
+                raw.append(round(cap_end, 1))
+        else:
+            raw = [4.0, 10.0, 20.0]
+            for k in range(1, 6):
+                raw.append(round(20.0 + (cap_end - 20.0) * (k / 5.0), 1))
         return resolve_checkpoints(duration_s, profile=profile, checkpoints=raw[:8])
     if cap_end <= 6.2:
         return resolve_checkpoints(duration_s, profile=profile, checkpoints=[2.0, 3.5, 5.0, round(cap_end, 1)])
@@ -113,7 +123,7 @@ def resolve_scope_checkpoints(
             cur += step
         raw.append(round(cap_end, 1))
         return resolve_checkpoints(duration_s, profile=profile, checkpoints=raw[:8])
-    # 18s..60s short/medium clip: keep 2.0/3.5/5.0 plus 4 evenly spaced full-body checkpoints
+    # >18s clip: keep dense 2.0/3.5/5.0 opening plus 4 evenly spaced full-body checkpoints up to cap_end
     raw = [2.0, 3.5, 5.0]
     for k in range(1, 5):
         raw.append(round(5.0 + (cap_end - 5.0) * (k / 4.0), 1))
@@ -392,20 +402,68 @@ def make_motion_strip_jpg(src_mp4: pathlib.Path, t_end: float, dst_jpg: pathlib.
     return None
 
 
-def _extract_answer_val(ans: dict[str, Any]) -> float:
-    if not isinstance(ans, dict):
-        return 0.0
-    for k in ("expected_score", "expectedScore", "score"):
-        v = ans.get(k)
-        if v is not None and not isinstance(v, bool) and math.isfinite(float(v)):
-            return round(float(v), 3)
+def _parse_finite_float(v: Any) -> float | None:
+    if v is None or isinstance(v, bool):
+        return None
+    try:
+        fv = float(v)
+    except (TypeError, ValueError):
+        return None
+    return fv if math.isfinite(fv) else None
+
+
+def _extract_answer_val(ans: dict[str, Any] | None, *, q_type: str = "binary", max_score: float = 4.0) -> float | None:
+    """Strictly parse a single Gemini Decisions probe answer; return None on empty/missing/out-of-range."""
+    if not isinstance(ans, dict) or not ans:
+        return None
+    if q_type == "score":
+        for k in ("expected_score", "expectedScore", "expected_value", "expectedValue", "score"):
+            fv = _parse_finite_float(ans.get(k))
+            if fv is not None:
+                if 0.0 <= fv <= max_score:
+                    return round(fv, 3)
+                return None
+        probs = ans.get("probabilities")
+        if isinstance(probs, dict) and probs:
+            total_p = 0.0
+            exp = 0.0
+            for lv, pr in probs.items():
+                if not str(lv).isdigit():
+                    return None
+                lv_i = int(str(lv))
+                pv = _parse_finite_float(pr)
+                if pv is None or pv < 0.0 or pv > 1.0 or lv_i < 0 or lv_i > int(max_score):
+                    return None
+                total_p += pv
+                exp += lv_i * pv
+            if 0.5 <= total_p <= 1.05:
+                norm_exp = exp / total_p if total_p > 0 else 0.0
+                if 0.0 <= norm_exp <= max_score:
+                    return round(norm_exp, 3)
+        return None
+
+    # Binary probability probe (valid range [0.0, 1.0])
+    for k in ("yes_probability", "yesProbability"):
+        fv = _parse_finite_float(ans.get(k))
+        if fv is not None:
+            if 0.0 <= fv <= 1.0:
+                return round(fv, 4)
+            return None
     probs = ans.get("probabilities")
-    if isinstance(probs, dict) and probs:
-        if "yes" in probs:
-            return round(float(probs["yes"]), 4)
-        exp = sum(float(lv) * float(pr) for lv, pr in probs.items() if str(lv).isdigit())
-        return round(exp, 3)
-    return 0.0
+    if isinstance(probs, dict) and probs and "yes" in probs:
+        py = _parse_finite_float(probs.get("yes"))
+        if py is None or py < 0.0 or py > 1.0:
+            return None
+        if "no" in probs:
+            pn = _parse_finite_float(probs.get("no"))
+            if pn is None or pn < 0.0 or pn > 1.0:
+                return None
+            tot = py + pn
+            if not (0.5 <= tot <= 1.05):
+                return None
+            return round(py / tot, 4)
+        return round(py, 4)
+    return None
 
 
 def call_gemini_decision_stdlib(
@@ -469,8 +527,18 @@ def analyze_video_xray(
     valid_cps = resolve_checkpoints(dur_s, profile=profile, checkpoints=checkpoints)
     eff_label = str(label or src.stem).strip()
 
+    covered_until = max(valid_cps)
+    uncovered_tail = round(max(0.0, dur_s - covered_until), 2)
+    coverage_info = {
+        "covered_until_s": covered_until,
+        "duration_s": dur_s,
+        "uncovered_tail_s": uncovered_tail,
+        "is_full_coverage": uncovered_tail <= 1.5,
+    }
+
     if dry_run:
         est_cost = round(len(valid_cps) * 0.00025, 6)
+        tail_note = f"（已覆盖至 {covered_until:.1f}s，未覆盖尾部 {uncovered_tail:.1f}s）" if uncovered_tail > 1.5 else f"（已覆盖至 {covered_until:.1f}s / 全长 {dur_s:.1f}s）"
         return {
             "schema": "shine-jev-xray-v1",
             "dry_run": True,
@@ -482,12 +550,13 @@ def analyze_video_xray(
             "duration_s": dur_s,
             "source_has_audio": has_audio,
             "checkpoints_s": valid_cps,
+            "coverage": coverage_info,
             "max_requests": len(valid_cps),
             "estimated_cost_usd": est_cost,
             "outbound_calls": 0,
             "notice": (
-                f"预检完成（未发起请求）：将向 generativelanguage.googleapis.com 发送 {len(valid_cps)} 个严格因果截断前缀"
-                f"（{', '.join(f'{t:.1f}s' for t in valid_cps)}），最多 {len(valid_cps)} 次请求、无自动重试、估算约 ${est_cost:.5f}。"
+                f"预检完成（未发起请求）：将向 generativelanguage.googleapis.com 发送 {len(valid_cps)} 个严格因果截断转码前缀"
+                f"（{', '.join(f'{t:.1f}s' for t in valid_cps)}）{tail_note}，最多 {len(valid_cps)} 次请求、无自动重试、估算约 ${est_cost:.5f}。"
                 "请传入 --consent jev-xray-once 确认执行。"
             ),
         }
@@ -531,33 +600,69 @@ def analyze_video_xray(
                 "input_tokens": in_tok,
                 "cost_usd": cost,
             }
-            for k in qs:
-                pt[k] = _extract_answer_val(answers.get(k) or {})
-            keep = float(pt.get("p_keep_watching_next_5s", 0.5))
-            cur = float(pt.get("p_clear_curiosity_pull", 0.5))
-            drag = float(pt.get("p_pacing_drag_or_stall", 0.5))
-            sc = float(pt.get("watch_intent_score_0_4", 2.0)) / 4.0
-            pt["stay_intent_100"] = round(max(0.0, min(100.0, (0.35 * keep + 0.25 * cur + 0.25 * sc + 0.15 * (1.0 - drag)) * 100.0)), 1)
+            missing_probes: list[str] = []
+            for k, qspec in qs.items():
+                q_t = "score" if isinstance(qspec, dict) and qspec.get("type") == "score" else "binary"
+                val = _extract_answer_val(answers.get(k), q_type=q_t)
+                pt[k] = val
+                if val is None:
+                    missing_probes.append(k)
+            if missing_probes:
+                pt["status"] = "invalid"
+                pt["valid"] = False
+                pt["missing_probes"] = missing_probes
+                pt["invalid_reason"] = f"未取得有效判断（缺失或异常探针：{', '.join(missing_probes)}）"
+                pt["stay_intent_100"] = None
+                pt["delta_stay_100"] = None
+            else:
+                keep = float(pt["p_keep_watching_next_5s"])
+                cur = float(pt["p_clear_curiosity_pull"])
+                drag = float(pt["p_pacing_drag_or_stall"])
+                sc = float(pt["watch_intent_score_0_4"]) / 4.0
+                pt["status"] = "ok"
+                pt["valid"] = True
+                pt["stay_intent_100"] = round(max(0.0, min(100.0, (0.35 * keep + 0.25 * cur + 0.25 * sc + 0.15 * (1.0 - drag)) * 100.0)), 1)
             return pt
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             points = list(pool.map(_probe_one, clips))
         points.sort(key=lambda x: x["t_sec"])
 
-    for i in range(1, len(points)):
-        points[i]["delta_stay_100"] = round(points[i]["stay_intent_100"] - points[i - 1]["stay_intent_100"], 1)
-    points[0]["delta_stay_100"] = 0.0
-    weakest = min(points, key=lambda x: x["stay_intent_100"])
-    avg_stay = round(sum(p["stay_intent_100"] for p in points) / len(points), 1)
-    drop_valleys = [
-        {"t_sec": p["t_sec"], "stay_intent_100": p["stay_intent_100"], "delta_stay_100": p["delta_stay_100"], "p_drag": p.get("p_pacing_drag_or_stall")}
-        for p in points
-        if p["delta_stay_100"] <= -12.0 or p["stay_intent_100"] < 45.0
-    ]
+    valid_points = [p for p in points if p.get("valid") and p.get("stay_intent_100") is not None]
+    invalid_points = [p for p in points if not p.get("valid")]
+    prev_valid_stay: float | None = None
+    for p in points:
+        if p.get("valid") and p.get("stay_intent_100") is not None:
+            p["delta_stay_100"] = round(float(p["stay_intent_100"]) - prev_valid_stay, 1) if prev_valid_stay is not None else 0.0
+            prev_valid_stay = float(p["stay_intent_100"])
+        else:
+            p["delta_stay_100"] = None
+
+    if valid_points:
+        weakest_p = min(valid_points, key=lambda x: float(x["stay_intent_100"]))
+        weakest: dict[str, Any] | None = {
+            "t_sec": weakest_p["t_sec"],
+            "stay_intent_100": weakest_p["stay_intent_100"],
+            "p_drag": weakest_p.get("p_pacing_drag_or_stall"),
+        }
+        avg_stay: float | None = round(sum(float(p["stay_intent_100"]) for p in valid_points) / len(valid_points), 1)
+        drop_valleys = [
+            {"t_sec": p["t_sec"], "stay_intent_100": p["stay_intent_100"], "delta_stay_100": p["delta_stay_100"], "p_drag": p.get("p_pacing_drag_or_stall")}
+            for p in valid_points
+            if float(p["delta_stay_100"]) <= -12.0 or float(p["stay_intent_100"]) < 45.0
+        ]
+        overall_status = "ok" if not invalid_points else "partial"
+    else:
+        weakest = None
+        avg_stay = None
+        drop_valleys = []
+        overall_status = "inconclusive"
+
     tot_cost = round(sum(p["cost_usd"] for p in points), 6)
     return {
         "schema": "shine-jev-xray-v1",
         "dry_run": False,
+        "status": overall_status,
         "label": eff_label,
         "profile": profile,
         "engine_id": DECISION_MODEL_ID,
@@ -565,13 +670,12 @@ def analyze_video_xray(
         "video_sha256": video_sha,
         "duration_s": dur_s,
         "source_has_audio": has_audio,
+        "coverage": coverage_info,
+        "valid_points_count": len(valid_points),
+        "invalid_points_count": len(invalid_points),
         "strip_frames": 5 if use_motion_strip else 0,
         "avg_stay_intent_100": avg_stay,
-        "weakest_point": {
-            "t_sec": weakest["t_sec"],
-            "stay_intent_100": weakest["stay_intent_100"],
-            "p_drag": weakest.get("p_pacing_drag_or_stall"),
-        },
+        "weakest_point": weakest,
         "drop_valleys": drop_valleys,
         "total_cost_usd": tot_cost,
         "outbound_calls": len(points),
@@ -600,33 +704,46 @@ def combine_dual_brain_gate(
         raise ValueError("缺少有效的快脑 X-Ray 曲线数据（xray_result.curve）。")
 
     curve = sorted(xray_result["curve"], key=lambda p: float(p.get("t_sec", 0.0)))
-    pt_open = curve[0]
-    t_open = float(pt_open.get("t_sec", 2.0))
-    stay_2s = float(pt_open.get("stay_intent_100", 50.0))
-    keep_2s = float(pt_open.get("p_keep_watching_next_5s", 0.5))
-    drag_2s = float(pt_open.get("p_pacing_drag_or_stall", 0.5))
-    weakest = xray_result.get("weakest_point") or min(curve, key=lambda p: float(p.get("stay_intent_100", 50.0)))
+    valid_curve = [p for p in curve if p.get("status") != "invalid" and p.get("stay_intent_100") is not None]
     valleys = list(xray_result.get("drop_valleys") or [])
 
     fast_reasons: list[str] = []
-    if stay_2s < 45.0 or (drag_2s >= 0.75 and stay_2s < 55.0):
-        fast_tier, fast_tone = "rewrite", "red"
-        fast_reasons.append(f"快脑 {t_open:.1f}s 红灯拦杀：意愿分仅 {stay_2s:.1f}（停看概率 k={keep_2s:.2f}，拖沓/密字风险 drag={drag_2s:.2f}）。")
-        if valleys:
-            v_txt = "、".join(f"{float(v['t_sec']):.1f}s({float(v['stay_intent_100']):.1f})" for v in valleys[:3])
-            fast_reasons.append(f"检测到掉人谷底秒点：{v_txt}。")
-    elif stay_2s < 60.0 or float(weakest.get("stay_intent_100", 60.0)) < 50.0 or bool(valleys):
-        fast_tier, fast_tone = "tweak", "yellow"
-        if valleys:
-            v_txt = "、".join(f"{float(v['t_sec']):.1f}s（意愿分 {float(v['stay_intent_100']):.1f}）" for v in valleys[:3])
-            fast_reasons.append(f"快脑检出掉人谷底：{v_txt}。")
-        else:
-            fast_reasons.append(
-                f"快脑提示局部偏弱：最弱点在 {float(weakest.get('t_sec', 0.0)):.1f}s（意愿分 {float(weakest.get('stay_intent_100', 0.0)):.1f}）。"
-            )
+    if not valid_curve:
+        fast_tier, fast_tone = "inconclusive", "gray"
+        stay_2s: float | None = None
+        keep_2s: float | None = None
+        drag_2s: float | None = None
+        weakest = None
+        fast_reasons.append("快脑未取得有效判断（模型返回空答、缺题或字段越界），已自动排除，未触发重试与加费。")
     else:
-        fast_tier, fast_tone = "ready", "green"
-        fast_reasons.append(f"快脑前段稳健：{t_open:.1f}s 意愿分 {stay_2s:.1f}（k={keep_2s:.2f}），均值 {float(xray_result.get('avg_stay_intent_100', stay_2s)):.1f}。")
+        pt_open = valid_curve[0]
+        t_open = float(pt_open.get("t_sec", 2.0))
+        stay_2s = float(pt_open["stay_intent_100"])
+        keep_2s = float(pt_open.get("p_keep_watching_next_5s", 0.5))
+        drag_2s = float(pt_open.get("p_pacing_drag_or_stall", 0.5))
+        weakest = xray_result.get("weakest_point") or min(valid_curve, key=lambda p: float(p["stay_intent_100"]))
+        if len(valid_curve) < len(curve):
+            fast_reasons.append(f"注意：有 {len(curve) - len(valid_curve)} 个切点未取得有效判断，已排除出掉崖与均值统计。")
+        if stay_2s < 45.0 or (drag_2s >= 0.75 and stay_2s < 55.0):
+            fast_tier, fast_tone = "rewrite", "red"
+            fast_reasons.append(f"快脑 {t_open:.1f}s 红灯拦杀：意愿分仅 {stay_2s:.1f}（停看概率 k={keep_2s:.2f}，拖沓/密字风险 drag={drag_2s:.2f}）。")
+            if valleys:
+                v_txt = "、".join(f"{float(v['t_sec']):.1f}s({float(v['stay_intent_100']):.1f})" for v in valleys[:3])
+                fast_reasons.append(f"检测到掉人谷底秒点：{v_txt}。")
+        elif stay_2s < 60.0 or float(weakest.get("stay_intent_100", 60.0)) < 50.0 or bool(valleys):
+            fast_tier, fast_tone = "tweak", "yellow"
+            if valleys:
+                v_txt = "、".join(f"{float(v['t_sec']):.1f}s（意愿分 {float(v['stay_intent_100']):.1f}）" for v in valleys[:3])
+                fast_reasons.append(f"快脑检出掉人谷底：{v_txt}。")
+            else:
+                fast_reasons.append(
+                    f"快脑提示局部偏弱：最弱点在 {float(weakest.get('t_sec', 0.0)):.1f}s（意愿分 {float(weakest.get('stay_intent_100', 0.0)):.1f}）。"
+                )
+        else:
+            fast_tier, fast_tone = "ready", "green"
+            avg_v = xray_result.get("avg_stay_intent_100")
+            avg_f = float(avg_v) if avg_v is not None else stay_2s
+            fast_reasons.append(f"快脑前段稳健：{t_open:.1f}s 意愿分 {stay_2s:.1f}（k={keep_2s:.2f}），均值 {avg_f:.1f}。")
 
     # Slow Brain extraction (supports both direct agent_bridge output and raw sub-cards)
     sb_2s = ((score_2s_result or {}).get("prediction") or {}).get("shortboard_alert_2s") if isinstance(score_2s_result, dict) else None
@@ -687,6 +804,9 @@ def combine_dual_brain_gate(
     if blocked_by:
         overall_tier, overall_tone = "rewrite", "red"
         headline = "🔴 双脑红灯拦截：建议先修掉致命短板再发"
+    elif fast_tier == "inconclusive":
+        overall_tier, overall_tone = "inconclusive", "gray"
+        headline = "⚪ 快脑未取得有效判断（模型返回空答或字段异常），请勿据此评级或改片"
     elif fast_tier == "tweak" or slow_tier == "tweak":
         overall_tier, overall_tone = "tweak", "yellow"
         fix_n = max(1, len(action_tips))

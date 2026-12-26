@@ -2639,12 +2639,25 @@ def handle(h, route: str, n: int, get):
                     (_state(h).get("xray_running") or set()).discard(inflight_key)
             s2_in = body.get("score_2s_result") if isinstance(body.get("score_2s_result"), dict) else None
             s5_in = body.get("score_5s_result") if isinstance(body.get("score_5s_result"), dict) else None
+            # Verify slow-brain hash matches current video when present; drop mismatched slow-brain cleanly
+            cur_sha16 = str(xray_res.get("video_sha256") or "")[:16]
+            slow_mismatch = False
+            for nm, obj in (("2s", s2_in), ("5s", s5_in)):
+                if isinstance(obj, dict):
+                    h_cand = str(obj.get("video_sha256") or obj.get("source_video_sha16") or "")[:16]
+                    if h_cand and cur_sha16 and h_cand != cur_sha16:
+                        slow_mismatch = True
+                        if nm == "2s":
+                            s2_in = None
+                        else:
+                            s5_in = None
             dual = jev_xray.combine_dual_brain_gate(
                 xray_result=xray_res,
                 score_2s_result=s2_in,
                 score_5s_result=s5_in,
             )
             xray_res["scan_scope"] = scan_scope
+            xray_res["slow_brain_mismatch_ignored"] = slow_mismatch
             xray_res["dual_brain"] = dual
             xray_res["op_id"] = secrets.token_hex(6)
             xray_res["call_status"] = "ok"

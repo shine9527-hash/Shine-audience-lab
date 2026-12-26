@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.0.2 (2026-12-26) — 空回答/缺题防伪低分修复、超短片切点边界与全片覆盖透明化
+
+- **空回答与异常探针严格拒识（`personal/jev_xray.py`）**：彻底修复模型返回空 `answers`、单题缺失、非有限数或越界概率时静默折算为 `15.0` 分并误入掉崖判定的问题。现逐题校验存在性、有限性、合法范围与概率和结构；任何异常切点显式标为 `status: "invalid"`（`stay_intent_100: null`），自动排除出均值、掉崖谷底与双脑红灯判定，不触发自动重试或加费；全点无效时双脑统一返回 `overall_tier: "inconclusive"`。
+- **全片覆盖区间透明化与超短片边界守卫（`resolve_checkpoints` / `resolve_scope_checkpoints`）**：移除 `scan_scope="full"` 对长于 60 秒视频的隐式 60 秒截断（现按实长自适应覆盖至 180 秒并在 `dry_run` 与结果中显式输出 `coverage.covered_until_s` 与 `uncovered_tail_s`）；严格拦截 `< 0.95s` 超短片，杜绝为 `0.7s` 视频生成 `0.8s` 越界切点。
+- **双脑融合防错片校验（`personal/web.py`）**：当请求体附带慢脑结果（`score_2s_result` / `score_5s_result`）且含视频指纹时，强制核对与当前 X 光视频哈希一致，错片自动忽略并降级为单路评估。
+- **新增红队契约回归套件（`tests/test_v202_redteam_contracts.py`）**：固化空响应、单题缺失、越界/NaN/布尔值、`0.7s` 超短片、`120s` 全片覆盖与正常返回 5 组离线反例测试。
+
 ## v2.0.1 (2026-12-25) — 英文逐秒 X 光放映厅视角、首屏实机演示动图与相对回落文案修正
 
 - **英文逐秒 X 光放映厅视角（`http://127.0.0.1:8800/?lang=en`）**：为本机 `room.html` 的逐秒 X 光扫描面板、交互 SVG 折线与双脑横幅新增 `?lang=en` 英文展示模式，并生成高清英文实机图 `examples/v20-jev-xray-studio-en.png` 同步嵌入英文 `README.md` 与 `shinefun.xyz/?lang=en`。
