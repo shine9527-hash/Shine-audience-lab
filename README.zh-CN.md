@@ -1,30 +1,73 @@
-[English](README.md) · [简体中文](README.zh-CN.md)
+[简体中文](README.md) · [English](README.en.md)
+
+> 默认首页是 [README.md](README.md)。本文件与首页中文内容保持同步，旧链接可继续打开。
 
 # Shine · AI 虚拟观众实验室
 
-**把 AI 做视频从「抽流量彩票」，变成一套开拍前可预演、发前可改镜、发后能复盘的「观众理解闭环」。**
+发之前，看出观众会在哪一秒划走，并拿到只改那一处的改镜单。
+
+把 AI 做视频从「抽流量彩票」，变成一套开拍前可预演、发前可改镜、发后能复盘的「观众理解闭环」。
 
 [![v2.0.3](https://img.shields.io/badge/release-v2.0.3-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![免配 Python 依赖](https://img.shields.io/badge/Python%20%E4%BE%9D%E8%B5%96-%E5%85%8D%20pip%20install-2ea44f?style=flat-square)](#快速开始)
-[![10 秒在线试用: shinefun.xyz](https://img.shields.io/badge/10%E7%A7%92%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%94%A8-shinefun.xyz%20(%E4%B8%AD%2FEN)-0A66C2?style=flat-square)](https://shinefun.xyz/?lang=zh#live-sandbox)
+[![10 秒在线试用: shinefun.xyz](https://img.shields.io/badge/10%E7%A7%92%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%94%A8-shinefun.xyz%20(%E4%B8%AD%2FEN)-0A66C2?style=flat-square)](https://shinefun.xyz/#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
 
-> **⚡ 10 秒零安装先体验（支持中 / EN 一键切换）：** 打开 **[shinefun.xyz](https://shinefun.xyz/?lang=zh#live-sandbox)** 直接粘贴一段 `0–5` 秒口播开头——**免安装、免 API Key、不上传视频**，10 秒就能看到前 2 秒 / 2–5 秒节奏切分、4 项防自嗨体检，并一键复制双视角审稿提示词（海外访客可直达 [英文版沙盒](https://shinefun.xyz/?lang=en#live-sandbox)）。
+> **⚡ 10 秒零安装先体验：** 打开 **[shinefun.xyz](https://shinefun.xyz/#live-sandbox)** 直接粘贴一段 `0–5` 秒口播开头——**免安装、免 API Key、不上传视频**。这个浏览器沙盒**只检查开头脚本（`0–5s`）**：按语速切出前 2 秒 / 2–5 秒，做 4 项防自嗨体检，并一键复制双视角审稿提示词。**完整视频的逐秒 X 光在本机运行**，不在这个 10 秒网页沙盒里完成。海外访客可打开 [英文说明](README.en.md)，或直达 [英文版沙盒](https://shinefun.xyz/?lang=en#live-sandbox)。
 
-[实机界面](#四模块实机界面) · [四步闭环](#四步闭环怎么用) · [快速开始](#快速开始) · [四个入口](#四个入口分别帮你做什么) · [平台级集成](#从个人工作室到平台级集成) · [费用与隐私](#费用与隐私透明账) · [路线图](ROADMAP.md) · [更新日志](CHANGELOG.md)
+[实机界面](#四模块实机界面) · [改镜单示例](#revision-card-1-3s) · [8.0 秒 X 光掉崖](#xray-drop-8-0s) · [四步闭环](#四步闭环怎么用) · [快速开始](#快速开始) · [四个入口](#四个入口分别帮你做什么) · [平台级集成](#从个人工作室到平台级集成) · [费用与隐私](#费用与隐私透明账) · [路线图](ROADMAP.md) · [更新日志](CHANGELOG.md)
 
 ---
 
 ## 四模块实机界面
 
 <p align="center">
-  <a href="https://shinefun.xyz/?lang=zh#live-sandbox">
-    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.0.3 实机演示：10秒脚本沙盒 → 逐秒留存 X 光掉崖曲线 → 1键复制改镜指令单" width="880" />
+  <a href="https://shinefun.xyz/#live-sandbox">
+    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.0.3 实机演示：10秒开头脚本沙盒 → 逐秒留存 X 光 8.0s 掉崖曲线 → 开头 PK → 1键复制改镜指令单" width="880" />
   </a>
 </p>
-<p align="center"><em>17 秒无声实机演示：10 秒在线沙盒 → 逐秒留存 X 光曲线点击排查 8.0s 掉崖红谷 → 1 键复制 4 段式 AI 改镜指令。</em></p>
+<p align="center"><em>17 秒无声实机演示：10 秒浏览器沙盒只测开头脚本 → 本机逐秒 X 光点到 8.0s 掉崖红谷 → 开头 PK → 1 键复制 4 段式 AI 改镜指令。</em></p>
 
-> **手头没片子也能 10 秒先试：** 还没装本机版？先去 **[shinefun.xyz](https://shinefun.xyz/?lang=zh#live-sandbox)** 免费粘一段脚本直接体验（支持中英双语切换）；装好本机版后，顶部四大入口已严格按创作顺序统一为 **`脚本试映 → 开头 PK → 单条试映 → 我的观众`**，打开首页直接点「**免费看逐秒 X 光示例 →**」或「**免费看 5 种模拟反应 →**」，全程无需 API 密钥即可体验交互式掉崖秒点曲线与内置样片《山那边》。
+> **手头没片子也能 10 秒先试：** 还没装本机版？先去 **[shinefun.xyz](https://shinefun.xyz/#live-sandbox)** 免费粘一段 `0–5s` 开头脚本（沙盒只做开头文本体检，支持中英双语切换）。**完整视频逐秒 X 光要在本机跑：** 装好本机版后，顶部四大入口已严格按创作顺序统一为 **`脚本试映 → 开头 PK → 单条试映 → 我的观众`**，打开首页直接点「**免费看逐秒 X 光示例 →**」或「**免费看 5 种模拟反应 →**」，全程无需 API 密钥即可体验交互式掉崖秒点曲线与内置样片《山那边》。
+
+<a id="revision-card-1-3s"></a>
+
+### 改镜单示例：只改第 1.3 秒这一处
+
+下面这张是仓库实机截图 [`examples/v15-single-revision.png`](./examples/v15-single-revision.png) 里的 **1.3 秒改镜单 / 改镜卡**。它来自「单条试映」对样片 **雨幕红衣情绪微剧场** 的前 2 秒检查（`00:00 – 00:02.0`），产出的是「只改这一处」的局部改镜指令。
+
+<p align="center">
+  <a href="./examples/v15-single-revision.png">
+    <img src="./examples/v15-single-revision.png" alt="1.3 秒改镜单示例：雨幕红衣情绪微剧场前 2 秒，只改第 1.3 秒抬头近景反应" width="880" />
+  </a>
+</p>
+
+截图里的「只改一处」原文是：
+
+> 把第 1.3 秒从静态中景切到她微微抬头、眼神望向镜头外的近景反应，避免后半秒发呆。
+
+同一张改镜卡的四段指令是：
+
+- **MUST KEEP · 保住别改丢：** 保住灰蓝暗雨幕与微对比红衣人物的极简电影构图，不要换成色或加杂乱前景；保住细雨环境音与克制留白的自然听感，严禁叠加煽情旁白。
+- **ONLY CHANGE · 只改这一处：** `[0–2s 单点改动]` 第 1.3 秒切到她微微抬头望向画外的近景微表情，制造明确动作推进；`[2–5s 续看改动]` 第 2.5 秒截到她画外脚步声与来人半个人入画剪影，兑现开头等待感。
+- **DO NOT BREAK · 防返工红线：** 严格单变量局部修改；保持主角外貌、红衣质感与冷暖光线一致，不重绘已满意区域；`0–2` 秒禁止弹出说教文字金句或超过 1.5 秒的静态停顿。
+- **VERIFY · 生成后验收：** 用视频 AI 重生成后，把「原版 vs 改版」放进 Shine「开头 PK（0–5s）」做正反换序对照，确认新版两轮胜出再发。
+
+这张截图还展示了该样片的历史建模参考读数（预计 2 秒跳出率 `16.8%`，28 条旧片均值 `31.1%`，80% 参考区间 `7.3% – 26.2%`）。这些数字只属于这张示例截图里的历史内容建模画面，**独立于 24h 正式票**，不能当成当前网页准确率。
+
+<a id="xray-drop-8-0s"></a>
+
+### 留存 X 光掉崖示例：8.0 秒
+
+这两条例子分开看。**1.3 秒改镜单**处理雨幕红衣样片开头里「后半秒发呆」的近景反应。**8.0 秒 X 光掉崖**来自另一条免费交互示例：前 5 秒钩子可以过关，中段切到静态战绩页后，续看意愿在第 8.0 秒跌破警戒线。
+
+<p align="center">
+  <a href="./examples/v20-jev-xray-studio.png">
+    <img src="./examples/v20-jev-xray-studio.png" alt="8.0 秒留存 X 光掉崖示例：中段切静态战绩页导致 8.0s 断崖掉人" width="880" />
+  </a>
+</p>
+
+这张 [`examples/v20-jev-xray-studio.png`](./examples/v20-jev-xray-studio.png) 来自本机「单条试映」的免费交互示例。10 秒浏览器沙盒只检查开头脚本；完整视频逐秒 X 光在本机运行。截图标题为「示例 · 中段切静态战绩页导致 8.0s 断崖掉人」：`2.0s` 入口意愿 `70.4 / 100`，全段均值 `64.4 / 100`，最弱秒点 `8.0s (39.3)`，掉崖红谷 `8.0s`。双脑联合把关写明「前段过关，但 8.0s 跌破 45 掉崖警戒线（建议精修 1 处）」；优先修改是压缩或替换该秒点前后的静态/拖沓画面，同时保住已经过关的前 5 秒钩子。意愿分（`0–100`）只作相对走势参考，不代表平台真实留存百分比。完整视频的逐秒 X 光在本机 `http://127.0.0.1:8800/` 运行。
 
 | 1. 脚本试映（目标受众 vs 泛路人 + 防自嗨五问） | 2. 开头 PK（前 2 秒 / 前 5 秒正反换序 A/B） |
 | :---: | :---: |
@@ -43,6 +86,7 @@
 <p align="center">
   <img src="./examples/v20-four-step-loop.png" alt="四步观众理解闭环：1. 脚本双视角筛稿与五问 → 2. 0-5s 开头 PK 与单条试映 → 3. 逐秒 X 光定位与 AI 改镜单（改镜后回第 2 步复验）→ 4. 24-25h 实测回流与复盘（规律反哺第 1 步）" width="880" />
 </p>
+<p align="center"><em>英文四步闭环图见 <a href="./examples/v20-four-step-loop-en.png">examples/v20-four-step-loop-en.png</a>，完整英文说明见 <a href="README.en.md">README.en.md</a>。</em></p>
 
 1. **开拍前先筛稿** — 用「脚本试映」挡掉自嗨和广告味，省下白拍、白抽卡的时间和点数。
 2. **剪完前 5 秒先试映** — 用「开头 PK」并排换序挑开头，或用「单条试映」看前 2 秒与 2–5 秒哪里容易划走；导了 5–100 条旧片还可打开 **历史旧片直接打分开关**，直接按新片内容区分打分并附带 **80% 参考波动区间**（小样本绝不装成“唯一准确数字”），且不混进 24h 正式考场。
@@ -55,7 +99,7 @@
 
 | 启动方式 | 适合谁 | 操作步骤 |
 | :--- | :--- | :--- |
-| **方式零：10 秒在线脚本沙盒** | 想先 10 秒看效果、不想装任何软件 | 打开 **[shinefun.xyz](https://shinefun.xyz/?lang=zh#live-sandbox)**（支持 `中 / EN` 切换），粘贴一段 `0–5` 秒口播开头 → 0 安装、0 API Key、0 上传，直接看前 2 秒 / 2–5 秒节奏切分、4 项防自嗨体检，并一键复制双视角审稿提示词。 |
+| **方式零：10 秒在线脚本沙盒** | 想先 10 秒看效果、不想装任何软件 | 打开 **[shinefun.xyz](https://shinefun.xyz/#live-sandbox)**（支持 `中 / EN` 切换），粘贴一段 `0–5` 秒口播开头 → 0 安装、0 API Key、0 上传。沙盒**只检查开头脚本（`0–5s`）**，直接看前 2 秒 / 2–5 秒节奏切分、4 项防自嗨体检，并一键复制双视角审稿提示词。完整视频逐秒 X 光在本机运行。 |
 | **方式一：Windows 一键启动** | 想跑完整视频试映、不想碰命令行的创作者 | 装好 Python 3.11+ / FFmpeg 后，下载 [最新 Release ZIP](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) 解压 → 双击根目录 **`启动新版.cmd`**（保持黑框不关，如已在后台运行会自动直接开网页），浏览器自动打开 [http://127.0.0.1:8800/](http://127.0.0.1:8800/)；后台模式可双击 **`停止服务.cmd`** 停服。 |
 | **方式二：3 行命令启动** | macOS / Linux / 习惯终端的用户 | `git clone https://github.com/shine9527-hash/Shine-audience-lab.git`<br>`cd Shine-audience-lab`<br>`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite` |
 | **方式三：Agent 原生有声闭环 + 命令行逐秒 X 光（`v1.8–v2.0`）** | 已在使用多模态 Coding Agent（Antigravity Gemini / Claude Code / Codex）的创作者 | 用 `agent_bridge.py`（[skills/agent-native-loop/SKILL.md](skills/agent-native-loop/SKILL.md)）完成 **慢脑**（0 额外 REST API 费的原生有声 `<2s / <5s` 试映、换序 PK、改镜单与 `agent_native_sealed` 独立 24h 回流）+ 可选 **快脑**（纯标准库 `xray-jev` 逐秒留存 X 光扫描与 `dual-brain` 双脑把关）。 |
@@ -86,7 +130,7 @@
 
 | 入口 | 完全免费（0 API 请求） | 可选直连 AI（每次弹窗确认后才发） | 诚实边界 |
 | :--- | :--- | :--- | :--- |
-| **1. 脚本试映** | **[shinefun.xyz 中英双语 10 秒零安装浏览器沙盒](https://shinefun.xyz/?lang=zh#live-sandbox)**（免安装/免 Key/不上传）+ 本机 4 格基础体检（前 2 秒 / 2–5 秒节奏 + 红黄蓝合规护栏 + 一键复制双视角提示词）。 | 单稿 1 次或双稿换序 PK 最多 2 次：4 维 10 分停看参考分、防自嗨五问、目标受众 vs 泛路人分歧选稿建议与可拍改写。 | 开机前顾问，不预测爆款概率，不写入成片 24h 账本。 |
+| **1. 脚本试映** | **[shinefun.xyz 中英双语 10 秒零安装浏览器沙盒](https://shinefun.xyz/#live-sandbox)**（免安装/免 Key/不上传；只检查 `0–5s` 开头脚本）+ 本机 4 格基础体检（前 2 秒 / 2–5 秒节奏 + 红黄蓝合规护栏 + 一键复制双视角提示词）。完整视频逐秒 X 光在本机「单条试映」运行。 | 单稿 1 次或双稿换序 PK 最多 2 次：4 维 10 分停看参考分、防自嗨五问、目标受众 vs 泛路人分歧选稿建议与可拍改写。 | 开机前顾问，不预测爆款概率，不写入成片 24h 账本。 |
 | **2. 开头 PK** | 并排回看 **前 2 秒 / 前 5 秒**，标出停看区与续看区。 | 正反换序最多 2 次：2 秒官方声画 PK（Gemini）或 0–5 秒双窗 PK（豆包 / Gemini 均可用），查防卖课警报与 2–5 秒兑现。 | 两轮冲突或差距过小自动弃权；5 秒报告不混入 2 秒官方账本。 |
 | **3. 单条试映 · 逐秒 X 光与改镜** | 本机参考水位 + **逐秒 X 光免费交互示例** + 一键生成 **AI 局部改镜指令卡**（必须保留 / 只改这一处 / 禁止破坏 / 验收标准）。 | 网页端一键 **逐秒 X 光扫描**（前 5 秒约 `$0.0008` 不到 1 分钱 / 全片约 `$0.0019` 约 1 分钱，联动 **快慢双脑联合把关**）+ 最多 1 次前 2 秒体检（豆包 6 帧 / Gemini 原生声画）+ 可选 2–5 秒续看诊断；支持 **历史旧片直接打分开关**（附 **80% 参考波动区间**）。 | 逐秒 X 光为按秒切段盲看的相对续看意愿参考（非平台真实留存率保证），与导入旧片均严守隔离边界，绝不污染 24–25h 正式考场账本。 |
 | **4. 我的观众** | 导入 5+ 条有好有差的旧片、好坏首帧并排对照、2→5 秒续看跟踪、**0 费用复盘旧片（大白话 Top-3 最留人特征 & 3 雷区前置 + 最近 5 条流量异动预警 + 折叠 `🔬 Lab Proof` 客观对比抽屉）**、免 Key 复制给豆包办公分析。 | 导入旧片每条最多 1 次（单批上限 12 条），或单次确认 AI 拆解脱敏文字摘录。 | 留人特征仅作历史相关性改片假设、非因果证明；纯视觉队列严禁编造听觉；超过 25 小时仅作迟录档案。 |
@@ -197,7 +241,7 @@
 - 仅想体验静态离线页：在 Chrome / Edge 直接打开 `room.html`（内置示例脚本，本地粗估上限 96 MiB）。演示反应为预写脚本，浏览器对自己片子的估计是近似值。
 - 早期个人放映厅说明与回放脚本：见 [personal/README.md](personal/README.md)。
 - 技术与安全规范文档：[AI_SETUP.md](AI_SETUP.md) · [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) · [docs/method.md](docs/method.md)。
-- 旧版英文入口（兼容外链）：[README.en.md](README.en.md)。
+- 英文完整说明：[README.en.md](README.en.md)。旧链接仍可打开 [README.zh-CN.md](README.zh-CN.md)，内容与本页同步。
 
 ![内置样片的两帧画面与五种预写反应](examples/screen.png)
 
@@ -282,6 +326,53 @@
 | `+15 pp`（人为大幅上移） | `14.286` → `5.343`（`-8.943`） | `15.350` → `5.496`（`-9.854`） | `14.902` → `5.363`（`-9.539`） | `14.973` → `5.815`（`-9.158`） | `12.790` → `4.942`（`-7.848`） |
 | `-12 pp`（人为大幅下移） | `12.645` → `4.658`（`-7.987`） | `11.770` → `5.171`（`-6.599`） | `11.935` → `5.128`（`-6.807`） | `11.747` → `5.097`（`-6.650`） | `14.430` → `4.831`（`-9.599`） |
 <!-- END_GEN:LOOP_SHIFT_ZH -->
+
+#### English generated tables (offline verification)
+
+These English tables are the same early development-set records as above. They do not certify current web-app accuracy.
+
+<!-- BEGIN_GEN:MAIN_EN -->
+| Model | Effort / Temp | Modality (audio?) | Bare MAE / ρ | Shrunk Bare | 2dp Log 1st / Retest | **1dp Ticket 1st / Retest** | 95% CI vs Strongest Base (pp) | Core 13 / Cross 5 | Last-8 vs `4.805` (1dp / W-L-T) | OK / 1st Med Lat | Submitted Gate |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `doubao-seed-2-2-turbo-261215` | `high` (bench; UI default `low`) / `0.1` | 6f+probe (no) | `5.735` / `+0.177` | `4.787` | `4.337` / `4.428` | **`4.3372`** / `4.4294` | `shrunk bare`: `[-0.635, +1.588]` | `3.801` / `5.732` | `3.671` (`5-3-0`) | `54/54` / `88.01s` | 10/10 (pass) |
+| `gemini-4-hydrogen` | default `high` / `none` | video+audio+6f (**yes**) | `7.048` / `-0.139` | `5.623` | `4.556` / `4.501` | **`4.5550`** / `4.4939` | `const 35`: `[-0.909, +1.844]` | `4.217` / `5.438` | `3.836` (`4-4-0`) | `54/54` / `26.58s` | 10/10 (pass) |
+| `gemini-4-neon` | default `high` / `none` | video+audio+6f (**yes**) | `8.011` / `-0.177` | `5.933` | `4.746` / `4.713` | **`4.7606`** / `4.7161` | `const 35`: `[-0.999, +1.584]` | `4.241` / `6.060` | `3.761` (`4-4-0`) | `54/54` / `61.59s` | 9/10 (fail) |
+| `deepseek-flash` | default / `0.1` | 6f+probe (no) | `10.422` / `+0.126` | `5.471` | `4.997` / `4.568` | **`4.9972`** / `4.5661` | `const 35`: `[-1.262, +1.345]` | `4.594` / `6.044` | `4.186` (`3-5-0`) | `52/54` / `25.83s` | 6/10 (fail) |
+| `gemini-decision-1` | `v1beta` (0 out tok, 13q) / `none` | video+audio+6f (**yes**) | `11.639` / `+0.418` | `5.748` | `4.029` / `4.030` | **`4.0283`** / `4.0339` | `const 35`: `[-0.137, +2.071]` | `3.527` / `5.336` | `3.601` (`6-2-0`) | `36/36 (fw); 18/18 (bare*)` / `2.01s` | 10/10 (pass) |
+<!-- END_GEN:MAIN_EN -->
+
+All 5 shipped lanes had lower 2dp first-run MAE than their bare, shrunk-bare, `local-v1`, and constant-35 baselines, yet all 95% paired bootstrap CIs (20,000 draws, seed `34018`) vs each lane's strongest no-history baseline cross zero (`n = 18`). For `gemini-decision-1` (`v0.8.5` 13q), the 95% CI vs shrunk bare is `[+0.436, +3.077]` and vs core last-8 recent-5 (`4.805`) is `[+0.411, +1.996]`. Doubao in the table uses benchmark tier `high` (UI defaults to `low`). DeepSeek had 2 parse rejections.
+
+<!-- BEGIN_GEN:RESEARCH_EN -->
+| Research Run (Not Shipped Rank) | Questions Digest (Research vs Shipped) | Bare / Shrunk Bare | 2dp Log 1st / Retest | 1dp Ticket 1st / Retest | 95% CI vs Shrunk Bare (2dp) | 95% CI vs Const 35 | Core 13 (raw / shrunk) | OK / Med Lat | Submitted Gate |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `gemini-decision-1` (`v1beta`, 0 out tok) | Research `13q` (`f01a4250a747f0fa`); prior v0.8.3–0.8.4 shipped `10q` (`f53db31785749c4c`, superseded by `13q` in v0.8.5) | `11.639` / `5.748` | `4.244` / `4.216` | `4.2394` / `4.2128` | `[+0.347, +2.717]` | `[-0.260, +1.772]` | `3.692` / `3.865` | `70/72` / `8.53s` | 10/10 (13q research only) |
+<!-- END_GEN:RESEARCH_EN -->
+
+<!-- BEGIN_GEN:PAIRWISE_EN -->
+| Lane | Group | Comparable / 44 | Missing | Framework W / L / T | Same-Day Bare W / L / T |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `doubao-2.2-turbo (high)` | Shipped (bench tier) | `44` / `44` | `0` | `31` / `10` / `3` | `20` / `21` / `3` |
+| `gemini-4-hydrogen` | Shipped (default) | `44` / `44` | `0` | `31` / `12` / `1` | `21` / `20` / `3` |
+| `gemini-4-neon` | Shipped (compat) | `44` / `44` | `0` | `32` / `10` / `2` | `24` / `17` / `3` |
+| `deepseek-flash` | Shipped (compat) | `37` / `44` | `7` | `22` / `12` / `3` | `20` / `15` / `2` |
+| `gemini-decision-1 (v0.8.5 13q)` | Shipped (calibrated scorer) | `44` / `44` | `0` | `39` / `5` / `0` | `35` / `9` / `0` |
+| `gemini-decision-1 (13q 研究)` | Research (not shipped) | `44` / `44` | `0` | `38` / `6` / `0` | `35` / `9` / `0` |
+<!-- END_GEN:PAIRWISE_EN -->
+
+Ties and missing pairs stay in the denominator. Pairs share 13 clips and were selected post-hoc by ground-truth gap.
+
+<!-- BEGIN_GEN:LOOP_CHRONO_EN -->
+| Lane | Group | Trials (core 13, t ≥ 4) | Gates Opened | Cal OFF MAE (1dp) | Cal ON MAE (1dp) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `doubao-2.2-turbo (high)` | Shipped (bench tier) | `10` | `0` | `3.623` | `3.623` |
+| `gemini-4-hydrogen` | Shipped (default) | `10` | `0` | `4.195` | `4.195` |
+| `gemini-4-neon` | Shipped (compat) | `10` | `0` | `4.015` | `4.015` |
+| `deepseek-flash` | Shipped (compat) | `10` | `0` | `4.575` | `4.575` |
+| `gemini-decision-1 (v0.8.5 13q)` | Shipped (calibrated scorer) | `10` | `0` | `3.327` | `3.327` |
+| `gemini-decision-1 (13q 研究)` | Research (not shipped) | `10` | `0` | `3.717` | `3.717` |
+| **Total** | 6 lanes | **`60`** | **`0`** | — | — |
+<!-- END_GEN:LOOP_CHRONO_EN -->
 
 </details>
 
