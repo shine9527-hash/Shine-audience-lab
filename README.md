@@ -6,7 +6,7 @@
 
 把 AI 做视频从「抽流量彩票」，变成一套开拍前可预演、发前可改镜、发后能复盘的「观众理解闭环」。
 
-[![v2.0.4](https://img.shields.io/badge/release-v2.0.4-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v2.1.0](https://img.shields.io/badge/release-v2.1.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![免配 Python 依赖](https://img.shields.io/badge/Python%20%E4%BE%9D%E8%B5%96-%E5%85%8D%20pip%20install-2ea44f?style=flat-square)](#快速开始)
 [![10 秒在线试用: shinefun.xyz](https://img.shields.io/badge/10%E7%A7%92%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%94%A8-shinefun.xyz%20(%E4%B8%AD%2FEN)-0A66C2?style=flat-square)](https://shinefun.xyz/#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://shinefun.xyz/#live-sandbox">
-    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.0.4 实机演示：10秒开头脚本沙盒 → 逐秒留存 X 光 8.0s 掉崖曲线 → 开头 PK → 1键复制改镜指令单" width="880" />
+    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.1.0 实机演示：10秒开头脚本沙盒 → 逐秒留存 X 光 8.0s 掉崖曲线 → 开头 PK → 1键复制改镜指令单" width="880" />
   </a>
 </p>
 <p align="center"><em>17 秒无声实机演示：10 秒浏览器沙盒只测开头脚本 → 本机逐秒 X 光点到 8.0s 掉崖红谷 → 开头 PK → 1 键复制 4 段式 AI 改镜指令。</em></p>
@@ -70,12 +70,12 @@
 | 1. 脚本试映（目标受众 vs 泛路人 + 防自嗨五问） | 2. 开头 PK（前 2 秒 / 前 5 秒正反换序 A/B） |
 | :---: | :---: |
 | [![脚本试映双视角裁判与防自嗨五问](./examples/v15-script-dual-lens.png)](./examples/v15-script-dual-lens.png) | [![开头 PK 前 2 秒与前 5 秒换序双窗 A/B](./examples/v15-opening-pk.png)](./examples/v15-opening-pk.png) |
-| 开拍前同时用 **目标受众（痛点直击）** 与 **泛公域路人（去广告/防卖课）** 两套尺子审稿，逐项核验「Hook 5 秒防自嗨五问」。 | 免费并排回看 **前 2 秒 / 前 5 秒**，可选正反换序 PK；两轮方向打架或差距太小时自动弃权，把拍板权留给你。 |
+| 开拍前同时用 **目标受众（痛点直击）** 与 **泛公域路人（去广告/防卖课）** 两套尺子审稿，逐项核验「Hook 5 秒防自嗨五问」。 | 免费并排回看 **前 2 秒 / 前 5 秒**，可选正反换序 PK；**v2.1 新增发前个人初选锁定**（`选 A / 选 B / 都不发 / 拿不准 / 跳过`，与模型载荷和 24h 账本严格隔离），并排展示「你的初选 vs AI 判断」分歧复看点与单版本实发诚实核对。 |
 
-| 3. 单条试映：逐秒 X 光曲线 + 双脑把关 + AI 改镜单（`v2.0`） | 4. 我的观众：留人特征雷达 + 流量异动预警 |
+| 3. 单条试映：点曲线回看原片 + 逐秒 X 光 + AI 改镜单（`v2.1`） | 4. 我的观众：留人特征雷达 + 流量异动预警 |
 | :---: | :---: |
 | [![单条试映交互式逐秒 X 光曲线与双脑联合把关](./examples/v20-jev-xray-studio.png)](./examples/v20-jev-xray-studio.png) | [![我的观众因果回测、漂移警报与留人因子雷达](./examples/v15-causal-backtest.png)](./examples/v15-causal-backtest.png) |
-| **v2.0 新增网页端一键「拍一张逐秒 X 光」**（含 0 费用交互示例）：按秒切段盲看画出观众续看意愿折线，自动标出红色掉崖谷底，联动 **双脑联合把关**（逐秒快脑 + 语义慢脑任一亮红即拦截）与 0 额外费用 **AI 局部改镜指令卡**（[查看改镜卡截图](./examples/v15-single-revision.png)），直连 **LibTV、可灵、即梦、Veo、Sora**。 | 0 费用复盘旧片：第一屏直接用大白话标出本号 **最留人的 3 个画面特征 & 最容易划走的 3 个雷区** 与 **最近 5 条流量异动预警**；底层 4 种方法的客观对比表安静收进折叠抽屉 **`🔬 Lab Proof`**，不打扰日常改片。 |
+| **v2.1 升级「点击逐秒 X 光曲线直跳本地原片」**（提前 `0.5s` 起播复看，**0 额外付费调用**，不破坏 2s/5s 切片上限），让你亲眼核实 AI 标出的风险秒点；同时免费档不足 5 条参考不再突出固定 `35%`，继续联动 **双脑联合把关** 与 0 额外费用 **AI 局部改镜指令卡**（[查看改镜卡截图](./examples/v15-single-revision.png)），直连 **LibTV、可灵、即梦、Veo、Sora**。 | 0 费用复盘旧片：第一屏直接用大白话标出本号 **最留人的 3 个画面特征 & 最容易划走的 3 个雷区** 与 **最近 5 条流量异动预警**；底层 4 种方法的客观对比表安静收进折叠抽屉 **`🔬 Lab Proof`**，不打扰日常改片。 |
 
 ---
 

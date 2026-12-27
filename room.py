@@ -58,11 +58,14 @@ def check_runtime_or_guide() -> None:
         raise SystemExit(1)
     missing = [b for b in ("ffmpeg", "ffprobe") if not shutil.which(b)]
     if missing:
+        html_path = HERE / "room.html"
         print(
             f"【环境提示】未在 PATH 中找到：{'、'.join(missing)}。\n"
             "  Windows 安装命令：winget install Gyan.FFmpeg\n"
             "  macOS 安装命令：  brew install ffmpeg\n"
-            "  安装完成后重新打开终端，再双击「启动新版.cmd」或运行 python -B -X utf8 room.py --open。",
+            "  安装完成后重新打开终端，再双击「启动新版.cmd」或运行 python -B -X utf8 room.py --open。\n"
+            f"  如暂不安装 FFmpeg，可直接用 Chrome / Edge 打开独立本地页面：{html_path}\n"
+            "  即可先在浏览器内免费回看前 2 秒并进入独立练习模式（无需服务器与 FFmpeg）。",
             file=sys.stderr,
         )
         raise SystemExit(1)

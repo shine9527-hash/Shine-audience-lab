@@ -3,9 +3,9 @@
 > Shine · AI Audience Lab follows strict scope pooling: **Patches (`x.y.z`)** fix bugs, friction, and deployment mismatches; **Minors (`x.Y.0`)** ship 1–2 verifiable capabilities at a time; **Major / Architecture items** live in this backlog until scoped and validated.
 >
 > **中文速览**：本仓库采用严格的需求分池机制——**Patch（补丁）** 修卡点与链接错位；**Minor（小版本）** 每次只打穿 1–2 个可验收能力；**中长期大架构** 统一沉淀在本路线图排期：
-> - **已落地基线（`v2.0.0`）**：网页端一键交互式「逐秒 X 光扫描」与快慢双脑 AND 门（`POST /personal/mm/jev-xray` + 免费交互示例 + 红色掉崖谷底折线图 + `agent_bridge.py xray-jev / dual-brain`）、`agent_bridge.py` Agent-Native 本地多模态桥接（0 额外 API Key 驱动原生有声 `<2s/<5s` 闭环与 `agent_native_sealed` 独立分账）、0–2s 木桶短板预警与去画风偏置冷启、0–5s 换序 PK 反偏置校准、`https://shinefun.xyz` 中英双语官网与 10 秒零安装脚本沙盒、四入口统一时序、0 额外费用 AI 局部改镜指令卡、创作者优先 Top-3 留人雷达与小样本 80% 保形区间。
+> - **已落地基线（`v2.1.0`）**：**逐秒 X 光曲线直连原片回看**（点曲线检查点提前 `0.5s` 跳播完整本地原片，0 额外付费调用，独立隔离 2s/5s 切片上限）、**开头 PK 轻量发前个人初选与分歧选片工作台**（独立隔离 `pk_prior_store.sqlite`、防倒填、结构化音轨与时间窗口接地校验、单臂诚实核对）、**免费档冷启动诚实展示**（`<5` 条参考不再突出固定 35%）、网页端一键交互式「逐秒 X 光扫描」与快慢双脑 AND 门、`--detach / --stop` 独立常驻启停（含 macOS 无反向 DNS 卡顿修复）、`agent_bridge.py` Agent-Native 本地多模态桥接、`https://shinefun.xyz` 中英双语官网与 10 秒零安装脚本沙盒、0 额外费用 AI 局部改镜指令卡、创作者优先 Top-3 留人雷达与小样本 80% 保形区间。
 > - **近期打磨（`v2.1.x`）**：浏览器端零上传 `0–5s` 抽帧裁剪（`FFmpeg.wasm`）、结构化 `ShotEditIR` 改镜接口、本机放映厅 `room.html` 中英双语切换与「静音+遮底字」一键预览开关。
-> - **平台与生态演进（`v2.2+`）**：浏览器插件 / 平台回流自动采集 `24–25h` 曲线（人工确认落库）、原生 `MCP Verifier-in-the-Loop` 接入上游视频生成平台、全球多平台留存指标适配与跨账号盲测校准。
+> - **平台与生态演进（`v2.2+`）**：对标创作者高低赞样本盲测差分吸收模块（Hit Absorption 规划中）、浏览器插件 / 平台回流自动采集 `24–25h` 曲线（人工确认落库）、原生 `MCP Verifier-in-the-Loop` 接入上游视频生成平台、全球多平台留存指标适配与跨账号盲测校准。
 
 ---
 

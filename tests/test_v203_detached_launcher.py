@@ -253,10 +253,11 @@ class TestV203DetachedLauncher(unittest.TestCase):
             if fname != "新版先读.txt":
                 self.assertIn("--detach", txt, msg=f"Missing --detach in {fname}")
             self.assertNotIn("Python 3.10+", txt, msg=f"Stale Python 3.10+ mismatch in {fname}")
-        for fname in ("README.zh-CN.md", "README.md", "docs/pages_index.html", "CHANGELOG.md"):
+        for fname in ("README.zh-CN.md", "README.md", "README.en.md", "docs/pages_index.html", "CHANGELOG.md"):
             txt = (ROOT / fname).read_text(encoding="utf-8")
-            self.assertIn("v2.0.4", txt, msg=f"Version v2.0.4 missing in {fname}")
+            self.assertIn("v2.1.0", txt, msg=f"Version v2.1.0 missing in {fname}")
             self.assertNotIn("v2.0.1", txt if fname != "CHANGELOG.md" else "", msg=f"Stale v2.0.1 in {fname}")
+            self.assertNotIn("v2.0.4", txt if fname != "CHANGELOG.md" else "", msg=f"Stale v2.0.4 in {fname}")
         # Prevent GitHub viewscreen Mermaid chunk load failures in China/mobile views
         for fname, img_rel in (
             ("README.zh-CN.md", "examples/v20-four-step-loop.png"),

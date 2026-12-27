@@ -1269,8 +1269,12 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
     </details>
 
     <div id="practiceCheck" hidden>
-      <button id="keepPaper">保存练习记录，明天核对</button>
-      <div id="privateTip" class="muted">仅保存本地数字记录，明天点顶部「打开练习票」对账。</div>
+      <details id="practiceRoughBox" class="how" style="margin:8px 0">
+        <summary id="practiceRoughSummary">展开浏览器粗估（仅练习参考，不保证跨赛道准确度）</summary>
+        <div id="practiceRoughVal" style="margin-top:8px;font-size:14px;color:#f5d59c"></div>
+      </details>
+      <button id="keepPaper">生成并下载练习票，明天核对</button>
+      <div id="privateTip" class="muted">默认不自动生成练习票；仅在你主动点击上方按钮时保存本地数字记录。</div>
       <b id="practiceBase"></b>
       <details>
         <summary>已经发布过？用实际数字核对</summary>
@@ -2300,11 +2304,12 @@ h1{font-size:clamp(38px,3.25vw,52px);line-height:1.25;letter-spacing:-.035em;fon
 #title{overflow-wrap:anywhere}
 @media(min-width:761px){
  .wrap:not(.single,.finished):has(#work:not([hidden])) h1{font-size:clamp(44px,min(4vw,7.5vh),62px);letter-spacing:-.015em;text-indent:.6em}
- #helpBar .link::before{content:"";height:1.1em;width:1px;background:#ffffff55;margin-right:8px}
 }
 .intro p{color:#e0e2ea;font-size:clamp(17px,1.45vw,22px);margin-top:6px;overflow-wrap:anywhere}
-#helpBar{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0 16px;margin-top:5px;color:#d2d6df;font-size:clamp(14px,1.1vw,17px)}
-#helpBar button{min-height:32px}
+#helpBar{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 10px;margin-top:8px;color:#d2d6df;font-size:clamp(13px,1.05vw,15px)}
+#helpBar button{min-height:34px}
+#helpBar .link{padding:5px 12px;border-radius:999px;background:#ffffff08;border:1px solid #ffffff16;color:#dce0ea;text-decoration:none;font-size:13px;white-space:nowrap}
+#helpBar .link:hover{background:#ffffff14;border-color:#ffffff2e;color:#fff}
 .deck{display:grid;grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr);align-items:center}
 .slot{--accent:var(--blue);--color:212,217,228;--curve:26px;position:relative;min-width:0;border-radius:var(--curve);background:var(--panel);box-shadow:var(--shadow)}
 .slot.b{--accent:var(--purple);--color:234,225,214}
@@ -2361,7 +2366,7 @@ video{display:block;width:100%;height:clamp(174px,26vh,295px);object-fit:contain
 .filled .letter{position:absolute;top:14px;left:14px;pointer-events:none;font:600 15px/30px var(--font);text-align:center;width:30px;border-radius:50%;background:white;color:var(--accent);box-shadow:var(--shadow)}
 .clipbar{padding:6px 14px;font-size:14px;gap:5px}
 .clipbar span{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--dim)}
-.clipbar button{border-radius:10px;min-height:38px;padding:6px 8px;color:var(--accent)}
+.clipbar button{border-radius:10px;min-height:38px;padding:6px 8px;color:var(--accent);white-space:nowrap}
 .clipbar button:hover{background:#ffffff10}
 #playback{margin-top:16px}
 .single{max-width:800px}
@@ -3205,7 +3210,8 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 .xrayPill.danger{background:#ff5c5c22;color:#ff9b9b;border-color:#ff5c5c55}
 .xrayPill.ok{background:#52d18a1f;color:#7ee8ab;border-color:#52d18a4a}
 .xrayControls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px}
-.xrayControls select{background:#12141a;color:#eef1f8;border:1px solid #ffffff20;border-radius:10px;padding:7px 11px;font-size:13px;min-height:36px}
+.xrayControls select{background:#12141a;color:#eef1f8;border:1px solid #ffffff20;border-radius:10px;padding:7px 11px;font-size:13px;min-height:38px;min-width:0;flex:1 1 200px}
+.xrayControls button{flex-shrink:0;white-space:nowrap}
 .xrayCard{margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(160deg,#151821,#0f1117);border:1px solid #5ec4ff38}
 .xrayHead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .xrayHead h4{margin:3px 0 0;font-size:17px;color:#fff}
@@ -3224,7 +3230,9 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 .xrayDualTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
 .xrayDualTop b{color:#fff;font-size:14.5px}
 .xrayDual ul{margin:5px 0 0;padding-left:18px;color:#d6d9e4;font-size:13px;line-height:1.58}
-.xrayChartWrap{background:#0a0c12;border:1px solid #ffffff14;border-radius:14px;padding:12px 10px 8px;margin-top:10px}
+.xrayChartWrap{background:#0a0c12;border:1px solid #ffffff14;border-radius:14px;padding:14px 16px 18px;margin-top:10px}
+.xraySvgScroll{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.xrayMobileScrollHint{display:none;margin:0 0 6px;font-size:11.5px;color:#8ea9be}
 .xraySvg{width:100%;height:auto;display:block;overflow:visible;fill:none;stroke:none}
 .xraySvg text{stroke:none!important;paint-order:normal}
 .xraySvg text.xrayValHalo{stroke:#0a0c12!important;stroke-width:4px!important;paint-order:stroke fill!important;stroke-linejoin:round}
@@ -3238,7 +3246,94 @@ dialog h2{padding-right:31px;margin-bottom:16px}
 .xrayInspCell.green b{color:#7ee8ab}
 .xrayBox{margin-top:18px;padding:18px;border-radius:16px;background:linear-gradient(155deg,#151923,#101218);border:1px solid #5ec4ff42}
 .xrayBox h3{margin:0 0 6px;font-size:17px;color:#fff}
-@media(max-width:760px){.scriptGrid.pk,.audDual,.fiveSecMetrics,.revGrid,.btRadar,.xrayStats{grid-template-columns:1fr 1fr}.xrayInspector{grid-template-columns:1fr 1fr}}
+/* v2.1.0-RC1 Flagship Dark Cinema Craft: Source Badges, Pre-AI Prior Dock, Hero Verdict & X-Ray Full-Length Review */
+.srcRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.srcTag{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;letter-spacing:.02em;line-height:1.3;border:1px solid #ffffff1c;background:#ffffff08;color:#d6d9e2}
+.srcTag.src-human{background:#f0c4751c;border-color:#f0c4754f;color:#f8d994}
+.srcTag.src-ai{background:#5ec4ff18;border-color:#5ec4ff48;color:#93d8ff}
+.srcTag.src-hist{background:#52d18a18;border-color:#52d18a45;color:#82ebb0}
+.srcTag.src-file{background:#a78bfa18;border-color:#a78bfa48;color:#d4c4ff}
+.srcTag.src-demo{background:#f5b83d1a;border-color:#f5b83d50;color:#fae09e}
+.srcTag.src-warn{background:#ff6b571a;border-color:#ff6b5752;color:#ffaba0}
+.priorDock{margin:16px 0 6px;padding:15px 18px;border-radius:16px;background:linear-gradient(155deg,#17181e,#111216);border:1px solid #f0c47533;box-shadow:inset 0 1px 0 #ffffff0a}
+.priorHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;margin-bottom:10px}
+.priorHead b{font-size:14.5px;color:#f7f7fa;font-weight:600}
+.priorHead small{font-size:12.5px;color:#a9adb9}
+.priorPills{display:flex;flex-wrap:wrap;gap:8px}
+.priorPill{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid #ffffff1e;background:#ffffff07;color:#d8dbe4;font-size:13.5px;font-weight:550;cursor:pointer;transition:background .16s,border-color .16s,color .16s,transform .12s}
+.priorPill:hover{background:#ffffff14;border-color:#ffffff38;color:#fff}
+.priorPill[aria-checked="true"]{background:linear-gradient(135deg,#f3cc80,#e4af54);border-color:#f8d994;color:#14120d;font-weight:700;box-shadow:0 4px 14px #f0c4752e}
+.priorNote{margin:9px 0 0;font-size:12.5px;color:#9ea3b2;line-height:1.55}
+.heroVerdict{padding:22px 24px;border-radius:20px;background:radial-gradient(ellipse at top right,#f0c47514,transparent 58%),linear-gradient(160deg,#191b22,#111217);border:1px solid #ffffff1a;box-shadow:inset 0 1px 0 #ffffff0e,0 14px 36px #0004;text-align:left}
+.heroVerdict.tone-agree{border-color:#52d18a4a;background:radial-gradient(ellipse at top right,#52d18a16,transparent 56%),linear-gradient(160deg,#161d1b,#101215)}
+.heroVerdict.tone-diverge{border-color:#f0c4755c;background:radial-gradient(ellipse at top right,#f0c4751c,transparent 56%),linear-gradient(160deg,#1d1914,#111216)}
+.heroVerdict.tone-abstain{border-color:#8b95a844;background:linear-gradient(160deg,#171920,#111216)}
+.heroVerdict.tone-techfail{border-color:#ff6b5758;background:radial-gradient(ellipse at top right,#ff6b5718,transparent 56%),linear-gradient(160deg,#1f1516,#111216)}
+.heroVerdict.tone-coldstart{border-color:#f0c47542;background:radial-gradient(ellipse at top right,#f0c47512,transparent 58%),linear-gradient(160deg,#19191f,#111216)}
+.heroVerdict h2{margin:2px 0 6px;font-size:clamp(20px,2.2vw,26px);line-height:1.35;letter-spacing:-.02em;color:#fff}
+.heroSub{margin:0 0 16px;font-size:14.5px;line-height:1.62;color:#c2c6d2}
+.vsStrip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.vsCell{padding:14px 16px;border-radius:14px;background:#ffffff06;border:1px solid #ffffff12;min-width:0}
+.vsCell small{display:block;font-size:12px;color:#9da2b3;margin-bottom:4px}
+.vsCell strong{display:block;font-size:18px;line-height:1.35;color:#fff;overflow-wrap:anywhere}
+.vsCell p{margin:5px 0 0;font-size:12.5px;line-height:1.5;color:#aeb3c2}
+.focusActionCard{margin-top:16px;padding:16px 18px;border-radius:16px;background:#0c0d11;border:1px solid #f0c47533}
+.focusActionHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.focusActionHead h3{margin:0;font-size:16px;color:#f8d994}
+.focusRows{display:grid;gap:10px}
+.focusRow{padding:10px 12px;border-radius:11px;background:#ffffff05;border:1px solid #ffffff0e}
+.focusRow b{display:block;font-size:12.5px;color:#9ba3b8;margin-bottom:3px}
+.focusRow p{margin:0;font-size:14px;line-height:1.6;color:#eceef5;overflow-wrap:anywhere}
+.coldMeta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.coldPill{padding:8px 13px;border-radius:12px;background:#ffffff07;border:1px solid #ffffff14;font-size:13.5px;color:#e4e7f0}
+.coldPill b{color:#f8d994;margin-left:4px;font-variant-numeric:tabular-nums}
+.coldDetail{margin-top:12px;padding:10px 14px;border-radius:12px;background:#ffffff05;border:1px solid #ffffff12;font-size:13px;color:#b7bcc9}
+.coldDetail summary{cursor:pointer;color:#dfe3ee;font-weight:600}
+.coldDetail p{margin:7px 0 0;line-height:1.6}
+.xrayReviewDock{margin:12px 0 4px;padding:13px 16px;border-radius:14px;background:linear-gradient(145deg,#141d29,#10141c);border:1px solid #5ec4ff52;display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap}
+.xrayReviewDock.warn{background:linear-gradient(145deg,#241b15,#131216);border-color:#f0c47555}
+.xrayReviewInfo{min-width:0;flex:1 1 260px}
+.xrayReviewInfo b{display:block;font-size:14px;color:#eaf6ff;line-height:1.45}
+.xrayReviewInfo small{display:block;margin-top:3px;font-size:12px;color:#9ec6df;line-height:1.45}
+.xrayReviewDock.warn .xrayReviewInfo b{color:#fce3aa}
+.xrayReviewDock.warn .xrayReviewInfo small{color:#cfb889}
+.xrayReviewBtns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.xrayExitBtn{border:1px solid #ffffff28;border-radius:999px;padding:7px 13px;min-height:36px;background:#ffffff08;color:#dce0ea;font-size:13px;text-decoration:none;white-space:nowrap}
+.xrayExitBtn:hover{background:#ffffff16;border-color:#ffffff44;color:#fff}
+#work.xrayFocused{display:flex;flex-direction:column}
+#work.xrayFocused .deck{order:1}
+#work.xrayFocused #xrayReviewDock{order:2}
+#work.xrayFocused #xrayEntryBar{order:3;margin-top:12px}
+#work.xrayFocused #xrayEntryBar > p.hint{display:none}
+#work.xrayFocused #playback{order:4}
+#work.xrayFocused #modeBox{order:5}
+#work.xrayFocused #histTrainRow{order:6}
+#work.xrayFocused #tools{order:7}
+#work.xrayFocused #privacy{order:8}
+#work.xrayFocused #more{order:9}
+#work.xrayFocused .slot video{max-height:300px;object-fit:contain;background:#090a0e}
+@media(min-width:1024px){
+  #box.single:has(#work.xrayFocused){max-width:1180px;width:min(1180px,93%)}
+  #work.xrayFocused{display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:26px;row-gap:12px;align-items:start}
+  #work.xrayFocused .deck{grid-column:1;grid-row:1;display:block;position:static;margin:0;order:unset}
+  #work.xrayFocused #xrayReviewDock{grid-column:1;grid-row:2;margin:0;order:unset}
+  #work.xrayFocused #xrayEntryBar{grid-column:2;grid-row:1 / span 3;margin-top:0;order:unset}
+  #work.xrayFocused #modeBox,#work.xrayFocused #histTrainRow,#work.xrayFocused #tools,#work.xrayFocused #privacy,#work.xrayFocused #more{grid-column:1 / -1;order:unset}
+  #work.xrayFocused .slot video{max-height:460px}
+}
+.xraySeekRow{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-top:12px;padding:12px 2px 2px;border-top:1px solid #ffffff12}
+.xraySeekRow .hint{margin:0;line-height:1.55;flex:1 1 260px}
+.xraySeekBtn{min-height:40px;padding:8px 15px;border-radius:999px;border:1px solid #f0c47575;background:linear-gradient(135deg,#f0c47528,#f0c47512);color:#fae09e;font-size:13.5px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s}
+.xraySeekBtn:hover:not(:disabled){background:#f0c4753a;border-color:#f8d994;color:#fff}
+.xraySeekBtn:disabled{opacity:.48;cursor:not-allowed}
+.xrayPtHit:focus-visible circle:first-child{stroke-opacity:1!important;stroke-width:3!important}
+.pairChoice{gap:8px;flex-wrap:wrap}
+.pairChoice .dropBothBtn{border-color:#ffffff24;color:#d6d9e4}
+.pairChoice .dropBothBtn:hover{border-color:#ff7a5c55;color:#ffd2c8}
+.pairChoice .dropBothBtn[aria-pressed="true"]{background:#ff7a5c28;border-color:#ff7a5c88;color:#fff}
+@media(max-width:760px){.scriptGrid.pk,.audDual,.fiveSecMetrics,.revGrid,.btRadar,.xrayStats{grid-template-columns:1fr 1fr}.xrayInspector{grid-template-columns:1fr 1fr}.vsStrip{grid-template-columns:1fr}.heroVerdict{padding:16px 15px}.priorDock{padding:13px 13px}.priorPill{flex:1 1 calc(50% - 6px);text-align:center;min-height:42px;padding:8px 10px}.focusActionCard{padding:13px 13px}.xrayReviewDock{padding:12px 13px}.xraySeekBtn{width:100%;text-align:center}.xrayControls select{flex:1 1 100%}.xrayControls button{width:100%}}
+@media(max-width:620px){#box:not(.single) .clipbar{gap:4px 6px;padding:6px 8px}#box:not(.single) .clipbar button:nth-of-type(1){flex:1 0 100%;background:#ffffff0b;font-size:13px;min-height:34px;padding:4px 8px}#box:not(.single) .clipbar button:nth-of-type(2),#box:not(.single) .clipbar button:nth-of-type(3){flex:1 1 calc(50% - 4px);min-height:34px;font-size:12.5px;padding:4px 4px}.xraySvg.wideScroll{min-width:560px}.xrayMobileScrollHint.visible{display:block}.pk5sBar button{width:100%;justify-content:center}}
+@media(max-width:420px){.xrayStats,.xrayInspector{grid-template-columns:1fr 1fr}.priorPill{font-size:13px}#helpBar .link{font-size:12px;padding:5px 10px}}
 
 
 </style>
@@ -3252,7 +3347,22 @@ dialog h2{padding-right:31px;margin-bottom:16px}
   <div id="verdict" class="verdict" hidden></div>
   <div id="work">
     <div class="deck"><div id="slotA" class="slot"></div><button class="swap" id="swap" data-icon="swap" aria-label="交换两条视频"></button><div id="slotB" class="slot b"></div></div>
+    <div id="xrayReviewDock" class="xrayReviewDock" hidden aria-live="polite"></div>
     <div id="playback" class="row" hidden><button class="line" id="replay" data-icon="play">并排回看前 5 秒</button><span class="winSeg" role="group" aria-label="回看时长"><button type="button" id="win2s" aria-pressed="false">前 2 秒</button><button type="button" id="win5s" aria-pressed="true">前 5 秒</button></span><div id="scrub"><input type="range" min="0" max="4.98" value="0" step="0.01" id="playhead" aria-label="同步查看两个开头的同一时刻（秒）"><output id="clock" for="playhead">0.00 / 5.00 s · 0–2s 停看区</output></div></div>
+    <div id="pkPriorBox" class="priorDock" hidden>
+      <div class="priorHead">
+        <b>发给 AI 前，你自己更倾向哪条？（选填 · 仅前 2 秒选片）</b>
+        <small>确认前可随时改；发给模型时严格隔离，AI 看不到你的初选</small>
+      </div>
+      <div class="priorPills" id="pkPriorPills" role="radiogroup" aria-label="发前个人初选">
+        <button type="button" class="priorPill" role="radio" data-prior="A" aria-checked="false">我选 A</button>
+        <button type="button" class="priorPill" role="radio" data-prior="B" aria-checked="false">我选 B</button>
+        <button type="button" class="priorPill" role="radio" data-prior="both_weak" aria-checked="false">两条都不发</button>
+        <button type="button" class="priorPill" role="radio" data-prior="unsure" aria-checked="false">拿不准</button>
+        <button type="button" class="priorPill" role="radio" data-prior="skipped" aria-checked="true">先跳过</button>
+      </div>
+      <p class="priorNote" id="pkPriorNote">仅记录于本机独立文件，不写入 24h 正式账本，不发送给模型。</p>
+    </div>
     <div id="modeBox" hidden>
       <button data-tier="tier1_local"><b>本机参考</b><small>免费 · 不外发</small></button>
       <button data-tier="tier2_multimodal"><b>豆包看画面</b><small>6 帧 · 不传音频</small></button>
@@ -3266,13 +3376,13 @@ dialog h2{padding-right:31px;margin-bottom:16px}
       <div id="scope" class="scope"><button id="account" data-icon="user"><span id="name">我的账号</span></button><i></i><select aria-label="内容类型" id="track"><option value="other">其他通用</option><option value="talk">真人口播</option><option value="animation">代码动画</option><option value="huaguxi">戏曲歌唱</option><option value="lifestyle">生活</option><option value="shop">探店团购</option></select></div>
       <button class="primary" id="next">下一步，确认发送内容</button>
     </div>
-    <div id="pk5sBar" class="pk5sBar" hidden><button type="button" class="line" id="pk5sBtn" data-icon="spark">0–5 秒双窗 PK（比较哪条更想看下去）</button><span class="hint" id="pk5sHint">同时核验 0–2s 防卖课与 2–5s 兑现 · 支持豆包（纯视觉）/ Gemini（含原声）</span></div>
+    <div id="pk5sBar" class="pk5sBar" hidden><button type="button" class="line" id="pk5sBtn" data-icon="spark">0–5 秒双窗 PK · 比续看意愿</button><span class="hint" id="pk5sHint">同时看前 2 秒防划走与 2–5 秒续看兑现 · 豆包纯视觉 / Gemini 含原声</span></div>
     <div id="xrayEntryBar" class="xrayBar" hidden>
       <div class="xrayBarTop">
-        <div class="xrayTitle"><b>逐秒 X 光扫描</b><span class="xrayPill">找出观众到底在哪一秒划走</span></div>
+        <div class="xrayTitle"><b>逐秒 X 光扫描</b><span class="xrayPill">AI 提示可能流失位置 · 建议回看</span></div>
         <button type="button" class="link" id="xrayDemoBtn">免费看 X 光示例 →</button>
       </div>
-      <p class="hint" style="margin:6px 0 0">把视频按秒切段盲看（AI 绝不偷看后面画面），画出逐秒观众续看意愿曲线，一眼钉出掉崖秒点。需 Gemini 密钥；无密钥点右上角可免费看示例，不改写 24h 官方账本。</p>
+      <p class="hint" style="margin:6px 0 0">把视频按秒切段盲看（AI 绝不偷看后面画面），画出 AI 估算的逐秒续看倾向曲线，标出建议回看的片段。需 Gemini 密钥；无密钥可点「免费看 X 光示例」，不改写 24h 核对记录。</p>
       <div class="xrayControls">
         <select id="xrayProfile" aria-label="逐秒 X 光场景尺子">
           <option value="universal_short">通用短片 / 干货口播（推荐）</option>
@@ -3280,15 +3390,15 @@ dialog h2{padding-right:31px;margin-bottom:16px}
           <option value="long_form">中长视频（30s+）</option>
         </select>
         <select id="xrayScope" aria-label="逐秒 X 光扫描范围">
-          <option value="5s">前 5 秒极速扫描（约 $0.0008 · 不到 1 分钱）</option>
-          <option value="full">全片逐秒 X 光（约 $0.0019 · 约 1 分钱）</option>
+          <option value="5s">前 5 秒极速扫描（约 $0.0008）</option>
+          <option value="full">全片逐秒 X 光（约 $0.0019）</option>
         </select>
         <button type="button" class="line" id="xrayRunBtn" data-icon="spark">拍一张逐秒 X 光</button>
       </div>
       <div id="xrayStandaloneOut" hidden></div>
     </div>
     <p class="lock" id="privacy" data-icon="lock">确认前，视频只留在本机</p>
-    <div class="more" id="more" data-icon="circle"><b>想拍「逐秒 X 光」找掉崖秒点，或只测一条视频？</b><span>切到单条试映，无密钥也能先免费看交互 X 光示例与 5 种模拟反应。</span><button id="jump">单条试映 · 逐秒 X 光 →</button></div>
+    <div class="more" id="more" data-icon="circle"><b>想拍「逐秒 X 光」查看 AI 建议回看片段，或只测一条视频？</b><span>切到单条试映，无密钥也能先免费看交互 X 光示例与 5 种模拟反应。</span><button id="jump">单条试映 · 逐秒 X 光 →</button></div>
   </div>
   <section id="scriptLab" hidden>
     <div class="scriptBar">
@@ -3463,9 +3573,11 @@ async function mountPractice(f){
     url=URL.createObjectURL(f);practice=await quickOpen(f,url);
     file=f;film.src=url+'#t=0,2';ready=true;
     syncDemoTheaterVisibility();
-    $('manual').hidden=false;$('stamp').textContent='本地粗估';$('tag').textContent=f.name;
-    $('go').textContent='估计这条的跳出率 →';$('audioAck').hidden=!practice.audioUnknown;
-    $('diag').textContent='揭晓后可保存练习票，明天回来看谁猜得更准。';
+    $('manual').hidden=false;$('stamp').textContent='本地回看';$('tag').textContent=f.name;
+    $('head').textContent='本地回看练习（免 FFmpeg）';
+    $('number').textContent='先看前 2 秒';
+    $('go').textContent='完成回看 · 查看练习选项 →';$('audioAck').hidden=!practice.audioUnknown;
+    $('diag').textContent=practice.audioUnknown?'音频状态：未知 / 未读到有效音轨（不记作 0%）。先回看前 2 秒画面，如需查看浏览器粗估可展开练习栏。':'已就绪：先回看前 2 秒画面和声音，再按需展开浏览器粗估（仅练习，不自动生成练习票）。';
     $('guest').hidden=false;
     if(window.__asrSyncSplitSrc)window.__asrSyncSplitSrc(url,practice.motion_curve_8fps||null);
     playback();return '';
@@ -4712,23 +4824,36 @@ if($('applyPoolBtn'))$('applyPoolBtn').onclick=()=>task(async()=>{
 });
 
 function renderPrediction(d){
-  $('number').textContent=pct(d.jump_2s_pct);lights(d.jump_2s_pct);
+  if(d.quick){
+    $('number').textContent='已就绪回看';lights(null);
+    if($('practiceRoughBox')){$('practiceRoughBox').open=false;}
+    if($('practiceRoughVal')){
+      const audTxt=d.audioUnknown?'音频状态：未知 / 无音轨证据（未按 0% 处理）':'音频状态：已读取本机音轨';
+      $('practiceRoughVal').textContent='浏览器粗估（仅练习，不保证跨赛道准确度）：'+pct(d.jump_2s_pct)+' · '+audTxt;
+    }
+    savedPaper=null;
+    $('privateTip').textContent='默认先回看，不自动生成练习票；点上方按钮才会在本机生成并下载练习票。';
+    $('manual').hidden=true;
+    $('guessLockBadge').textContent=guessUsedChip?'本页练习（参考快捷值）· 不入账':'本页练习 · 不入账';
+    $('ledger').hidden=true;$('audioAck').hidden=true;
+  }else{
+    $('number').textContent=pct(d.jump_2s_pct);lights(d.jump_2s_pct);
+  }
   if(file){$('guessInput').value=d.human_guess_pct??'';$('go').hidden=true}
   $('ledger').open=!!file&&!d.quick;
-  $('stamp').textContent=d.quick?'本机估计':d.card?'已保存':file?'未保存':'演示';
+  $('stamp').textContent=d.quick?'本地回看':d.card?'已保存':file?'未保存':'演示';
   $('myGuess').textContent=d.human_guess_pct!=null?pct(d.human_guess_pct):'未填写';
-  $('raw').textContent=pct(d.fixed_pct);$('cal').textContent=d.prior_n?pct(d.candidate_pct):'待回流';
+  $('raw').textContent=d.quick?'仅展开查看':pct(d.fixed_pct);$('cal').textContent=d.prior_n?pct(d.candidate_pct):'待回流';
   $('r5').textContent=d.recent5_settled_mean_pct!=null?pct(d.recent5_settled_mean_pct):'不足 5 条';
   $('base').textContent=pct(d.history_median_pct);
-  const betMsg=d.human_guess_pct!=null?('你猜 '+pct(d.human_guess_pct)+'，本次估计 '+pct(d.jump_2s_pct)+'。'):'';
-  const coldHint=d.quick?'这是浏览器估计，可保存为本地练习。':!file?'':d.semantic?('AI 试映完成。保存前，先确认要用哪个数字。'):(d.prior_n===0?'本机看画面变化和音量。想听模拟观众的反馈，可以再试 AI。':'可参考同账号的 '+d.prior_n+' 条记录。');
+  const betMsg=(!d.quick&&d.human_guess_pct!=null)?('你猜 '+pct(d.human_guess_pct)+'，本次估计 '+pct(d.jump_2s_pct)+'。'):'';
+  const coldHint=d.quick?'默认先回看前 2 秒。如需查看 4 特征浏览器粗估（仅练习），请主动展开下方折叠栏。':!file?'':d.semantic?('AI 试映完成。保存前，先确认要用哪个数字。'):(d.prior_n===0?'本机看画面变化和音量。想听模拟观众的反馈，可以再试 AI。':'可参考同账号的 '+d.prior_n+' 条记录。');
   const csRef=(!standalone&&file&&d.prior_n===0&&coldStartRates.length>=3&&coldStartMedian!=null)?('（旧片参考中位数 '+coldStartMedian.toFixed(1)+'%，共 '+coldStartRates.length+' 条，不入账）。'):'';
   $('diag').textContent=!file?'演示估计仅供体验。点一位模拟观众，看看他错过了什么。':d.card?'预测已保存。发布满 24 小时后，在「复盘进化」填入实测。':betMsg+coldHint+csRef;
   $('note').textContent=file&&d.signal_outside_2sd?'这条的画面或声音和以往样本差别较大。建议请人盲看两秒，再决定怎么剪。':'';
   drawTrace(d.timeline);
   $('check').textContent=d.quick?'静音看第一秒，能看懂发生了什么吗？':file?'自查建议：'+d.edit_test:'静音看第一秒，你最先注意到谁？';
-  if(d.quick){savedPaper=createPaper(d);$('privateTip').textContent='练习票 '+savedPaper.id+' · 明天点顶部「打开练习票」核对。';$('manual').hidden=true;$('guessLockBadge').textContent=guessUsedChip?'本页练习（参考快捷值）· 不入账':'本页练习 · 不入账';$('ledger').hidden=true;$('audioAck').hidden=true}
-  $('head').textContent=d.quick?'浏览器估计 · 2 秒跳出率':!file?'演示估计 · 2 秒跳出率':d.card?'已保存 · 2 秒跳出率':'预计 2 秒跳出率';
+  $('head').textContent=d.quick?'本地练习回看（粗估默认折叠）':!file?'演示估计 · 2 秒跳出率':d.card?'已保存 · 2 秒跳出率':'预计 2 秒跳出率';
   if(file&&!d.quick)$('guessLockBadge').textContent=d.card?'已保存':d.human_guess_pct==null?'本次未填写':guessUsedChip?'已记录快捷值':'已记录你的判断';
   if($('betCardBtn'))$('betCardBtn').hidden=!(file&&!d.quick);
   renderSemantic(d.semantic||null);updateOfficialBanner(d);$('keepLabel').hidden=!!d.card;
@@ -5177,10 +5302,12 @@ function resultLines(p,y){
     (arr.length<2?'\n只填了一项，本次不排名。':'\n'+first.join('、')+(first.length>1?'并列最接近。':'这次最接近。'));
 }
 $('keepPaper').onclick=()=>{
- if(!canLocalPractice||!savedPaper)return;
+ if(!canLocalPractice)return;
+ if(!savedPaper&&preview&&preview.quick)savedPaper=createPaper(preview);
+ if(!savedPaper)return;
  const link=document.createElement('a'), obj=URL.createObjectURL(new Blob([JSON.stringify(savedPaper)],{type:'application/json'}));
  link.href=obj;link.download='ASR-'+savedPaper.id+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(obj),3000);
- $('privateTip').textContent='票号 '+savedPaper.id+' · 已下载，明天用顶部「打开练习票」对账。';
+ $('privateTip').textContent='票号 '+savedPaper.id+' · 已按需生成并下载，明天用顶部「打开练习票」对账。';
 };
 $('openPaper').onclick=()=>$('paperFile').click();
 $('paperFile').onchange=async e=>{
@@ -7282,6 +7409,138 @@ function mountShineStudio(auth) {
   const tabs=['pk','solo','script','loop'];
   let mode='pk',tier=0,locked=false,files=[null,null],one=null,result=null,playWindow=5;
   let config={},timer,playSeq=0;
+  let humanPrior='skipped';
+  let humanPriorCtx='';
+  let humanPriorClipSig='';
+  let xrayReqSeq=0;
+  let xraySeekOpId=0;
+  let xraySeekAbort=null;
+  let xrayReview={active:false,seq:0,clipKey:'',tSec:null,targetSec:null,actualSec:null,playing:false};
+  const clipSig=f=>f?[f.name,f.size,f.lastModified].join('|'):'';
+  const currentClipKey=()=>clipSig(one?.file);
+  const priorCtxKey=()=>JSON.stringify([scope,track(),clipSig(files[0]?.file),clipSig(files[1]?.file)]);
+  const safePct=(v,digits=1)=>typeof v==='number'&&Number.isFinite(v)?v.toFixed(digits)+'%':'未知';
+  const IS_EN=new URLSearchParams(location.search).get('lang')==='en';
+  const priorLabel=v=>IS_EN?({A:'I Picked A',B:'I Picked B',both_weak:'Keep Both Unpublished',unsure:'Unsure',skipped:'Skipped'}[v]||'Unselected'):({A:'我选 A',B:'我选 B',both_weak:'两条都不发',unsure:'拿不准',skipped:'先跳过'}[v]||'未选择');
+  function getEffectivePrior(){
+    if(humanPriorCtx!==priorCtxKey()){
+      setHumanPrior('skipped');
+      return 'skipped';
+    }
+    return humanPrior;
+  }
+  function setHumanPrior(val){
+    humanPrior=['A','B','both_weak','unsure','skipped'].includes(val)?val:'skipped';
+    humanPriorCtx=priorCtxKey();
+    humanPriorClipSig=humanPrior==='A'?clipSig(files[0]?.file):(humanPrior==='B'?clipSig(files[1]?.file):'');
+    const box=el('pkPriorPills');
+    if(box){
+      for(const b of box.querySelectorAll('.priorPill')){
+        b.setAttribute('aria-checked',String(b.dataset.prior===humanPrior));
+      }
+    }
+  }
+  if(el('pkPriorPills')){
+    for(const b of el('pkPriorPills').querySelectorAll('.priorPill')){
+      b.onclick=()=>{if(!locked)setHumanPrior(b.dataset.prior)};
+    }
+  }
+  function makeTag(text,cls=''){return node('span',text,'srcTag'+(cls?' '+cls:''))}
+  function isTier1ColdStart(p,tierId){
+    if(tierId!=='tier1_local')return false;
+    if(!p||typeof p!=='object')return false;
+    if(p.is_cold_start_fixed_baseline===true||p.display_suppress_primary_number===true)return true;
+    if(p.mode==='tier1_cold_start_constant35')return true;
+    if(typeof p.ready==='boolean'&&p.ready===false)return true;
+    return false;
+  }
+  function isLegacyUnknownTier1(p,tierId){
+    if(tierId!=='tier1_local')return false;
+    if(!p||typeof p!=='object')return true;
+    return p.mode===undefined&&p.ready===undefined&&p.is_cold_start_fixed_baseline===undefined;
+  }
+  function renderXrayReviewDock(noteOnly=null,isWarn=false){
+    const dock=el('xrayReviewDock');
+    if(!dock)return;
+    if(noteOnly){
+      dock.hidden=false;
+      dock.className='xrayReviewDock'+(isWarn?' warn':'');
+      dock.dataset.xrayReviewActive='false';
+      dock.removeAttribute('data-xray-target-sec');
+      dock.removeAttribute('data-xray-actual-sec');
+      dock.replaceChildren();
+      const info=node('div','','xrayReviewInfo');
+      info.append(node('b',noteOnly),node('small','提示：不会修改你的原片或发起任何云端请求。'));
+      const acts=node('div','','xrayReviewBtns');
+      acts.append(btn('知道了',()=>{dock.hidden=true},'link'));
+      dock.append(info,acts);
+      return;
+    }
+    if(!xrayReview.active){
+      dock.hidden=true;
+      dock.dataset.xrayReviewActive='false';
+      dock.replaceChildren();
+      return;
+    }
+    dock.hidden=false;
+    dock.className='xrayReviewDock';
+    dock.dataset.xrayReviewActive='true';
+    dock.dataset.xrayTargetSec=xrayReview.targetSec!=null?xrayReview.targetSec.toFixed(3):'';
+    dock.dataset.xrayActualSec=xrayReview.actualSec!=null?xrayReview.actualSec.toFixed(3):'';
+    dock.replaceChildren();
+    const vid=el('slotA')?.querySelector('video');
+    const curT=vid&&Number.isFinite(vid.currentTime)?vid.currentTime:(xrayReview.actualSec??xrayReview.targetSec??0);
+    const info=node('div','','xrayReviewInfo');
+    const cpTxt=xrayReview.tSec!=null?xrayReview.tSec.toFixed(1)+'s':'—';
+    const tgtTxt=xrayReview.targetSec!=null?xrayReview.targetSec.toFixed(2)+'s':'—';
+    info.append(
+      node('b','全片 X 光复看中 · 正在核对 '+cpTxt+' 检查点（从 '+tgtTxt+' 附近看 · 当前 '+curT.toFixed(2)+'s）'),
+      node('small','本地原片直接回看（0 云端请求）· 注：AI 风险检查点仅作复看定位，不等同于平台后台真实留存掉点。')
+    );
+    const acts=node('div','','xrayReviewBtns');
+    const toggleBtn=btn(vid&&!vid.paused?'暂停':'继续播放',()=>{
+      const v=el('slotA')?.querySelector('video');
+      if(!v)return;
+      if(v.paused)v.play().catch(()=>{});else v.pause();
+      renderXrayReviewDock();
+    },'line');
+    const exitBtn=btn('退出全片复看（恢复前 '+playWindow+' 秒限制）',()=>exitXrayReview(true),'link xrayExitBtn');
+    acts.append(toggleBtn,exitBtn);
+    dock.append(info,acts);
+    syncClipPlayButtons();
+  }
+  function syncClipPlayButtons(){
+    for(const slotId of ['slotA','slotB']){
+      const slotEl=el(slotId);
+      const vid=slotEl?.querySelector('video');
+      const playBtn=slotEl?.querySelector('.clipbar button');
+      if(!vid||!playBtn)continue;
+      if(slotId==='slotA'&&xrayReview.active){
+        playBtn.textContent=vid.paused?'播放（全片复看）':'暂停（全片复看）';
+      }else if(Number.isFinite(vid.duration)&&vid.duration>0&&vid.duration<playWindow){
+        playBtn.textContent='播放全片 '+Math.max(1,Math.round(vid.duration))+'s';
+      }else{
+        playBtn.textContent='播放前 '+playWindow+'s';
+      }
+    }
+  }
+  function exitXrayReview(pauseVid=false){
+    ++xraySeekOpId;
+    if(xraySeekAbort){
+      const abortFn=xraySeekAbort;
+      xraySeekAbort=null;
+      try{abortFn();}catch{}
+    }
+    const wasActive=xrayReview.active;
+    xrayReview={active:false,seq:xrayReqSeq,clipKey:'',tSec:null,targetSec:null,actualSec:null,playing:false};
+    const v=el('slotA')?.querySelector('video');
+    if(v&&(wasActive||pauseVid)){
+      v.pause();
+      if(pauseVid&&v.currentTime>playWindow)v.currentTime=0;
+    }
+    renderXrayReviewDock();
+    syncClipPlayButtons();
+  }
   const receiptsKey='shine.published.v097';
   function read(key,fallback){
     try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
@@ -7311,6 +7570,11 @@ function mountShineStudio(auth) {
       err.may_have_billed=typeof x.may_have_billed==='boolean'?x.may_have_billed:null;
       err.destination_host=x.destination_host||null;
       err.call_status=x.call_status||null;
+      err.error_category=x.error_category||null;
+      err.auto_retried=typeof x.auto_retried==='boolean'?x.auto_retried:false;
+      err.human_prior_summary=x.human_prior_summary||null;
+      err.evidence_preserved=!!x.evidence_preserved;
+      err.prior_state_sync_failed=!!x.prior_state_sync_failed;
       throw err;
     }
     return x;
@@ -7371,7 +7635,7 @@ function mountShineStudio(auth) {
     }
     input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)save()};input.focus();
   };
-  el('track').onchange=()=>{storeLocal('shine.track',track());reset()};
+  el('track').onchange=()=>{storeLocal('shine.track',track());setHumanPrior('skipped');reset()};
   const slots=()=>mode==='pk'?files:[one];
   function stop(){
     ++playSeq;clearTimeout(timer);
@@ -7397,7 +7661,7 @@ function mountShineStudio(auth) {
     el('win2s').setAttribute('aria-pressed',String(playWindow===2));
     el('win5s').setAttribute('aria-pressed',String(playWindow===5));
     el('replay').lastChild.textContent='并排回看前 '+playWindow+' 秒 · 静音';
-    syncLimit();showTime(0);
+    syncLimit();syncClipPlayButtons();showTime(0);
     for(const v of root.querySelectorAll('.deck video'))v.currentTime=0;
   }
   el('win2s').onclick=()=>setPlayWindow(2);
@@ -7409,6 +7673,7 @@ function mountShineStudio(auth) {
     showTime(t);
   };
   function play(index){
+    exitXrayReview(false);
     stop();const seq=playSeq;
     const vs=[...root.querySelectorAll('.deck video')].filter(v=>index==null||v.dataset.index===String(index));
     if(!vs.length)return;
@@ -7433,6 +7698,9 @@ function mountShineStudio(auth) {
       const item={file:f,url:URL.createObjectURL(f)};
       if(mode==='pk')files[pos]=item;else one=item;
     }
+    ++xrayReqSeq;
+    exitXrayReview(false);
+    if(mode==='pk')setHumanPrior('skipped');
     reset();
   }
   function detachPreview(v){
@@ -7448,7 +7716,15 @@ function mountShineStudio(auth) {
     x.replaceChildren();x.classList.toggle('filled',!!obj);
     const input=node('input');input.type='file';input.hidden=true;input.id='file'+id;
     input.accept='.mp4,.mov,.webm,.mkv';input.multiple=mode==='pk';
-    input.onchange=()=>assign(i,[...input.files]);
+    input.onchange=()=>{
+      const picked=[...input.files];
+      input.value='';
+      if(locked){
+        tell('当前正在分析，请稍候完成后再更换视频。');
+        return;
+      }
+      assign(i,picked);
+    };
     x.ondragover=e=>{e.preventDefault();x.classList.add('over')};
     x.ondragleave=()=>x.classList.remove('over');
     x.ondrop=e=>{e.preventDefault();e.stopPropagation();x.classList.remove('over');assign(i,[...e.dataTransfer.files])};
@@ -7458,13 +7734,37 @@ function mountShineStudio(auth) {
       pick.append(icon('upload'),node('b',mode==='pk'?'放入视频 '+id:'放入试映视频'),node('span','点击选择视频','mobileHint'),node('span','点击选择或拖到这里','wideHint'));x.append(pick);return
     }
     const v=node('video');v.src=obj.url;v.preload='auto';v.playsInline=true;v.dataset.index=i;
-    v.onloadedmetadata=syncLimit;
+    v.onloadedmetadata=()=>{syncLimit();syncClipPlayButtons()};
     v.setAttribute('aria-label','预览 '+id);
-    v.ontimeupdate=()=>{if(v.currentTime>=playWindow)v.pause()};
-    v.onclick=()=>v.paused?play(i):stop();
+    v.ontimeupdate=()=>{
+      if(!xrayReview.active&&v.currentTime>=playWindow){v.pause();return}
+      if(xrayReview.active&&i===0){
+        const dock=el('xrayReviewDock');
+        if(dock&&!dock.hidden){
+          const b=dock.querySelector('.xrayReviewInfo b');
+          if(b&&xrayReview.tSec!=null&&xrayReview.targetSec!=null){
+            b.textContent='全片 X 光复看中 · 正在核对 '+xrayReview.tSec.toFixed(1)+'s 检查点（从 '+xrayReview.targetSec.toFixed(2)+'s 附近看 · 当前 '+v.currentTime.toFixed(2)+'s）';
+          }
+        }
+      }
+    };
+    v.onpause=()=>{if(xrayReview.active&&i===0)renderXrayReviewDock()};
+    v.onplay=()=>{if(xrayReview.active&&i===0)renderXrayReviewDock()};
+    v.onclick=()=>{
+      if(xrayReview.active&&i===0){if(v.paused)v.play().catch(()=>{});else v.pause();return}
+      v.paused?play(i):stop();
+    };
     const bar=node('div','','clipbar');
-    bar.append(node('span',obj.file.name),btn('播放',()=>play(i),''),btn('替换',()=>input.click(),''),btn('移除',()=>{
-      retirePreview(obj.url);if(mode==='pk')files[i]=null;else one=null;reset()
+    bar.append(node('span',obj.file.name),btn('播放前 '+playWindow+'s',()=>{
+      if(i===0&&xrayReview.active){
+        if(v.paused)v.play().catch(()=>{});else v.pause();
+        renderXrayReviewDock();
+        return;
+      }
+      play(i);
+    },''),btn('替换',()=>input.click(),''),btn('移除',()=>{
+      ++xrayReqSeq;exitXrayReview(false);
+      retirePreview(obj.url);if(mode==='pk'){files[i]=null;setHumanPrior('skipped')}else one=null;reset()
     },''));
     x.append(v,bar);
   }
@@ -7619,7 +7919,7 @@ function mountShineStudio(auth) {
     el('recentPk').textContent=waiting?'选片记录 · '+waiting+' 条待核对':'回看选片记录';
     el('proof').hidden=!pk;
     el('demoBtn').hidden=!single||(tier===0&&!one);
-    el('why').textContent=pk?'并排回看免费 · 0–5s PK 支持豆包/Gemini · 最多 2 次请求':tier===0?'无需密钥。只看历史，未满 5 条时固定显示 35%。':tier===1?'自备豆包密钥 · 仅读画面，试映 1 次，可能收费':'自备 Gemini 密钥 · 试映 1 次，可能收费';
+    el('why').textContent=pk?'并排回看免费 · 2 秒 PK 支持发前初选隔离 · 最多 2 次请求':tier===0?'无需密钥。本地对照本号同类历史，参考不足 5 条不给单条估数。':tier===1?'自备豆包密钥 · 仅读画面，试映 1 次，可能收费':'自备 Gemini 密钥 · 试映 1 次，可能收费';
   }
 
 
@@ -7785,7 +8085,7 @@ function mountShineStudio(auth) {
   function switchAccount(to,kind){
     rememberScope();storeLocal('shine.type.'+scope,track());scope=to;rememberScope();storeLocal('shine.scope',scope);
     el('track').value=kind||read('shine.type.'+scope,track());if(!el('track').value)el('track').value='other';
-    storeLocal('shine.track',track());scopeName();if(pop.open)pop.close();reset();
+    storeLocal('shine.track',track());scopeName();setHumanPrior('skipped');if(pop.open)pop.close();reset();
   }
   function listSources(host,refs,again=false){
     if(!refs?.length)return;
@@ -7885,27 +8185,44 @@ function mountShineStudio(auth) {
     const controls=node('div','','pairChoice'),status=node('span');
     const check=btn('发布后核对',()=>openPlan(x.plan),'line');
     const undo=btn('取消待核对',()=>choose(x.choice,'cancel'),'link');
-    const buttons=x.ops.map((op,i)=>btn('我选 '+(i?'B':'A'),()=>choose(op,'choose'),''));
+    const buttons=x.ops.map((op,i)=>btn('决定发 '+(i?'B':'A'),()=>choose(op,'choose'),''));
+    const dropBoth=btn('两条都不发',async()=>{
+      if(x.plan?.actual_pct!=null)return;
+      if(x.plan?.op){await choose(x.plan.op,'cancel')}
+      x.droppedBoth=true;
+      const rows=getPairs(),m=rows.find(y=>y.id===x.id);
+      if(m){m.droppedBoth=true;storeLocal(pairKey(),rows)}
+      update();
+      if(onPick)onPick(-1);
+    },'dropBothBtn');
     async function choose(op,action){
       const owner=scope,t=track();
-      for(const b of [...buttons,undo,check])b.disabled=true;
+      for(const b of [...buttons,dropBoth,undo,check])b.disabled=true;
       try{
         const plan=await changePlan(x.id,op,x.plan?.revision||0,action);
         if(scope!==owner||track()!==t)return;
+        if(action==='choose')x.droppedBoth=false;
         syncPlan(x,plan);update();
         if(onPick)onPick(x.ops.indexOf(plan.op));
         if(mode==='loop')growth();
       }catch(e){status.textContent=e.message}
-      finally{for(const b of [...buttons,undo,check])b.disabled=false}
+      finally{for(const b of [...buttons,dropBoth,undo,check])b.disabled=false}
     }
     function update(){
       const i=x.ops.indexOf(x.choice),done=x.plan?.actual_pct!=null;
       const side=i===1?'B':'A';
-      status.textContent=done?'已发 '+side+' · 实测 '+x.plan.actual_pct+'%':i<0?'打算发哪条？':x.plan?.op?'我准备发 '+side+' · 已加入待核对':'上次选了 '+side+'，再点一次加入待核对';
+      const other=i===1?'A':'B';
+      status.textContent=done
+        ?('已实发 '+side+' · 实测 '+safePct(x.plan.actual_pct,2)+'（'+other+' 版未发布，对比结果未知）')
+        :x.droppedBoth&&!x.plan?.op?'已决定两条都不发（未生成待核对票）'
+        :i<0?'最后决定发哪条？'
+        :x.plan?.op?'已选发 '+side+' · 已加入 24h 待核对'
+        :'上次选了 '+side+'，再点一次加入待核对';
       buttons.forEach((b,j)=>{b.hidden=done;b.setAttribute('aria-pressed',String(i===j))});
+      dropBoth.hidden=done;dropBoth.setAttribute('aria-pressed',String(!!x.droppedBoth&&!x.plan?.op));
       undo.hidden=check.hidden=done||!x.plan?.op;
     }
-    controls.append(status,...buttons,check,undo);update();return controls;
+    controls.append(status,...buttons,dropBoth,check,undo);update();return controls;
   }
   function drawPlans(rows){
     for(const p of rows)syncPlan({id:p.pk_id},p);
@@ -8019,7 +8336,16 @@ function mountShineStudio(auth) {
       if(Array.isArray(d.trials)){
         const current=d.trials.map(z=>{
           const prior=saved.find(t=>t.id===z.id&&t.op===z.op&&t.scope===s&&t.track===track());
-          return {...z,scope:s,track:track(),title:prior?.title,advice:prior?.advice};
+          return {
+            ...z,
+            scope:s,
+            track:track(),
+            title:prior?.title,
+            advice:prior?.advice,
+            coldStart:z.cold_start!==undefined?z.cold_start:prior?.coldStart,
+            predMode:z.pred_mode!==undefined?z.pred_mode:prior?.predMode,
+            predReady:z.pred_ready!==undefined?z.pred_ready:prior?.predReady,
+          };
         });
         saved=[...current,...saved.filter(x=>x.scope!==s||x.track!==track())];
         drawTrials(current);
@@ -8041,10 +8367,12 @@ function mountShineStudio(auth) {
         imports?'用导入时的方式试映新片，看看预测比平时高还是低。发布后再核对，让下次预测用上这次的误差。':
         '继续用同一种方式试映，发布后回来核对真实的 2 秒跳出率。';
       summary.append(node('h2','已导入 '+imports+' 条旧片 · 已核对 '+n+' 条新片'+(count?' · '+count+' 条待核对':'')),node('p',note,'hint'));
-      const next=pending.length?btn('核对新片',()=>{
-        if(pending.length===1){settleView(pending[0]);el('receipts').querySelector('input').focus()}
-        else{el('returnTitle').scrollIntoView({block:'start'});el('receipts').querySelector('.entry .line')?.focus({preventScroll:true})}
-      },'primary'):btn('试映新片',()=>go('solo'),'primary');
+      const next=!imports
+        ?btn('导入 5 条同类旧片',()=>{el('newImport')?.click()},'primary')
+        :pending.length?btn('核对新片',()=>{
+          if(pending.length===1){settleView(pending[0]);el('receipts').querySelector('input').focus()}
+          else{el('returnTitle').scrollIntoView({block:'start'});el('receipts').querySelector('.entry .line')?.focus({preventScroll:true})}
+        },'primary'):btn('试映新片',()=>go('solo'),'primary');
       top.append(summary);if(el('importer').hidden)top.append(next);slot.append(top);
       drawOpeningDiagnosis(slot,d.opening_diagnosis,s,t);
       drawCausalBacktest(slot,s,t);
@@ -8076,8 +8404,20 @@ function mountShineStudio(auth) {
         slot.append(perf);return;
       }
       const totalTix=sb?.total_tickets??d.total_settled_24h_official??n;
-      const scopeSummary='共 '+n+' 条作品 · '+totalTix+' 张正式试映票'+(sb?.config_slices_count>1?'（涉及 '+sb.config_slices_count+' 种配置，均按各自配置单独冻结初始参考）':'')+(lateCnt?' · 另有 '+lateCnt+' 条超窗迟录不计入':'');
-      perf.append(node('b',Number.isFinite(m?.all_mae)?'预测与实测平均相差 '+m.all_mae+' 个百分点':'预测和实测差多少？'),node('small',scopeSummary));
+      const cps=d.content_prediction_summary||null;
+      const coldCnt=cps?.cold_start_fixed_baseline_count||0;
+      const validCnt=cps?cps.content_comparable_count:n;
+      const validMae=cps?cps.content_comparable_mae:m?.all_mae;
+      let perfHeadline='';
+      if(coldCnt>0&&validCnt===0){
+        perfHeadline='已完成 '+totalTix+' 条本机冷启留票核对（内容预测有效样本 0 条，暂不计算内容误差）';
+      }else if(coldCnt>0&&validCnt>0&&Number.isFinite(validMae)){
+        perfHeadline='内容预测平均相差 '+validMae+' 个百分点（有效 '+validCnt+' 条 · 另有 '+coldCnt+' 条冷启固定对照留票单列）';
+      }else{
+        perfHeadline=Number.isFinite(m?.all_mae)?'预测与实测平均相差 '+m.all_mae+' 个百分点':'预测和实测差多少？';
+      }
+      const scopeSummary='共 '+n+' 条作品 · '+totalTix+' 张正式试映票'+(coldCnt>0?(validCnt===0?'（均为本机参考不足 5 条时的冷启留票，固定对照 35.0% 仅作兼容占位，不计入内容预测成绩）':'（其中 '+coldCnt+' 张为本机参考不足 5 条时的冷启留票，固定对照 35.0% 不计入内容预测成绩；含固定对照原始均值 '+safePct(m?.all_mae,2).replace('%',' 点')+'）'):'')+(sb?.config_slices_count>1?'（涉及 '+sb.config_slices_count+' 种配置，均按各自配置单独冻结初始参考）':'')+(lateCnt?' · 另有 '+lateCnt+' 条超窗迟录不计入':'');
+      perf.append(node('b',perfHeadline),node('small',scopeSummary));
       if(sb?.n_compared&&Number.isFinite(sb.official_gain_vs_mean_pp)){
         const diff=sb.official_gain_vs_mean_pp;
         const vs=diff>0?'平均少错 '+diff+' 个百分点':diff<0?'平均多错 '+Math.abs(diff)+' 个百分点':'平均误差相同';
@@ -8109,7 +8449,11 @@ function mountShineStudio(auth) {
         perf.append(node('p','前半批平均相差 '+m.early_half_mae+' 个百分点，后半批相差 '+m.late_half_mae+' 个百分点。两批作品不同，不能单凭这点判断原因。','hint'));
       for(const x of groups){
         const kind=(tierName[tiers.indexOf(x.tier)]||'其他方式')+(x.modality==='native_video_silent_2s'?' · 无声':x.modality==='native_video_audio_2s'?' · 有声':'');
-        perf.append(node('small',kind+' · '+x.unique_openings+' 条作品 / '+x.n_settled+' 张票'+(Number.isFinite(x.mae)?' · 平均相差 '+x.mae+' 个百分点':'')));
+        const isOnlyColdGroup=(x.tier==='tier1_local'&&coldCnt>0&&validCnt===0);
+        const maeSuffix=isOnlyColdGroup
+          ?' · 仅本机冷启固定对照留票（不计内容误差）'
+          :(Number.isFinite(x.mae)?' · 平均相差 '+x.mae+' 个百分点':'');
+        perf.append(node('small',kind+' · '+x.unique_openings+' 条作品 / '+x.n_settled+' 张票'+maeSuffix));
       }
       if(groups.length>1)perf.append(node('small','以上按试映方式分开计数，各配置均使用各自首次封存的参考均值做冻结对照。'));
       slot.append(perf);
@@ -8639,7 +8983,12 @@ function mountShineStudio(auth) {
   el('toGrow').onclick=()=>go('loop');
 
   function reset(){
-    result=null;render();
+    ++xrayReqSeq;
+    exitXrayReview(false);
+    result=null;
+    el('work')?.classList.remove('xrayFocused');
+    const xrOut=el('xrayStandaloneOut');if(xrOut){xrOut.hidden=true;xrOut.replaceChildren()}
+    render();
   }
   function go(key){
     if(locked)return;
@@ -8651,7 +9000,24 @@ function mountShineStudio(auth) {
   }
   for(const t of tabs)el(t).onclick=()=>go(t);
   el('jump').onclick=()=>go('solo');
-  el('swap').onclick=()=>{if(files.some(Boolean)){files.reverse();reset()}else tell('放入视频后，可在这里交换 A 和 B。')};
+  el('swap').onclick=()=>{
+    if(files.some(Boolean)){
+      const prevCtxOk=(humanPriorCtx===priorCtxKey());
+      const prevVal=humanPrior;
+      const prevSig=humanPriorClipSig;
+      files.reverse();
+      if(!prevCtxOk){
+        setHumanPrior('skipped');
+      }else if((prevVal==='A'||prevVal==='B')&&prevSig){
+        if(clipSig(files[0]?.file)===prevSig)setHumanPrior('A');
+        else if(clipSig(files[1]?.file)===prevSig)setHumanPrior('B');
+        else setHumanPrior('skipped');
+      }else{
+        setHumanPrior(prevVal);
+      }
+      reset();
+    }else tell('放入视频后，可在这里交换 A 和 B。');
+  };
   el('replay').onclick=()=>play(null);
   for(const [i,x] of [...el('modeBox').children].entries())x.onclick=()=>{tier=i;reset()};
   function render(){
@@ -8660,7 +9026,7 @@ function mountShineStudio(auth) {
     for(const t of tabs){if(mode===t)el(t).setAttribute('aria-current','page');else el(t).removeAttribute('aria-current')}
     guide(pk,single,loop,scr);el('box').className='wrap'+(single?' single':'')+(result?' finished':pk?' cutting':'');
     el('title').textContent=pk?'哪条开头更留人？':single?'单条试映':scr?'你的稿子，是自嗨，还是有人真的愿意听下去？':'让 Shine 更懂你的观众';
-    el('lead').textContent=pk?'支持前 2 秒与 0–5 秒双窗换序 PK。意见不一致就不推荐。':single?'前 2 秒正式试映 + 逐秒 X 光（精准定位掉崖秒点）+ 2–5 秒续看诊断。':scr?'按 0–2 秒停看 + 2–5 秒续看分段诊断，看谁会留下来、下一镜该拍什么。':'先选 5 条近期同类旧片（必填 2 秒跳出率，可选填 5 秒完播率）。留得住人和容易划走的都选，下次试映更懂你的号。';
+    el('lead').textContent=pk?'支持前 2 秒与 0–5 秒换序比较。两轮结果不一致就不推荐。':single?'前 2 秒正式试映 + 逐秒 X 光（AI 提示可能流失位置，点击回看原片）+ 2–5 秒续看诊断。':scr?'按 0–2 秒停看 + 2–5 秒续看分段诊断，看谁会留下来、下一镜该拍什么。':'先选 5 条近期同类旧片（必填 2 秒跳出率，可选填 5 秒完播率）。留得住人和容易划走的都选，下次试映更懂你的号。';
     el('verdict').hidden=el('feedback').hidden=!result||scr;
     el('work').hidden=loop||scr;el('review').hidden=!loop;el('scriptLab').hidden=!scr;
     el(scr?'scAccount':loop?'scopeHome':'tools').prepend(el('scope'));
@@ -8672,6 +9038,7 @@ function mountShineStudio(auth) {
     growth();
     slot(0,slots()[0]);if(pk)slot(1,files[1]);
     el('playback').hidden=!(pk&&files.every(Boolean));
+    if(el('pkPriorBox'))el('pkPriorBox').hidden=!(pk&&files.every(Boolean)&&!result);
     el('win2s').setAttribute('aria-pressed',String(playWindow===2));
     el('win5s').setAttribute('aria-pressed',String(playWindow===5));
     syncLimit();showTime(0);
@@ -8691,7 +9058,7 @@ function mountShineStudio(auth) {
     el('next').disabled=pk&&!files.every(Boolean);
     el('next').replaceChildren(local?'查看本机参考':'下一步，确认发送内容',icon('arrow'));
     if(single&&!result&&tier===0&&!one)el('next').replaceChildren('免费看 5 种模拟反应',icon('arrow'));
-    el('privacy').replaceChildren(icon('lock'),local?'免费模式不分析内容。放入视频可建立发片记录，明天核对。':'确认前，视频只留在本机');
+    el('privacy').replaceChildren(icon('lock'),local?'免费模式不分析内容、不外发云端；点击后将在本机记录发前核对票，方便发布满 24 小时后回来核对。':'确认前，视频只留在本机');
     if(result)showResult();
   }
   function busyUI(v,label=''){
@@ -8741,9 +9108,15 @@ function mountShineStudio(auth) {
       modal('确认发送内容');
       const list=node('div','','list'),google=p.provider_target==='google_gemini_api';
       const audio=x=>x?'含原声':'片段静音';
+      const chosenPrior=pk?getEffectivePrior():'skipped';
       if(pk){
         addRow(list,'film','A 前 2 秒 · '+audio(p.source_has_audio_a));
         addRow(list,'film','B 前 2 秒 · '+audio(p.source_has_audio_b));
+        if(p.prior_status?.already_exposed){
+          addRow(list,'user','发前初选状态：本机检测到这组视频已有早先记录，本次将以复看模式展示（不会覆盖或倒填盲选）');
+        }else{
+          addRow(list,'user','你的发前初选：'+priorLabel(chosenPrior)+'（确认后在发往模型前锁定于本机独立文件，绝不发送给 AI）');
+        }
       }else addRow(list,'film',google?'前 2 秒 · '+audio(p.includes_audio_to_cloud):'前 2 秒的 6 张画面 · 不传原声');
       addRow(list,'circle',(google?'Google Gemini':'豆包 · 火山方舟')+' · '+p.model_id);
       addRow(list,'card',pk?'本号专属留人规律 '+p.gepa_criteria_count+' 条':'不发送账号历史');
@@ -8762,11 +9135,46 @@ function mountShineStudio(auth) {
       }else acts.append(btn('确认发送',()=>{
         pop.close();
         run(async()=>{
+          const reqScope=scope;
+          const reqPrior=pk?getEffectivePrior():'skipped';
           const data={...payload,consent:p.consent_required,preview_token:p.preview_token};
-          const reply=await post(pk?'pk/compare':'flagship/preview',data,pk?null:f);
-          if(reply.dry_run)throw Error('确认已经失效，请重新预检。');
-          if(pk)savePair(reply,pairOps);
-          finish(reply);
+          if(pk&&!p.prior_status?.already_exposed)data.human_prior=reqPrior;
+          try{
+            const reply=await post(pk?'pk/compare':'flagship/preview',data,pk?null:f);
+            if(reply.dry_run)throw Error('确认已经失效，请重新预检。');
+            if(pk)savePair(reply,pairOps);
+            finish(reply);
+            if(pk&&reply.payload_sha_a&&reply.payload_sha_b&&reply.prior_display_token&&result===reply&&!el('verdict').hidden){
+              post('pk/prior-displayed',{
+                account_scope:reqScope,
+                payload_sha_a:reply.payload_sha_a,
+                payload_sha_b:reply.payload_sha_b,
+                display_token:reply.prior_display_token,
+              }).catch(()=>{});
+            }
+          }catch(err){
+            if(pk&&(err.code==='preview_token_expired'||err.code==='preview_token_mismatch'||err.code==='preview_token_used')){
+              setHumanPrior('skipped');
+            }
+            if(pk&&(err.error_category==='technical_error'||err.error_category==='storage_error_after_send'||err.httpStatus===429||err.httpStatus===502||err.httpStatus===504)){
+              result={
+                _technicalFailure:true,
+                windowLabel:'前 2 秒',
+                message:err.message,
+                httpStatus:err.httpStatus||502,
+                call_status:err.call_status||'provider_error',
+                attempted_requests:err.attempted_requests,
+                may_have_billed:err.may_have_billed,
+                auto_retried:false,
+                evidence_preserved:!!err.evidence_preserved,
+                prior_state_sync_failed:!!err.prior_state_sync_failed,
+                human_prior_summary:err.human_prior_summary||null,
+              };
+              render();window.scrollTo(0,0);
+              return;
+            }
+            throw err;
+          }
         },pk?'正在交换顺序比较两条开头，请保持页面打开…':'正在生成观众反馈，请保持页面打开…',true);
       },'primary'));
       body.append(acts);
@@ -8782,6 +9190,12 @@ function mountShineStudio(auth) {
 
   function updateResultLead(r){
     const type=scope==='default'?'我的账号':scope;
+    if(r._technicalFailure){
+      const att=typeof r.attempted_requests==='number'?r.attempted_requests:null;
+      const statusSuffix=att===0?'本次未外发（请求前已拦截）':att>0?('本次已尝试 '+att+' 次（调用中断，未出结论）'):'请求状态异常（未收到完整回执）';
+      el('lead').textContent=type+' · '+trackText()+' · '+statusSuffix;
+      return;
+    }
     const base2s=r.reused?'前 2 秒已复用本机记录（本次未外发）':r.outbound_calls?'前 2 秒已请求 '+r.outbound_calls+' 次':'前 2 秒本机未外发';
     if(r._mode5sPk){
       const att=typeof r.attempted_requests==='number'?r.attempted_requests:(r.outbound_calls||0);
@@ -8834,17 +9248,39 @@ function mountShineStudio(auth) {
         ?('A 前 5 秒（'+(p.audio_sent_a?'含原声':'片段静音')+'）与 B 前 5 秒（'+(p.audio_sent_b?'含原声':'片段静音')+'）')
         :'A 与 B 前 5 秒 10 格关键帧拼图（纯视觉 · 不传原声）');
       addRow(list,'circle','实际接收服务：'+destLabel(p));
-      addRow(list,'eye','同时核验：0–2 秒防卖课警报 + 2–5 秒同指标兑现（正反换序 2 次）');
+      addRow(list,'eye','同时核验：前 2 秒防划走 + 2–5 秒续看兑现（正反换序 2 次）');
       addRow(list,'swap','最多 2 次请求，可能产生费用，不写入 2 秒官方账本');
       body.append(list,node('p',p.notice,'hint note'));
       const acts=node('div','','actions');
       acts.append(btn('取消',()=>pop.close()),btn('确认发送 5 秒 PK',()=>{
         pop.close();
         run(async()=>{
-          const reply=await post('pk/compare-5s',{...basePayload,dry_run:false,preview_token:p.preview_token,consent:'pk-5s-once'});
-          reply._mode5sPk=true;
-          playWindow=5;
-          result=reply;render();window.scrollTo(0,0);
+          try{
+            const reply=await post('pk/compare-5s',{...basePayload,dry_run:false,preview_token:p.preview_token,consent:'pk-5s-once'});
+            reply._mode5sPk=true;
+            playWindow=5;
+            result=reply;render();window.scrollTo(0,0);
+          }catch(err){
+            if(err.error_category==='technical_error'||err.error_category==='storage_error_after_send'||err.httpStatus===429||err.httpStatus===502||err.httpStatus===504){
+              result={
+                _technicalFailure:true,
+                _mode5sPk:true,
+                windowLabel:'前 5 秒',
+                message:err.message,
+                httpStatus:err.httpStatus||502,
+                call_status:err.call_status||'provider_error',
+                attempted_requests:err.attempted_requests,
+                may_have_billed:err.may_have_billed,
+                auto_retried:false,
+                evidence_preserved:!!err.evidence_preserved,
+                prior_state_sync_failed:!!err.prior_state_sync_failed,
+                human_prior_summary:null,
+              };
+              render();window.scrollTo(0,0);
+              return;
+            }
+            throw err;
+          }
         },'正在正反换序做 0–5 秒双窗 PK（通常 8–16 秒）…',true);
       },'primary'));
       body.append(acts);
@@ -8957,7 +9393,6 @@ function mountShineStudio(auth) {
     },'正在本机截取前 5 秒片段，尚未发送给模型…');
   }
 
-  const IS_EN=new URLSearchParams(location.search).get('lang')==='en';
   const XRAY_PROF_NAMES=IS_EN
     ?{universal_short:'General Short / Talking-Head',narrative_drama:'Micro-Drama / Story',long_form:'Mid / Long-Form (30s+)'}
     :{universal_short:'通用短片 / 干货口播',narrative_drama:'剧情 / 情感微剧场',long_form:'中长视频（30s+）'};
@@ -8968,8 +9403,8 @@ function mountShineStudio(auth) {
     const bar=el('xrayEntryBar');
     if(bar){
       const b=bar.querySelector('.xrayTitle b');if(b)b.textContent='Second-by-Second Retention X-Ray';
-      const pill=bar.querySelector('.xrayTitle .xrayPill');if(pill)pill.textContent='Pinpoint the exact second viewers swipe away';
-      const hp=bar.querySelector('p.hint');if(hp)hp.textContent='Physically truncates causal prefixes per second (AI never peeks ahead) to plot viewer stay-intent and flag red drop-off valleys. Requires Gemini key; click Free Demo with zero keys. Never alters 24h official ledgers.';
+      const pill=bar.querySelector('.xrayTitle .xrayPill');if(pill)pill.textContent='AI-flagged possible drop spots · click to review clip';
+      const hp=bar.querySelector('p.hint');if(hp)hp.textContent='Physically truncates causal prefixes per second (AI never peeks ahead) to plot AI stay-intent signals and flag suggested review checkpoints. Requires Gemini key; click Free Demo with zero keys. Never alters 24h official ledgers.';
       const pSel=el('xrayProfile');
       if(pSel&&pSel.options.length>=3){pSel.options[0].text='General Short / Talking-Head (Default)';pSel.options[1].text='Micro-Drama / Story';pSel.options[2].text='Mid / Long-Form (30s+)';}
       const sSel=el('xrayScope');
@@ -8983,23 +9418,45 @@ function mountShineStudio(auth) {
     hostOut.replaceChildren();
     const card=node('div','','xrayCard');
     const isDemo=!!res.is_demo_sample;
+    const isStub=!!res.is_offline_stub;
     const curve=res.curve.slice().sort((a,b)=>Number(a.t_sec)-Number(b.t_sec));
     const valleys=Array.isArray(res.drop_valleys)?res.drop_valleys:[];
     const valleyTimes=new Set(valleys.map(v=>Number(v.t_sec).toFixed(2)));
 
+    const cleanXrayText=s=>String(s||'')
+      .replace(/精准定位掉崖秒点/g,'标出建议回看点')
+      .replace(/定位片中掉人谷底秒点/g,'标出片中建议回看点')
+      .replace(/检测到掉人谷底秒点/g,'标出建议回看点')
+      .replace(/检出掉人谷底[：:]\s*/g,'标出 AI 续看倾向低点 · ')
+      .replace(/检出掉人谷底/g,'标出 AI 续看倾向低点')
+      .replace(/掉人谷底秒点/g,'建议回看点')
+      .replace(/掉人谷底/g,'AI 续看倾向低点')
+      .replace(/已排除出掉崖与均值统计/g,'已排除出低谷与均值统计')
+      .replace(/断崖掉人/g,'建议回看点')
+      .replace(/45\s*掉崖警戒线/g,'45 建议复看参考线')
+      .replace(/\[掉崖秒点\s*/g,'[建议回看点 ')
+      .replace(/掉崖秒点定位/g,'可能流失位置提示与回看定位')
+      .replace(/掉崖秒点/g,'建议回看点')
+      .replace(/掉崖红谷/g,'建议回看点')
+      .replace(/防掉崖/g,'防中段流失')
+      .replace(/停看概率\s*k=[0-9.]+/g,'AI 拖沓信号')
+      .replace(/Jev\s+stay_intent_100/g,'AI 逐秒续看倾向分')
+      .replace(/快脑/g,'逐秒节奏')
+      .replace(/慢脑/g,'2–5 秒承接');
+
     const head=node('div','','xrayHead');
     const hLeft=node('div');
     const topSub=IS_EN
-      ?(isDemo?'FREE INTERACTIVE DEMO · 0 CLOUD CALLS':'SECOND-BY-SECOND X-RAY · FAST SCORER (0 OUTPUT TOKENS)')
-      :(isDemo?'免费交互示例 · 未发起云端请求':'逐秒 X 光扫描 · 极速纯打分（低耗时低成本）');
+      ?(isDemo?'FREE INTERACTIVE DEMO · 0 CLOUD CALLS':isStub?'OFFLINE SIMULATION · LOCAL SEEK DEMO':'AI SECOND-BY-SECOND X-RAY · SUGGESTED REVIEW SPOTS (NOT PLATFORM METRICS)')
+      :(isDemo?'免费交互示例 · 未发起云端请求':isStub?'模拟演示数据 · 仅展示本地原片定位交互':'AI 逐秒 X 光推断 · 建议回看片段（非平台后台实测留存）');
     const cardTitle=IS_EN&&isDemo
-      ?'Sample · Mid-Clip Static Screen Causes 8.0s Drop-Off Cliff'
-      :(res.label||(IS_EN?'Second-by-Second Retention X-Ray Curve':'逐秒观众留存 X 光曲线'));
+      ?'Sample · AI Flags Possible 8.0s Stall for Review'
+      :cleanXrayText(res.label||(IS_EN?'AI Stay-Intent X-Ray Curve (Review Guide)':'AI 续看倾向曲线（建议回看参考）'));
     hLeft.append(node('small',topSub),node('h4',cardTitle));
     const chips=node('div','','xrayMetaChips');
     chips.append(node('span',XRAY_PROF_NAMES[res.profile]||res.profile||(IS_EN?'General Short':'通用短片 / 干货口播'),'xrayPill'));
-    chips.append(node('span',isDemo?(IS_EN?'Demo · $0':'示例数据 · $0'):(IS_EN?'Live · ':'实测 · ')+(res.outbound_calls||curve.length)+(IS_EN?' calls · $':' 次 · $')+Number(res.total_cost_usd||0).toFixed(4),isDemo?'xrayPill demo':'xrayPill ok'));
-    chips.append(node('span',valleys.length?(IS_EN?('⚠ '+valleys.length+' Drop Valley'):('⚠ '+valleys.length+' 处掉崖红谷')):(IS_EN?'✓ No Drop Cliff':'✓ 未检出断崖掉人'),valleys.length?'xrayPill danger':'xrayPill ok'));
+    chips.append(node('span',isDemo?(IS_EN?'Demo · $0':'示例数据 · $0'):isStub?(IS_EN?'Simulated · $0':'模拟演示 · 0 费用'):(IS_EN?'AI Call · ':'AI 调用 · ')+(res.outbound_calls||curve.length)+(IS_EN?' calls · $':' 次 · $')+Number(res.total_cost_usd||0).toFixed(4),(isDemo||isStub)?'xrayPill demo':'xrayPill ok'));
+    chips.append(node('span',valleys.length?(IS_EN?('⚠ '+valleys.length+' Review Spot'):('⚠ '+valleys.length+' 处建议回看')):(IS_EN?'✓ No Low Spot Flagged':'✓ 暂未标出明显低谷'),valleys.length?'xrayPill danger':'xrayPill ok'));
     head.append(hLeft,chips);
     card.append(head);
 
@@ -9007,10 +9464,10 @@ function mountShineStudio(auth) {
     const weak=res.weakest_point||curve.reduce((m,p)=>Number(p.stay_intent_100)<Number(m.stay_intent_100)?p:m,curve[0]);
     const stats=node('div','','xrayStats');
     const addStat=(lbl,val,cls='')=>{const s=node('div','','xrayStat'+(cls?' '+cls:''));s.append(node('small',lbl),node('b',val));stats.append(s);};
-    addStat(Number(p0.t_sec).toFixed(1)+(IS_EN?'s Hook Intent':'s 入口意愿'),Number(p0.stay_intent_100).toFixed(1)+' / 100',Number(p0.stay_intent_100)<45?'warn':Number(p0.stay_intent_100)>=60?'good':'');
-    addStat(IS_EN?'Clip Average':'全段均值',Number(res.avg_stay_intent_100||0).toFixed(1)+' / 100');
-    addStat(IS_EN?'Weakest Second':'最弱秒点',Number(weak.t_sec).toFixed(1)+'s ('+Number(weak.stay_intent_100).toFixed(1)+')',Number(weak.stay_intent_100)<50?'warn':'');
-    addStat(IS_EN?'Drop Valleys':'掉崖红谷',valleys.length?(valleys.map(v=>Number(v.t_sec).toFixed(1)+'s').join(' / ')):(IS_EN?'None':'无'),valleys.length?'warn':'good');
+    addStat(Number(p0.t_sec).toFixed(1)+(IS_EN?'s AI Hook Signal':'s AI 入口分'),Number(p0.stay_intent_100).toFixed(1)+' / 100',Number(p0.stay_intent_100)<45?'warn':Number(p0.stay_intent_100)>=60?'good':'');
+    addStat(IS_EN?'AI Clip Mean':'AI 全段均分',Number(res.avg_stay_intent_100||0).toFixed(1)+' / 100');
+    addStat(IS_EN?'Lowest AI Spot':'最低 AI 点',Number(weak.t_sec).toFixed(1)+'s ('+Number(weak.stay_intent_100).toFixed(1)+')',Number(weak.stay_intent_100)<50?'warn':'');
+    addStat(IS_EN?'Review Spots':'建议回看点',valleys.length?(valleys.map(v=>Number(v.t_sec).toFixed(1)+'s').join(' / ')):(IS_EN?'None':'无'),valleys.length?'warn':'good');
     card.append(stats);
 
     if(res.dual_brain){
@@ -9018,23 +9475,33 @@ function mountShineStudio(auth) {
       const tone=db.overall_tone||db.tone||'yellow';
       const dual=node('div','','xrayDual '+tone);
       const dt=node('div','','xrayDualTop');
+      const slowReasons=(db.slow_brain?.reasons||[]).filter(Boolean);
+      const hasSlow=slowReasons.length>0&&!slowReasons.every(x=>/未提供|仅基于/.test(String(x)));
       const badgeTxt=IS_EN
-        ?(tone==='green'?'Dual-Brain Gate · PASS':tone==='red'?'Dual-Brain Gate · BLOCK':'Dual-Brain Gate · TWEAK 1 SPOT')
-        :(tone==='green'?'双脑联合把关 · 绿灯通过':tone==='red'?'双脑联合把关 · 红灯拦截':'双脑联合把关 · 建议精修');
+        ?(hasSlow?(tone==='green'?'Dual-Brain Gate · PASS':tone==='red'?'Dual-Brain Gate · BLOCK':'Dual-Brain Gate · TWEAK 1 SPOT'):(tone==='green'?'X-Ray Verdict · PASS':tone==='red'?'X-Ray Verdict · REVIEW SPOTS':'X-Ray Verdict · TWEAK 1 SPOT'))
+        :(hasSlow?(tone==='green'?'双视角联合结论 · 绿灯通过':tone==='red'?'双视角联合结论 · 发现高风险回看点':'双视角联合结论 · 建议精修'):(tone==='green'?'逐秒 X 光结论 · 节奏平稳':tone==='red'?'逐秒 X 光结论 · 发现高风险回看点':'逐秒 X 光结论 · 建议精修'));
       const hlTxt=IS_EN&&isDemo
-        ?'🟡 Strong 0–5s hook, but 8.0s plunges below the 45 cliff line (1 surgical fix)'
-        :(db.verdict_headline||db.headline||'');
+        ?'🟡 Strong 0–5s hook, while 8.0s dips below the 45 review reference line (1 spot to rewatch)'
+        :cleanXrayText(db.verdict_headline||db.headline||'');
       dt.append(node('span',badgeTxt,'xrayPill '+(tone==='red'?'danger':tone==='green'?'ok':'demo')),node('b',hlTxt));
       dual.append(dt);
       const ul=node('ul');
       if(IS_EN&&isDemo){
-        ul.append(node('li','Fast-Brain X-Ray: Drop valley detected at 8.0s (stay intent 39.3, -27.7 drop; drag risk 68%).'));
-        ul.append(node('li','Slow-Brain 2–5s Semantics: Solid 0–5s payoff (7.4 / 10) with zero early ad-pitch.'));
+        ul.append(node('li','Retention X-Ray: AI flagged a possible drop-off spot around 8.0s (stay signal 39.3, -27.7 change; stall signal 68/100).'));
+        ul.append(node('li','2–5s Semantics: Solid 0–5s payoff (7.4 / 10) with zero early ad-pitch.'));
         ul.append(node('li','Priority Fix [8.0s]: Trim or replace the static screen around 8.0s without re-rolling the winning 0–5s hook.'));
       }else{
-        for(const line of (db.fast_brain?.reasons||[]))ul.append(node('li','逐秒节奏（快脑）：'+line));
-        for(const line of (db.slow_brain?.reasons||[]))ul.append(node('li','语义听感（慢脑）：'+line));
-        for(const act of (db.priority_actions||[]))ul.append(node('li','优先修改：'+act));
+        for(const line of (db.fast_brain?.reasons||[])){
+          const cl=cleanXrayText(line).replace(/^逐秒节奏(?:[：:\s]+)?/,'');
+          ul.append(node('li',(IS_EN?'Pacing X-Ray: ':'逐秒节奏：')+cl));
+        }
+        if(hasSlow){
+          for(const line of slowReasons){
+            const cl=cleanXrayText(line).replace(/^2[–-]5\s*秒承接(?:与听感)?(?:[：:\s]+)?/,'');
+            ul.append(node('li',(IS_EN?'2–5s Semantics: ':'2–5 秒承接与听感：')+cl));
+          }
+        }
+        for(const act of (db.priority_actions||[]))ul.append(node('li',(IS_EN?'Priority Fix: ':'优先修改：')+cleanXrayText(act)));
       }
       if(ul.children.length)dual.append(ul);
       card.append(dual);
@@ -9043,14 +9510,17 @@ function mountShineStudio(auth) {
     // Pure-DOM interactive SVG curve (strictly DOM-constructed, zero raw HTML injection)
     const svgNS='http://www.w3.org/2000/svg';
     const sEl=(tag,attrs={})=>{const n=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
-    const W=640,H=228,padL=42,padR=24,padT=24,padB=32;
+    const wideScroll=curve.length>8;
+    const W=wideScroll?640:460,H=224,padL=36,padR=28,padT=26,padB=30;
     const plotW=W-padL-padR,plotH=H-padT-padB;
     const minT=0,maxT=Math.max(Number(res.duration_s||0),Number(curve[curve.length-1].t_sec),5.0);
     const xOf=t=>padL+(curve.length===1?plotW*0.5:((Number(t)-minT)/(maxT-minT||1))*plotW);
     const yOf=v=>padT+(1-Math.max(0,Math.min(100,Number(v)))/100)*plotH;
 
     const chartWrap=node('div','','xrayChartWrap');
-    const svg=sEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'xraySvg',role:'img','aria-label':'逐秒观众续看意愿 X 光曲线'});
+    const svgScroll=node('div','','xraySvgScroll');
+    const mobScrollHint=node('p',IS_EN?'← Swipe sideways for full curve · tap point to seek clip →':'← 左右轻滑查看完整曲线 · 点击圆点直达原片 →','xrayMobileScrollHint'+(wideScroll?' visible':''));
+    const svg=sEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'xraySvg'+(wideScroll?' wideScroll':''),role:'img','aria-label':'逐秒观众续看意愿 X 光曲线'});
     const defs=sEl('defs');
     const grad=sEl('linearGradient',{id:'xrayAreaGrad_'+Math.random().toString(36).slice(2,7),x1:'0',y1:'0',x2:'0',y2:'1'});
     const gid=grad.getAttribute('id');
@@ -9067,12 +9537,12 @@ function mountShineStudio(auth) {
         'stroke-width':isDanger||isSafe?1.2:1,
         'stroke-dasharray':isDanger||isSafe?'5 4':'none',
       }));
-      const tLbl=sEl('text',{x:padL-8,y:yy+4,'text-anchor':'end',fill:isDanger?'#ff907c':isSafe?'#7ee8ab':'#868b9c','font-size':'11','font-family':'ui-monospace,Consolas,monospace'});
+      const tLbl=sEl('text',{x:padL-6,y:yy+4,'text-anchor':'end',fill:isDanger?'#ff907c':isSafe?'#7ee8ab':'#868b9c','font-size':'12.5','font-family':'ui-monospace,Consolas,monospace'});
       tLbl.textContent=String(yv);
       svg.append(tLbl);
     }
-    const dangerLbl=sEl('text',{x:W-padR-2,y:yOf(45)-5,'text-anchor':'end',fill:'#ff907c','font-size':'10.5'});
-    dangerLbl.textContent=IS_EN?'45 Drop-Off Cliff Line':'45 掉崖警戒线';
+    const dangerLbl=sEl('text',{x:padL+6,y:yOf(45)-6,'text-anchor':'start',class:'xrayValHalo',fill:'#ff907c','font-size':'12','font-weight':'600'});
+    dangerLbl.textContent=IS_EN?'45 Review Reference Line':'45 建议复看参考线';
     svg.append(dangerLbl);
 
     // Highlight drop valley bands
@@ -9091,55 +9561,174 @@ function mountShineStudio(auth) {
       svg.append(sEl('polyline',{points:pts.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join(' '),fill:'none',stroke:'#5ec4ff','stroke-width':2.6,'stroke-linecap':'round','stroke-linejoin':'round'}));
     }
 
-    // Inspector strip
+    // Inspector strip + explicit active-only click-to-seek action (hover/focus/default NEVER seeks video!)
     const insp=node('div','','xrayInspector');
+    const seekRow=node('div','','xraySeekRow');
+    const seekNote=node('span','','hint');
+    seekNote.style.margin='0';
+    const seekBtn=node('button','','xraySeekBtn');
+    seekBtn.type='button';
+    seekRow.append(seekBtn,seekNote);
     const ptNodes=[];
-    function selectPoint(idx){
+    let selectedIdx=0;
+    function inspectPoint(idx){
+      selectedIdx=idx;
       const p=curve[idx];
       ptNodes.forEach((o,i)=>o.ring.setAttribute('stroke-opacity',i===idx?'1':'0'));
+      if(wideScroll&&svgScroll.scrollWidth>svgScroll.clientWidth){
+        const ratio=pts[idx][0]/W;
+        svgScroll.scrollLeft=Math.max(0,ratio*svgScroll.scrollWidth-svgScroll.clientWidth*0.5);
+      }
       insp.replaceChildren();
       const isV=valleyTimes.has(Number(p.t_sec).toFixed(2));
       const d=Number(p.delta_stay_100||0);
       const addCell=(k,v,cls='')=>{const c=node('div','','xrayInspCell'+(cls?' '+cls:''));c.append(node('small',k),node('b',v));insp.append(c);};
-      addCell(IS_EN?'Selected Second':'选中秒点',Number(p.t_sec).toFixed(1)+'s'+(isV?(IS_EN?' ⚠ Cliff':' ⚠ 掉崖'):''),isV?'red':'');
-      addCell(IS_EN?'Stay Intent':'续看意愿',Number(p.stay_intent_100).toFixed(1)+(idx>0?(' ('+(d>=0?'+':'')+d.toFixed(1)+')'):''),Number(p.stay_intent_100)<45||d<=-12?'red':Number(p.stay_intent_100)>=65?'green':'');
-      addCell(IS_EN?'Keep Watching 5s':'继续看 5s 概率',p.p_keep_watching_next_5s!=null?Math.round(Number(p.p_keep_watching_next_5s)*100)+'%':'—');
-      addCell(IS_EN?'Drag / Stall Risk':'拖沓 / 密字风险',p.p_pacing_drag_or_stall!=null?Math.round(Number(p.p_pacing_drag_or_stall)*100)+'%':'—',Number(p.p_pacing_drag_or_stall||0)>=0.65?'red':'');
-      addCell(IS_EN?'Curiosity Pull':'好奇钩子拉动',(p.p_clear_curiosity_pull!=null?Math.round(Number(p.p_clear_curiosity_pull)*100)+'%':'—')+(p.has_motion_strip?(IS_EN?' · 5-frame strip':' · 含动态校验'):''));
+      addCell(IS_EN?'Selected Checkpoint':'选中 AI 提示点',Number(p.t_sec).toFixed(1)+'s'+(isV?(IS_EN?' ⚠ Review':' ⚠ 建议回看'):''),isV?'red':'');
+      addCell(IS_EN?'AI Stay Signal':'AI 续看倾向分',Number(p.stay_intent_100).toFixed(1)+(idx>0?(' ('+(d>=0?'+':'')+d.toFixed(1)+')'):''),Number(p.stay_intent_100)<45||d<=-12?'red':Number(p.stay_intent_100)>=65?'green':'');
+      addCell(IS_EN?'AI 5s Continue Signal':'AI 估算 5s 续看倾向',p.p_keep_watching_next_5s!=null?Math.round(Number(p.p_keep_watching_next_5s)*100)+'/100':'—');
+      addCell(IS_EN?'AI Stall Signal':'AI 拖沓/密字信号',p.p_pacing_drag_or_stall!=null?Math.round(Number(p.p_pacing_drag_or_stall)*100)+'/100':'—',Number(p.p_pacing_drag_or_stall||0)>=0.65?'red':'');
+      addCell(IS_EN?'AI Hook Pull Signal':'AI 好奇拉动信号',(p.p_clear_curiosity_pull!=null?Math.round(Number(p.p_clear_curiosity_pull)*100)+'/100':'—')+(p.has_motion_strip?(IS_EN?' · 5-frame strip':' · 含动态校验'):''));
+      const nearT=Math.max(0,Number(p.t_sec)-0.5);
+      if(isDemo){
+        seekBtn.textContent=IS_EN?'Free Demo (Does Not Control Uploaded Clip)':'免费示例（不联动你上传的原片）';
+        seekBtn.disabled=true;
+        seekNote.textContent=IS_EN?'Drop your own clip and run X-Ray to jump directly to matching moments.':'提示：放入你自己的视频并实测 X 光后，点曲线点即可直接回到原片对应位置。';
+      }else if(!one||res._clipKey!==currentClipKey()||res._xraySeq!==xrayReqSeq){
+        seekBtn.textContent=IS_EN?'Clip Changed · Old Curve Seek Disabled':'原片已更换，已停用旧曲线定位';
+        seekBtn.disabled=true;
+        seekNote.textContent=IS_EN?'Run X-Ray again on the current clip before seeking.':'请重新对当前原片运行 X 光后再跳转。';
+      }else{
+        seekBtn.disabled=false;
+        seekBtn.textContent=IS_EN?('Review Clip Near '+nearT.toFixed(1)+'s ▶'):('从 '+nearT.toFixed(1)+'s 附近回看原片 ▶');
+        seekNote.textContent=IS_EN?'Click point or press Enter to seek (hover never seeks · 0 extra cloud calls · AI spot ≠ platform drop-off)':'点击检查点或按回车定位（悬停不跳播 · 0 新增云端请求 · AI 风险点 ≠ 平台真实留存掉点）';
+      }
     }
+
+    async function seekReviewPoint(idx){
+      inspectPoint(idx);
+      const p=curve[idx];
+      if(isDemo){
+        renderXrayReviewDock('免费示例仅展示曲线交互，不会跳转或操作你上传的原片。',true);
+        return;
+      }
+      if(!one||res._clipKey!==currentClipKey()||res._xraySeq!==xrayReqSeq){
+        renderXrayReviewDock('原片已更换或此曲线已过期，已阻止跳转到错误视频。',true);
+        return;
+      }
+      const vid=el('slotA')?.querySelector('video');
+      if(!vid||!vid.src){
+        renderXrayReviewDock('当前视频预览未就绪或文件已失效，无法回看定位。',true);
+        return;
+      }
+      // P1-3: Cancel any in-flight seek/metadata wait before starting a new seek operation!
+      if(xraySeekAbort){
+        const prevAbort=xraySeekAbort;
+        xraySeekAbort=null;
+        try{prevAbort();}catch{}
+      }
+      const myOp=++xraySeekOpId;
+      const mySeq=xrayReqSeq;
+      const myKey=currentClipKey();
+      const isOpAlive=()=>myOp===xraySeekOpId&&mySeq===xrayReqSeq&&myKey===currentClipKey()&&mode==='solo'&&el('slotA')?.querySelector('video')===vid;
+      try{
+        if(!(vid.readyState>=1&&Number.isFinite(vid.duration)&&vid.duration>0)){
+          await new Promise((resolve,reject)=>{
+            let done=false;
+            const cleanup=()=>{clearTimeout(tmo);vid.removeEventListener('loadedmetadata',ok);vid.removeEventListener('error',bad);if(xraySeekAbort===cancel)xraySeekAbort=null;};
+            const cancel=()=>{if(done)return;done=true;cleanup();reject(Object.assign(new Error('cancelled'),{_cancelled:true}));};
+            const ok=()=>{if(done)return;done=true;cleanup();resolve();};
+            const bad=()=>{if(done)return;done=true;cleanup();reject(new Error('视频解码或文件失效，无法定位'));};
+            const tmo=setTimeout(()=>{if(done)return;done=true;cleanup();reject(new Error('等待视频元数据超时'));},4000);
+            xraySeekAbort=cancel;
+            vid.addEventListener('loadedmetadata',ok,{once:true});
+            vid.addEventListener('error',bad,{once:true});
+          });
+        }
+        if(!isOpAlive())return;
+        const dur=Number(vid.duration);
+        if(!Number.isFinite(dur)||dur<=0)throw new Error('视频时长无效，无法定位。');
+        const rawTarget=Math.max(0,Number(p.t_sec)-0.5);
+        const target=Math.min(rawTarget,Math.max(0,dur-0.25));
+        stop();
+        xrayReview={active:true,seq:mySeq,clipKey:myKey,tSec:Number(p.t_sec),targetSec:target,actualSec:null,playing:false};
+        renderXrayReviewDock();
+        await new Promise((resolve,reject)=>{
+          if(Math.abs(vid.currentTime-target)<0.02&&vid.readyState>=2){resolve();return}
+          let done=false;
+          const cleanup=()=>{clearTimeout(tmo);vid.removeEventListener('seeked',onSeeked);vid.removeEventListener('error',onErr);if(xraySeekAbort===cancel)xraySeekAbort=null;};
+          const cancel=()=>{if(done)return;done=true;cleanup();reject(Object.assign(new Error('cancelled'),{_cancelled:true}));};
+          const onSeeked=()=>{if(done)return;done=true;cleanup();resolve();};
+          const onErr=()=>{if(done)return;done=true;cleanup();reject(new Error('视频定位失败，请检查文件编码格式。'));};
+          // P1-3: NEVER treat seek timeout as success or auto-play!
+          const tmo=setTimeout(()=>{if(done)return;done=true;cleanup();reject(new Error('视频定位超时，已暂停播放，请手动拖动时间轴核对。'));},1800);
+          xraySeekAbort=cancel;
+          vid.addEventListener('seeked',onSeeked,{once:true});
+          vid.addEventListener('error',onErr,{once:true});
+          vid.currentTime=target;
+        });
+        if(!isOpAlive()||!xrayReview.active){vid.pause();return;}
+        xrayReview.actualSec=vid.currentTime;
+        renderXrayReviewDock();
+        el('slotA')?.scrollIntoView({behavior:'smooth',block:'nearest'});
+        try{
+          await vid.play();
+          if(!isOpAlive()||!xrayReview.active){vid.pause();return;}
+          xrayReview.playing=true;
+          renderXrayReviewDock();
+        }catch{}
+      }catch(err){
+        if(err&&err._cancelled)return;
+        if(!isOpAlive())return;
+        exitXrayReview(false);
+        renderXrayReviewDock((err&&err.message)||'视频文件不可用或浏览器无法定位此格式。',true);
+      }
+    }
+
+    seekBtn.onclick=()=>seekReviewPoint(selectedIdx);
 
     curve.forEach((p,idx)=>{
       const [cx,cy]=pts[idx];
       const isV=valleyTimes.has(Number(p.t_sec).toFixed(2));
       const col=isV?'#ff6b57':Number(p.stay_intent_100)>=65?'#52d18a':'#f0c475';
-      const g=sEl('g',{class:'xrayPtHit',tabindex:'0',role:'button','aria-label':`${Number(p.t_sec).toFixed(1)} 秒续看意愿 ${Number(p.stay_intent_100).toFixed(1)}`});
+      const g=sEl('g',{class:'xrayPtHit',tabindex:'0',role:'button','data-tsec':Number(p.t_sec).toFixed(2),'aria-label':`${Number(p.t_sec).toFixed(1)} 秒 AI 检查点，意愿 ${Number(p.stay_intent_100).toFixed(1)}，点击或回车从附近回看原片`});
       const ring=sEl('circle',{cx,cy,r:10,fill:'none',stroke:col,'stroke-width':2,'stroke-opacity':0});
       const dot=sEl('circle',{cx,cy,r:isV?6:5,fill:col,stroke:'#0a0c12','stroke-width':2});
-      const hit=sEl('circle',{cx,cy,r:16,class:'xrayHitCircle',fill:'transparent',stroke:'none'});
-      const valTxt=sEl('text',{x:cx,y:Math.max(padT+10,cy-(isV?15:12)),class:'xrayValHalo','text-anchor':'middle',fill:isV?'#ff9b8a':'#eef1f8','font-size':isV?'12':'11.5','font-weight':isV?'700':'600','font-family':'ui-monospace,Consolas,monospace'});
+      const hit=sEl('circle',{cx,cy,r:18,class:'xrayHitCircle',fill:'transparent',stroke:'none'});
+      const valY=isV?Math.min(padT+plotH-4,cy+21):Math.max(padT+12,cy-13);
+      const valTxt=sEl('text',{x:cx,y:valY,class:'xrayValHalo','text-anchor':'middle',fill:isV?'#ff9b8a':'#eef1f8','font-size':isV?'13.5':'13','font-weight':isV?'700':'600','font-family':'ui-monospace,Consolas,monospace'});
       valTxt.textContent=isV?('⚠ '+Number(p.stay_intent_100).toFixed(1)):Number(p.stay_intent_100).toFixed(1);
-      const xTxt=sEl('text',{x:cx,y:H-10,'text-anchor':'middle',fill:isV?'#ff9b8a':'#9ba0b2',stroke:'none','font-size':'11.5','font-family':'ui-monospace,Consolas,monospace'});
+      const xTxt=sEl('text',{x:cx,y:H-8,'text-anchor':'middle',fill:isV?'#ff9b8a':'#9ba0b2',stroke:'none','font-size':'13','font-family':'ui-monospace,Consolas,monospace'});
       xTxt.textContent=Number(p.t_sec).toFixed(1)+'s';
       g.append(ring,dot,valTxt,xTxt,hit);
-      g.addEventListener('click',()=>selectPoint(idx));
-      g.addEventListener('mouseenter',()=>selectPoint(idx));
-      g.addEventListener('focus',()=>selectPoint(idx));
+      // Hover & focus ONLY inspect; click / touch / Enter / Space actively seek original video!
+      g.addEventListener('mouseenter',()=>inspectPoint(idx));
+      g.addEventListener('focus',()=>inspectPoint(idx));
+      g.addEventListener('click',()=>seekReviewPoint(idx));
+      g.addEventListener('keydown',e=>{
+        if(e.key==='Enter'||e.key===' '){e.preventDefault();seekReviewPoint(idx);}
+        else if(e.key==='ArrowRight'&&idx<curve.length-1){e.preventDefault();ptNodes[idx+1].g.focus();}
+        else if(e.key==='ArrowLeft'&&idx>0){e.preventDefault();ptNodes[idx-1].g.focus();}
+      });
       svg.append(g);
       ptNodes.push({g,ring});
     });
 
-    chartWrap.append(svg,insp);
+    svgScroll.append(svg);
+    chartWrap.append(mobScrollHint,svgScroll,insp,seekRow);
     card.append(chartWrap);
-    // Default select first drop valley or weakest point so creator sees the exact problem second immediately
+    if(hostOut===el('xrayStandaloneOut')&&mode==='solo'&&!result){
+      el('work')?.classList.add('xrayFocused');
+    }
+    // Default select first drop valley or weakest point (INSPECT ONLY — NEVER auto-seeks video!)
     let initIdx=curve.findIndex(p=>valleyTimes.has(Number(p.t_sec).toFixed(2)));
     if(initIdx<0){
       let minV=Infinity;
       curve.forEach((p,i)=>{if(Number(p.stay_intent_100)<minV){minV=Number(p.stay_intent_100);initIdx=i;}});
     }
-    selectPoint(Math.max(0,initIdx));
+    inspectPoint(Math.max(0,initIdx));
     const cleanDisc=IS_EN
-      ?(isDemo?'[Free Interactive Demo · 0 Cloud Calls] Shows how Second-by-Second X-Ray pins an 8.0s mid-clip drop cliff alongside a passing 0–5s hook. Stay-intent (0–100) is a relative signal, not a guaranteed platform %. Drop a local clip + Gemini key to scan your own video.':'Relative causal stay-intent signal (0–100) for drop-off localization; never alters 24–25h official ledgers.')
-      :((res.disclaimer||'').replace(/Jev\s+stay_intent_100/g,'逐秒续看意愿分')||'逐秒续看意愿分（0–100）仅作同赛道相对走势对比与掉崖秒点定位，不代表平台真实留存百分比，也不改写 24h 官方账本。');
+      ?(isDemo?'[Free Interactive Demo · 0 Cloud Calls] Shows how Second-by-Second X-Ray highlights a possible 8.0s drop-off spot alongside a steady 0–5s hook. AI stay signal (0–100) is a relative review aid, not a platform retention %. Drop a local clip + Gemini key to scan your own video.':'AI relative stay signal (0–100) for possible drop-off review guidance only; never alters 24–25h official ledgers.')
+      :(cleanXrayText(res.disclaimer||'')||'AI 逐秒续看倾向分（0–100）仅作同赛道相对走势参考与可能流失位置回看提示，不代表平台真实留存百分比，也不改写 24h 官方账本。');
     card.append(node('p',cleanDisc,'hint'));
     hostOut.append(card);
     hostOut.scrollIntoView({block:'nearest'});
@@ -9157,8 +9746,11 @@ function mountShineStudio(auth) {
     const profLabel=XRAY_PROF_NAMES[prof]||prof;
     const sc=scopeVal||'5s';
     const f=one.file;
+    const startSeq=++xrayReqSeq;
+    const startKey=currentClipKey();
     run(async()=>{
       const p=await post('mm/jev-xray',{...fields(f),profile:prof,scan_scope:sc,label:f.name.replace(/\.[^.]+$/,'')},f);
+      if(startSeq!==xrayReqSeq||startKey!==currentClipKey()||mode!=='solo')return;
       if(!p.dry_run||!p.preview_token||!Array.isArray(p.checkpoints_s)||p.outbound_calls!==0)
         throw Error('没有取得完整的逐秒 X 光预检清单，已中止，未发送任何内容。');
       modal('确认发送逐秒 X 光扫描');
@@ -9190,6 +9782,9 @@ function mountShineStudio(auth) {
             if(curRes&&mode==='solo'&&curRes.prediction)confirmBody.score_2s_result=curRes;
             if(curRes&&curRes._last5sCard)confirmBody.score_5s_result={continuity_5s:curRes._last5sCard};
             const reply=await post('mm/jev-xray',confirmBody);
+            if(startSeq!==xrayReqSeq||startKey!==currentClipKey()||mode!=='solo')return;
+            reply._clipKey=startKey;
+            reply._xraySeq=startSeq;
             if(curRes)curRes._lastXray=reply;
             renderJevXrayResult(hostOut,reply);
           },'正在按秒切段盲看并绘制 X 光曲线（通常 4–12 秒）…',true);
@@ -9201,8 +9796,12 @@ function mountShineStudio(auth) {
 
   function loadJevXrayDemo(hostOut){
     if(locked)return;
+    const reqId=++xrayReqSeq;
+    exitXrayReview(false);
     run(async()=>{
       const demo=await post('mm/jev-xray-demo',{});
+      if(reqId!==xrayReqSeq||mode!=='solo')return;
+      demo.is_demo_sample=true;
       renderJevXrayResult(hostOut,demo);
     },'正在载入免费逐秒 X 光示例…');
   }
@@ -9224,7 +9823,14 @@ function mountShineStudio(auth) {
       if(x.ticket_id){
         const old=saved.find(v=>v.id===x.ticket_id);
         if(!old){
-          const rec={advice:cardSummary(x.audience_card),title:one.file.name,id:x.ticket_id,op:x.opening_sha16,scope,track:track(),tier:x.tier,at:Date.now(),shelved:!!x.prediction.previously_imported,pred:x.prediction.predicted_pct};
+          const rec={
+            advice:cardSummary(x.audience_card),title:one.file.name,id:x.ticket_id,op:x.opening_sha16,
+            scope,track:track(),tier:x.tier,at:Date.now(),shelved:!!x.prediction.previously_imported,
+            pred:x.prediction.predicted_pct,
+            coldStart:isTier1ColdStart(x.prediction,x.tier),
+            predMode:x.prediction.mode||null,
+            predReady:typeof x.prediction.ready==='boolean'?x.prediction.ready:null,
+          };
           saved.unshift(rec);
           if(!sync())tell('浏览器未能记住核对单，请下载留存。');
         }
@@ -9236,14 +9842,64 @@ function mountShineStudio(auth) {
     const r=result,pk=mode==='pk',box=el('verdict'),feedback=el('feedback');
     box.replaceChildren();feedback.replaceChildren();
     updateResultLead(r);
+    if(pk&&r._technicalFailure){
+      const statusZh=({
+        timeout:'请求超时',
+        rate_limited:'服务商触发限流（HTTP 429）',
+        auth_error:'密钥无效或无权限（HTTP 401/403）',
+        quota_error:'账户额度不足（HTTP 402）',
+        network_error:'网络连接中断',
+        upstream_5xx:'服务商返回异常',
+        parse_error:'模型返回格式解析失败',
+        storage_sync_failed_after_send:'本机独立初选状态写入失败（正式证据已保留）',
+        provider_error:'服务商响应异常',
+      })[r.call_status]||'调用中断';
+      const hero=node('div','','heroVerdict tone-techfail');
+      const tags=node('div','','srcRow');
+      tags.append(makeTag(r.evidence_preserved?'本机存储同步异常 · 正式结果已保留':'技术失败 · 与意见分歧分开','src-warn'));
+      if(r.attempted_requests!=null)tags.append(makeTag('已实际尝试 '+r.attempted_requests+' 次 · 无自动重试','src-file'));
+      hero.append(tags);
+      hero.append(node('h2',(r.windowLabel||'前 2 秒')+(r.evidence_preserved?'结果已保留，但本机初选状态未同步':'选片请求未完成（技术失败）')));
+      hero.append(node('p',r.evidence_preserved
+        ?('模型已返回并写入正式证据，但本机独立初选库同步失败（'+statusZh+'），未自动重试；恢复存储后可直接免外发复看原结果。')
+        :('模型服务未返回完整结果（'+statusZh+'），未自动重试，也不记为意见分歧或主动暂不推荐。'+(r.may_have_billed?'本次已向服务商发起请求，可能已计费。':'未产生云端计费。')), 'heroSub'));
+      if(r.human_prior_summary?.recorded){
+        const strip=node('div','','vsStrip');
+        const c1=node('div','','vsCell');
+        c1.append(node('small','你的发前初选（已独立保存）'),node('strong',priorLabel(r.human_prior_summary.choice_in_current_order)),node('p',r.human_prior_summary.note||''));
+        const c2=node('div','','vsCell');
+        c2.append(node('small','AI 判断状态'),node('strong',r.evidence_preserved?'已写入正式证据（待复看）':'未取得有效结果'),node('p','原因：'+statusZh+(r.may_have_billed?' · 服务商可能已计费':' · 未计费')));
+        strip.append(c1,c2);
+        hero.append(strip);
+      }
+      if(r.message){
+        const techDet=node('details','','coldDetail');
+        techDet.append(node('summary','查看技术详情'),node('p','HTTP '+String(r.httpStatus||'—')+' · '+statusZh+' · '+r.message));
+        hero.append(techDet);
+      }
+      const actRow=node('div','','row');
+      actRow.append(btn('并排复看原片 ▶',()=>{setPlayWindow(r._mode5sPk?5:2);el('playback')?.scrollIntoView({behavior:'smooth',block:'center'});play(null);},'primary'),btn('返回重新选片',()=>{reset();window.scrollTo(0,0)}));
+      hero.append(actRow);
+      box.append(hero);
+      feedback.hidden=true;
+      return;
+    }
     if(pk&&r._mode5sPk){
       const yes=r.verdict==='decided'&&['A','B'].includes(r.winner);
-      box.append(node('h2',yes?'0–5 秒双窗 PK：两轮都更倾向开头 '+r.winner:r.verdict==='too_close'?'0–5 秒差距太小，暂不推荐':'0–5 秒两次换序不一致，暂不推荐'));
-      box.append(node('p',yes?'正反换序两次判断一致偏向 '+r.winner+' 片（未校准胜率，请结合回看自决）。':'建议把上方回看切到「前 5 秒」，对照看第 2–5 秒的承接差异。'));
+      const hero5=node('div','','heroVerdict '+(yes?'tone-agree':'tone-abstain'));
+      const tags5=node('div','','srcRow');
+      tags5.append(makeTag('AI 0–5s 双窗预估','src-ai'),makeTag(r.provider==='gemini'?('原生片段 · A'+(r.audio_observed_a?'含声':'静音')+'/B'+(r.audio_observed_b?'含声':'静音')):'纯视觉 10 格 · 不含原声','src-file'),makeTag('独立于 2 秒官方账本','src-demo'));
+      hero5.append(tags5);
+      hero5.append(node('h2',yes?'0–5 秒双窗判断：两轮都更倾向开头 '+r.winner:r.verdict==='too_close'?'0–5 秒差距过小，AI 暂不推荐':'0–5 秒两次换序冲突，AI 暂不推荐'));
+      hero5.append(node('p',yes?'正反换序两轮一致偏向开头 '+r.winner+'（仅作剪辑选片参考，不写入 2 秒官方账本，也不接收 2 秒发前盲选）。':'建议切回上方前 5 秒并排复看，对照第 2–5 秒承接后自行决定。','heroSub'));
+      const btnRow5=node('div','','row');
+      btnRow5.append(btn('并排复看前 5 秒 ▶',()=>{setPlayWindow(5);el('playback')?.scrollIntoView({behavior:'smooth',block:'center'});play(null);},'primary'));
+      hero5.append(btnRow5);
+      box.append(hero5);
       const modNote=r.provider==='gemini'
         ?('已看前 5 秒原生片段（A '+(r.audio_observed_a?'含原声':'静音')+' · B '+(r.audio_observed_b?'含原声':'静音')+'）')
         :'当前看前 5 秒 10 格关键帧（纯视觉 · 不含原声）';
-      feedback.append(node('h2','0–5 秒双窗对照（防卖课 + 2–5s 兑现）'),node('p',(r.destination_host?r.destination_host+' · ':'')+r.model+' · '+modNote+(r.scores_incomplete?' · 部分子项未返回':'')+' · 仅作剪辑选片参考，不写入 2 秒官方账本。','hint'));
+      feedback.append(node('h2','0–5 秒双窗对照（前 2 秒防划走 + 2–5 秒续看兑现）'),node('p',(r.destination_host?r.destination_host+' · ':'')+r.model+' · '+modNote+(r.scores_incomplete?' · 部分子项未返回':'')+' · 仅作剪辑选片参考，不写入 2 秒官方账本。','hint'));
       const dual=node('div','','audDual');
       for(const [lbl,c] of [['开头 A',r.card_a],['开头 B',r.card_b]]){
         if(!c)continue;
@@ -9265,7 +9921,7 @@ function mountShineStudio(auth) {
           }
           rr.append(mt,tk);return rr;
         };
-        dims.append(mkRow('0–2s 防卖课警报（越低越干净）',alarm,true),mkRow('2–5s 同指标兑现（越高越稳）',pay,false));
+        dims.append(mkRow('0–2s 劝退/硬广警报（越低越干净）',alarm,true),mkRow('2–5s 同指标兑现（越高越稳）',pay,false));
         card.append(dims);
         if(c.summary)card.append(node('p',c.summary));
         if(c.one_line_edit_tip)card.append(node('p','只改一处：'+c.one_line_edit_tip,'hint'));
@@ -9280,22 +9936,171 @@ function mountShineStudio(auth) {
       return;
     }
     if(pk){
+      if(playWindow!==2)setPlayWindow(2);
       const yes=r.verdict==='decided'&&r.official_recommendation===true&&['A','B'].includes(r.winner);
-      box.append(node('h2',yes?'推荐开头 '+r.winner:r.verdict==='too_close'?'差距太小，暂不推荐':'两次选择不一致，暂不推荐'));
-      box.append(node('p',yes?'交换顺序后，两次都选了同一条。':'请并排回看前 2 秒，再分别听听两条的原声。'));
+      const hp=r.human_prior_summary||null;
+      const myChoice=hp?.choice_in_current_order||'skipped';
+      // P1-2: Strictly ONLY explicit A vs B or B vs A is an opposite disagreement!
+      // both_weak / unsure / skipped NEVER claim disagreement or fabricate a preferred alternative side.
+      const isOpposite=yes&&((myChoice==='A'&&r.winner==='B')||(myChoice==='B'&&r.winner==='A'));
+      const isAgree=yes&&((myChoice==='A'&&r.winner==='A')||(myChoice==='B'&&r.winner==='B'));
+      const isBothWeak=myChoice==='both_weak';
+      const isUnsure=myChoice==='unsure';
+      const toneCls=isOpposite?'tone-diverge':isAgree?'tone-agree':(yes&&!isBothWeak)?'tone-agree':'tone-abstain';
+      const hero=node('div','','heroVerdict '+toneCls);
+      const tags=node('div','','srcRow');
+      tags.append(
+        makeTag(IS_EN?(hp?.blind_qualified?'Pre-AI Blind Pick Locked':hp?.recorded?'Prior Record Found · Review Only':'No Pre-AI Pick'):(hp?.blind_qualified?'本人发前盲选已锁':hp?.recorded?'本机已有早先记录 · 仅复看':'未记录发前初选'),'src-human'),
+        makeTag(IS_EN?'AI Swapped First-2s Check (2x)':'AI 前 2 秒换序看了两遍','src-ai'),
+        makeTag(IS_EN?((r.source_has_audio_a?'A Audio':'A Silent')+' · '+(r.source_has_audio_b?'B Audio':'B Silent')):((r.source_has_audio_a?'A 含原声':'A 静音')+' · '+(r.source_has_audio_b?'B 含原声':'B 静音')),'src-file')
+      );
+      if(isOpposite)tags.append(makeTag(IS_EN?'Clear Disagreement':'存在明确分歧','src-warn'));
+      hero.append(tags);
+      let headline='',subText='';
+      if(yes){
+        if(isOpposite){
+          headline=IS_EN?('You vs AI Disagreed: AI Prefers Opening '+r.winner):('你和 AI 判断相反：AI 推荐开头 '+r.winner+'（发现 1 处核心分歧）');
+          subText=IS_EN
+            ?('You picked Opening '+myChoice+' before seeing AI, while AI preferred Opening '+r.winner+' in both orders. Rewatch the first 2s before deciding.')
+            :('你发前选了开头 '+myChoice+'，AI 换顺序看了两遍都偏向开头 '+r.winner+'。AI 看不到你的初选；建议先复看前 2 秒核对依据，再自行拍板。');
+        }else if(isAgree){
+          headline=IS_EN?('You & AI Agreed: Opening '+r.winner):('你和 AI 判断一致：都更偏向开头 '+r.winner);
+          subText=IS_EN
+            ?'Both swapped orders pointed to the same opening as your pre-AI pick. Rewatch anytime before publishing.'
+            :'交换顺序看了两遍方向一致，且与你发前直觉同向。你仍可随时复看原片再最终确认。';
+        }else if(isBothWeak){
+          headline=IS_EN?('You Marked Both Weak; AI Relatively Prefers Opening '+r.winner):('你暂时都不发，AI 在两版中更偏开头 '+r.winner);
+          subText=IS_EN
+            ?('AI only ranks the two clips against each other—it does not mean Opening '+r.winner+' meets your publish bar. Keep both unpublished if neither feels ready.')
+            :('AI 只在现有两版里做相对排序，不代表开头 '+r.winner+' 已达到你的发布标准；如两版都不够理想，完全可以直接选「两条都不发」回去重剪。');
+        }else if(isUnsure){
+          headline=IS_EN?('You Were Unsure; AI Prefers Opening '+r.winner):('你发前拿不准，AI 两轮更偏开头 '+r.winner);
+          subText=IS_EN
+            ?('Both swapped orders favored Opening '+r.winner+'. Rewatch the first 2s to verify whether it matches your intent.')
+            :('换顺序看了两遍都偏向开头 '+r.winner+'。建议并排复看前 2 秒核对依据，再自行拍板。');
+        }else{
+          headline=IS_EN?('AI Swapped-Order Pick: Opening '+r.winner):('AI 换顺序看了两遍，更偏开头 '+r.winner);
+          subText=IS_EN
+            ?('Both swapped orders leaned toward Opening '+r.winner+'. Rewatch the first 2s before deciding.')
+            :('换顺序看了两遍都偏向开头 '+r.winner+'。复看前 2 秒后再决定是否采纳。');
+        }
+      }else if(r.verdict==='too_close'){
+        headline=IS_EN?'Too Close to Call — AI Abstains':'两条开头差距过小，AI 暂不推荐';
+        subText=IS_EN
+          ?'The margin between A and B is too small; AI withholds a pick. Rewatch the first 2s and decide yourself.'
+          :'两条开头表现非常接近，AI 暂不强行分胜负；建议并排复看前 2 秒后自行决定。';
+      }else{
+        headline=IS_EN?'Swapped Orders Conflicted — AI Abstains':'交换顺序后两次结果冲突，AI 暂不推荐';
+        subText=IS_EN
+          ?'Forward and reversed orders disagreed; AI abstains to avoid order bias. Rewatch the first 2s and decide yourself.'
+          :'正反调换顺序后两次结果相反，为避免顺序偏差，AI 本次暂不推荐；建议并排复看前 2 秒后自行决定。';
+      }
+      hero.append(node('h2',headline),node('p',subText,'heroSub'));
+
+      const strip=node('div','','vsStrip');
+      const cHuman=node('div','','vsCell');
+      cHuman.append(
+        node('small',IS_EN?'Your Pre-AI Pick (Not Sent to AI)':'你的发前初选（未传给模型）'),
+        node('strong',priorLabel(myChoice)),
+        node('p',hp?.note||(IS_EN?'No pre-AI pick recorded; not marked as blind prior.':'未记录发前初选，不宣称真盲初选。'))
+      );
+      const cAi=node('div','','vsCell');
+      const aiTitle=IS_EN
+        ?(yes?'AI Relatively Prefers Opening '+r.winner:(r.verdict==='too_close'?'Too Close · Abstain':'Order Conflict · Abstain'))
+        :(yes?'相对更偏开头 '+r.winner:(r.verdict==='too_close'?'差距过小 · 暂不推荐':'两轮冲突 · 暂不推荐'));
+      const aiNote=IS_EN
+        ?(r.reused?'Reused cached swapped result (0 calls)':('Swapped order '+(r.outbound_calls||2)+' calls · first 2s only'))
+        :(r.reused?'复用本机已有换序结果（本次 0 外发）':('正反换序 '+(r.outbound_calls||2)+' 次 · 仅比较前 2 秒'));
+      cAi.append(node('small',IS_EN?'AI Swapped-Order Judgment (First 2s)':'AI 两轮换序判断（前 2 秒）'),node('strong',aiTitle),node('p',aiNote));
+      strip.append(cHuman,cAi);
+      hero.append(strip);
+
+      // Single spotlight actionable card (strictly grounded: NO fabricated timestamps, NO audio claims on silent clips!)
+      const focus=node('div','','focusActionCard');
+      const fHead=node('div','','focusActionHead');
+      fHead.append(
+        node('h3',IS_EN?(isOpposite?'Rewatch This 1 Disagreement First (0–2s)':'Next Verification Step (0–2s Clip)'):(isOpposite?'先复看这 1 处分歧（前 2 秒原片）':'下一步核对动作（前 2 秒原片）')),
+        btn(IS_EN?'Rewatch First 2s Side by Side ▶':'并排复看前 2 秒 ▶',()=>{setPlayWindow(2);el('playback')?.scrollIntoView({behavior:'smooth',block:'center'});play(null);},'primary')
+      );
+      const fRows=node('div','','focusRows');
+      const winCard=yes?r.side_by_side_cards?.[r.winner]:null;
+      const otherSide=yes?(r.winner==='A'?'B':'A'):null;
+      const otherCard=otherSide?r.side_by_side_cards?.[otherSide]:null;
+      const reasonTxt=(r.diff_reason_ab||r.diff_reason_ba||'').trim();
+      const whyTxt=reasonTxt
+        ?(IS_EN?(reasonTxt+' (0–2s overall view only; no ungrounded timestamps)'):(reasonTxt+'（只看前 2 秒整体观感，不拆具体秒点）'))
+        :(IS_EN?'Please rewatch the original 0–2s window directly to verify what you see and hear; unverified text was omitted.':('请回看原窗口（前 2 秒）直接核实画面'+(r.source_has_audio_a||r.source_has_audio_b?'与原声':'，静音片段不作听觉判断')+'，未保留无法核实的文字推断。'));
+      let tryTxt='';
+      if(isOpposite&&otherCard?.one_line_edit_tip){
+        tryTxt=IS_EN?('If you want to keep Opening '+otherSide+', try: '+otherCard.one_line_edit_tip):('如想保留你原本看好的开头 '+otherSide+'，可先试改：'+otherCard.one_line_edit_tip);
+      }else if(isBothWeak){
+        tryTxt=winCard?.one_line_edit_tip
+          ?(IS_EN?('If you want to revise Opening '+r.winner+' before publishing, consider: '+winCard.one_line_edit_tip+'; otherwise keep both unpublished.'):('若想先把开头 '+r.winner+' 改到及格再发，可参考：'+winCard.one_line_edit_tip+'；否则直接选「两条都不发」回去重剪。'))
+          :(IS_EN?'If neither version meets your bar, keep both unpublished without creating a pending check.':'两版若都未过你的发布标准，可直接选「两条都不发」回去重剪，不建待核对票。');
+      }else if(winCard?.one_line_edit_tip){
+        tryTxt=IS_EN?('If you pick Opening '+r.winner+', optional tweak: '+winCard.one_line_edit_tip):('如用开头 '+r.winner+'，也可参考：'+winCard.one_line_edit_tip);
+      }else{
+        tryTxt=IS_EN?'Please rewatch the original 0–2s window; if neither feels ready, keep both unpublished.':'请回看原窗口判断 0–2 秒节奏与清晰度；若两版仍不满意，可直接选「两条都不发」回去重剪。';
+      }
+      const keepTxt=IS_EN?'AI only saw the strict 0–2s cut and does not know later payoffs or your channel context; keeping your original version can still be better.':'AI 只看到严格截断的前 2 秒，不了解 2 秒后的反转、你的粉丝习惯或当期发布意图；如果原版更贴合你的真实表达，完全可以坚持原剪法。';
+      const labels=IS_EN?['Why Rewatch','What to Try','Why Keeping Original May Be Better']:['为什么值得复看','可以尝试改什么','保留原版也可能更好（可能牺牲什么）'];
+      for(const [k,v] of [[labels[0],whyTxt],[labels[1],tryTxt],[labels[2],keepTxt]]){
+        const rowEl=node('div','','focusRow');rowEl.append(node('b',k),node('p',v));fRows.append(rowEl);
+      }
+      focus.append(fHead,fRows);
+      hero.append(focus);
+      box.append(hero);
     }else{
       const p=r.prediction,n=p.reference_count??r.effective_reference_count??r.settled_history_count??0,imp=p.imported_reference_count??r.imported_reference_count??0,settled=p.official_settled_count??r.settled_prepublish_count??(n-imp),l=p.matured_error_steps_used??p.n_matured_error_steps??0;
-      const local=tier===0;
+      const local=(r.tier==='tier1_local'||tier===0);
+      const localCold=isTier1ColdStart(p,local?'tier1_local':r.tier);
+      const localLegacyUnknown=isLegacyUnknownTier1(p,local?'tier1_local':r.tier);
+      if(local&&localCold){
+        const heroC=node('div','','heroVerdict tone-coldstart');
+        const cTags=node('div','','srcRow');
+        cTags.append(makeTag('本机免费参考 · 0 云端请求','src-file'),makeTag('未分析单条内容','src-demo'));
+        heroC.append(cTags);
+        heroC.append(node('h2',p.cold_start_headline||'同类参考不足，暂不给这条片估数'));
+        heroC.append(node('p','当前账号该类型下仅有 '+n+' 条有效同类参考（需满 5 条才展示历史水平基线）。本机参考不看画面、不听原声，因此不在首屏给这条片输出百分比预测。','heroSub'));
+        const metaRow=node('div','','coldMeta');
+        const mp1=node('div','','coldPill');mp1.append('同类有效参考',node('b',n+' / 5 条'));
+        const mp2=node('div','','coldPill');mp2.append('当前来源',node('b','本机留票 · 供 24–25h 核对'));
+        metaRow.append(mp1,mp2);
+        const detMean=p.controls?.mean;
+        if(n>0&&Number.isFinite(detMean)){
+          const mp3=node('div','','coldPill');mp3.append('已有旧片均值（仅对照）',node('b',safePct(detMean)));
+          metaRow.append(mp3);
+        }
+        heroC.append(metaRow);
+        const coldActs=node('div','','row');
+        coldActs.style.marginTop='12px';
+        coldActs.append(
+          btn('换 AI 试映看这条画面 →',()=>{
+            tier=config.gemini_key_loaded?2:(config.ark_key_loaded?1:2);
+            result=null;render();window.scrollTo(0,0);
+          },'primary'),
+          btn('导入 5 条同类旧片建基线',()=>go('loop'),'line')
+        );
+        heroC.append(coldActs);
+        const det=node('details','','coldDetail');
+        det.append(node('summary','查看本机票据详情（含系统固定对照说明）'));
+        det.append(node('p','票号：'+(r.ticket_id||'未知')+' · 系统固定对照：'+safePct(p.predicted_pct)+'（仅作冷启兼容占位，不评价内容，不计入内容预测成绩）。'));
+        det.append(node('p','如需立刻得到针对这条视频画面的分析，可切换「豆包看画面 / Gemini 试映」，或点下方「拍一张逐秒 X 光」；如需免费建立本号基线，可在「我的观众」导入 5 条同类旧片。'));
+        heroC.append(det);
+        listSources(heroC,p.reference_snapshot);
+        if(r.reused)heroC.append(node('p','保留第一次在本机登记的记录。后来补充或更正的数据会用于新的开头。','hint'));
+        box.append(heroC);
+      }else{
       const hasAdjMeta=(typeof p.content_adjustment_enabled==='boolean');
       const adjOff=p.content_adjustment_enabled===false,adjOn=p.content_adjustment_enabled===true;
       const adjStatus=String(p.content_adjustment_status||''),levelKind=String(p.level_reference_kind||'');
       const adjDelta=(typeof p.content_adjustment_pp==='number'&&Number.isFinite(p.content_adjustment_pp))?p.content_adjustment_pp:null;
       const predMode=String(p.prediction_mode||(local?'base_only':n<5?'cold_start_content_only':adjOn?'content_adjusted':'base_only'));
       const isHistTrained=predMode==='history_trained_content';
-      const primaryTitle=local?'2 秒跳出基线参考（未看新片）':isHistTrained?'预计 2 秒跳出率（历史旧片内容建模）':(!local&&n>=5&&adjOff?(levelKind==='dynamic_fixed_share'?'你这类旧片的近期基线（非单条内容预测）':'你这类旧片，前两秒平均有多少人划走（仅基线）'):'预计 2 秒跳出率');
+      const primaryTitle=local?(localLegacyUnknown?'旧票，来源待核（本机记录）':'你这类旧片的 2 秒跳出历史水平（未分析新片）'):isHistTrained?'预计 2 秒跳出率（历史旧片内容建模）':(!local&&n>=5&&adjOff?(levelKind==='dynamic_fixed_share'?'你这类旧片的近期基线（非单条内容预测）':'你这类旧片，前两秒平均有多少人划走（仅基线）'):'预计 2 秒跳出率');
       const stats=node('div','','stats'),value=node('div',primaryTitle),info=node('div');
-      value.append(node('b',Number(p.predicted_pct).toFixed(1)+'%'));
-      const adjLine=local?'仅作历史参照（base_only）· 未分析新片':
+      value.append(node('b',safePct(p.predicted_pct)));
+      const adjLine=local?(localLegacyUnknown?'旧票缺少模式快照字段，来源待核':'历史实测基线（base_only）· 未分析新片内容'):
         isHistTrained?'内容建模：直接复用 '+n+' 条旧片（'+(adjDelta>=0?'+':'')+(adjDelta??0).toFixed(1)+' 点 · 独立于 24h 正式票）':
         !hasAdjMeta?'状态未知（旧版封存票，保留原预估值）':
         n<5?'按这条新片估算，旧片还没参与校正':
@@ -9309,12 +10114,12 @@ function mountShineStudio(auth) {
       stats.append(value);
       if(n>0&&Number.isFinite(mean)){
         const baseline=node('div',n>=5?'旧片均值':'历史均值 · 仅对照','baseline');
-        baseline.append(node('b',Number(mean).toFixed(1)+'%'));
+        baseline.append(node('b',safePct(mean)));
         baseline.title='本次匹配的 '+n+' 条历史开头的平均跳出率，含已核对的新片';
         stats.classList.add('hasMean');stats.append(baseline);
       }
       stats.append(info);
-      const text=local?(n<5?'同类记录还不足 5 条，35% 是固定起点。':'按历史跳出率估算，未分析新片内容。'):
+      const text=local?(localLegacyUnknown?'这是一条旧版记录，缺少模式快照，无法自动区分历史均值与固定对照，已保留原数值供核对。':'已基于同账号同类型 '+n+' 条历史真实记录算出基线水平（即使恰好为 35.0% 也属真实历史均值），未分析这条新片画面。'):
         isHistTrained?(p.prediction_mode_note||'当前为历史旧片内容建模模式（history_trained_content），按新片 18 维内容区分预测，不计入 24h 正式核对账本。'):
         !hasAdjMeta?'这是一条旧版封存试映票，保留原预估值与参考数；新版状态字段当时未记录。':
         n<5?'按这条新片估算，旧片还没参与校正'+(Number.isFinite(p.diff_from_level_reference_pp)?'（与当前 '+n+' 条旧片均值相差 '+(p.diff_from_level_reference_pp>=0?'+':'')+p.diff_from_level_reference_pp.toFixed(1)+' 点，仅对照）':'')+'。再积累 '+(5-n)+' 条同方式的匹配记录，才会接入旧片水平参考。':
@@ -9375,7 +10180,7 @@ function mountShineStudio(auth) {
           const old=item.source_kind==='imported_history_reference',col=node('article');
           const name=old?read(refName(item.op16),''):saved.find(t=>t.scope===scope&&t.track===track()&&t.op===item.op16)?.title;
           const label=node('div','','clipID'),caption=node('div');
-          caption.append(node('small',(old?'导入旧片':'正式核对')+' · 实测跳出 '+item.actual_pct+'%'),node('b',name||'开头 '+item.op16.slice(0,6)));
+          caption.append(node('small',(old?'导入旧片':'正式核对')+' · 实测跳出 '+safePct(item.actual_pct)),node('b',name||'开头 '+item.op16.slice(0,6)));
           label.append(recallFrame(item.op16),caption);col.append(label);
           const diffs=item.top_differences||[];
           if(!diffs.length)col.append(node('p','未发现明显差异。'));
@@ -9391,13 +10196,17 @@ function mountShineStudio(auth) {
         }
         box.append(grid);
       }
-      if(p.conformal_80?.ready)box.append(node('p',(isHistTrained?'基于本号历史因果回放误差，80% 参考区间为 ':'参考过去的误差，估计范围为 ')+p.conformal_80.low_pct+'% 至 '+p.conformal_80.high_pct+'%'+(isHistTrained&&p.conformal_80.n_residuals?'（'+p.conformal_80.n_residuals+' 条回放残差校准）':'')+'。','hint'));
+      if(p.conformal_80?.ready)box.append(node('p',(isHistTrained?'基于本号历史因果回放误差，80% 参考区间为 ':'参考过去的误差，估计范围为 ')+safePct(p.conformal_80.low_pct)+' 至 '+safePct(p.conformal_80.high_pct)+(isHistTrained&&p.conformal_80.n_residuals?'（'+p.conformal_80.n_residuals+' 条回放残差校准）':'')+'。','hint'));
+      }
     }
     const cards=pk?[r.side_by_side_cards?.A,r.side_by_side_cards?.B]:[r.audience_card];
     const local=cards[0]?.feedback_status==='local_level_only'&&!pk;
-    feedback.append(node('h2',local?'本机参考说明':(pk?'两个开头的模拟反馈':'这条新片的观众反应')),node('p',local?'只用本机记录。':pk?'每列对应一条视频。以下是 AI 对两类反应的推测，非真人投票。':'这条反馈只针对你刚放进来的前 2 秒内容，不影响上方正式参考值；以下为 AI 推测，非真人访谈。','hint'));
-    if(local)feedback.append(node('p','本机只参考历史水平，没有看画面或听原声。想看观众感受，请切换到 AI 试映。','note'));
-    else{
+    const localColdSuppressed=local&&isTier1ColdStart(r.prediction,'tier1_local');
+    if(!localColdSuppressed){
+      feedback.append(node('h2',local?'本机参考说明':(pk?'两个开头的模拟反馈':'这条新片的观众反应')),node('p',local?'只用本机记录。':pk?'每列对应一条视频。以下是 AI 对两类反应的推测，非真人投票。':'这条反馈只针对你刚放进来的前 2 秒内容，不影响上方正式参考值；以下为 AI 推测，非真人访谈。','hint'));
+      if(local)feedback.append(node('p','本机只参考历史水平，没有看画面或听原声。想看观众感受，请切换到 AI 试映。','note'));
+    }
+    if(!local){
       const grid=node('div','','grid'+(pk?'':' one'));
       if(pk)grid.append(node('div','','space'),node('div','开头 A','gold heading'),node('div','开头 B','purple heading'));
       for(const [i,c] of cards.entries()){
@@ -9427,7 +10236,7 @@ function mountShineStudio(auth) {
     }
     if(!pk){
       const nextStep=node('div','','checkAfter');
-      const check=btn('发布后核对',()=>{focused=r.ticket_id;go('loop')},'primary');
+      const check=btn('发布后核对',()=>{focused=r.ticket_id;go('loop')},localColdSuppressed?'line':'primary');
       check.id='postCheck';
       const prev=saved.find(x=>x.id===r.ticket_id);
       if(r.prediction_profile==='history_trained'||!r.ticket_id){
@@ -9438,22 +10247,22 @@ function mountShineStudio(auth) {
       feedback.append(nextStep);
       const xraySec=node('section','','xrayBox');xraySec.id='xrayBox';
       const xrHead=node('div','','fiveSecHead');
-      xrHead.append(node('h3','逐秒 X 光扫描 & 双脑联合把关'),btn('免费看 X 光示例 →',()=>{xrProf.value='universal_short';xrSc.value='full';loadJevXrayDemo(xrOut);},'link'));
+      xrHead.append(node('h3',localColdSuppressed?'逐秒 X 光扫描':'逐秒 X 光扫描 & 双视角合盘'),btn('免费看 X 光示例 →',()=>{xrProf.value='universal_short';xrSc.value='full';loadJevXrayDemo(xrOut);},'link'));
       const xrCtrls=node('div','','xrayControls');
       const xrProf=node('select');xrProf.setAttribute('aria-label','场景尺子');
       for(const [v,l] of [['universal_short','通用短片 / 干货口播（推荐）'],['narrative_drama','剧情 / 情感微剧场'],['long_form','中长视频（30s+）']]){const o=node('option',l);o.value=v;xrProf.append(o);}
       const xrSc=node('select');xrSc.setAttribute('aria-label','扫描范围');
-      for(const [v,l] of [['5s','前 5 秒极速扫描（约 $0.0008 · 不到 1 分钱）'],['full','全片逐秒 X 光（约 $0.0019 · 约 1 分钱）']]){const o=node('option',l);o.value=v;xrSc.append(o);}
+      for(const [v,l] of [['5s','前 5 秒极速扫描（约 $0.0008）'],['full','全片逐秒 X 光（约 $0.0019）']]){const o=node('option',l);o.value=v;xrSc.append(o);}
       const xrOut=node('div');xrOut.id='xrayOut';
-      xrCtrls.append(xrProf,xrSc,btn('拍一张逐秒 X 光 · 联动双脑',()=>runJevXray(xrOut,xrProf.value,xrSc.value),'line'));
-      xraySec.append(xrHead,node('p','按秒切段盲看画出观众续看意愿折线，自动标出掉崖红谷，并与上方 2 秒 / 5 秒慢脑结果合盘输出「双脑联合把关」。','hint'),xrCtrls,xrOut);
+      xrCtrls.append(xrProf,xrSc,btn(localColdSuppressed?'拍一张逐秒 X 光':'拍一张逐秒 X 光 · 合盘分析',()=>runJevXray(xrOut,xrProf.value,xrSc.value),'line'));
+      xraySec.append(xrHead,node('p',localColdSuppressed?'按秒切段盲看画出 AI 续看倾向折线，标出可能流失的建议回看点，点击曲线即可回到原片对应位置复看。':'按秒切段盲看画出 AI 续看倾向折线，标出可能流失的建议回看点，并与上方 2 秒 / 5 秒结论合盘给出修改重点。','hint'),xrCtrls,xrOut);
       if(r._lastXray)renderJevXrayResult(xrOut,r._lastXray);
       feedback.append(xraySec);
       const diag5sSec=node('section','','fiveSecBox');diag5sSec.id='diag5sBox';
       const d5Head=node('div','','fiveSecHead');
       d5Head.append(node('h3','2–5 秒续看诊断（5 秒完播体检）'),btn('加测 2–5 秒续看 · 另计费',()=>runSingle5sDiagnosis(d5Out),'line'));
       const d5Out=node('div');d5Out.id='diag5sOut';
-      diag5sSec.append(d5Head,node('p','独立查验第 2–5 秒是否「同指标兑现」、有没有提前切推销或硬切密字图。支持豆包与 Gemini，不影响上方 2 秒官方票。','hint'),d5Out);
+      diag5sSec.append(d5Head,node('p','独立查验第 2–5 秒是否接住开头承诺、有没有提前切推销或硬切密字图。支持豆包与 Gemini，不影响上方 2 秒留票。','hint'),d5Out);
       feedback.append(diag5sSec);
       const more=node('section');more.id='voiceBox';
       more.append(node('h3',local?'想知道别人为什么划走？':'5 种模拟反应'),
@@ -9490,9 +10299,19 @@ function mountShineStudio(auth) {
   const timeString=t=>new Date(t).toLocaleString('zh-CN',{hour12:false});
   function toInput(t){return new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,16)}
   function download(rec){
-    const data=JSON.stringify({id:rec.id,scope:rec.scope,track:rec.track,op:rec.op,pred:rec.pred,tier:rec.tier,at:rec.at});
+    const cs=(typeof rec.coldStart==='boolean')?rec.coldStart:null;
+    const data=JSON.stringify({id:rec.id,scope:rec.scope,track:rec.track,op:rec.op,pred:rec.pred,tier:rec.tier,at:rec.at,coldStart:cs,predMode:rec.predMode||null,predReady:typeof rec.predReady==='boolean'?rec.predReady:null});
     const link=node('a');link.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
     link.download='Shine-'+rec.id.slice(0,8)+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+  }
+  function receiptPredLabel(rec){
+    if(rec.plan)return '选片记录';
+    if(rec.tier==='tier1_local'){
+      if(rec.coldStart===true||rec.predMode==='tier1_cold_start_constant35'||rec.predReady===false)return '本机留票（同类参考不足，未估数）';
+      if(rec.coldStart==null)return '旧票，来源待核 · '+safePct(rec.pred);
+      return '历史水平 '+safePct(rec.pred);
+    }
+    return safePct(rec.pred);
   }
   function settleView(rec,checked=false){
     const area=el('receipts'),panel=node('div','','form');
@@ -9502,7 +10321,7 @@ function mountShineStudio(auth) {
     area.replaceChildren(panel);el('growth').hidden=el('growOld').hidden=true;
     el('withdrawn').hidden=el('pkChecks').hidden=el('archive').hidden=el('pkShelf').hidden=true;el('refProgress').replaceChildren();
     const identity=node('div','','clipID');
-    identity.append(recallFrame(rec.op),node('b',(rec.title?rec.title+' · ':'')+'记录于 '+timeString(rec.at)+(rec.plan?' · 选片记录':' · '+rec.pred+'%')+' · 开头 '+rec.op.slice(0,8)));
+    identity.append(recallFrame(rec.op),node('b',(rec.title?rec.title+' · ':'')+'记录于 '+timeString(rec.at)+' · '+receiptPredLabel(rec)+' · 开头 '+rec.op.slice(0,8)));
     panel.append(identity);
     function field(text,type){
       const label=node('label',text),x=node('input');x.type=type;label.append(x);panel.append(label);return x;
@@ -9575,7 +10394,7 @@ function mountShineStudio(auth) {
           const file=inp.files[0];if(!file||file.size>4096)throw Error();
           const x=JSON.parse(await file.text());
           if(!/^[a-f0-9]{8,64}$/i.test(x.id)||!/^[a-f0-9]{16}$/i.test(x.op)||!tiers.includes(x.tier)||typeof x.scope!=='string'||!Number.isFinite(x.at)||!Number.isFinite(x.pred)||![...el('track').options].some(o=>o.value===x.track))throw Error();
-          if(!saved.some(t=>t.id===x.id))saved.unshift({id:x.id,op:x.op,pred:x.pred,at:x.at,tier:x.tier,scope:x.scope,track:x.track});
+          if(!saved.some(t=>t.id===x.id))saved.unshift({id:x.id,op:x.op,pred:x.pred,at:x.at,tier:x.tier,scope:x.scope,track:x.track,coldStart:(typeof x.coldStart==='boolean'?x.coldStart:null),predMode:x.predMode??null,predReady:(typeof x.predReady==='boolean'?x.predReady:null)});
           sync();scope=x.scope;el('track').value=x.track;storeLocal('shine.scope',scope);storeLocal('shine.track',track());scopeName();historyView();tell('已导入核对单。提交时由本机记录验证。');
         }catch{tell('请导入从本页下载的核对单。')}
         inp.value='';
@@ -9595,8 +10414,16 @@ function mountShineStudio(auth) {
     const shelf=node('details');shelf.append(node('summary','未发布与旧片重看 · '+inactive.length+' 条'));
     for(const x of [...pending,...list.filter(t=>t.done),...inactive]){
       const line=node('div','','entry'),txt=node('div'),actions=node('div','','row');
-      txt.append(node('b',(x.title?x.title+' · ':'')+tierName[tiers.indexOf(x.tier)]+' · '+x.pred+'%'),node('small',timeString(x.at)+' · 开头 '+x.op.slice(0,8)));
-      if(x.done)txt.append(node('p','实测 '+x.done.actual+'% · 相差 '+x.done.error+' 个百分点','hint'));
+      const isColdT1=x.tier==='tier1_local'&&(x.coldStart===true||x.predMode==='tier1_cold_start_constant35'||x.predReady===false);
+      txt.append(node('b',(x.title?x.title+' · ':'')+tierName[tiers.indexOf(x.tier)]+' · '+receiptPredLabel(x)),node('small',timeString(x.at)));
+      if(isColdT1){
+        const cd=node('details','','trace');
+        cd.append(node('summary','查看本机票据详情（含系统固定对照说明）'),node('p','片段指纹：'+x.op.slice(0,8)+' · 系统固定对照：'+safePct(x.pred)+'（仅作冷启兼容占位，不评价单条内容，不计入内容预测成绩）。'));
+        txt.append(cd);
+      }
+      if(x.done){
+        txt.append(node('p',isColdT1?('实测 '+safePct(x.done.actual)+' · 本条为冷启留票（固定对照不计入内容预测成绩）'):('实测 '+safePct(x.done.actual)+' · 相差 '+(Number.isFinite(x.done.error)?x.done.error:'未知')+' 个百分点'),'hint'));
+      }
       else if(x.shelved){txt.append(node('small',x.replay?'已导入过的开头':'未发布'));actions.append(markUnused(x))}
       else{
         if(x.late_archive)txt.append(node('p','迟录档案（超 25h，不计正式成绩）· 实测 '+x.late_archive.actual_pct+'%','hint'));
@@ -9861,7 +10688,7 @@ function mountShineStudio(auth) {
           const segAi=node('div','','audDual');
           const w2=node('div','','audCard');w2.append(node('b','0–2 秒停看诊断（防卖课 / 第一眼抓手）'),node('p',scLastAi.window_0_2s_verdict||scLastAi.first_3s_reaction||'—'));
           const isSug=!!scLastAi.window_2_5s_is_suggestion||!d.include_body;
-          const w5=node('div','','audCard');w5.append(node('b',isSug?'2–5 秒下一镜建议（未读完 5 秒正文）':'2–5 秒续看诊断（同指标兑现 / 防掉崖）'),node('p',scLastAi.window_2_5s_verdict||(isSug?scLastAi.full_arc_note:'未返回')||'—'));
+          const w5=node('div','','audCard');w5.append(node('b',isSug?'2–5 秒下一镜建议（未读完 5 秒正文）':'2–5 秒续看诊断（同指标兑现 / 防中段流失）'),node('p',scLastAi.window_2_5s_verdict||(isSug?scLastAi.full_arc_note:'未返回')||'—'));
           segAi.append(w2,w5);stage.append(segAi);
         }else if(scLastAi.first_3s_reaction){
           stage.append(node('p','第一反应 · '+scLastAi.first_3s_reaction,'audLead'));

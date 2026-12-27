@@ -6,7 +6,7 @@
 
 **Stop playing the traffic lottery with AI video tools. Turn 0–5s audience reaction into a measurable, self-calibrating pre-publish loop.**
 
-[![v2.0.4](https://img.shields.io/badge/release-v2.0.4-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v2.1.0](https://img.shields.io/badge/release-v2.1.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![Zero Python Deps](https://img.shields.io/badge/Python%20deps-Zero%20pip%20install-2ea44f?style=flat-square)](#quick-start)
 [![10s Live Sandbox: shinefun.xyz](https://img.shields.io/badge/10s%20Live%20Sandbox-shinefun.xyz%20(EN%2F%E4%B8%AD)-0A66C2?style=flat-square)](https://shinefun.xyz/?lang=en#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://shinefun.xyz/?lang=en#live-sandbox">
-    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.0.4 Walkthrough: 10s Hook Sandbox, Second-by-Second Retention X-Ray, and 1-Click AI Shot-Revision Brief" width="880" />
+    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.1.0 Walkthrough: 10s Hook Sandbox, Second-by-Second Retention X-Ray, and 1-Click AI Shot-Revision Brief" width="880" />
   </a>
 </p>
 <p align="center"><em>17-second walkthrough: 10s browser sandbox for opening scripts → local second-by-second X-Ray pinning the 8.0s drop cliff → Opening PK → 1-click AI shot-revision brief.</em></p>
@@ -59,12 +59,12 @@ Keep these two examples separate. The **1.3s card** revises the rain-and-red-coa
 | 1. Script Screening (Dual-Lens + 5Q Guard) | 2. Opening PK (`0–2s` & `0–5s` Swapped A/B) |
 | :---: | :---: |
 | [![Script Screening Dual-Lens and 5-Question Guard](./examples/v15-script-dual-lens.png)](./examples/v15-script-dual-lens.png) | [![Opening PK 0-2s and 0-5s Swapped A/B](./examples/v15-opening-pk.png)](./examples/v15-opening-pk.png) |
-| Scores drafts before filming from two lenses — **Target Audience** (pain-point pull) vs. **General Passerby** (ad-alarm) — plus a **5-Question Anti-Self-Indulgence Hook Check**. | Free side-by-side **First 2s / First 5s** playback + optional swapped-order PK (`A→B` & `B→A`). Conflicting or tiny-margin pairs abstain instead of forcing a noisy winner. |
+| Scores drafts before filming from two lenses — **Target Audience** (pain-point pull) vs. **General Passerby** (ad-alarm) — plus a **5-Question Anti-Self-Indulgence Hook Check**. | Free side-by-side **First 2s / First 5s** playback + optional swapped-order PK (`A→B` & `B→A`). **New in v2.1:** voluntary pre-AI human prior lock (`A / B / Drop Both / Unsure / Skip`, isolated from AI payloads and 24–25h ledgers) + actionable disagreement view, strict audio/window grounding, and honest single-arm settlement. |
 
-| 3. Single-Clip: Second-by-Second Jev X-Ray + Dual-Brain + Revision Brief (`v2.0`) | 4. My Audience: Creator-First Radar + Drift Alert + Lab Proof |
+| 3. Single-Clip: Click-to-Seek X-Ray + Dual-Brain + Revision Brief (`v2.1`) | 4. My Audience: Creator-First Radar + Drift Alert + Lab Proof |
 | :---: | :---: |
 | [![Single-Clip Interactive Second-by-Second Jev X-Ray Curve and Dual-Brain Gate (EN)](./examples/v20-jev-xray-studio-en.png)](./examples/v20-jev-xray-studio-en.png) | [![My Audience Causal Walk-Forward Backtest and Retention Factor Radar](./examples/v15-causal-backtest.png)](./examples/v15-causal-backtest.png) |
-| **New in v2.0:** 1-click **Second-by-Second Retention X-Ray** right inside the web studio (plus a 0-cost interactive demo): plots causal retention-intent curves, flags red drop-off valleys, fuses Fast+Slow **Dual-Brain AND Gate**, and outputs 0-extra-API **AI Shot-Revision Briefs** ([view brief screen](./examples/v15-single-revision.png)) for **LibTV, Kling, Jimeng, Veo, and Sora**. | Top-3 Retention Boosters & Drop-off Risks with plain-language impact notes upfront, Recent-5 Drift Alert, and the 4-method chronological walk-forward ablation table (`MAE / ±5pp / Pairwise`) tucked inside a collapsible **`🔬 Lab Proof`** drawer (with strict audio-dim guard on vision-only cohorts). |
+| **New in v2.1:** Click, tap, or press Enter on any **Second-by-Second Retention X-Ray** checkpoint to seek directly into your full-length local clip (`-0.5s` pre-roll, **0 extra API calls**, isolated from `2s/5s` replay caps) and inspect the exact frame yourself—plus honest free-tier cold-start display (`<5` refs never pretend `35%` is a content estimate), Fast+Slow **Dual-Brain AND Gate**, and 0-extra-API **AI Shot-Revision Briefs** ([view brief screen](./examples/v15-single-revision.png)) for **LibTV, Kling, Jimeng, Veo, and Sora**. | Top-3 Retention Boosters & Drop-off Risks with plain-language impact notes upfront, Recent-5 Drift Alert, and the 4-method chronological walk-forward ablation table (`MAE / ±5pp / Pairwise`) tucked inside a collapsible **`🔬 Lab Proof`** drawer (with strict audio-dim guard on vision-only cohorts). |
 
 ---
 

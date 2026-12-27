@@ -872,18 +872,94 @@ def combine_swapped_pk(
 # Pure-Stdlib REST Helpers (Zero Silent Downgrade; Explicit Consent Required)
 # ---------------------------------------------------------------------------
 
+class ResponseParseError(ValueError):
+    """Structured parse/schema failure on a returned model payload (distinct from HTTP/auth errors)."""
+
+
 def _parse_json_relaxed(txt: str) -> dict:
     s = (txt or "").strip()
     if s.startswith("```"):
         s = re.sub(r"^```(?:json)?\s*", "", s)
         s = re.sub(r"\s*```$", "", s)
+    parsed = None
     try:
-        return json.loads(s)
+        parsed = json.loads(s)
     except Exception:
         m = re.search(r"\{.*\}", s, re.S)
         if m:
-            return json.loads(m.group(0))
-        raise ValueError("模型返回不是合法 JSON。") from None
+            try:
+                parsed = json.loads(m.group(0))
+            except Exception:
+                raise ResponseParseError("模型返回不是合法 JSON。") from None
+        else:
+            raise ResponseParseError("模型返回不是合法 JSON。") from None
+    if not isinstance(parsed, dict):
+        raise ResponseParseError("模型返回 JSON 不是有效对象。")
+    return parsed
+
+
+class ProviderCallError(ValueError):
+    """Typed upstream provider error (subclass of ValueError for full backward compatibility)."""
+
+    def __init__(self, message: str, *, call_status: str, http_status: int | None = None):
+        super().__init__(message)
+        self.call_status = call_status
+        self.http_status = http_status
+
+
+def classify_provider_exception(exc: BaseException) -> tuple[str, int, str, str]:
+    """Classify upstream call failures into `(call_status, http_code, err_code, safe_zh_reason)`.
+
+    Strictly distinguishes auth (401/403), quota (402), rate-limit (429), timeout, network,
+    upstream HTTP 5xx/other, and JSON/schema parse errors — NEVER exposing raw secret payloads
+    and NEVER containing `/` in safe_zh_reason (so web.py's path-leak guard never clobbers it).
+    """
+    if isinstance(exc, ProviderCallError):
+        st = exc.call_status
+        if st == "auth_error":
+            return ("auth_error", 502, "pk_auth_error", "服务商鉴权失败（HTTP 401 或 403），请核对密钥或权限")
+        if st == "quota_error":
+            return ("quota_error", 502, "pk_quota_error", "服务商账户余额或额度不足（HTTP 402），请检查账户额度")
+        if st == "rate_limited":
+            return ("rate_limited", 429, "pk_rate_limited", "服务商触发限流（HTTP 429），请稍后再试")
+        if st == "timeout":
+            return ("timeout", 504, "pk_timeout", "模型响应超时")
+        if st == "network_error":
+            return ("network_error", 502, "pk_network_error", "无法连接模型服务，请检查网络或代理设置")
+        return ("provider_error", 502, "pk_provider_failed", "服务商返回 HTTP 异常")
+
+    # Explicit response-parse exceptions MUST beat message substring matching (e.g. model output containing "401")
+    if isinstance(exc, (ResponseParseError, json.JSONDecodeError, KeyError, TypeError)):
+        return ("parse_error", 502, "pk_parse_error", "模型返回格式不完整或解析失败")
+
+    # urllib.error.HTTPError subclasses URLError -> OSError, so classify it BEFORE OSError!
+    if isinstance(exc, urllib.error.HTTPError):
+        code = int(getattr(exc, "code", 0) or 0)
+        if code in (401, 403):
+            return ("auth_error", 502, "pk_auth_error", "服务商鉴权失败（HTTP 401 或 403），请核对密钥或权限")
+        if code == 402:
+            return ("quota_error", 502, "pk_quota_error", "服务商账户余额或额度不足（HTTP 402），请检查账户额度")
+        if code == 429:
+            return ("rate_limited", 429, "pk_rate_limited", "服务商触发限流（HTTP 429），请稍后再试")
+        return ("provider_error", 502, "pk_provider_failed", "服务商返回 HTTP 异常")
+
+    msg = str(exc or "")
+    low = msg.lower()
+    if isinstance(exc, TimeoutError) or "超时" in msg or "timed out" in low or "timeout" in low:
+        return ("timeout", 504, "pk_timeout", "模型响应超时")
+    if "429" in msg or "限流" in msg or "rate limit" in low or "too many requests" in low:
+        return ("rate_limited", 429, "pk_rate_limited", "服务商触发限流（HTTP 429），请稍后再试")
+    if "401" in msg or "403" in msg or "密钥无效" in msg or "无权限" in msg or "unauthorized" in low or "forbidden" in low:
+        return ("auth_error", 502, "pk_auth_error", "服务商鉴权失败（HTTP 401 或 403），请核对密钥或权限")
+    if "402" in msg or "额度不足" in msg or "余额" in msg or "insufficient_quota" in low or "payment required" in low:
+        return ("quota_error", 502, "pk_quota_error", "服务商账户余额或额度不足（HTTP 402），请检查账户额度")
+    if isinstance(exc, OSError) or "无法连接" in msg or "网络" in msg or "代理" in msg or "connection" in low:
+        return ("network_error", 502, "pk_network_error", "无法连接模型服务，请检查网络或代理设置")
+    if isinstance(exc, ValueError):
+        if "http " in low or "云端接口调用失败" in msg:
+            return ("provider_error", 502, "pk_provider_failed", "服务商返回 HTTP 异常")
+        return ("parse_error", 502, "pk_parse_error", "模型返回格式不完整或解析失败")
+    return ("provider_error", 502, "pk_provider_failed", "模型服务返回异常")
 
 
 def _http_post_json(url: str, payload: dict, headers: dict, timeout: float = 90.0) -> dict:
@@ -895,20 +971,23 @@ def _http_post_json(url: str, payload: dict, headers: dict, timeout: float = 90.
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+            parsed = json.loads(resp.read().decode("utf-8"))
+            if not isinstance(parsed, dict):
+                raise ResponseParseError("模型接口返回了非 JSON 对象结构。")
+            return parsed
     except urllib.error.HTTPError as e:
         code = getattr(e, "code", 0)
         if code == 402:
-            raise ValueError("云端模型额度不足或预扣受限（HTTP 402），请降低并发或检查余额。") from None
+            raise ProviderCallError("云端模型额度不足或预扣受限（HTTP 402），请降低并发或检查余额。", call_status="quota_error", http_status=402) from None
         if code in (401, 403):
-            raise ValueError("云端接口密钥无效或无权限（HTTP 401/403），请核对密钥。") from None
+            raise ProviderCallError("云端接口密钥无效或无权限（HTTP 401 或 403），请核对密钥。", call_status="auth_error", http_status=code) from None
         if code == 429:
-            raise ValueError("云端接口触发限流（HTTP 429），请稍后再试。") from None
-        raise ValueError(f"云端接口调用失败（HTTP {code}）。") from None
+            raise ProviderCallError("云端接口触发限流（HTTP 429），请稍后再试。", call_status="rate_limited", http_status=429) from None
+        raise ProviderCallError(f"云端接口调用失败（HTTP {code}）。", call_status="upstream_http_error", http_status=code) from None
     except OSError as e:
         if isinstance(getattr(e, "reason", e), TimeoutError):
-            raise ValueError("云端响应超时。") from None
-        raise ValueError("无法连接云端模型接口，请检查网络或代理设置。") from None
+            raise ProviderCallError("云端响应超时。", call_status="timeout", http_status=504) from None
+        raise ProviderCallError("无法连接云端模型接口，请检查网络或代理设置。", call_status="network_error", http_status=502) from None
 
 
 PK_PROTOCOL_VERSION = "pk-swapped-v4-decoded-audio"
@@ -931,18 +1010,292 @@ def normalize_gepa_criteria(criteria: list[str] | None) -> list[str]:
     return out
 
 
-# A visual label alone never licenses the rest of a sentence as a quotation.
+# Tight visual caption exemption: ONLY short literal on-screen sign/title labels (<=10 chars, no acoustic modifiers)
 _VISUAL_CAPTION_PHRASE_RE = re.compile(
     r"(?:(?:字幕|屏显|画面文字|花字|标题栏?|弹窗文字|招牌上?)(?:上|里|中)?"
-    r"(?:(?:写着|写有|写|显示|标注|标着|打着|打出)\s*[：:]?\s*|[：:]\s*|(?=[「『“\x22《]))"
-    r"|\b(?:caption|subtitle|on-screen text)\s+(?:reads|says|shows)\s*[:：]?\s*(?=[“\x22]))"
-    r"(?:[「『“\x22《][^」』”\x22》]{1,40}[」』”\x22》]|(?:原声大碟|背景音乐|原声带|音乐节(?:门票|海报|现场)?)(?=$|[\s，。！？；：,.;!?]))",
+    r"(?:(?:写着|写有|写|显示|标注|标着|打着|打出)\s*[：:]?\s*|[：:]\s*|(?=[“\"「『《]))"
+    r"|\b(?:caption|subtitle|on-screen text)\s+(?:reads|says|shows)\s*[:：]?\s*(?=[“\"]))"
+    r"(?:[“\"「『《][^”\"」』》]{1,12}[”\"」』》]|(?:原声大碟|原声带|音乐节(?:门票|海报|现场)?)(?=$|[\s，。！？；：,.;!?]))",
     re.IGNORECASE,
 )
 
+# Structural Chinese + English acoustic/auditory grounding gate
+_ZH_SOUND_SUFFIX_RE = re.compile(r"[\u4e00-\u9fff]{1,3}声(?![明誉称势望援波])")
 _UNGROUNDED_AUDIO_CLAIM_RE = re.compile(
-    r"(?:[男女童]声|[笑掌哭铃雷雨风]声|脚步声|欢呼声|耳边传来|听到|听见|听出|听得[出清到见]|听着|听起来|听感|声音|原声|音效|配乐|背景音乐|bgm|歌声|唱腔|人声|口播|旁白|画外音|念白|语气|语速|语调|腔调|口音|方言|普通话|口吻|声线|播报腔|广告腔|配音腔|叫卖|吆喝|嗓子|嗓门|喊声|喊话|呼喊|喧哗|吵闹|刺耳|噪音|噪声|杂音|底噪|回音|音质|音色|音量|配音|伴奏|说话声|讲到|喊半价|喊着|说得太[快慢急]|讲得太[快慢急]|说话太[快慢急]|鼓点|一响|响起|响了|音乐|旋律|曲子|乐器|清唱)"
-    r"|\b(?:hear|heard|hearing|sound|sounds|sounding|audio|voice|voiceover|narrator|narration|music|bgm|beat|beats|drum|drums|melody|singing|spoken|speech|tone|accent|dialect|loud|loudness|noisy|(?:whisper|shout|yell|laugh)(?:s|ed|ing)?|applause|laughter)\b",
+    r"(?:传来|耳[朵边膜]|听到|听见|听出|听得[出清到见]|听着|听起来|听感|听不出|听不清|听不下|声音|原声|音轨|音效|音律|尾音|声浪|啸叫|颤音|沙哑|嗓音|夹子音|播音腔|播报腔|广告腔|配音腔|配乐|背景音乐|背景音|bgm|歌声|唱腔|演唱|哼唱|唱得|念得|读得|背稿|念稿|嘴瓢|结巴|卡点|洗脑|唠叨|人声|口播|旁白|画外音|念白|台词|语气|语速|语调|腔调|口音|方言|普通话|口吻|声线|叫卖|吆喝|嗓子|嗓门|喊话|呼喊|呐喊|嘶吼|喧哗|吵闹|太吵|刺耳|嘶哑|清脆|洪亮|低沉|响亮|噪音|噪声|杂音|底噪|环境音|白噪音|静音|无声|回音|回响|混响|环绕声|立体声|声场|混音|低音炮|低频|中频|高频|重低音|低音|高音|轰鸣|震耳|欲聋|爆音|破音|电流|喷麦|音质|音色|音量|分贝|配音|伴奏|前奏|间奏|尾奏|副歌|和弦|犬吠|犬叫|狗叫|猫叫|鸟叫|汽笛|警笛|哨子|讲到|喊半价|喊着|说得太[快慢急]|讲得太[快慢急]|说话太[快慢急]|咬字|吐字|鼓点|节拍|节奏感|一响|响起|响了|音乐|旋律|曲子|乐曲|乐器|清唱|钢琴|吉他|贝斯|提琴|萨克斯|笛子|长笛|唢呐|二胡|古筝|琵琶|架子鼓|军鼓|管弦|交响|电音|说唱|嗡嗡|滋滋|吱吱|咔嚓|轰隆|叮咚)"
+    r"|\b(?:hear|heard|hearing|sound|sounds|sounding|audio|voice|voiceover|narrator|narration|music|musical|song|songs|tune|tunes|backing\s+track|soundtrack|piano|guitar|violin|cello|sax|saxophone|flute|drum|drums|bass|treble|low[- ]?freq(?:uency)?|high[- ]?freq(?:uency)?|intro|chord|melody|rhythm|beat|beats|bgm|reverb|echo|roar|roaring|deafening|loud|loudness|noise|noisy|acoustic|mix|mixing|singing|spoken|speech|chatter|tone|accent|dialect|muted?|siren|blares?|buzz(?:ing)?|hiss(?:ing)?|static|chime|whistle|bark(?:ing)?|(?:whisper|shout|yell|laugh|scream|sigh|giggl)(?:s|ed|ing|e)?|applause|laughter)\b",
+    re.IGNORECASE,
+)
+
+_MS_FOLLOW_LOOKAHEAD = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:ms|msecs?|milliseconds?|毫秒)(?![A-Za-z0-9_])"
+_NUM_SEC_ORDINAL_RE = re.compile(r"第\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?:秒(?:钟)?|s(?![A-Za-z0-9_]))", re.IGNORECASE)
+_NUM_SEC_RANGE_RE = re.compile(
+    rf"(?:(?<!\d)(\d{{1,3}}(?:,\d{{3}})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?:[-–~到至]\s*(\d{{1,3}}(?:,\d{{3}})+(?:\.\d+)?|\d+(?:\.\d+)?))?\s*(?:秒(?:钟|半|处|时|后|左右|附近|开始|以后)?|secs?(?=$|[^A-Za-z0-9_]|{_MS_FOLLOW_LOOKAHEAD})|seconds?(?=$|[^A-Za-z0-9_]|{_MS_FOLLOW_LOOKAHEAD})|-second(?![A-Za-z0-9_])|\s+s(?=$|[\s+＋，。！？；：,.;!?\u4e00-\u9fff]|{_MS_FOLLOW_LOOKAHEAD})|(?<=\d)s(?=$|[\s+＋，。！？；：,.;!?\u4e00-\u9fff]|{_MS_FOLLOW_LOOKAHEAD})))",
+    re.IGNORECASE,
+)
+_NUM_MS_RE = re.compile(
+    r"(?<!\d)(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?:ms(?![A-Za-z0-9_])|msecs?(?![A-Za-z0-9_])|milliseconds?(?![A-Za-z0-9_])|毫秒)",
+    re.IGNORECASE,
+)
+_TIMECODE_SEC_RE = re.compile(r"(?<!\d)(\d{1,2}):(\d{2})(?:\.(\d+))?(?!\d)")
+
+_EN_NUM_WORDS: dict[str, int] = {
+    "zero": 0, "one": 1, "first": 1, "two": 2, "second": 2, "three": 3, "third": 3,
+    "four": 4, "fourth": 4, "five": 5, "fifth": 5, "six": 6, "sixth": 6,
+    "seven": 7, "seventh": 7, "eight": 8, "eighth": 8, "nine": 9, "ninth": 9,
+    "ten": 10, "tenth": 10, "eleven": 11, "eleventh": 11, "twelve": 12, "twelfth": 12,
+    "thirteen": 13, "thirteenth": 13, "fourteen": 14, "fourteenth": 14,
+    "fifteen": 15, "fifteenth": 15, "sixteen": 16, "sixteenth": 16,
+    "seventeen": 17, "seventeenth": 17, "eighteen": 18, "eighteenth": 18,
+    "nineteen": 19, "nineteenth": 19,
+    "twenty": 20, "twentieth": 20, "thirty": 30, "thirtieth": 30,
+    "forty": 40, "fortieth": 40, "fifty": 50, "fiftieth": 50,
+    "sixty": 60, "sixtieth": 60, "seventy": 70, "seventieth": 70,
+    "eighty": 80, "eightieth": 80, "ninety": 90, "ninetieth": 90,
+}
+_EN_SCALE_WORDS: dict[str, int] = {"hundred": 100, "thousand": 1000}
+# Supports both English number words and mixed digit+word phrases (e.g. '2 and a half', '6 thousand'),
+# while `(?<![\d.])` prevents decimal tails like `.5` in `1.5 seconds` from matching independently!
+_EN_NUM_TOK = (
+    r"(?:zero|one|first|two|three|third|four|fourth|five|fifth|six|sixth|seven|seventh|eight|eighth|nine|ninth|"
+    r"ten|tenth|eleven|eleventh|twelve|twelfth|thirteen|thirteenth|fourteen|fourteenth|fifteen|fifteenth|"
+    r"sixteen|sixteenth|seventeen|seventeenth|eighteen|eighteenth|nineteen|nineteenth|"
+    r"twenty|twentieth|thirty|thirtieth|forty|fortieth|fifty|fiftieth|sixty|sixtieth|"
+    r"seventy|seventieth|eighty|eightieth|ninety|ninetieth|hundred|thousand|point|and|to|a|half|"
+    r"(?<![\d.])\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\d.])\d+(?:\.\d+)?)"
+)
+_EN_WORD_TIME_RE = re.compile(
+    rf"(?<![A-Za-z0-9_.])({_EN_NUM_TOK}(?:[\s-]+{_EN_NUM_TOK}){{0,9}})\s*[-]?\s*(milliseconds?|msecs?|ms|seconds?|secs?)(?![A-Za-z0-9_])(\s+and\s+a?\s*half\b)?",
+    re.IGNORECASE,
+)
+_CN_TIME_RE = re.compile(
+    r"([零〇一二两三四五六七八九十百千万]+(?:点[零〇一二三四五六七八九]+)?)\s*(毫秒|秒(?:钟)?)(半(?![屏边身透明开截]))?"
+)
+
+
+def _parse_en_num_values(phrase: str, *, trailing_half: bool = False) -> list[float]:
+    """Parse one or more English/mixed numeric timestamps from a phrase.
+
+    Strictly distinguishes compound numbers (`twenty-five`, `two thousand and fifty`, `two thousand and 50`,
+    `2 thousand and 500`, `2 and a half`, `6 thousand`, `five point five`) from ranges (`1-1.5`, `3-4`,
+    `1 to 1.5`) and conjunctions (`1.5 and 1.8`, `2500 and 1000`, `one thousand and two thousand`).
+    """
+    raw = str(phrase or "").lower().strip()
+    if not raw:
+        return []
+    # Normalize `and-a-half` / `and-half` hyphens to spaces before tokenizing ranges
+    raw = re.sub(r"(?<=[a-z0-9])-+(?=\s*and[\s-]+a?[\s-]*half\b)", " ", raw)
+    raw = re.sub(r"\band[\s-]+a[\s-]+half\b", " and a half ", raw)
+    raw = re.sub(r"\band[\s-]+half\b", " and half ", raw)
+    toks = re.findall(r"-|[a-z]+|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?", raw)
+    if not toks:
+        return []
+    values: list[float] = []
+    total = 0.0
+    cur = 0.0
+    saw = False
+    last_kind = ""  # "", "tens", "unit", "scale", "digit", "half", "frac"
+    last_scale = 0.0
+
+    def _flush() -> None:
+        nonlocal total, cur, saw, last_kind, last_scale
+        if saw:
+            values.append(total + cur)
+        total = 0.0
+        cur = 0.0
+        saw = False
+        last_kind = ""
+        last_scale = 0.0
+
+    i = 0
+    n = len(toks)
+    while i < n:
+        t = toks[i]
+        if t == "to":
+            _flush()
+            i += 1
+            continue
+        if t == "and":
+            if i + 2 < n and toks[i + 1] == "a" and toks[i + 2] == "half":
+                if saw:
+                    cur += 0.5
+                    last_kind = "half"
+                i += 3
+                continue
+            if i + 1 < n and toks[i + 1] == "half":
+                if saw:
+                    cur += 0.5
+                    last_kind = "half"
+                i += 2
+                continue
+            # 'and' joins into one number ONLY after hundred/thousand (e.g. 'two thousand and 50')
+            if last_kind != "scale":
+                _flush()
+            i += 1
+            continue
+        if t == "-":
+            # Hyphen joins into one number for English tens-units ('twenty-five') or unit-scale ('two-thousand')
+            nxt = toks[i + 1] if i + 1 < n else ""
+            if (last_kind == "tens" and nxt in _EN_NUM_WORDS and 1 <= _EN_NUM_WORDS[nxt] <= 9) or (
+                saw and nxt in _EN_SCALE_WORDS
+            ):
+                i += 1
+                continue
+            _flush()
+            i += 1
+            continue
+        if t == "point":
+            i += 1
+            fdigs: list[str] = []
+            while i < n:
+                ft = toks[i]
+                if ft.isdigit():
+                    fdigs.append(ft)
+                    i += 1
+                elif ft in _EN_NUM_WORDS and 0 <= _EN_NUM_WORDS[ft] <= 9:
+                    fdigs.append(str(_EN_NUM_WORDS[ft]))
+                    i += 1
+                else:
+                    break
+            if fdigs:
+                if not saw:
+                    saw = True
+                cur += float("0." + "".join(fdigs))
+                last_kind = "frac"
+            continue
+        if t == "a":
+            if not saw:
+                cur = 1.0
+                saw = True
+                last_kind = "unit"
+            i += 1
+            continue
+        if t == "half":
+            if saw:
+                cur += 0.5
+                last_kind = "half"
+            else:
+                cur = 0.5
+                saw = True
+                last_kind = "half"
+            i += 1
+            continue
+        if t[0].isdigit():
+            val = float(t.replace(",", ""))
+            nxt = toks[i + 1] if i + 1 < n else ""
+            nxt_scale = float(_EN_SCALE_WORDS.get(nxt, 0))
+            can_merge_digit = (
+                not saw
+                or (
+                    last_kind == "scale"
+                    and val < last_scale
+                    and (nxt_scale == 0.0 or nxt_scale < last_scale)
+                )
+            )
+            if not can_merge_digit:
+                _flush()
+            cur += val
+            saw = True
+            last_kind = "digit"
+            i += 1
+            continue
+        if t in _EN_NUM_WORDS:
+            v = _EN_NUM_WORDS[t]
+            nxt = toks[i + 1] if i + 1 < n else ""
+            nxt_scale = float(_EN_SCALE_WORDS.get(nxt, 0))
+            can_merge = (
+                not saw
+                or (
+                    last_kind == "scale"
+                    and float(v) < last_scale
+                    and (nxt_scale == 0.0 or nxt_scale < last_scale)
+                )
+                or (last_kind == "tens" and 1 <= v <= 9)
+            )
+            if not can_merge:
+                _flush()
+            cur += float(v)
+            saw = True
+            last_kind = "tens" if (20 <= v <= 90 and v % 10 == 0) else "unit"
+            i += 1
+            continue
+        if t in _EN_SCALE_WORDS:
+            sc = float(_EN_SCALE_WORDS[t])
+            if sc >= 1000.0 and total > 0.0:
+                values.append(total)
+                total = 0.0
+            if not saw or cur == 0.0:
+                cur = 1.0
+            if sc >= 1000.0:
+                total += cur * sc
+                cur = 0.0
+            else:
+                cur *= sc
+            saw = True
+            last_kind = "scale"
+            last_scale = sc
+            i += 1
+            continue
+        _flush()
+        i += 1
+    _flush()
+    if trailing_half and values:
+        values[-1] += 0.5
+    return values
+
+
+def _parse_cn_num_full(s: str, *, has_half: bool = False) -> float | None:
+    digs = {"零": 0, "〇": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+    units = {"十": 10, "百": 100, "千": 1000, "万": 10000}
+    parts = str(s or "").split("点", 1)
+    int_s = parts[0]
+    frac = 0.0
+    if len(parts) == 2 and parts[1]:
+        fdigs = [str(digs[ch]) for ch in parts[1] if ch in digs]
+        if fdigs:
+            frac = float("0." + "".join(fdigs))
+    total = 0
+    cur = 0
+    saw = False
+    last_unit = 0
+    saw_zero_since_unit = False
+    for ch in int_s:
+        if ch in digs:
+            d = digs[ch]
+            if d == 0:
+                saw_zero_since_unit = True
+                cur = 0
+            else:
+                cur = d
+            saw = True
+        elif ch in units:
+            u = units[ch]
+            if cur == 0 and u == 10 and not saw_zero_since_unit:
+                cur = 1
+            if u == 10000:
+                total = (total + cur) * u
+            else:
+                total += cur * u
+            cur = 0
+            last_unit = u
+            saw_zero_since_unit = False
+            saw = True
+    if not saw:
+        return None
+    if cur and last_unit >= 100 and not saw_zero_since_unit:
+        # Colloquial Chinese shorthand e.g. '两千五' -> 2500, '三百五' -> 350
+        cur *= last_unit // 10
+    return float(total + cur) + frac + (0.5 if has_half else 0.0)
+
+
+_BEYOND_2S_PHRASE_RE = re.compile(
+    r"(?:(?<![\d.点零〇一二两三四五六七八九十百千万])(?:两|2)\s*(?:秒钟?|s)\s*(?:以后|之后|往后|后(?![景台背脑退仰座视门排厨院颈腰跟脚手果悔劲])|半(?![屏边身透明开截]))|几秒后|过几秒|片头之后|后续画面|后面几秒|半分钟|分钟|后段|后半段|后面(?:的|才|反转|剧情|高潮|内容|节奏|还有|更)|中段|中后段|结尾|片尾|尾声|收尾|结局|全片|整条片|整部|完整版|最后几秒|后续(?:反转|发展|情节|内容))"
+    r"|\b(?:after\s+(?:2|two)\s*(?:s|secs?|seconds?)|beyond\s+(?:2|two)\s*(?:s|secs?|seconds?)|(?:3rd|[3-9]\d*(?:st|nd|rd|th)|1\dth|2\d(?:st|nd|rd|th))\s+second|halfway\s+through|towards?\s+the\s+end|later\s+in\s+the\s+(?:video|clip)|second\s+half|ending|outro|full\s+video|rest\s+of\s+the\s+clip|minutes?)\b",
+    re.IGNORECASE,
+)
+_BEYOND_5S_PHRASE_RE = re.compile(
+    r"(?:(?<![\d.点零〇一二两三四五六七八九十百千万])(?:五|5)\s*(?:秒钟?|s)\s*(?:以后|之后|往后|后(?![景台背脑退仰座视门排厨院颈腰跟脚手果悔劲])|半(?![屏边身透明开截]))|几秒后|过几秒|半分钟|分钟|后半段|结尾|片尾|尾声|收尾|结局|全片|整条片|整部|完整版|最后几秒)"
+    r"|\b(?:after\s+(?:5|five)\s*(?:s|secs?|seconds?)|beyond\s+(?:5|five)\s*(?:s|secs?|seconds?)|(?:[6-9]th|[1-9]\d+(?:st|nd|rd|th))\s+second|towards?\s+the\s+end|ending|outro|full\s+video|rest\s+of\s+the\s+clip|minutes?)\b",
     re.IGNORECASE,
 )
 
@@ -951,13 +1304,239 @@ def _has_ungrounded_audio_claim(text: str) -> bool:
     s = str(text or "").strip()
     if not s:
         return False
-    # Preserve quoted visual-caption facts (e.g. "字幕写着原声大碟") while still catching
-    # any ungrounded audio claim elsewhere in the same sentence!
     masked = _VISUAL_CAPTION_PHRASE_RE.sub("", s)
-    return bool(_UNGROUNDED_AUDIO_CLAIM_RE.search(masked))
+    return bool(_UNGROUNDED_AUDIO_CLAIM_RE.search(masked) or _ZH_SOUND_SUFFIX_RE.search(masked))
 
 
-def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str) -> dict:
+def _has_beyond_window_claim(text: str, *, window_sec: float) -> bool:
+    s = str(text or "").strip()
+    if not s:
+        return False
+    masked = _VISUAL_CAPTION_PHRASE_RE.sub("", s)
+    lim = float(window_sec) + 1e-6
+    boundary_lo = float(window_sec) - 1e-6
+
+    _NON_AFTER_HOUS = "景台背脑退仰座视门排厨院颈腰跟脚手果悔劲"
+    _NON_HALF_NEXT = "屏边身透明开截"
+
+    def _has_prefix_after_cue(m: re.Match[str]) -> bool:
+        head = masked[max(0, m.start() - 20) : m.start()]
+        if re.search(r"\b(?:after|beyond|past)\s+(?:the\s+)?$", head, re.IGNORECASE):
+            return True
+        if re.search(r"(?<!不)(?:超过|超出|大于|晚于|过了)\s*$", head):
+            return True
+        return False
+
+    def _has_suffix_after_cue(m: re.Match[str]) -> bool:
+        matched = m.group(0)
+        next_ch = masked[m.end() : m.end() + 1]
+        if matched.endswith(("以后", "之后", "往后")):
+            return True
+        if matched.endswith("后") and (not next_ch or next_ch not in _NON_AFTER_HOUS):
+            return True
+        tail = masked[m.end() : m.end() + 18]
+        if re.match(r"^\s*(?:以后|之后|往后|后(?![景台背脑退仰座视门排厨院颈腰跟脚手果悔劲]))", tail):
+            return True
+        if re.match(r"^\s*(?:later|after|afterwards?|onwards?|beyond|plus)\b", tail, re.IGNORECASE):
+            return True
+        return False
+
+    def _has_after_cue(m: re.Match[str]) -> bool:
+        return _has_prefix_after_cue(m) or _has_suffix_after_cue(m)
+
+    def _has_cn_half(m: re.Match[str]) -> bool:
+        matched = m.group(0)
+        next_ch = masked[m.end() : m.end() + 1]
+        if matched.endswith("半") and (not next_ch or next_ch not in _NON_HALF_NEXT):
+            return True
+        tail = masked[m.end() : m.end() + 6]
+        return bool(re.match(r"^\s*半(?![屏边身透明开截])", tail))
+
+    sec_spans: list[tuple[int, float, re.Match[str]]] = []
+    ms_spans: list[tuple[int, float, re.Match[str]]] = []
+
+    for m in _NUM_SEC_ORDINAL_RE.finditer(masked):
+        sec_v = float(m.group(1).replace(",", "")) + (0.5 if _has_cn_half(m) else 0.0)
+        if sec_v > lim or (sec_v >= boundary_lo and _has_after_cue(m)):
+            return True
+        sec_spans.append((m.end(), sec_v, m))
+    for m in _NUM_SEC_RANGE_RE.finditer(masked):
+        half_add = 0.5 if _has_cn_half(m) else 0.0
+        vals = [float(g.replace(",", "")) for g in (m.group(1), m.group(2)) if g is not None]
+        if vals:
+            vals[-1] += half_add
+            sec_spans.append((m.end(), vals[-1], m))
+        for sec_v in vals:
+            if sec_v > lim or (sec_v >= boundary_lo and _has_after_cue(m)):
+                return True
+    for m in _NUM_MS_RE.finditer(masked):
+        sec_v = float(m.group(1).replace(",", "")) / 1000.0
+        if sec_v > lim or (sec_v >= boundary_lo and _has_after_cue(m)):
+            return True
+        ms_spans.append((m.start(), sec_v, m))
+    for m in _CN_TIME_RE.finditer(masked):
+        cn_v = _parse_cn_num_full(m.group(1), has_half=bool(m.group(3)))
+        if cn_v is None:
+            continue
+        is_ms = m.group(2) == "毫秒"
+        sec_v = (cn_v / 1000.0) if is_ms else cn_v
+        if sec_v > lim or (sec_v >= boundary_lo and _has_after_cue(m)):
+            return True
+        if is_ms:
+            ms_spans.append((m.start(), sec_v, m))
+        else:
+            sec_spans.append((m.end(), sec_v, m))
+    for m in _EN_WORD_TIME_RE.finditer(masked):
+        en_vals = _parse_en_num_values(m.group(1), trailing_half=bool(m.group(3)))
+        is_ms = m.group(2).lower().startswith("m")
+        if en_vals:
+            last_sec = (en_vals[-1] / 1000.0) if is_ms else en_vals[-1]
+            if is_ms:
+                ms_spans.append((m.start(), (max(en_vals) / 1000.0), m))
+            else:
+                sec_spans.append((m.end(), last_sec, m))
+        for en_v in en_vals:
+            sec_v = (en_v / 1000.0) if is_ms else en_v
+            if sec_v > lim or (sec_v >= boundary_lo and _has_after_cue(m)):
+                return True
+    for m in _TIMECODE_SEC_RE.finditer(masked):
+        total_s = int(m.group(1)) * 60 + int(m.group(2)) + (float("0." + m.group(3)) if m.group(3) else 0.0)
+        if total_s > lim or (total_s >= boundary_lo and _has_after_cue(m)):
+            return True
+        sec_spans.append((m.end(), total_s, m))
+    # Compound mixed-unit expressions: e.g. 'After 1.5 seconds and 500 milliseconds', '2s1ms', '2s+1ms', '两秒零五十毫秒'
+    if sec_spans and ms_spans:
+        for s_end, s_val, s_obj in sec_spans:
+            for m_start, m_val, m_obj in ms_spans:
+                if m_start >= s_end and (m_start - s_end) <= 12:
+                    gap = masked[s_end:m_start]
+                    if re.fullmatch(r"\s*(?:and|plus|[+＋]|零|加上?|再加|又|多)?\s*", gap, re.IGNORECASE):
+                        comb = s_val + m_val
+                        if comb > lim or (
+                            comb >= boundary_lo
+                            and (_has_prefix_after_cue(s_obj) or _has_suffix_after_cue(m_obj))
+                        ):
+                            return True
+    if window_sec <= 2.05:
+        if _BEYOND_2S_PHRASE_RE.search(masked):
+            return True
+    elif window_sec <= 5.05:
+        if _BEYOND_5S_PHRASE_RE.search(masked):
+            return True
+    return False
+
+
+def _verify_pk_free_text(
+    text: str,
+    *,
+    window_sec: float,
+    audio_policy: str,
+) -> tuple[str, list[str]]:
+    """Verify free-text PK evidence against exact modality (`none`/`mixed`/`both`) and window bounds.
+
+    - Under `audio_policy in ('none', 'mixed')`, unverified acoustic claims cannot be grounded to
+      the observed audio side and are rejected cleanly.
+    - Any explicit timestamp or discourse claim exceeding `window_sec` is rejected cleanly.
+    """
+    s = str(text or "").strip()
+    if not s:
+        return "", []
+    reasons: list[str] = []
+    if audio_policy in ("none", "mixed") and _has_ungrounded_audio_claim(s):
+        reasons.append("ungrounded_audio")
+    if _has_beyond_window_claim(s, window_sec=window_sec):
+        reasons.append("beyond_window")
+    if reasons:
+        return "", reasons
+    return s, []
+
+
+def sanitize_pk_payload_read(
+    payload: dict,
+    *,
+    has_audio_a: bool | None = None,
+    has_audio_b: bool | None = None,
+    window_sec: float = 2.0,
+) -> dict:
+    """Safe read-time grounding filter for cached/historical PK evidence (never mutates disk ledger or votes)."""
+    out = dict(payload or {})
+    aud_a = bool(out.get("source_has_audio_a") if has_audio_a is None else has_audio_a)
+    aud_b = bool(out.get("source_has_audio_b") if has_audio_b is None else has_audio_b)
+    if out.get("modality") == "vision_10frame_strip_5s_no_audio":
+        aud_a = aud_b = False
+    policy = "none" if (not aud_a and not aud_b) else ("mixed" if (aud_a != aud_b) else "both")
+    for rk in ("diff_reason_ab", "diff_reason_ba"):
+        if rk in out and isinstance(out.get(rk), str):
+            clean_r, _ = _verify_pk_free_text(out[rk], window_sec=window_sec, audio_policy=policy)
+            out[rk] = clean_r
+    cards = out.get("side_by_side_cards")
+    if isinstance(cards, dict):
+        new_cards = {}
+        for side_k, aud_flag in (("A", aud_a), ("B", aud_b)):
+            c = cards.get(side_k)
+            if isinstance(c, dict):
+                cc = dict(c)
+                side_pol = "both" if aud_flag else "none"
+                stripped_now = list(cc.get("audio_guard_stripped_fields") or [])
+                for fk in (
+                    "seen_0_2s", "felt_first_reaction", "waiting_for", "motive_practical_buyer",
+                    "motive_casual_browser", "leave_trigger", "instant_payoff_hook",
+                    "open_loop_vs_premature_closure", "behavior_who_stays",
+                    "behavior_who_leaves", "one_line_edit_tip", "summary",
+                ):
+                    if isinstance(cc.get(fk), str) and cc[fk]:
+                        val_ok, why = _verify_pk_free_text(cc[fk], window_sec=window_sec, audio_policy=side_pol)
+                        if why:
+                            cc[fk] = ""
+                            if fk not in stripped_now:
+                                stripped_now.append(fk)
+                if not aud_flag:
+                    cc["heard_0_2s"] = "本次片段静音或无音轨，未听原声（仅看画面）。"
+                    cc["voice_ad_smell"] = ""
+                else:
+                    for afk in ("heard_0_2s", "voice_ad_smell"):
+                        if isinstance(cc.get(afk), str) and _has_beyond_window_claim(cc[afk], window_sec=window_sec):
+                            cc[afk] = ""
+                            if afk not in stripped_now:
+                                stripped_now.append(afk)
+                ap = cc.get("action_plan_3layer")
+                if isinstance(ap, dict):
+                    ap2 = dict(ap)
+                    for pk_f in ("edit_first", "visual_shot", "falsifiable_check"):
+                        if isinstance(ap2.get(pk_f), str) and ap2[pk_f]:
+                            val_ok, why = _verify_pk_free_text(ap2[pk_f], window_sec=window_sec, audio_policy=side_pol)
+                            if why:
+                                ap2[pk_f] = ""
+                                if f"action_plan_3layer.{pk_f}" not in stripped_now:
+                                    stripped_now.append(f"action_plan_3layer.{pk_f}")
+                    if not aud_flag:
+                        ap2["audio_pace"] = ""
+                    elif isinstance(ap2.get("audio_pace"), str) and _has_beyond_window_claim(ap2["audio_pace"], window_sec=window_sec):
+                        ap2["audio_pace"] = ""
+                        if "action_plan_3layer.audio_pace" not in stripped_now:
+                            stripped_now.append("action_plan_3layer.audio_pace")
+                    ap2["present"] = bool(ap2.get("edit_first") or ap2.get("visual_shot") or ap2.get("audio_pace") or ap2.get("falsifiable_check"))
+                    cc["action_plan_3layer"] = ap2
+                cc["audio_guard_stripped_fields"] = stripped_now
+                # Recompute card completeness metadata accurately after read-time stripping
+                if stripped_now:
+                    cc["edit_advice_present"] = bool(cc.get("one_line_edit_tip"))
+                    core_fields = [cc.get("seen_0_2s"), cc.get("felt_first_reaction"), cc.get("behavior_who_stays"), cc.get("behavior_who_leaves"), cc.get("one_line_edit_tip")]
+                    if aud_flag:
+                        core_fields.append(cc.get("heard_0_2s"))
+                    filled_n = sum(1 for x in core_fields if isinstance(x, str) and x.strip())
+                    if filled_n == 0:
+                        cc["feedback_status"] = "missing"
+                        cc["missing_notice"] = "原文字依据无法按本窗口或音轨核实，请回看原窗口直接判断。"
+                    elif filled_n < len(core_fields):
+                        cc["feedback_status"] = "partial"
+                        cc["missing_notice"] = "部分无法核实的跨窗或听觉描述已过滤，请结合原窗口复看。"
+                new_cards[side_k] = cc
+        out["side_by_side_cards"] = new_cards
+    return out
+
+
+def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str, window_sec: float | None = None) -> dict:
     """Build honest structured 4+1 Audience Feedback Card (seen / heard / felt / stays-vs-leaves + 1 edit tip).
     Codex R100 + R155 P1 fixed:
       - NEVER fabricates missing fields or audio observations on silent/vision-only tiers!
@@ -994,45 +1573,60 @@ def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str) -
     plan_check = str(raw_plan.get("falsifiable_check") or src.get("plan_falsifiable_check") or "").strip()[:140]
 
     stripped_fields: list[str] = []
+    window_stripped_fields: list[str] = []
     if not audio_observed:
         if raw_voice_ad:
             stripped_fields.append("voice_ad_smell")
         if raw_plan_audio:
             stripped_fields.append("action_plan_3layer.audio_pace")
-        checked = {
-            "seen_0_2s": seen,
-            "felt_first_reaction": felt,
-            "waiting_for": waiting_for,
-            "motive_practical_buyer": motive_buyer,
-            "motive_casual_browser": motive_casual,
-            "leave_trigger": leave_trigger,
-            "instant_payoff_hook": instant_payoff,
-            "open_loop_vs_premature_closure": open_loop_state,
-            "action_plan_3layer.edit_first": plan_edit_first,
-            "action_plan_3layer.visual_shot": plan_visual_shot,
-            "action_plan_3layer.falsifiable_check": plan_check,
-            "behavior_who_stays": stays,
-            "behavior_who_leaves": leaves,
-            "one_line_edit_tip": tip,
-        }
-        for fk, fv in list(checked.items()):
-            if _has_ungrounded_audio_claim(fv):
-                checked[fk] = ""
-                stripped_fields.append(fk)
-        seen = checked["seen_0_2s"]
-        felt = checked["felt_first_reaction"]
-        waiting_for = checked["waiting_for"]
-        motive_buyer = checked["motive_practical_buyer"]
-        motive_casual = checked["motive_casual_browser"]
-        leave_trigger = checked["leave_trigger"]
-        instant_payoff = checked["instant_payoff_hook"]
-        open_loop_state = checked["open_loop_vs_premature_closure"]
-        plan_edit_first = checked["action_plan_3layer.edit_first"]
-        plan_visual_shot = checked["action_plan_3layer.visual_shot"]
-        plan_check = checked["action_plan_3layer.falsifiable_check"]
-        stays = checked["behavior_who_stays"]
-        leaves = checked["behavior_who_leaves"]
-        tip = checked["one_line_edit_tip"]
+    checked = {
+        "seen_0_2s": seen,
+        "felt_first_reaction": felt,
+        "waiting_for": waiting_for,
+        "motive_practical_buyer": motive_buyer,
+        "motive_casual_browser": motive_casual,
+        "leave_trigger": leave_trigger,
+        "instant_payoff_hook": instant_payoff,
+        "open_loop_vs_premature_closure": open_loop_state,
+        "action_plan_3layer.edit_first": plan_edit_first,
+        "action_plan_3layer.visual_shot": plan_visual_shot,
+        "action_plan_3layer.falsifiable_check": plan_check,
+        "behavior_who_stays": stays,
+        "behavior_who_leaves": leaves,
+        "one_line_edit_tip": tip,
+    }
+    for fk, fv in list(checked.items()):
+        if not audio_observed and _has_ungrounded_audio_claim(fv):
+            checked[fk] = ""
+            stripped_fields.append(fk)
+        elif window_sec is not None and _has_beyond_window_claim(fv, window_sec=window_sec):
+            checked[fk] = ""
+            window_stripped_fields.append(fk)
+    if audio_observed and window_sec is not None:
+        if _has_beyond_window_claim(heard, window_sec=window_sec):
+            heard = ""
+            raw_heard = ""
+            window_stripped_fields.append("heard_0_2s")
+        if _has_beyond_window_claim(voice_ad_smell, window_sec=window_sec):
+            voice_ad_smell = ""
+            window_stripped_fields.append("voice_ad_smell")
+        if _has_beyond_window_claim(plan_audio_pace, window_sec=window_sec):
+            plan_audio_pace = ""
+            window_stripped_fields.append("action_plan_3layer.audio_pace")
+    seen = checked["seen_0_2s"]
+    felt = checked["felt_first_reaction"]
+    waiting_for = checked["waiting_for"]
+    motive_buyer = checked["motive_practical_buyer"]
+    motive_casual = checked["motive_casual_browser"]
+    leave_trigger = checked["leave_trigger"]
+    instant_payoff = checked["instant_payoff_hook"]
+    open_loop_state = checked["open_loop_vs_premature_closure"]
+    plan_edit_first = checked["action_plan_3layer.edit_first"]
+    plan_visual_shot = checked["action_plan_3layer.visual_shot"]
+    plan_check = checked["action_plan_3layer.falsifiable_check"]
+    stays = checked["behavior_who_stays"]
+    leaves = checked["behavior_who_leaves"]
+    tip = checked["one_line_edit_tip"]
 
     action_plan_3layer = {
         "edit_first": plan_edit_first,
@@ -1045,16 +1639,25 @@ def _build_audience_card(data: dict, *, audio_observed: bool, audio_note: str) -
     expected_texts = [seen, raw_heard, felt, stays, leaves, tip] if audio_observed else [seen, felt, stays, leaves, tip]
     filled_cnt = sum(1 for x in expected_texts if x)
     extra_cnt = sum(1 for x in (waiting_for, motive_buyer, motive_casual, leave_trigger) if x)
+    any_stripped = bool(stripped_fields or window_stripped_fields)
     if filled_cnt == 0 and extra_cnt == 0:
         status = "missing_feedback"
-        if stripped_fields:
+        if stripped_fields and window_stripped_fields:
+            missing_notice = "模型返回了无音轨依据或超出当前时间窗的描述，已全部隐藏，请直接回看原窗口画面。"
+        elif stripped_fields:
             missing_notice = "本次无声/仅画面输入下，模型返回了无依据的听觉描述，已全部隐藏，请直接回看前 2 秒画面。"
+        elif window_stripped_fields:
+            missing_notice = "模型返回了超出当前截取时间窗的描述，已全部隐藏，请直接回看原窗口画面。"
         else:
             missing_notice = "本次没有生成观众反馈（模型仅返回了数值结果，未补写猜想，请并排回看前 2 秒原片）。"
-    elif filled_cnt < len(expected_texts) or stripped_fields:
+    elif filled_cnt < len(expected_texts) or any_stripped:
         status = "partial"
-        if stripped_fields:
+        if stripped_fields and window_stripped_fields:
+            missing_notice = "已隐藏含无音轨依据或超出当前时间窗的栏目，请直接回看原窗口核实。"
+        elif stripped_fields:
             missing_notice = "本次无声/仅画面输入下，已隐藏含无依据听觉描述的栏目，其余空缺字段保持留空。"
+        elif window_stripped_fields:
+            missing_notice = "已隐藏超出当前截取时间窗的描述栏目，其余空缺字段保持留空。"
         else:
             missing_notice = "本次仅生成了部分观众反馈，空缺字段保持留空、未补写猜想。"
     else:
@@ -1294,6 +1897,7 @@ def call_gemini_pk_swapped_pair(
     gepa_criteria: list[str] | None = None,
     model: str = "gemini-4-neon",
     timeout: float = 90.0,
+    attempt_counter: list[int] | None = None,
 ) -> dict:
     """Real server-side bidirectional AB + BA swapped comparison via pure-stdlib Gemini REST!
     - Runs forward (A first, B second) AND reverse (B first, A second) strictly independently (2 calls).
@@ -1342,15 +1946,18 @@ def call_gemini_pk_swapped_pair(
                 "thinkingConfig": {"thinkingBudget": 1024},
             },
         }
+        if attempt_counter is not None:
+            attempt_counter[0] += 1
         res = _http_post_json(url, payload, {}, timeout=timeout)
         cands = res.get("candidates") or []
         parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
         txt = "".join(str(p.get("text") or "") for p in parts if not p.get("thought"))
         data = _parse_json_relaxed(txt)
         p_first = _check_finite_number(data.get("p_first_better"), "p_first_better", 0.0, 1.0)
-        reason = str(data.get("diff_reason") or "").strip()[:160]
-        if both_silent and _has_ungrounded_audio_claim(reason):
-            reason = ""
+        reason_raw = str(data.get("diff_reason") or "").strip()[:160]
+        mixed_audio = (aud1 != aud2)
+        audio_pol = "none" if both_silent else ("mixed" if mixed_audio else "both")
+        reason, _ = _verify_pk_free_text(reason_raw, window_sec=2.0, audio_policy=audio_pol)
         return {
             "p_first_better": p_first,
             "diff_reason": reason,
@@ -1361,24 +1968,33 @@ def call_gemini_pk_swapped_pair(
     fwd = _one_order(mp4_a, mp4_b, has_audio_a, has_audio_b)
     rev = _one_order(mp4_b, mp4_a, has_audio_b, has_audio_a)
 
-    def _merge_card_dicts(primary: dict, secondary: dict) -> dict:
+    def _merge_card_dicts(primary: dict, secondary: dict, *, audio_observed: bool) -> dict:
         keys = ("seen_0_2s", "seen_0_1s", "seen_1_2s", "heard_0_2s", "felt_first_reaction", "behavior_who_stays", "behavior_who_leaves", "one_line_edit_tip")
+        pol = "both" if audio_observed else "none"
         merged = {}
         for k in keys:
-            v1 = str((primary or {}).get(k) or "").strip()
-            v2 = str((secondary or {}).get(k) or "").strip()
+            v1_raw = str((primary or {}).get(k) or "").strip()
+            v2_raw = str((secondary or {}).get(k) or "").strip()
+            if k == "heard_0_2s":
+                v1 = "" if (not audio_observed or _has_beyond_window_claim(v1_raw, window_sec=2.0)) else v1_raw
+                v2 = "" if (not audio_observed or _has_beyond_window_claim(v2_raw, window_sec=2.0)) else v2_raw
+            else:
+                v1, _ = _verify_pk_free_text(v1_raw, window_sec=2.0, audio_policy=pol)
+                v2, _ = _verify_pk_free_text(v2_raw, window_sec=2.0, audio_policy=pol)
             merged[k] = v1 if v1 else v2
         return merged
 
     card_a = _build_audience_card(
-        _merge_card_dicts(fwd["first_card"], rev["second_card"]),
+        _merge_card_dicts(fwd["first_card"], rev["second_card"], audio_observed=has_audio_a),
         audio_observed=has_audio_a,
         audio_note="本次片段静音或无音轨，未听原声（仅看画面）。",
+        window_sec=2.0,
     )
     card_b = _build_audience_card(
-        _merge_card_dicts(fwd["second_card"], rev["first_card"]),
+        _merge_card_dicts(fwd["second_card"], rev["first_card"], audio_observed=has_audio_b),
         audio_observed=has_audio_b,
         audio_note="本次片段静音或无音轨，未听原声（仅看画面）。",
+        window_sec=2.0,
     )
     return {
         "model": model,
@@ -3539,11 +4155,10 @@ def call_continuity_2_5s(
 
     def _c(k: str, lim: int = 140) -> str:
         s = str(data.get(k) or "").strip()[:lim]
-        if not audio_observed and _has_ungrounded_audio_claim(s):
-            return ""
         if _has_forbidden_pred_pct(s):
             raise ValueError("模型输出包含未验证的留存或完播百分比预测，已拦截。")
-        return s
+        clean_s, _ = _verify_pk_free_text(s, window_sec=5.0, audio_policy=("both" if audio_observed else "none"))
+        return clean_s
 
     return {
         "schema": "shine-5s-continuity-v1",
@@ -3673,18 +4288,19 @@ def call_pk_5s_swapped_pair(
 
         data = _parse_json_relaxed(txt)
         p_first = _check_finite_number(data.get("p_first_better"), "p_first_better", 0.0, 1.0)
-        reason = str(data.get("diff_reason") or "").strip()[:160]
-        if _has_forbidden_pred_pct(reason):
+        reason_raw = str(data.get("diff_reason") or "").strip()[:160]
+        if _has_forbidden_pred_pct(reason_raw):
             raise ValueError("模型输出包含未验证的留存或完播百分比预测，已拦截。")
         mixed_audio = (aud1 != aud2)
-        if (both_no_audio or mixed_audio) and _has_ungrounded_audio_claim(reason):
-            reason = ""
+        audio_pol_5s = "none" if both_no_audio else ("mixed" if mixed_audio else "both")
+        reason, _ = _verify_pk_free_text(reason_raw, window_sec=5.0, audio_policy=audio_pol_5s)
 
         def _f(k: str, aud: bool, lim: int = 120) -> str:
             s = str(data.get(k) or "").strip()[:lim]
             if _has_forbidden_pred_pct(s):
                 raise ValueError("模型输出包含未验证的留存或完播百分比预测，已拦截。")
-            return "" if (not aud and _has_ungrounded_audio_claim(s)) else s
+            clean_s, _ = _verify_pk_free_text(s, window_sec=5.0, audio_policy=("both" if aud else "none"))
+            return clean_s
 
         def _opt_score(k: str) -> float | None:
             raw_v = data.get(k)

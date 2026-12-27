@@ -15,13 +15,26 @@ Fixes ALL remaining Codex R94 P0-4 & P0-5 blockers:
 """
 from __future__ import annotations
 
+import contextlib
 import datetime as _dt
 import hashlib
 import json
 import math
+import os
 import pathlib
+import re
 import statistics
+import threading
 import time as _time
+
+try:
+    import msvcrt as _msvcrt
+except ImportError:  # pragma: no cover - non-Windows
+    _msvcrt = None
+try:
+    import fcntl as _fcntl
+except ImportError:  # pragma: no cover - Windows
+    _fcntl = None
 
 from . import mm_engine
 
@@ -82,16 +95,111 @@ def load_ledger(data_dir: pathlib.Path) -> dict:
     return raw["payload"]
 
 
+_DATA_LOCKS_GUARD = threading.Lock()
+_DATA_LOCKS: dict[str, threading.RLock] = {}
+_DATA_LOCK_DEPTH = threading.local()
+
+
+def _data_lock_for(data_dir: pathlib.Path) -> tuple[str, threading.RLock]:
+    key = str(pathlib.Path(data_dir).resolve())
+    with _DATA_LOCKS_GUARD:
+        rl = _DATA_LOCKS.get(key)
+        if rl is None:
+            rl = threading.RLock()
+            _DATA_LOCKS[key] = rl
+        return key, rl
+
+
+@contextlib.contextmanager
+def data_write_lock(data_dir: pathlib.Path, *, timeout: float = 20.0):
+    """Cross-process + cross-thread reentrant write lock protecting ledger + prior coordination."""
+    p_dir = pathlib.Path(data_dir)
+    key, rlock = _data_lock_for(p_dir)
+    depths = getattr(_DATA_LOCK_DEPTH, "depths", None)
+    if depths is None:
+        depths = {}
+        _DATA_LOCK_DEPTH.depths = depths
+    with rlock:
+        depth = depths.get(key, 0)
+        if depth > 0:
+            depths[key] = depth + 1
+            try:
+                yield
+            finally:
+                depths[key] = depth
+            return
+
+        p_dir.mkdir(parents=True, exist_ok=True)
+        lock_file = p_dir / ".shine_data_write.lock"
+        fh = open(lock_file, "a+b")
+        locked_os = False
+        try:
+            fh.seek(0, os.SEEK_END)
+            if fh.tell() == 0:
+                fh.write(b"0")
+                fh.flush()
+            deadline = _time.monotonic() + float(timeout)
+            while True:
+                try:
+                    fh.seek(0)
+                    if _msvcrt is not None:
+                        _msvcrt.locking(fh.fileno(), _msvcrt.LK_NBLCK, 1)
+                    elif _fcntl is not None:
+                        _fcntl.flock(fh.fileno(), _fcntl.LOCK_EX | _fcntl.LOCK_NB)
+                    locked_os = True
+                    break
+                except OSError:
+                    if _time.monotonic() >= deadline:
+                        raise TimeoutError("等待本机数据写锁超时，请稍后重试。") from None
+                    _time.sleep(0.01)
+            depths[key] = 1
+            try:
+                yield
+            finally:
+                depths.pop(key, None)
+        finally:
+            if locked_os:
+                try:
+                    fh.seek(0)
+                    if _msvcrt is not None:
+                        _msvcrt.locking(fh.fileno(), _msvcrt.LK_UNLCK, 1)
+                    elif _fcntl is not None:
+                        _fcntl.flock(fh.fileno(), _fcntl.LOCK_UN)
+                except OSError:
+                    pass
+            try:
+                fh.close()
+            except OSError:
+                pass
+
+
+def _with_data_write_lock(fn):
+    def _wrapped(data_dir, *args, **kwargs):
+        with data_write_lock(data_dir):
+            return fn(data_dir, *args, **kwargs)
+    _wrapped.__name__ = fn.__name__
+    _wrapped.__doc__ = fn.__doc__
+    return _wrapped
+
+
 def save_ledger(data_dir: pathlib.Path, payload: dict) -> str:
-    p = ledger_path(data_dir)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    payload["updated_at"] = _epoch_to_iso(_time.time())
-    digest = _canonical_sha(payload)
-    wrapped = {"payload": payload, "sha256": digest}
-    tmp = p.with_suffix(".tmp.json")
-    tmp.write_text(json.dumps(wrapped, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(p)
-    return digest
+    with data_write_lock(data_dir):
+        p = ledger_path(data_dir)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        payload["updated_at"] = _epoch_to_iso(_time.time())
+        digest = _canonical_sha(payload)
+        wrapped = {"payload": payload, "sha256": digest}
+        tmp = p.with_name(f".{p.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        tmp.write_text(json.dumps(wrapped, ensure_ascii=False, indent=2), encoding="utf-8")
+        for attempt in range(5):
+            try:
+                tmp.replace(p)
+                break
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                _time.sleep(0.02)
+        return digest
 
 
 def _ticket_scope_key(
@@ -315,6 +423,7 @@ def load_settled_mm_history(
     return out
 
 
+@_with_data_write_lock
 def import_history_references(
     data_dir: pathlib.Path,
     *,
@@ -446,6 +555,7 @@ def import_history_references(
     }
 
 
+@_with_data_write_lock
 def record_prepublish(
     data_dir: pathlib.Path,
     *,
@@ -582,6 +692,7 @@ def record_prepublish(
     return {"ledger_sha": sha, "record": entry, "reused": False}
 
 
+@_with_data_write_lock
 def settle_actual(
     data_dir: pathlib.Path,
     *,
@@ -828,6 +939,7 @@ def settle_actual(
     }
 
 
+@_with_data_write_lock
 def commit_reflection(
     data_dir: pathlib.Path,
     *,
@@ -923,6 +1035,7 @@ def _archive_rows(ledger, scope, track):
             yield row
 
 
+@_with_data_write_lock
 def reference_status(data_dir, scope, track, revisions, *, withdraw):
     """Change exactly the variants shown in the confirmation, or none."""
     led = load_ledger(data_dir)
@@ -974,6 +1087,7 @@ def check_publication(ledger, scope, track, op, pub, obs, actual):
             raise ValueError("同一开头和发布时间已有实测 "+str(r["actual_pct"])+"%，请使用首次记录的查看时间和跳出率。")
 
 
+@_with_data_write_lock
 def follow_pk(data_dir, body):
     """One published opening can document a result, never a comparative win."""
     mode = body.get("action")
@@ -1025,6 +1139,7 @@ def follow_pk(data_dir, body):
 
 
 
+@_with_data_write_lock
 def move_reference(data_dir, scope, track, revisions, dest, kind):
     if (not isinstance(revisions, list) or not revisions or
             any(not isinstance(x, str) or not x for x in revisions) or len(set(revisions)) != len(revisions)):
@@ -1047,6 +1162,15 @@ def move_reference(data_dir, scope, track, revisions, dest, kind):
         row["ref_id"]="ref_"+_canonical_sha([dest,kind,row["tier"],row["model_id"],row["modality"],
                         row["source_has_audio"],_encode_opt_bank(row["bank_sha"]),op])[:16]
         row.update(account_scope=dest,track=kind,edit_count=row.get("edit_count",0)+1)
+    # RC3 P0-2: Moving a reference out of source `scope` NEVER erases source account's prior knowledge!
+    from . import pk_prior
+    pk_prior.record_known_outcome(
+        data_dir,
+        account_scope=scope,
+        op16=op,
+        source="moved_imported_reference",
+        caller_holds_lock=True,
+    )
     save_ledger(data_dir,ledger)
     return True
 
@@ -1075,11 +1199,31 @@ def trial_list(data_dir,scope,track):
                 "abs_err_pp": row.get("abs_err_pp"),
             }
         tid = row["ticket_id"]
+        snap = row.get("prediction_snapshot") or {}
+        pred_mode = snap.get("mode") if isinstance(snap.get("mode"), str) and snap.get("mode").strip() else None
+        pred_ready = snap.get("ready") if isinstance(snap.get("ready"), bool) else None
+        cold_start = None
+        if row.get("tier") == "tier1_local":
+            if (
+                snap.get("is_cold_start_fixed_baseline") is True
+                or pred_mode == "tier1_cold_start_constant35"
+                or pred_ready is False
+            ):
+                cold_start = True
+            elif (
+                pred_mode in ("tier1_local_history_mean", "account_mean", "dynamic_fixed_share")
+                or (pred_ready is True and snap.get("is_cold_start_fixed_baseline") is False)
+                or (pred_ready is True and pred_mode is None)
+            ):
+                cold_start = False
+            else:
+                cold_start = None
         result.append(dict(id=tid, op=row["opening_sha16"], at=round(row["created_at_epoch"] * 1000),
                  tier=row["tier"], pred=row["predicted_pct"], shelved=bool(not official_done and hidden.get(tid)),
-                 refs=(row.get("prediction_snapshot") or {}).get("reference_snapshot"),
-                 replay=bool((row.get("prediction_snapshot") or {}).get("previously_imported")),
-                 content_adjustment_enabled=(row.get("prediction_snapshot") or {}).get("content_adjustment_enabled"),
+                 cold_start=cold_start, pred_mode=pred_mode, pred_ready=pred_ready,
+                 refs=snap.get("reference_snapshot"),
+                 replay=bool(snap.get("previously_imported")),
+                 content_adjustment_enabled=snap.get("content_adjustment_enabled"),
                  shadow_challenger=row.get("shadow_challenger"),
                  shadow_challenger_eval=row.get("shadow_challenger_eval") if official_done else None,
                  late_archive=late_info if not official_done else None,
@@ -1096,6 +1240,7 @@ def _is_legacy_late_settled(r: dict) -> bool:
     )
 
 
+@_with_data_write_lock
 def trial_status(data_dir, scope, track, ticket_id, op, shelve):
     led=load_ledger(data_dir)
     row=next((r for r in led["records"] if r.get("account_scope")==scope and r.get("track")==track
@@ -1124,6 +1269,7 @@ def reference_archive(data_dir, scope, track, *, withdrawn=False):
 _UNSET_5S = object()
 
 
+@_with_data_write_lock
 def correct_reference(data_dir, *, account_scope, track, revision, actual_pct, actual_5s_pct=_UNSET_5S):
     """Called under web.lock. Compare the exact stored version before changing a reference."""
     if not account_scope or not track or not isinstance(revision, str) or not revision:
@@ -1217,6 +1363,52 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
         early_mae = round(statistics.mean(r["abs_err_pp"] for r in official_settled[:mid]), 2)
         late_mae = round(statistics.mean(r["abs_err_pp"] for r in official_settled[mid:]), 2)
         recent_delta = round(early_mae - late_mae, 2)
+
+    def _classify_tier1_settled(r: dict) -> str:
+        """Classify settled ticket for content-prediction denominator:
+        - 'cold_start_fixed': confirmed cold-start fixed 35% baseline
+        - 'local_history_mean': confirmed tier1_local historical mean (non-content baseline)
+        - 'unknown_legacy_tier1': legacy tier1_local lacking snapshot fields (ambiguous)
+        - 'content_prediction': content-analyzing tier2/tier3 prediction
+        """
+        if r.get("tier") != "tier1_local":
+            return "content_prediction"
+        snap = r.get("prediction_snapshot")
+        if not isinstance(snap, dict) or not snap:
+            return "unknown_legacy_tier1"
+        if (
+            snap.get("is_cold_start_fixed_baseline") is True
+            or snap.get("mode") == "tier1_cold_start_constant35"
+            or snap.get("ready") is False
+        ):
+            return "cold_start_fixed"
+        if (
+            snap.get("is_cold_start_fixed_baseline") is False
+            or snap.get("mode") == "tier1_local_history_mean"
+            or snap.get("ready") is True
+        ):
+            return "local_history_mean"
+        return "unknown_legacy_tier1"
+
+    cold_start_fixed_settled_count = 0
+    local_history_mean_settled_count = 0
+    unknown_legacy_tier1_settled_count = 0
+    content_comparable_settled = []
+    for r in official_settled:
+        cls_k = _classify_tier1_settled(r)
+        if cls_k == "cold_start_fixed":
+            cold_start_fixed_settled_count += 1
+        elif cls_k == "local_history_mean":
+            local_history_mean_settled_count += 1
+        elif cls_k == "unknown_legacy_tier1":
+            unknown_legacy_tier1_settled_count += 1
+        else:
+            content_comparable_settled.append(r)
+    content_comparable_mae = (
+        round(statistics.mean(r["abs_err_pp"] for r in content_comparable_settled), 2)
+        if content_comparable_settled
+        else None
+    )
 
     # Codex R155 P0-C: Per-config frozen initial reference (sorted by ticket creation time, NEVER settlement order!)
     # and strict same-config, same-ticket 4-way intersection!
@@ -1534,6 +1726,19 @@ def get_loop_dashboard(data_dir: pathlib.Path, *, account_scope: str = "default"
             "early_half_mae": early_mae,
             "late_half_mae": late_mae,
             "recent_vs_early_delta_pp": recent_delta,
+            "includes_cold_start_fixed_baseline": cold_start_fixed_settled_count > 0,
+            "cold_start_fixed_baseline_count": cold_start_fixed_settled_count,
+            "content_comparable_count": len(content_comparable_settled),
+            "content_comparable_mae": content_comparable_mae,
+        },
+        "content_prediction_summary": {
+            "total_official_settled": n,
+            "cold_start_fixed_baseline_count": cold_start_fixed_settled_count,
+            "local_history_mean_count": local_history_mean_settled_count,
+            "unknown_legacy_tier1_count": unknown_legacy_tier1_settled_count,
+            "content_comparable_count": len(content_comparable_settled),
+            "content_comparable_mae": content_comparable_mae,
+            "includes_cold_start_in_legacy_all_mae": cold_start_fixed_settled_count > 0,
         },
         "paired_vs_mean_baseline": {
             "n_paired": len(mean_pairs),
@@ -1678,13 +1883,50 @@ def _swap_pk_payload(payload: dict, *, oa: str, ob: str) -> dict:
     if isinstance(p_ab_old, (int, float)) and isinstance(p_ba_for_a_old, (int, float)):
         out["p_ab"] = round(1.0 - float(p_ba_for_a_old), 4)
         out["p_ba_for_a"] = round(1.0 - float(p_ab_old), 4)
-    dr_ab = out.get("diff_reason_ab", "")
-    dr_ba = out.get("diff_reason_ba", "")
+    if "source_has_audio_a" in out or "source_has_audio_b" in out:
+        aud_a_old = out.get("source_has_audio_a")
+        aud_b_old = out.get("source_has_audio_b")
+        out["source_has_audio_a"] = aud_b_old
+        out["source_has_audio_b"] = aud_a_old
+
+    def _flip_ab_labels(txt: str) -> str:
+        s = str(txt or "")
+        if not s:
+            return ""
+        # Single-pass unified flip so '开头A片' -> '开头B片' without double-flipping!
+        return re.sub(
+            r"(?<![A-Za-z0-9])(?:(开头\s*)([AB])(\s*片)?|([AB])(\s*片))(?![A-Za-z0-9])",
+            lambda m: (
+                (m.group(1) or "") + ("B" if m.group(2) == "A" else "A") + (m.group(3) or "")
+                if m.group(2) is not None
+                else ("B" if m.group(4) == "A" else "A") + (m.group(5) or "")
+            ),
+            s,
+        )
+
+    _SKIP_FLIP_KEYS = frozenset(("feedback_status", "model", "audio_guard_stripped_fields"))
+
+    def _flip_val(val):
+        if isinstance(val, str):
+            return _flip_ab_labels(val)
+        if isinstance(val, dict):
+            return {k: (v if k in _SKIP_FLIP_KEYS else _flip_val(v)) for k, v in val.items()}
+        if isinstance(val, list):
+            return [_flip_val(x) for x in val]
+        return val
+
+    def _flip_card(card_obj):
+        if not isinstance(card_obj, dict):
+            return card_obj
+        return _flip_val(card_obj)
+
+    dr_ab = _flip_ab_labels(out.get("diff_reason_ab", ""))
+    dr_ba = _flip_ab_labels(out.get("diff_reason_ba", ""))
     out["diff_reason_ab"] = dr_ba
     out["diff_reason_ba"] = dr_ab
     cards = out.get("side_by_side_cards")
     if isinstance(cards, dict):
-        out["side_by_side_cards"] = {"A": cards.get("B"), "B": cards.get("A")}
+        out["side_by_side_cards"] = {"A": _flip_card(cards.get("B")), "B": _flip_card(cards.get("A"))}
     if out.get("verdict") == "decided" and out.get("winner") in ("A", "B"):
         out["reason"] = f"正反两次盲比方向一致且差距达标，更推荐 {out['winner']}（前 2 秒跳出风险更低）。"
     out["swapped_from_cached_order"] = True
@@ -1732,6 +1974,7 @@ def get_pk_evidence(
     return None
 
 
+@_with_data_write_lock
 def record_pk_evidence(
     data_dir: pathlib.Path,
     *,
@@ -1760,14 +2003,24 @@ def record_pk_evidence(
         account_scope=scope, track=trk, model_id=model_id, protocol_version=pver,
         bank_sha=b_norm, rules_digest=rd, opening_a=oa, opening_b=ob,
     )
+    reversed_existing = None
     for rec in led["pk_evidence"]:
-        if (
-            rec.get("pk_id") == pk_id
-            and _pk_rec_matches_scope(rec, scope=scope, trk=trk, mod=model_id, pver=pver, b_norm=b_norm, rd=rd)
-            and rec.get("opening_a") == oa
-            and rec.get("opening_b") == ob
-        ):
+        if not _pk_rec_matches_scope(rec, scope=scope, trk=trk, mod=model_id, pver=pver, b_norm=b_norm, rd=rd):
+            continue
+        if rec.get("pk_id") == pk_id and rec.get("opening_a") == oa and rec.get("opening_b") == ob:
             return {"ledger_sha": _canonical_sha(led), "record": rec, "reused": True}
+        if rec.get("opening_a") == ob and rec.get("opening_b") == oa and reversed_existing is None:
+            reversed_existing = rec
+    if reversed_existing is not None:
+        return {
+            "ledger_sha": _canonical_sha(led),
+            "record": {
+                **reversed_existing,
+                "payload": _swap_pk_payload(reversed_existing["payload"], oa=oa, ob=ob),
+                "swapped_from_pk_id": reversed_existing["pk_id"],
+            },
+            "reused": True,
+        }
     ep = _now_epoch(now_epoch)
     entry = {
         "pk_id": pk_id,
@@ -1822,6 +2075,7 @@ def load_gepa_profile(data_dir: pathlib.Path, *, account_scope: str, track: str,
     return prof
 
 
+@_with_data_write_lock
 def save_gepa_profile(
     data_dir: pathlib.Path,
     *,

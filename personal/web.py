@@ -20,6 +20,7 @@ from . import feedback, calibrate
 from . import track as t
 from . import mm_engine
 from . import loop_memory
+from . import pk_prior
 from . import script_lab
 from . import jev_xray
 
@@ -1710,11 +1711,14 @@ def handle(h, route: str, n: int, get):
                         est_t1 = {
                             "ready": (n_s >= 5),
                             "mode": "tier1_local_history_mean" if n_s >= 5 else "tier1_cold_start_constant35",
+                            "is_cold_start_fixed_baseline": (n_s < 5),
+                            "display_suppress_primary_number": (n_s < 5),
+                            "cold_start_headline": ("同类参考不足，暂不给这条片估数" if n_s < 5 else None),
                             "prediction_mode": "base_only",
                             "prediction_mode_note": (
                                 "本机免费档仅按历史水平基线估算（prediction_mode=base_only），未分析单条新片内容。"
                                 if n_s >= 5
-                                else "本机免费档同类参考不足 5 条，固定返回 35.0% 起点基线（prediction_mode=base_only）。"
+                                else "本机免费档同类参考不足 5 条，暂不对单条内容估数；票据详情内仅保留系统固定对照 35.0%（prediction_mode=base_only）。"
                             ),
                             "loop_learning_state": "activated_warming" if n_s >= 5 else "cold_start",
                             "algorithm_version": mm_engine.VERSION,
@@ -2667,6 +2671,10 @@ def handle(h, route: str, n: int, get):
         if route == "/personal/pk/compare-5s":
             body = _read_json(h, n, limit=32768)
             t.require(type(body.get("dry_run")) is bool, "请明确指定本次是否为预检确认。")
+            t.require(
+                "human_prior" not in body or body.get("human_prior") is None,
+                "前 5 秒双窗比较不接收 2 秒发前初选。",
+            )
             is_dry = body["dry_run"]
             scope = str(body.get("account_scope") or "default").strip() or "default"
             trk = str(body.get("track") or "other").strip() or "other"
@@ -2705,6 +2713,7 @@ def handle(h, route: str, n: int, get):
                     raise _HttpError(400, reason_short, err_code="short_clip_under_5s")
                 ba_cur, bb_cur = ca["bytes_5s"], cb["bytes_5s"]
                 sha_a_mp4, sha_b_mp4 = ca["payload_sha_5s"], cb["payload_sha_5s"]
+                sha_a_2s, sha_b_2s = ca["payload_sha"], cb["payload_sha"]
                 aud_a, aud_b = bool(ca.get("has_audio_5s")), bool(cb.get("has_audio_5s"))
                 strip_a, strip_a_sha = ca.get("strip_5s_jpg"), ca.get("strip_5s_sha")
                 strip_b, strip_b_sha = cb.get("strip_5s_jpg"), cb.get("strip_5s_sha")
@@ -2738,9 +2747,19 @@ def handle(h, route: str, n: int, get):
                 )
                 raise _HttpError(400, msg_same, err_code="equivalent_5s_inputs")
             modality = ("native_video_5s" if use_gemini else "vision_10frame_strip_5s_no_audio")
-            sig = (scope, trk, provider, model, endpoint, modality, sent_sha_a, sent_sha_b, key)
+            # P0-3: Bind ordered source clip identity + full 2s & 5s digests + actual sent payload digests + audio!
+            sig = (
+                scope, trk, provider, model, endpoint, modality,
+                sa_id, sb_id, sha_a_2s, sha_b_2s, sha_a_mp4, sha_b_mp4,
+                sent_sha_a, sent_sha_b, aud_a, aud_b, key,
+            )
             pair_unordered = tuple(sorted((sent_sha_a, sent_sha_b)))
             inflight_key = ("compare-5s", scope, trk, provider, model, endpoint, pair_unordered)
+            cross_5s_lease_key = pk_prior.lease_key_for_5s_pk(
+                account_scope=scope, track=trk, provider=provider, model=model, endpoint=endpoint,
+                modality=modality, sent_sha_a=sent_sha_a, sent_sha_b=sent_sha_b,
+            )
+            lease_5s_owner_token = secrets.token_hex(12)
             with lock:
                 st = _state(h)
                 previews = st.setdefault("pk5s_previews", {})
@@ -2750,7 +2769,10 @@ def handle(h, route: str, n: int, get):
                     previews.pop(old_k, None)
                 if is_dry:
                     tok = secrets.token_hex(20)
-                    previews[tok] = (sig, now_ts + 180.0, sent_a, sent_b, aud_a, aud_b, sent_sha_a, sent_sha_b)
+                    previews[tok] = (
+                        sig, now_ts + 180.0, sent_a, sent_b, aud_a, aud_b,
+                        sent_sha_a, sent_sha_b, sha_a_2s, sha_b_2s, sha_a_mp4, sha_b_mp4,
+                    )
                     _prune_old(previews, 32)
                     return h.send({
                         "dry_run": True,
@@ -2774,6 +2796,16 @@ def handle(h, route: str, n: int, get):
                             else f"将向 {dest_host} 发送两条前五秒 10 格关键帧拼图（不含原声），正反换序各读 1 次（最多 2 次请求）。"
                         ) + "可能计费，没有自动重试，不写入前两秒官方账本。",
                     })
+                # Consume & validate preview_token BEFORE concurrency checks so a rejected loser token cannot be replayed!
+                ptok = str(body.get("preview_token") or "").strip()
+                rec_tok = previews.pop(ptok, None) if ptok else None
+                if not rec_tok or rec_tok[0] != sig or rec_tok[1] <= now_ts or body.get("consent") != "pk-5s-once":
+                    raise _HttpError(
+                        409,
+                        "预览已过期或源视频/参数已变化，请重新预览确认。",
+                        err_code="preview_token_mismatch",
+                        extra={"attempted_requests": 0, "may_have_billed": False, "destination_host": dest_host, "call_status": "rejected_before_send"},
+                    )
                 if inflight_key in running:
                     raise _HttpError(
                         409,
@@ -2781,18 +2813,61 @@ def handle(h, route: str, n: int, get):
                         err_code="five_sec_in_flight",
                         extra={"attempted_requests": 0, "may_have_billed": False, "destination_host": dest_host, "call_status": "rejected_before_send"},
                     )
-                ptok = str(body.get("preview_token") or "").strip()
-                rec_tok = previews.pop(ptok, None) if ptok else None
-                if not rec_tok or rec_tok[0] != sig or rec_tok[1] <= now_ts or body.get("consent") != "pk-5s-once":
+                try:
+                    lease_5s = pk_prior.claim_5s_inflight_lease(
+                        t.DATA,
+                        lease_key=cross_5s_lease_key,
+                        owner_token=lease_5s_owner_token,
+                        account_scope=scope,
+                    )
+                except pk_prior.PriorStorageError as exc:
+                    raise _HttpError(
+                        503,
+                        str(exc),
+                        err_code="pk_prior_storage_error",
+                        extra={"attempted_requests": 0, "may_have_billed": False, "destination_host": dest_host, "call_status": "rejected_before_send"},
+                    ) from None
+                if lease_5s.get("role") != "owner":
                     raise _HttpError(
                         409,
-                        "预览已过期或参数变化，请重新预览确认。",
-                        err_code="preview_token_mismatch",
+                        "同一组视频正在进行前五秒双窗比较，请稍候，未重复发送请求。",
+                        err_code="five_sec_in_flight",
                         extra={"attempted_requests": 0, "may_have_billed": False, "destination_host": dest_host, "call_status": "rejected_before_send"},
                     )
-                fr_a, fr_b, fr_aud_a, fr_aud_b, fr_sha_a, fr_sha_b = rec_tok[2], rec_tok[3], rec_tok[4], rec_tok[5], rec_tok[6], rec_tok[7]
+                fr_a, fr_b, fr_aud_a, fr_aud_b = rec_tok[2], rec_tok[3], rec_tok[4], rec_tok[5]
+                fr_sha_a, fr_sha_b = rec_tok[6], rec_tok[7]
+                fr_sha_2s_a, fr_sha_2s_b = rec_tok[8], rec_tok[9]
+                fr_sha_5s_a, fr_sha_5s_b = rec_tok[10], rec_tok[11]
+                try:
+                    ok5_pre = pk_prior.record_5s_exposure(
+                        t.DATA,
+                        account_scope=scope,
+                        full_sha_2s_a=fr_sha_2s_a,
+                        full_sha_2s_b=fr_sha_2s_b,
+                        full_sha_5s_a=fr_sha_5s_a,
+                        full_sha_5s_b=fr_sha_5s_b,
+                        state="requested",
+                        request_token=ptok,
+                    )
+                except pk_prior.PriorStorageError as exc:
+                    pk_prior.release_5s_inflight_lease(t.DATA, lease_key=cross_5s_lease_key, owner_token=lease_5s_owner_token, status="failed")
+                    raise _HttpError(
+                        503,
+                        str(exc),
+                        err_code="pk_prior_storage_error",
+                        extra={"attempted_requests": 0, "may_have_billed": False, "destination_host": dest_host, "call_status": "rejected_before_send"},
+                    ) from None
+                if not ok5_pre or (isinstance(ok5_pre, dict) and ok5_pre.get("ok") is False):
+                    pk_prior.release_5s_inflight_lease(t.DATA, lease_key=cross_5s_lease_key, owner_token=lease_5s_owner_token, status="failed")
+                    raise _HttpError(
+                        503,
+                        "本机 5 秒暴露留痕预写失败，已拒绝外发请求。",
+                        err_code="pk_prior_storage_error",
+                        extra={"attempted_requests": 0, "may_have_billed": False, "destination_host": dest_host, "call_status": "rejected_before_send"},
+                    )
                 running.add(inflight_key)
             attempts = [0]
+            lease_5s_final_status = "failed"
             try:
                 raw_5s = mm_engine.call_pk_5s_swapped_pair(
                     key, provider=provider, model=model, base_url=base_url,
@@ -2808,23 +2883,89 @@ def handle(h, route: str, n: int, get):
                     min_margin=mm_engine.OFFICIAL_PK_MIN_MARGIN,
                     window_label="前 5 秒",
                 )
-            except Exception as exc:
-                att_n = attempts[0]
-                billed = att_n > 0
-                if isinstance(exc, TimeoutError) or "超时" in str(exc):
+                post_5s_storage_failed = False
+                try:
+                    ok5_ret = pk_prior.record_5s_exposure(
+                        t.DATA,
+                        account_scope=scope,
+                        full_sha_2s_a=fr_sha_2s_a,
+                        full_sha_2s_b=fr_sha_2s_b,
+                        full_sha_5s_a=fr_sha_5s_a,
+                        full_sha_5s_b=fr_sha_5s_b,
+                        state="returned",
+                        request_token=ptok,
+                        require_existing=True,
+                    )
+                    if not ok5_ret or (isinstance(ok5_ret, dict) and ok5_ret.get("ok") is False):
+                        post_5s_storage_failed = True
+                except Exception:
+                    post_5s_storage_failed = True
+                if post_5s_storage_failed:
+                    att_n = int(attempts[0])
                     raise _HttpError(
-                        504,
-                        f"前五秒双窗选片超时（已尝试 {att_n} 次请求），服务商可能已计费。没有自动重试。" if billed else "前五秒双窗选片未发出请求即中断，未产生调用。",
-                        err_code="five_sec_pk_timeout",
-                        extra={"attempted_requests": att_n, "may_have_billed": billed, "destination_host": dest_host, "call_status": "timeout"},
-                    ) from None
+                        503,
+                        f"前五秒模型已返回结果（已实际尝试 {att_n} 次请求，可能已计费，未自动重试），但本机 5 秒暴露留痕写入失败，请检查存储权限。",
+                        err_code="pk_5s_post_write_failed",
+                        extra={
+                            "attempted_requests": att_n,
+                            "outbound_calls": att_n,
+                            "may_have_billed": att_n > 0,
+                            "destination_host": dest_host,
+                            "call_status": "storage_sync_failed_after_send",
+                            "error_category": "storage_error_after_send",
+                            "auto_retried": False,
+                            "result_received": True,
+                            "prior_state_sync_failed": True,
+                        },
+                    )
+                lease_5s_final_status = "completed"
+            except _HttpError:
+                raise
+            except Exception as exc:
+                post_fail_sync_err = False
+                try:
+                    ok5_fail = pk_prior.record_5s_exposure(
+                        t.DATA,
+                        account_scope=scope,
+                        full_sha_2s_a=fr_sha_2s_a,
+                        full_sha_2s_b=fr_sha_2s_b,
+                        full_sha_5s_a=fr_sha_5s_a,
+                        full_sha_5s_b=fr_sha_5s_b,
+                        state="technical_failed",
+                        request_token=ptok,
+                        require_existing=True,
+                    )
+                    if not ok5_fail or (isinstance(ok5_fail, dict) and ok5_fail.get("ok") is False):
+                        post_fail_sync_err = True
+                except Exception:
+                    post_fail_sync_err = True
+                att_n = int(attempts[0])
+                billed = att_n > 0
+                call_st, http_code, _ec2, zh_reason = mm_engine.classify_provider_exception(exc)
+                ec5 = "five_sec_" + call_st
                 raise _HttpError(
-                    502,
-                    f"前五秒双窗选片未完成（已尝试 {att_n} 次请求），服务商可能已计费。没有自动重试。" if billed else "前五秒双窗选片未发出请求即失败，未产生调用。",
-                    err_code="five_sec_pk_error",
-                    extra={"attempted_requests": att_n, "may_have_billed": billed, "destination_host": dest_host, "call_status": "provider_error"},
+                    http_code,
+                    (
+                        f"前五秒双窗选片未完成：{zh_reason}（已实际尝试 {att_n} 次请求，可能已计费，未自动重试）。"
+                        if billed
+                        else f"前五秒双窗选片未发出请求即中止：{zh_reason}（未计费）。"
+                    ),
+                    err_code=ec5,
+                    extra={
+                        "attempted_requests": att_n,
+                        "outbound_calls": att_n,
+                        "may_have_billed": billed,
+                        "destination_host": dest_host,
+                        "call_status": call_st,
+                        "error_category": "technical_error",
+                        "auto_retried": False,
+                        "prior_state_sync_failed": post_fail_sync_err,
+                    },
                 ) from None
             finally:
+                pk_prior.release_5s_inflight_lease(
+                    t.DATA, lease_key=cross_5s_lease_key, owner_token=lease_5s_owner_token, status=lease_5s_final_status
+                )
                 with lock:
                     (_state(h).get("five_sec_running") or set()).discard(inflight_key)
             return h.send({
@@ -2833,6 +2974,8 @@ def handle(h, route: str, n: int, get):
                 "call_status": "ok",
                 "sent_payload_sha_a": fr_sha_a,
                 "sent_payload_sha_b": fr_sha_b,
+                "source_has_audio_a": fr_aud_a,
+                "source_has_audio_b": fr_aud_b,
                 "destination_host": dest_host,
                 "is_custom_endpoint": is_custom_ep,
                 "official_recommendation": bool(comb.get("verdict") == "decided"),
@@ -2841,6 +2984,50 @@ def handle(h, route: str, n: int, get):
                 **comb,
                 **raw_5s,
                 "outbound_calls": attempts[0],
+            })
+        if route == "/personal/pk/prior-displayed":
+            body = _read_json(h, n, limit=4096)
+            scope = str(body.get("account_scope") or "default").strip() or "default"
+            sha_a = str(body.get("payload_sha_a") or "").strip().lower()
+            sha_b = str(body.get("payload_sha_b") or "").strip().lower()
+            disp_tok = str(body.get("display_token") or "").strip()
+            try:
+                ack_res = pk_prior.update_2s_exposure_state(
+                    t.DATA,
+                    account_scope=scope,
+                    full_sha_a=sha_a,
+                    full_sha_b=sha_b,
+                    state="displayed",
+                    require_ack_token=disp_tok,
+                )
+            except pk_prior.PriorValidationError as exc:
+                raise _HttpError(400, str(exc), err_code="invalid_prior_display_ack") from None
+            except pk_prior.PriorStorageError as exc:
+                raise _HttpError(
+                    503,
+                    str(exc),
+                    err_code="prior_display_storage_error",
+                    extra={"updated": False, "reason": "storage_error", "outbound_calls": 0},
+                ) from None
+            if not ack_res.get("ok"):
+                if ack_res.get("reason") in ("storage_error", "storage_lock_error", "store_missing"):
+                    raise _HttpError(
+                        503,
+                        "本机独立初选状态库读写失败，请检查存储状态后重试。",
+                        err_code="prior_display_storage_error",
+                        extra={"updated": False, "reason": ack_res.get("reason"), "outbound_calls": 0},
+                    )
+                raise _HttpError(
+                    409,
+                    "展示确认凭证无效或当前并非已返回可展示状态，已拒绝更新展示态。",
+                    err_code="prior_display_ack_rejected",
+                    extra={"updated": False, "reason": ack_res.get("reason"), "outbound_calls": 0},
+                )
+            return h.send({
+                "ok": True,
+                "updated": bool(ack_res.get("updated")),
+                "already_displayed": bool(ack_res.get("already_displayed")),
+                "outbound_calls": 0,
             })
         if route == "/personal/pk/compare":
             # Hero Pillar 1 (Codex R100 P0-A/P0-B/P0-C/P1 Hardened:
@@ -2857,6 +3044,15 @@ def handle(h, route: str, n: int, get):
             sb_id = str(body.get("stage_b") or "").strip()
             consent = str(body.get("consent") or "").strip()
             ptok = str(body.get("preview_token") or "").strip()
+            human_prior_raw = body.get("human_prior")
+            if human_prior_raw is not None:
+                if not isinstance(human_prior_raw, str) or human_prior_raw.strip() not in pk_prior.VALID_PRIOR_CHOICES:
+                    raise _HttpError(
+                        400,
+                        "个人初选只允许选择：A、B、both_weak、unsure 或 skipped。",
+                        err_code="invalid_human_prior",
+                    )
+                human_prior_raw = human_prior_raw.strip()
             raw_margin = body.get("min_margin", mm_engine.OFFICIAL_PK_MIN_MARGIN)
             try:
                 margin_val = round(
@@ -2896,9 +3092,17 @@ def handle(h, route: str, n: int, get):
                 )
                 rules_digest = loop_memory.gepa_rules_digest(gepa_qs)
 
-                def _apply_margin_to_pk_record(ev_rec: dict, *, req_margin: float, reused_flag: bool, out_calls: int) -> dict:
-                    """Re-evaluate verdict strictly against THIS request's confirmed min_margin using stored unrounded votes (Codex R101 P0-1)."""
-                    out = dict(ev_rec["payload"])
+                def _apply_margin_to_pk_record(
+                    ev_rec: dict, *, req_margin: float, reused_flag: bool, out_calls: int,
+                    aud_a_flag: bool | None = None, aud_b_flag: bool | None = None,
+                ) -> dict:
+                    """Re-evaluate verdict strictly against THIS request's confirmed min_margin + read-time grounding filter."""
+                    out = mm_engine.sanitize_pk_payload_read(
+                        dict(ev_rec["payload"]),
+                        has_audio_a=aud_a_flag,
+                        has_audio_b=aud_b_flag,
+                        window_sec=2.0,
+                    )
                     raw_pa = out.get("raw_p_a_when_first")
                     raw_pb = out.get("raw_p_b_when_first")
                     if raw_pa is not None and raw_pb is not None:
@@ -2927,6 +3131,14 @@ def handle(h, route: str, n: int, get):
                     return out
 
                 if consent != "pk-two-clips":
+                    prior_preview = pk_prior.inspect_2s_exposure(
+                        t.DATA,
+                        account_scope=scope,
+                        full_sha_a=ca["payload_sha"],
+                        full_sha_b=cb["payload_sha"],
+                        op16_a=op_a,
+                        op16_b=op_b,
+                    )
                     pk_previews = _state(h).setdefault("pk_previews", {})
                     tok_id = secrets.token_hex(16)
                     pk_previews[tok_id] = {
@@ -2958,6 +3170,8 @@ def handle(h, route: str, n: int, get):
                         "bank_sha": bank_sha,
                         "opening_a": op_a,
                         "opening_b": op_b,
+                        "payload_sha_a": ca["payload_sha"],
+                        "payload_sha_b": cb["payload_sha"],
                         "source_has_audio_a": ca["has_audio"],
                         "source_has_audio_b": cb["has_audio"],
                         "includes_audio_to_cloud": bool(ca["has_audio"] or cb["has_audio"]),
@@ -2970,10 +3184,11 @@ def handle(h, route: str, n: int, get):
                         "protocol_version": pver,
                         "max_requests": 2,
                         "outbound_calls": 0,
+                        "prior_status": prior_preview,
                         "note": "已完成两条视频严格前 2 秒裁剪预检（0 次云端调用）。确认后将执行正反两次双向互换盲比（最多 2 次请求）。",
                     })
 
-                # Validate preview token & config/rules binding BEFORE checking cache or spending!
+                # Validate preview token & config/rules binding BEFORE checking cache, locking prior, or spending!
                 pk_previews = _state(h).setdefault("pk_previews", {})
                 rt = pk_previews.get(ptok) if ptok else None
                 if rt is None:
@@ -3007,30 +3222,204 @@ def handle(h, route: str, n: int, get):
                     bank_sha=bank_sha,
                     rules_digest=rules_digest,
                 )
-                if existing_pk is not None:
-                    return h.send(_apply_margin_to_pk_record(existing_pk, req_margin=margin_val, reused_flag=True, out_calls=0))
-
-                if rt.get("used"):
+                if existing_pk is None and rt.get("used"):
                     raise _HttpError(409, "该 PK 预览令牌已使用，请重新预检。", err_code="preview_token_used")
+                if existing_pk is None:
+                    gkey_check = api_key or os.environ.get("GEMINI_API_KEY", "").strip()
+                    t.require(bool(gkey_check), "未配置 Gemini 密钥，无法执行双向有声选片 PK。")
 
-                # Canonical order-insensitive & null-safe inflight key per full config & pair (Codex R101 P0-2)!
+                # Atomically acquire or verify independent 2s prior lock BEFORE cache return or outbound call!
+                # NEVER enters model prompt/payload or official ledger!
+                try:
+                    prior_lock_res = pk_prior.acquire_or_verify_2s_prior(
+                        t.DATA,
+                        account_scope=scope,
+                        full_sha_a=ca["payload_sha"],
+                        full_sha_b=cb["payload_sha"],
+                        op16_a=op_a,
+                        op16_b=op_b,
+                        human_prior_raw=human_prior_raw,
+                        preview_token=ptok,
+                    )
+                except pk_prior.PriorValidationError as exc:
+                    raise _HttpError(400, str(exc), err_code="invalid_human_prior", extra={"attempted_requests": 0, "may_have_billed": False, "outbound_calls": 0}) from None
+                except pk_prior.PriorConflictError as exc:
+                    ex_extra = {"attempted_requests": 0, "may_have_billed": False, "outbound_calls": 0}
+                    if exc.existing is not None:
+                        ex_extra["human_prior_summary"] = exc.existing
+                    raise _HttpError(
+                        409,
+                        str(exc),
+                        err_code=exc.code,
+                        extra=ex_extra,
+                    ) from None
+                except pk_prior.PriorStorageError as exc:
+                    raise _HttpError(
+                        503,
+                        str(exc),
+                        err_code="pk_prior_storage_error",
+                        extra={"attempted_requests": 0, "may_have_billed": False, "outbound_calls": 0},
+                    ) from None
+
+                prior_summary_out = prior_lock_res["summary"]
+                prior_rec_cur = prior_lock_res["record"]
+                full_sha_a_cur = ca["payload_sha"]
+                full_sha_b_cur = cb["payload_sha"]
+
+                def _sync_reused_prior_summary(cur_summary: dict, cur_rec: dict) -> tuple[dict, str | None]:
+                    s_out = dict(cur_summary)
+                    exp_now = cur_rec.get("exposure_state")
+                    tok_now = cur_rec.get("return_ack_token")
+                    try:
+                        st_now = pk_prior.get_2s_prior_state(
+                            t.DATA, account_scope=scope, full_sha_a=full_sha_a_cur, full_sha_b=full_sha_b_cur
+                        )
+                        if st_now:
+                            exp_now = st_now.get("exposure_state") or exp_now
+                            tok_now = st_now.get("return_ack_token") or tok_now
+                    except pk_prior.PriorStorageError:
+                        pass
+                    if exp_now in ("requested", "technical_failed") or (exp_now in ("returned", "displayed") and not tok_now):
+                        new_tok = tok_now or secrets.token_hex(16)
+                        try:
+                            rep = pk_prior.update_2s_exposure_state(
+                                t.DATA,
+                                account_scope=scope,
+                                full_sha_a=full_sha_a_cur,
+                                full_sha_b=full_sha_b_cur,
+                                state="returned",
+                                return_ack_token=new_tok,
+                                raise_on_storage_error=False,
+                            )
+                            if rep.get("ok"):
+                                exp_now = rep.get("exposure_state") or ("displayed" if rep.get("already_displayed") else "returned")
+                                tok_now = rep.get("return_ack_token") or new_tok
+                                try:
+                                    st_ref = pk_prior.get_2s_prior_state(
+                                        t.DATA, account_scope=scope, full_sha_a=full_sha_a_cur, full_sha_b=full_sha_b_cur
+                                    )
+                                    if st_ref:
+                                        exp_now = st_ref.get("exposure_state") or exp_now
+                                        tok_now = st_ref.get("return_ack_token") or tok_now
+                                except pk_prior.PriorStorageError:
+                                    pass
+                        except Exception:
+                            pass
+                    if exp_now:
+                        s_out["exposure_state"] = exp_now
+                    return s_out, tok_now
+
+                if existing_pk is not None:
+                    reused_out = _apply_margin_to_pk_record(
+                        existing_pk, req_margin=margin_val, reused_flag=True, out_calls=0,
+                        aud_a_flag=bool(ca["has_audio"]), aud_b_flag=bool(cb["has_audio"]),
+                    )
+                    reused_summary, reused_tok = _sync_reused_prior_summary(prior_summary_out, prior_rec_cur)
+                    reused_out["payload_sha_a"] = full_sha_a_cur
+                    reused_out["payload_sha_b"] = full_sha_b_cur
+                    reused_out["source_has_audio_a"] = bool(ca["has_audio"])
+                    reused_out["source_has_audio_b"] = bool(cb["has_audio"])
+                    reused_out["human_prior_summary"] = reused_summary
+                    reused_out["prior_display_token"] = reused_tok
+                    reused_out["call_status"] = "ok"
+                    reused_out["attempted_requests"] = 0
+                    reused_out["may_have_billed"] = False
+                    return h.send(reused_out)
+
+                # P0-1: Consume preview token BEFORE dispatching to owner OR waiter,
+                # so a failed/timed-out waiter token can NEVER be resubmitted to trigger new calls!
+                rt["used"] = True
+
+                # Canonical order-insensitive & cross-process lease key per full config & pair!
                 pair_canon = tuple(sorted((op_a, op_b)))
                 bank_key = tuple(loop_memory._encode_opt_bank(bank_sha))
                 inflight_key = (scope, trk, target_model, pver, bank_key, rules_digest, pair_canon[0], pair_canon[1])
+                cross_lease_key = pk_prior.lease_key_for_2s_pk(
+                    account_scope=scope, track=trk, model_id=target_model, protocol_version=pver,
+                    bank_sha=bank_sha, rules_digest=rules_digest, opening_a=op_a, opening_b=op_b,
+                )
+                lease_owner_token = secrets.token_hex(12)
                 pk_inflight = _state(h).setdefault("pk_inflight", {})
                 wait_ev = pk_inflight.get(inflight_key)
                 if wait_ev is None:
-                    gkey = api_key or os.environ.get("GEMINI_API_KEY", "").strip()
-                    t.require(bool(gkey), "未配置 Gemini 密钥，无法执行双向有声选片 PK。")
-                    rt["used"] = True
-                    my_ev = threading.Event()
-                    pk_inflight[inflight_key] = my_ev
-                    bytes_a, bytes_b, aud_a, aud_b = ca["bytes"], cb["bytes"], ca["has_audio"], cb["has_audio"]
+                    # Also claim cross-process SQLite execution lease before allowing upstream calls!
+                    try:
+                        lease_res = pk_prior.claim_2s_inflight_lease(
+                            t.DATA,
+                            lease_key=cross_lease_key,
+                            owner_token=lease_owner_token,
+                            account_scope=scope,
+                            pair_key=prior_rec_cur["pair_key"],
+                        )
+                    except pk_prior.PriorStorageError as exc:
+                        raise _HttpError(
+                            503,
+                            str(exc),
+                            err_code="pk_prior_storage_error",
+                            extra={"attempted_requests": 0, "may_have_billed": False, "outbound_calls": 0},
+                        ) from None
+                    if lease_res["role"] == "owner":
+                        # Re-check evidence once more right after winning cross-process lease!
+                        existing_after_claim = loop_memory.get_pk_evidence(
+                            t.DATA,
+                            account_scope=scope,
+                            opening_a=op_a,
+                            opening_b=op_b,
+                            track=trk,
+                            model_id=target_model,
+                            protocol_version=pver,
+                            bank_sha=bank_sha,
+                            rules_digest=rules_digest,
+                        )
+                        if existing_after_claim is not None:
+                            pk_prior.release_2s_inflight_lease(t.DATA, lease_key=cross_lease_key, owner_token=lease_owner_token, status="completed")
+                            reused_out2 = _apply_margin_to_pk_record(
+                                existing_after_claim, req_margin=margin_val, reused_flag=True, out_calls=0,
+                                aud_a_flag=bool(ca["has_audio"]), aud_b_flag=bool(cb["has_audio"]),
+                            )
+                            reused_summary2, reused_tok2 = _sync_reused_prior_summary(prior_summary_out, prior_rec_cur)
+                            reused_out2["payload_sha_a"] = full_sha_a_cur
+                            reused_out2["payload_sha_b"] = full_sha_b_cur
+                            reused_out2["source_has_audio_a"] = bool(ca["has_audio"])
+                            reused_out2["source_has_audio_b"] = bool(cb["has_audio"])
+                            reused_out2["human_prior_summary"] = reused_summary2
+                            reused_out2["prior_display_token"] = reused_tok2
+                            reused_out2["call_status"] = "ok"
+                            reused_out2["attempted_requests"] = 0
+                            reused_out2["may_have_billed"] = False
+                            return h.send(reused_out2)
+                        gkey = api_key or os.environ.get("GEMINI_API_KEY", "").strip()
+                        if not gkey:
+                            pk_prior.release_2s_inflight_lease(t.DATA, lease_key=cross_lease_key, owner_token=lease_owner_token, status="failed")
+                            t.require(False, "未配置 Gemini 密钥，无法执行双向有声选片 PK。")
+                        my_ev = threading.Event()
+                        pk_inflight[inflight_key] = my_ev
+                        bytes_a, bytes_b, aud_a, aud_b = ca["bytes"], cb["bytes"], ca["has_audio"], cb["has_audio"]
+                        is_waiter = False
+                    else:
+                        my_ev = None
+                        is_waiter = True
                 else:
                     my_ev = None
+                    is_waiter = True
 
-            if wait_ev is not None:
-                wait_ev.wait(timeout=120.0)
+            if is_waiter:
+                deadline = time.monotonic() + 120.0
+                if wait_ev is not None:
+                    wait_ev.wait(timeout=120.0)
+                else:
+                    err_streak = 0
+                    while time.monotonic() < deadline:
+                        try:
+                            st_l = pk_prior.check_2s_inflight_lease(t.DATA, lease_key=cross_lease_key)
+                            err_streak = 0
+                            if not st_l.get("running"):
+                                break
+                        except Exception:
+                            err_streak += 1
+                            if err_streak >= 5:
+                                break
+                        time.sleep(0.05)
                 with lock:
                     existing_after = loop_memory.get_pk_evidence(
                         t.DATA,
@@ -3044,16 +3433,38 @@ def handle(h, route: str, n: int, get):
                         rules_digest=rules_digest,
                     )
                 if existing_after is not None:
-                    return h.send(_apply_margin_to_pk_record(existing_after, req_margin=margin_val, reused_flag=True, out_calls=0))
-                raise _HttpError(409, "同对视频的并发双向 PK 首轮未成功，请重新预检后重试（本次未新增外发请求）。", err_code="pk_concurrent_failed")
+                    after_out = _apply_margin_to_pk_record(
+                        existing_after, req_margin=margin_val, reused_flag=True, out_calls=0,
+                        aud_a_flag=bool(ca["has_audio"]), aud_b_flag=bool(cb["has_audio"]),
+                    )
+                    after_summary, after_tok = _sync_reused_prior_summary(prior_summary_out, prior_rec_cur)
+                    after_out["payload_sha_a"] = full_sha_a_cur
+                    after_out["payload_sha_b"] = full_sha_b_cur
+                    after_out["source_has_audio_a"] = bool(ca["has_audio"])
+                    after_out["source_has_audio_b"] = bool(cb["has_audio"])
+                    after_out["human_prior_summary"] = after_summary
+                    after_out["prior_display_token"] = after_tok
+                    after_out["call_status"] = "ok"
+                    after_out["attempted_requests"] = 0
+                    after_out["may_have_billed"] = False
+                    return h.send(after_out)
+                raise _HttpError(
+                    409,
+                    "同对视频的并发双向 PK 首轮未成功，原确认令牌已作废，请重新预检后重试（本次未新增外发请求）。",
+                    err_code="pk_concurrent_failed",
+                    extra={"attempted_requests": 0, "may_have_billed": False, "outbound_calls": 0, "auto_retried": False},
+                )
 
             calls_executed = 0
+            pk_attempts = [0]
+            lease_final_status = "failed"
             try:
                 raw_pk = mm_engine.call_gemini_pk_swapped_pair(
                     gkey, bytes_a, bytes_b,
                     has_audio_a=aud_a, has_audio_b=aud_b, gepa_criteria=gepa_qs, model=target_model,
+                    attempt_counter=pk_attempts,
                 )
-                calls_executed = int(raw_pk.get("outbound_calls", 2))
+                calls_executed = int(pk_attempts[0] or raw_pk.get("outbound_calls", 2))
                 raw_pa = float(raw_pk["p_a_when_first"])
                 raw_pb = float(raw_pk["p_b_when_first"])
                 comb = mm_engine.combine_swapped_pk(
@@ -3067,12 +3478,14 @@ def handle(h, route: str, n: int, get):
                         card_a_out if isinstance(card_a_out, dict) else {},
                         audio_observed=aud_a,
                         audio_note="本条源片无音轨，未听原声（仅看画面）。",
+                        window_sec=2.0,
                     )
                 if not isinstance(card_b_out, dict) or "feedback_status" not in card_b_out:
                     card_b_out = mm_engine._build_audience_card(
                         card_b_out if isinstance(card_b_out, dict) else {},
                         audio_observed=aud_b,
                         audio_note="本条源片无音轨，未听原声（仅看画面）。",
+                        window_sec=2.0,
                     )
                 payload_out = {
                     "dry_run": False,
@@ -3089,6 +3502,8 @@ def handle(h, route: str, n: int, get):
                     "min_margin": margin_val,
                     "opening_a": op_a,
                     "opening_b": op_b,
+                    "source_has_audio_a": bool(aud_a),
+                    "source_has_audio_b": bool(aud_b),
                     "raw_p_a_when_first": raw_pa,
                     "raw_p_b_when_first": raw_pb,
                     **comb,
@@ -3097,37 +3512,178 @@ def handle(h, route: str, n: int, get):
                     "gepa_criteria_used": raw_pk.get("gepa_criteria_used", list(gepa_qs)),
                     "side_by_side_cards": {"A": card_a_out, "B": card_b_out},
                 }
-                with lock:
-                    rec_pk = loop_memory.record_pk_evidence(
-                        t.DATA,
-                        account_scope=scope,
-                        track=trk,
-                        model_id=target_model,
-                        protocol_version=pver,
-                        bank_sha=bank_sha,
-                        rules_digest=rules_digest,
-                        opening_a=op_a,
-                        opening_b=op_b,
-                        verdict_payload=payload_out,
-                    )
+                try:
+                    with lock:
+                        rec_pk = loop_memory.record_pk_evidence(
+                            t.DATA,
+                            account_scope=scope,
+                            track=trk,
+                            model_id=target_model,
+                            protocol_version=pver,
+                            bank_sha=bank_sha,
+                            rules_digest=rules_digest,
+                            opening_a=op_a,
+                            opening_b=op_b,
+                            verdict_payload=payload_out,
+                        )
+                except (OSError, ValueError, RuntimeError):
+                    ev_fail_sync = False
+                    try:
+                        upd_ev_fail = pk_prior.update_2s_exposure_state(
+                            t.DATA,
+                            account_scope=scope,
+                            full_sha_a=full_sha_a_cur,
+                            full_sha_b=full_sha_b_cur,
+                            state="technical_failed",
+                            raise_on_storage_error=False,
+                        )
+                        if upd_ev_fail.get("ok"):
+                            prior_summary_out["exposure_state"] = upd_ev_fail.get("exposure_state") or "technical_failed"
+                        else:
+                            ev_fail_sync = True
+                    except Exception:
+                        ev_fail_sync = True
+                    raise _HttpError(
+                        503,
+                        f"双向选片模型已返回结果（已实际尝试 {calls_executed} 次请求，可能已计费，未自动重试），但正式证据写入失败，请检查磁盘与权限。",
+                        err_code="pk_evidence_post_write_failed",
+                        extra={
+                            "attempted_requests": calls_executed,
+                            "attempted_max_outbound_calls": 2,
+                            "outbound_calls": calls_executed,
+                            "may_have_billed": calls_executed > 0,
+                            "call_status": "storage_sync_failed_after_send",
+                            "error_category": "storage_error_after_send",
+                            "auto_retried": False,
+                            "evidence_preserved": False,
+                            "prior_state_sync_failed": ev_fail_sync,
+                            "human_prior_summary": prior_summary_out,
+                        },
+                    ) from None
+                lease_final_status = "completed"
                 winning = _apply_margin_to_pk_record(
                     rec_pk["record"],
                     req_margin=margin_val,
                     reused_flag=bool(rec_pk.get("reused")),
                     out_calls=calls_executed,
+                    aud_a_flag=bool(aud_a),
+                    aud_b_flag=bool(aud_b),
                 )
+                # P0-4: Secondary prior-DB update MUST be checked for BOTH exceptions AND False return!
+                # Never silently claim exposure_state="returned", lose attempted_requests/may_have_billed, or leak raw exception text!
+                disp_tok = secrets.token_hex(16)
+                prior_sync_ok = False
+                prior_sync_reason = ""
+                final_exposure_state = "returned"
+                try:
+                    upd_res = pk_prior.update_2s_exposure_state(
+                        t.DATA,
+                        account_scope=scope,
+                        full_sha_a=full_sha_a_cur,
+                        full_sha_b=full_sha_b_cur,
+                        state="returned",
+                        return_ack_token=disp_tok,
+                        raise_on_storage_error=True,
+                    )
+                    prior_sync_ok = bool(
+                        isinstance(upd_res, dict)
+                        and upd_res.get("ok")
+                        and (upd_res.get("updated") or upd_res.get("already_displayed"))
+                    )
+                    if prior_sync_ok:
+                        final_exposure_state = upd_res.get("exposure_state") or ("displayed" if upd_res.get("already_displayed") else "returned")
+                        disp_tok = upd_res.get("return_ack_token") or disp_tok
+                    else:
+                        raw_r = str((upd_res.get("reason") if isinstance(upd_res, dict) else None) or "update_returned_false")
+                        prior_sync_reason = raw_r if raw_r in (
+                            "storage_error", "storage_lock_error", "store_missing", "not_found", "update_returned_false"
+                        ) else "prior_storage_error"
+                except Exception:
+                    prior_sync_ok = False
+                    prior_sync_reason = "prior_storage_exception"
+
+                if not prior_sync_ok:
+                    prior_summary_out["storage_sync_failed"] = True
+                    raise _HttpError(
+                        503,
+                        f"双向选片结果已写入正式证据（已实际尝试 {calls_executed} 次请求，可能已计费，未自动重试），但本机独立初选状态同步失败；恢复存储后可直接免外发复看。",
+                        err_code="pk_prior_post_write_failed",
+                        extra={
+                            "attempted_requests": calls_executed,
+                            "attempted_max_outbound_calls": 2,
+                            "outbound_calls": calls_executed,
+                            "may_have_billed": calls_executed > 0,
+                            "call_status": "storage_sync_failed_after_send",
+                            "error_category": "storage_error_after_send",
+                            "auto_retried": False,
+                            "evidence_preserved": True,
+                            "pk_id": rec_pk["record"]["pk_id"],
+                            "ledger_sha": rec_pk["ledger_sha"],
+                            "prior_state_sync_failed": True,
+                            "prior_sync_reason": prior_sync_reason,
+                            "human_prior_summary": prior_summary_out,
+                        },
+                    )
+
+                prior_summary_out["exposure_state"] = final_exposure_state
                 winning["ledger_sha"] = rec_pk["ledger_sha"]
+                winning["payload_sha_a"] = full_sha_a_cur
+                winning["payload_sha_b"] = full_sha_b_cur
+                winning["source_has_audio_a"] = bool(aud_a)
+                winning["source_has_audio_b"] = bool(aud_b)
+                winning["human_prior_summary"] = prior_summary_out
+                winning["prior_display_token"] = disp_tok
+                winning["call_status"] = "ok"
+                winning["attempted_requests"] = calls_executed
+                winning["may_have_billed"] = calls_executed > 0
                 return h.send(winning)
             except _HttpError:
                 raise
             except Exception as exc:
+                # P0-4: NEVER let secondary prior-DB failure mask the real upstream error or attempt count!
+                fail_sync_err = False
+                try:
+                    upd_fail = pk_prior.update_2s_exposure_state(
+                        t.DATA,
+                        account_scope=scope,
+                        full_sha_a=full_sha_a_cur,
+                        full_sha_b=full_sha_b_cur,
+                        state="technical_failed",
+                        raise_on_storage_error=False,
+                    )
+                    if isinstance(upd_fail, dict) and upd_fail.get("ok"):
+                        prior_summary_out["exposure_state"] = upd_fail.get("exposure_state") or "technical_failed"
+                    else:
+                        fail_sync_err = True
+                except Exception:
+                    fail_sync_err = True
+                att_n = int(pk_attempts[0])
+                billed = att_n > 0
+                call_st, http_code, ecode, zh_reason = mm_engine.classify_provider_exception(exc)
                 raise _HttpError(
-                    502,
-                    f"双向选片 PK 云端调用中断（可能已发生 1–2 次请求与对应费用）：{exc}",
-                    err_code="pk_provider_failed",
-                    extra={"attempted_max_outbound_calls": 2},
+                    http_code,
+                    (
+                        f"双向选片 PK 未完成：{zh_reason}（已实际尝试 {att_n} 次请求，可能已计费，未自动重试）。"
+                        if billed
+                        else f"双向选片 PK 未发出模型请求即中止：{zh_reason}（未计费）。"
+                    ),
+                    err_code=ecode,
+                    extra={
+                        "attempted_requests": att_n,
+                        "attempted_max_outbound_calls": 2,
+                        "outbound_calls": att_n,
+                        "may_have_billed": billed,
+                        "call_status": call_st,
+                        "error_category": "technical_error",
+                        "auto_retried": False,
+                        "prior_state_sync_failed": fail_sync_err,
+                        "human_prior_summary": prior_summary_out,
+                    },
                 ) from None
             finally:
+                pk_prior.release_2s_inflight_lease(
+                    t.DATA, lease_key=cross_lease_key, owner_token=lease_owner_token, status=lease_final_status
+                )
                 with lock:
                     _state(h).setdefault("pk_inflight", {}).pop(inflight_key, None)
                     my_ev.set()
@@ -3252,7 +3808,7 @@ def handle(h, route: str, n: int, get):
                             rules_digest=rd,
                         )
                 if ev is not None:
-                    out = dict(ev["payload"])
+                    out = mm_engine.sanitize_pk_payload_read(dict(ev["payload"]), window_sec=2.0)
                     out["reused"] = True
                     out["outbound_calls"] = 0
                     out["decision_display_mode"] = "stored_original_decision"
@@ -3335,6 +3891,17 @@ def handle(h, route: str, n: int, get):
             return h.send(ans)
     except (feedback.Conflict, loop_memory.TicketConflict) as err:
         return h.send({"error": str(err), "code": err.code}, code=409)
+    except pk_prior.PriorStorageError as err:
+        safe = str(err)
+        if not re.match(r"^[\u4e00-\u9fff]", safe) or len(safe) > 180 or "\\" in safe or "/" in safe:
+            safe = "本机独立初选状态库异常，请检查存储状态后重试。"
+        return h.send({
+            "error": safe,
+            "code": "pk_prior_storage_error",
+            "attempted_requests": 0,
+            "may_have_billed": False,
+            "outbound_calls": 0,
+        }, code=503)
     except _HttpError as err:
         safe = err.message
         if not re.match(r"^[\u4e00-\u9fff]", safe) or len(safe) > 180 or "\\" in safe or "/" in safe:
