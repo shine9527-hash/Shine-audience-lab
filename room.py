@@ -14,14 +14,33 @@ import sys
 import tempfile
 import threading
 import webbrowser
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer as HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     # Ensure Windows Python embeddable runtimes (python3xx._pth) can always import local `personal` package
     sys.path.insert(0, str(HERE))
+
+
+class HTTPServer(ThreadingHTTPServer):
+    """Loopback server that starts listening without a reverse-DNS lookup.
+
+    CPython's HTTPServer.server_bind() calls socket.getfqdn() after bind() and
+    before listen(). On macOS 15+ with Python 3.15 that lookup can stall ~35s,
+    so `room.py --detach` reports 后台服务启动未就绪 even though the child is still
+    starting. Shine binds only 127.0.0.1 and never reads server_name.
+    """
+
+    def server_bind(self):
+        TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = str(host)
+        self.server_port = port
+
+
 SCRIPT = HERE / "skills/opening-2s/scripts/opening.py"
 TOKEN = secrets.token_hex(24)
 MAX = 256 * 1024 * 1024
@@ -1144,7 +1163,9 @@ def _spawn_detached_server(args: argparse.Namespace) -> int:
         time.sleep(0.25)
 
     if not ready or proc.poll() is not None:
-        if proc.poll() is None:
+        child_alive = proc.poll() is None
+        child_code = proc.returncode
+        if child_alive:
             try:
                 if os.name == "nt":
                     subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=5)
@@ -1154,6 +1175,16 @@ def _spawn_detached_server(args: argparse.Namespace) -> int:
             except Exception:
                 pass
         print(f"后台服务启动未就绪，请查看日志：{log_path}", file=sys.stderr)
+        try:
+            log_text = log_path.read_text(encoding="utf-8", errors="replace").strip()
+        except OSError:
+            log_text = ""
+        if log_text:
+            print(log_text[-4000:], file=sys.stderr)
+        elif child_alive:
+            print("子进程仍在运行，但尚未开始监听。", file=sys.stderr)
+        else:
+            print(f"子进程已退出，exit={child_code}", file=sys.stderr)
         return 1
 
     pf.write_text(json.dumps({"pid": proc.pid, "port": port, "url": url}, ensure_ascii=False), encoding="utf-8")

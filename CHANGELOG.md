@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 修复 macOS 上 `room.py --detach` 误报启动未就绪
+
+- **本机 HTTP 服务绑定后立即监听**：`HTTPServer` 不再在 `bind()` 与 `listen()` 之间调用 `socket.getfqdn()`。在 macOS 15+ 且 Python 3.15 环境下，该反向解析可能卡住约 35 秒，超过 `--detach` 的 10 秒就绪等待，父进程遂报「后台服务启动未就绪」并结束仍在启动中的子进程。放映厅只监听 `127.0.0.1`，也不读取 `server_name`。
+- **就绪超时失败时输出 `shine-room.log` 尾部**：子进程若已退出或仍未监听，stderr 会带上日志或状态，避免只看到日志路径。
+
 ## v2.0.3 (2026-12-26) — 根治豆包 / 桌面 AI 助手启动后「本机连接中断」问题（`--detach` / `--stop` 独立常驻 + 嵌入式 Python 全链路兼容 + 零代码一键启停）
 
 - **新增跨平台真后台常驻参数（`room.py --detach` / `--stop`）**：响应真实用户通过豆包办公等桌面 AI 助手一键安装后、AI 对话一结束即回收子进程导致页面弹出「本机连接中断」的痛点。Windows 下采用 `CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW | CREATE_BREAKAWAY_FROM_JOB`（不支持 Breakaway 时自动优雅降级）启动真正脱离父终端与 Job Object 的常驻服务；启动前先探测端口幂等复用（已是 Shine 放映厅直接复用、被别的应用占用直接报错且绝不覆盖 PID），严格确认子进程存活且 `GET /` 返回 `HTTP 200` 与 Shine 页面指纹后再落盘 `shine-room.pid` 并退出父进程；`--stop` 与 `停止服务.cmd` 停服前强制校验目标 PID 确为 `python` 运行 `room.py`，彻底杜绝 PID 复用误杀无关进程。
