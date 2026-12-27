@@ -40,17 +40,9 @@
 
 ## How the 4-Step Loop Works
 
-```mermaid
-flowchart LR
-  S1["1. Script Dual-Lens & 5Q Guard"]
-  S2["2. 0-5s Opening PK & Diagnosis"]
-  S3["3. Second-by-Second X-Ray & Shot Brief"]
-  S4["4. 24-25h Real-World Loop"]
-
-  S1 --> S2 --> S3 --> S4
-  S3 -. "Re-test revised clip" .-> S2
-  S4 -. "Calibrated baseline + Top-3 factors" .-> S1
-```
+<p align="center">
+  <img src="./examples/v20-four-step-loop-en.png" alt="4-Step Audience Understanding Loop: 1. Script Dual-Lens & 5Q Guard -> 2. 0-5s Opening PK & Diagnosis -> 3. Second-by-Second X-Ray & Shot Brief (re-test revised clip at Step 2) -> 4. 24-25h Real-World Loop (calibrated baseline + Top-3 factors back to Step 1)" width="880" />
+</p>
 
 1. **Screen scripts before shooting** — Catch ad-alarm and weak hooks from both Target Audience and General Passerby perspectives before spending production credits.
 2. **Test `0–5s` cuts before publishing** — Compare candidate hooks with order-swapped Opening PK or run Single-Clip Preview (`0–2s` + optional `2–5s` continuity) with 4+1 dual-motive viewer feedback.

@@ -257,6 +257,16 @@ class TestV203DetachedLauncher(unittest.TestCase):
             txt = (ROOT / fname).read_text(encoding="utf-8")
             self.assertIn("v2.0.3", txt, msg=f"Version v2.0.3 missing in {fname}")
             self.assertNotIn("v2.0.1", txt if fname != "CHANGELOG.md" else "", msg=f"Stale v2.0.1 in {fname}")
+        # Prevent GitHub viewscreen Mermaid chunk load failures in China/mobile views
+        for fname, img_rel in (
+            ("README.zh-CN.md", "examples/v20-four-step-loop.png"),
+            ("README.md", "examples/v20-four-step-loop-en.png"),
+        ):
+            txt = (ROOT / fname).read_text(encoding="utf-8")
+            self.assertNotIn("```mermaid", txt, msg=f"Mermaid block found in {fname}; use static PNG instead")
+            self.assertIn(img_rel, txt, msg=f"Missing static loop diagram {img_rel} in {fname}")
+            img_path = ROOT / img_rel
+            self.assertTrue(img_path.exists() and img_path.stat().st_size > 5000, msg=f"Missing/empty diagram: {img_path}")
         room_py = (ROOT / "room.py").read_text(encoding="utf-8")
         self.assertIn("CREATE_BREAKAWAY_FROM_JOB", room_py)
         self.assertNotIn("DETACHED_PROCESS", room_py)
