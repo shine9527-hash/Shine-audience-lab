@@ -255,7 +255,7 @@ class TestV203DetachedLauncher(unittest.TestCase):
             self.assertNotIn("Python 3.10+", txt, msg=f"Stale Python 3.10+ mismatch in {fname}")
         for fname in ("README.zh-CN.md", "README.md", "docs/pages_index.html", "CHANGELOG.md"):
             txt = (ROOT / fname).read_text(encoding="utf-8")
-            self.assertIn("v2.0.3", txt, msg=f"Version v2.0.3 missing in {fname}")
+            self.assertIn("v2.0.4", txt, msg=f"Version v2.0.4 missing in {fname}")
             self.assertNotIn("v2.0.1", txt if fname != "CHANGELOG.md" else "", msg=f"Stale v2.0.1 in {fname}")
         # Prevent GitHub viewscreen Mermaid chunk load failures in China/mobile views
         for fname, img_rel in (
@@ -322,6 +322,35 @@ class TestV203DetachedLauncher(unittest.TestCase):
                 out = (r.stdout + r.stderr).decode("utf-8", "replace")
                 self.assertEqual(r.returncode, 0, msg=f"0-byte hint files crashed 启动新版.cmd: {out}")
                 self.assertIn("SHINE_DRY_RUN_PY=", out)
+
+    def test_07_http_server_bind_does_not_wait_on_reverse_dns(self):
+        """HTTPServer must listen immediately even if socket.getfqdn() stalls, as on macOS 15+ / Python 3.15."""
+        sys.path.insert(0, str(ROOT))
+        import room
+        import socket
+
+        calls = []
+        original = socket.getfqdn
+
+        def stalled_getfqdn(name=""):
+            calls.append(name)
+            time.sleep(5)
+            return original(name)
+
+        socket.getfqdn = stalled_getfqdn
+        try:
+            started = time.time()
+            srv = room.HTTPServer(("127.0.0.1", 0), room.Room)
+            elapsed = time.time() - started
+            try:
+                self.assertEqual(calls, [], "HTTPServer.server_bind must not call socket.getfqdn()")
+                self.assertLess(elapsed, 1.5, msg=f"HTTPServer bind blocked on reverse DNS for {elapsed:.2f}s")
+                self.assertEqual(srv.server_name, "127.0.0.1")
+                self.assertEqual(srv.server_port, srv.server_address[1])
+            finally:
+                srv.server_close()
+        finally:
+            socket.getfqdn = original
 
 
 if __name__ == "__main__":

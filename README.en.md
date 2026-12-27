@@ -6,7 +6,7 @@
 
 **Stop playing the traffic lottery with AI video tools. Turn 0–5s audience reaction into a measurable, self-calibrating pre-publish loop.**
 
-[![v2.0.3](https://img.shields.io/badge/release-v2.0.3-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
+[![v2.0.4](https://img.shields.io/badge/release-v2.0.4-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
 [![Zero Python Deps](https://img.shields.io/badge/Python%20deps-Zero%20pip%20install-2ea44f?style=flat-square)](#quick-start)
 [![10s Live Sandbox: shinefun.xyz](https://img.shields.io/badge/10s%20Live%20Sandbox-shinefun.xyz%20(EN%2F%E4%B8%AD)-0A66C2?style=flat-square)](https://shinefun.xyz/?lang=en#live-sandbox)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://shinefun.xyz/?lang=en#live-sandbox">
-    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.0.3 Walkthrough: 10s Hook Sandbox, Second-by-Second Retention X-Ray, and 1-Click AI Shot-Revision Brief" width="880" />
+    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.0.4 Walkthrough: 10s Hook Sandbox, Second-by-Second Retention X-Ray, and 1-Click AI Shot-Revision Brief" width="880" />
   </a>
 </p>
 <p align="center"><em>17-second walkthrough: 10s browser sandbox for opening scripts → local second-by-second X-Ray pinning the 8.0s drop cliff → Opening PK → 1-click AI shot-revision brief.</em></p>
