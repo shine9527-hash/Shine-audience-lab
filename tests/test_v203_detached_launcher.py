@@ -255,7 +255,7 @@ class TestV203DetachedLauncher(unittest.TestCase):
             self.assertNotIn("Python 3.10+", txt, msg=f"Stale Python 3.10+ mismatch in {fname}")
         for fname in ("README.zh-CN.md", "README.md", "docs/pages_index.html", "CHANGELOG.md"):
             txt = (ROOT / fname).read_text(encoding="utf-8")
-            self.assertIn("v2.0.3", txt, msg=f"Version v2.0.3 missing in {fname}")
+            self.assertIn("v2.0.4", txt, msg=f"Version v2.0.4 missing in {fname}")
             self.assertNotIn("v2.0.1", txt if fname != "CHANGELOG.md" else "", msg=f"Stale v2.0.1 in {fname}")
         # Prevent GitHub viewscreen Mermaid chunk load failures in China/mobile views
         for fname, img_rel in (

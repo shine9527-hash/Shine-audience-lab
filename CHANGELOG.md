@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — 修复 macOS 上 `room.py --detach` 误报启动未就绪
+## v2.0.4 (2026-12-27) — 修复 macOS 上 `room.py --detach` 误报启动未就绪
 
 - **本机 HTTP 服务绑定后立即监听**：`HTTPServer` 不再在 `bind()` 与 `listen()` 之间调用 `socket.getfqdn()`。在 macOS 15+ 且 Python 3.15 环境下，该反向解析可能卡住约 35 秒，超过 `--detach` 的 10 秒就绪等待，父进程遂报「后台服务启动未就绪」并结束仍在启动中的子进程。放映厅只监听 `127.0.0.1`，也不读取 `server_name`。
 - **就绪超时失败时输出 `shine-room.log` 尾部**：子进程若已退出或仍未监听，stderr 会带上日志或状态，避免只看到日志路径。
