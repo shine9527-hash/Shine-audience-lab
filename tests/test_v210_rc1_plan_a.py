@@ -18,7 +18,6 @@ import time
 import unittest
 import urllib.error
 import urllib.request
-from http.server import ThreadingHTTPServer
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -73,17 +72,34 @@ class _LocalRoomHarness:
         self._old_db = getattr(room, "DB", None)
         ptrack.DATA = self.data_dir
         room.DB = self.db_path
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), room.Room)
+        self.server = self._bind_room_server()
         self.port = self.server.server_address[1]
         self.server.host = f"127.0.0.1:{self.port}"
         self.server.db_path = self.db_path
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
 
+    @staticmethod
+    def _bind_room_server() -> room.HTTPServer:
+        # Use the production loopback server: stdlib HTTPServer.server_bind() calls
+        # socket.getfqdn() between bind() and listen(). On macOS 15+ that reverse
+        # lookup can stall ~35s, so worker processes never become ready in time.
+        import socket
+        orig_getfqdn = socket.getfqdn
+
+        def _blocked_getfqdn(name: str = "") -> str:
+            raise AssertionError("Room test servers must bind without socket.getfqdn()")
+
+        socket.getfqdn = _blocked_getfqdn
+        try:
+            return room.HTTPServer(("127.0.0.1", 0), room.Room)
+        finally:
+            socket.getfqdn = orig_getfqdn
+
     def restart(self) -> None:
         self.server.shutdown()
         self.server.server_close()
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), room.Room)
+        self.server = self._bind_room_server()
         self.port = self.server.server_address[1]
         self.server.host = f"127.0.0.1:{self.port}"
         self.server.db_path = self.db_path
@@ -924,8 +940,7 @@ class TestV210RC2AdversarialRegressions(unittest.TestCase):
             call_log = tdp / "calls.log"
 
             worker_code = """
-import json, os, pathlib, sys, tempfile, threading, time, urllib.request, urllib.error
-from http.server import ThreadingHTTPServer
+import json, os, pathlib, socket, sys, tempfile, threading, time, urllib.request, urllib.error
 from unittest import mock
 from urllib.parse import urlencode
 
@@ -944,7 +959,16 @@ from personal import mm_engine, track as ptrack
 
 ptrack.DATA = data_dir
 room.DB = data_dir / f"room_{os.getpid()}.sqlite"
-srv = ThreadingHTTPServer(("127.0.0.1", 0), room.Room)
+# Production HTTPServer skips reverse DNS. Fail immediately if bind still calls getfqdn:
+# on macOS 15+ that lookup can stall ~35s and miss the parent ready wait.
+_orig_getfqdn = socket.getfqdn
+def _blocked_getfqdn(name=""):
+    raise RuntimeError("cross-process worker HTTP bind must not call socket.getfqdn()")
+socket.getfqdn = _blocked_getfqdn
+try:
+    srv = room.HTTPServer(("127.0.0.1", 0), room.Room)
+finally:
+    socket.getfqdn = _orig_getfqdn
 port = srv.server_address[1]
 srv.host = f"127.0.0.1:{port}"
 srv.db_path = room.DB
@@ -1015,8 +1039,20 @@ finally:
             try:
                 deadline = time.time() + 20.0
                 while (not r1_f.exists() or not r2_f.exists()) and time.time() < deadline:
+                    if (p1.poll() is not None and not r1_f.exists()) or (p2.poll() is not None and not r2_f.exists()):
+                        break
                     time.sleep(0.02)
-                self.assertTrue(r1_f.exists() and r2_f.exists(), "Both OS worker processes must become ready")
+                if not (r1_f.exists() and r2_f.exists()):
+                    details = []
+                    for idx, proc, ready in ((1, p1, r1_f), (2, p2, r2_f)):
+                        if proc.poll() is None:
+                            proc.kill()
+                        out, err = proc.communicate(timeout=5)
+                        details.append(
+                            f"w{idx} ready={ready.exists()} rc={proc.returncode} "
+                            f"stderr={err[-2000:]!r} stdout={out[-500:]!r}"
+                        )
+                    self.fail("Both OS worker processes must become ready: " + " | ".join(details))
                 go_file.write_text("go", encoding="utf-8")
                 out1, err1 = p1.communicate(timeout=30)
                 out2, err2 = p2.communicate(timeout=30)
