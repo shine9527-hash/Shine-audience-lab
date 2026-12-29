@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shine · Audience Lab v2.1.0 — 发前看出观众会在哪一秒划走</title>
-<meta name="description" content="Shine-audience-lab v2.1.0：发前看出观众会在哪一秒划走，并给出只改那一处的改镜单。内置 10 秒免安装脚本沙盒；完整视频逐秒 X 光在本机运行。">
+<title>Shine · Audience Lab v2.1.0 — 让短视频流量，不再只靠运气</title>
+<meta name="description" content="Shine-audience-lab v2.1.0：发前标出观众会在哪一秒划走，只改那一处。浏览器 10 秒先试开头脚本，完整逐秒曲线在本机运行。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Shine · Audience Lab — Second-by-Second Retention X-Ray for Short Videos">
-<meta property="og:description" content="Zero-dep Python + FFmpeg local retention X-Ray, 10s browser hook sandbox, surgical AI shot-revision prompts (Kling/Veo/Sora), and 24–25h causal calibration.">
+<meta property="og:title" content="Shine · Audience Lab — Take the guesswork out of short-video retention">
+<meta property="og:description" content="Spot which second viewers swipe away before you post, and fix only that moment. Test an opening script in 10s here; run full video X-Ray locally.">
 <meta property="og:image" content="https://shinefun.xyz/examples/social-preview-1280x640.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://shinefun.xyz/examples/social-preview-1280x640.png">
@@ -114,8 +114,8 @@
     color: var(--text-3); font-size: 13px; font-weight: 500; margin-bottom: 18px;
   }
   .hero h1 {
-    font-size: clamp(30px, 2.85vw, 40px);
-    line-height: 1.2; letter-spacing: -0.035em; font-weight: 600;
+    font-size: clamp(34px, 3.5vw, 52px);
+    line-height: 1.16; letter-spacing: -0.04em; font-weight: 600;
     max-width: 100%;
     overflow-wrap: break-word;
     word-break: normal;
@@ -473,7 +473,7 @@
 
   @media (max-width: 1100px) {
     .hero-grid { grid-template-columns: minmax(0, 1fr); }
-    .hero h1 { font-size: clamp(30px, 4.2vw, 40px); }
+    .hero h1 { font-size: clamp(34px, 5vw, 48px); }
   }
   @media (max-width: 960px) {
     .sandbox-body, .panel-grid, .clip-card, .qs-grid, .platform-grid, .boundary-grid, .arch-flow, .deck-tabs {
@@ -488,7 +488,7 @@
     .nav-star span { display: none; }
     .sb-slices, .sb-lights, .brief-grid, .radar-grid, .pk-rounds, .breakdown-grid { grid-template-columns: minmax(0, 1fr); }
     .sandbox-topbar, .sandbox-presets, .sandbox-body, .deck-body { padding-left: 16px; padding-right: 16px; }
-    .hero h1 { max-width: 100%; font-size: clamp(28px, 7.4vw, 34px); line-height: 1.22; }
+    .hero h1 { max-width: 100%; font-size: clamp(30px, 8.2vw, 38px); line-height: 1.2; }
   }
 </style>
 </head>
@@ -529,8 +529,8 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <div class="hero-kicker" data-i18n="hero.kicker">开源本地观众实验室 · MIT</div>
-          <h1 data-i18n-html="hero.h1">发前看出观众会在哪一秒划走，<br>并给出只改那一处的改镜单</h1>
-          <p class="hero-sub" data-i18n="hero.sub">先在浏览器里 10 秒试开头脚本；完整视频的逐秒 X 光在你自己的电脑上运行。</p>
+          <h1 data-i18n-html="hero.h1">让短视频流量，<br>不再只靠运气</h1>
+          <p class="hero-sub" data-i18n="hero.sub">发前标出观众会在哪一秒划走，只改那一处。浏览器 10 秒先试开头脚本，完整逐秒曲线在本机运行。</p>
           <div class="cta-row">
             <a class="btn btn-primary" href="#live-sandbox" data-i18n="hero.cta1">10 秒在线试脚本</a>
             <a class="btn btn-secondary" href="https://github.com/shine9527-hash/Shine-audience-lab" target="_blank" rel="noopener" data-i18n="hero.cta2">GitHub · Star / 下载本地版</a>
@@ -1087,14 +1087,14 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
 
   /* ---------- Bilingual Dictionary (EN; ZH preserved automatically from DOM) ---------- */
   var I18N_EN = {
-    'meta.title': 'Shine · Audience Lab v2.1.0 — See the exact second viewers swipe away',
-    'meta.desc': 'Shine-audience-lab v2.1.0: see the exact second viewers swipe away, then get a one-shot revision brief. 10s browser script sandbox; full-video X-Ray runs locally.',
+    'meta.title': 'Shine · Audience Lab v2.1.0 — Take the guesswork out of short-video retention',
+    'meta.desc': 'Shine-audience-lab v2.1.0: spot which second viewers swipe away before you post, and fix only that moment. Test an opening script in 10s here; run full video X-Ray locally.',
     'nav.sandbox': '10s Sandbox',
     'nav.modules': 'Product',
     'nav.quickstart': 'Local setup',
     'hero.kicker': 'Open-source local audience lab · MIT',
-    'hero.h1': 'See the exact second viewers swipe away,<br>then get a one-shot revision brief',
-    'hero.sub': 'Try an opening script in the browser in 10 seconds. Full-video second-by-second X-Ray runs on your own machine.',
+    'hero.h1': 'Take the guesswork out of short-video retention.',
+    'hero.sub': 'Spot which second viewers swipe away before you post, and fix only that moment. Test an opening script in 10s here; run full video X-Ray locally.',
     'hero.cta1': 'Try a script in 10 seconds',
     'hero.cta2': 'GitHub · Star / Download local app',
     'hero.note': 'Not a guaranteed viral tool. The curve is a relative trend, not a platform retention percentage.',
