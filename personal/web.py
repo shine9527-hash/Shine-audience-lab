@@ -591,8 +591,10 @@ def _import_staged(h, body, scope, trk, tier, target_model, api_key):
                 vec = cloud["vec"]
                 card_summary = cloud.get("audience_card")
         with lock:
-            res = loop_memory.import_history_references(t.DATA, **cfg, items=[
-                dict(opening_sha16=op, actual_pct=actual, actual_5s_pct=actual_5s, vec=vec, card_summary=card_summary, **timing)])
+            imp_item = dict(opening_sha16=op, actual_pct=actual, actual_5s_pct=actual_5s, vec=vec, card_summary=card_summary, **timing)
+            if row.get("opening_content_id_v1"):
+                imp_item["opening_content_id_v1"] = row["opening_content_id_v1"]
+            res = loop_memory.import_history_references(t.DATA, **cfg, items=[imp_item])
             staged.pop(sid, None)
         return h.send(dict(res, opening_sha16=op, outbound_calls=int(not local)))
     finally:
@@ -1770,6 +1772,7 @@ def handle(h, route: str, n: int, get):
                             modality=t1_mod, source_has_audio=src_has_aud, sent_audio_to_cloud=False,
                             silence_padded=(not src_has_aud), includes_audio=False,
                             prior_applied=False, prior_version=None, bank_sha=bank_sha,
+                            opening_content_id_v1=sliced.get("opening_content_id_v1"),
                         )
                     return h.send({
                         "dry_run": False,
@@ -2167,6 +2170,7 @@ def handle(h, route: str, n: int, get):
                                 vec=cloud["vec"],
                                 bank_sha=bank_sha,
                                 shadow_challenger=est.get("shadow_challenger"),
+                                opening_content_id_v1=sliced.get("opening_content_id_v1"),
                             )
                             sealed_tid = sealed["record"]["ticket_id"]
                             sealed_sha = sealed["ledger_sha"]
@@ -2281,6 +2285,7 @@ def handle(h, route: str, n: int, get):
                 staged[sid] = {
                     "account_scope": scope,
                     "opening_sha16": sliced["sha256"][:16],
+                    "opening_content_id_v1": sliced.get("opening_content_id_v1"),
                     "payload_sha": sliced["sha256"],
                     "has_audio": bool(sliced["has_audio"]),
                     "bytes": clip_bytes,

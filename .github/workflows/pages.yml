@@ -25,6 +25,7 @@ jobs:
           cp examples/v1-creator-home.png _site/examples/v1-creator-home.png
           cp examples/v15-*.png _site/examples/
           cp examples/v20-*.png _site/examples/
+          cp examples/v22-*.png _site/examples/
           cp examples/v20-*.gif _site/examples/
           cp examples/v20-*.mp4 _site/examples/
           cp examples/social-preview-1280x640.png _site/examples/social-preview-1280x640.png

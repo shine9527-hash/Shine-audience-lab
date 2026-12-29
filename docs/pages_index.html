@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shine · Audience Lab v2.1.0 — 让短视频流量，不再只靠运气</title>
-<meta name="description" content="Shine-audience-lab v2.1.0：发前标出观众会在哪一秒划走，只改那一处。浏览器 10 秒先试开头脚本，完整逐秒曲线在本机运行。">
+<title>Shine · Audience Lab v2.2.0 — 让短视频流量，不再只靠运气（百席放映厅真值沙盘 · 本地 MCP Server）</title>
+<meta name="description" content="Shine-audience-lab v2.2.0：发前标出观众会在哪一秒划走，只改那一处。免 API Key 体验百席放映厅真值回放沙盘与 10 秒开头脚本沙盒，支持本地零依赖 MCP Server 一行接入 Claude Code / Cursor / Codex，完整逐秒曲线在本机运行。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Shine · Audience Lab — Take the guesswork out of short-video retention">
 <meta property="og:description" content="Spot which second viewers swipe away before you post, and fix only that moment. Test an opening script in 10s here; run full video X-Ray locally.">
@@ -30,6 +30,32 @@
     --radius: 16px;
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --bg-0: #09090b;
+    --bg-1: #111113;
+    --bg-2: #18181b;
+    --bg-3: #222227;
+    --text-0: #f4f4f5;
+    --text-1: #a1a1aa;
+    --text-2: #71717a;
+    --border: rgba(255,255,255,0.08);
+    --border-strong: rgba(255,255,255,0.14);
+    --gold: #f0c475;
+    --gold-bright: #f8d994;
+    --gold-dim: rgba(240, 196, 117, 0.14);
+    --gold-soft: rgba(240,196,117,0.14);
+    --emerald: #86efac;
+    --emerald-dim: rgba(82, 209, 138, 0.13);
+    --coral: #ff7a5c;
+    --coral-dim: rgba(255, 122, 92, 0.14);
+    --cyan: #5ec4ff;
+    --cyan-dim: rgba(94, 196, 255, 0.13);
+    --rose: #fb7185;
+    --amber: #fbbf24;
+    --radius-lg: 20px;
+    --radius-md: 12px;
+    --shadow-xl: 0 24px 60px rgba(0,0,0,0.38);
+    --font-sans: var(--font);
+    --font-mono: var(--mono);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -471,6 +497,643 @@
 
   .hook5-grid, .dual-lens, .spec-list, .screen-pills, .module-eyebrow, .hero-en, .proof-pills, .hero-legacy-link { display: none; }
 
+  .section-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+    color: var(--gold); text-transform: uppercase; margin-bottom: 8px;
+  }
+  .mcp-card { margin-top: 14px; }
+
+  /* v2.2.0 Zero-Key 100-Seat Truth Replay Theater Sandbox */
+  .theater-section { padding: 8px 0 32px; }
+  .theater-shell {
+    background: linear-gradient(180deg, rgba(19, 22, 32, 0.96) 0%, rgba(11, 13, 19, 0.98) 100%);
+    border: 1px solid rgba(240, 196, 117, 0.24);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xl), 0 0 0 1px rgba(240, 196, 117, 0.06) inset;
+    overflow: hidden;
+  }
+  .theater-head {
+    padding: 24px 28px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: radial-gradient(70% 120% at 15% 0%, rgba(240, 196, 117, 0.09) 0%, rgba(19, 22, 32, 0) 70%);
+  }
+  .theater-head h2 {
+    font-size: clamp(21px, 2.6vw, 28px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-top: 6px;
+    line-height: 1.25;
+  }
+  .theater-sub {
+    color: var(--text-1);
+    font-size: 14px;
+    margin-top: 6px;
+    max-width: 720px;
+  }
+  .theater-controls {
+    padding: 14px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: rgba(255, 255, 255, 0.015);
+  }
+  .th-btn-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .th-pill-btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-1);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .th-pill-btn:hover { border-color: rgba(240, 196, 117, 0.45); color: var(--text-0); }
+  .th-pill-btn.active {
+    background: var(--gold-dim);
+    border-color: rgba(240, 196, 117, 0.65);
+    color: var(--gold-bright);
+  }
+  .th-pill-btn.side-low.active {
+    background: var(--coral-dim);
+    border-color: rgba(255, 122, 92, 0.65);
+    color: #ffb29f;
+  }
+  .th-pill-btn.side-high.active {
+    background: var(--emerald-dim);
+    border-color: rgba(82, 209, 138, 0.65);
+    color: #9bf0be;
+  }
+  .theater-section.is-blind .th-pill-btn.side-low.active,
+  .theater-section.is-blind .th-pill-btn.side-high.active {
+    background: var(--gold-dim);
+    border-color: rgba(240, 196, 117, 0.65);
+    color: var(--gold-bright);
+  }
+  .theater-stage-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+    gap: 20px;
+    padding: 22px 28px;
+    align-items: start;
+  }
+  .th-cinema-panel {
+    background: rgba(9, 10, 15, 0.85);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px;
+  }
+  .th-screen-strip {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .th-phone-mini {
+    width: 112px;
+    height: 152px;
+    border-radius: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    background: #0a0c12;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 7px;
+    flex-shrink: 0;
+  }
+  .th-phone-mini.theme-white-clutter {
+    background: linear-gradient(180deg, #eef1f7 0%, #dde3ee 100%);
+    color: #1a2030;
+  }
+  .th-phone-mini.theme-dark-cinema {
+    background: radial-gradient(circle at 50% 38%, rgba(240, 196, 117, 0.28), #0b0d14 74%);
+    color: #f6f7fb;
+  }
+  .th-phone-mini.theme-warm-sweet {
+    background: radial-gradient(circle at 50% 42%, rgba(255, 178, 122, 0.42), #23171b 78%);
+    color: #fff3e6;
+  }
+  .th-phone-mini.theme-cold-anxious {
+    background: radial-gradient(circle at 50% 40%, rgba(94, 156, 255, 0.24), #0c1220 78%);
+    color: #cfe0ff;
+  }
+  .th-phone-top {
+    font-size: 9px;
+    font-family: var(--font-mono);
+    opacity: 0.78;
+    display: flex;
+    justify-content: space-between;
+  }
+  .th-phone-center {
+    text-align: center;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1.28;
+    padding: 2px 14px 2px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .th-phone-visual {
+    width: 100%;
+    height: 62px;
+    border-radius: 6px;
+    overflow: hidden;
+    display: block;
+  }
+  .th-phone-visual svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .th-seat-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: var(--text-2);
+    margin: 0 0 10px;
+  }
+  .th-leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .th-leg-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .th-leg-dot.stay { background: rgba(240, 196, 117, 0.34); border: 1px solid rgba(240, 196, 117, 0.55); }
+  .th-leg-dot.gone { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.14); }
+  .th-leg-dot.masked { background: rgba(148, 163, 184, 0.16); border: 1px solid rgba(148, 163, 184, 0.36); }
+  .th-leg-dot.feat-gone { background: rgba(15, 17, 24, 0.92); border: 1.5px solid rgba(255, 122, 92, 0.92); }
+  .th-leg-dot.feat-stay { background: rgba(82, 209, 138, 0.28); border: 1.5px solid rgba(82, 209, 138, 0.85); }
+  .th-proxy-banner {
+    font-size: 11.5px;
+    color: #d8f2ff;
+    background: rgba(94, 196, 255, 0.09);
+    border: 1px solid rgba(94, 196, 255, 0.28);
+    border-radius: 8px;
+    padding: 7px 10px;
+    line-height: 1.45;
+  }
+  .th-phone-ui-right {
+    position: absolute;
+    right: 4px;
+    bottom: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    opacity: 0.65;
+  }
+  .th-phone-ui-right span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    display: block;
+  }
+  .th-phone-bottom {
+    font-size: 8.5px;
+    line-height: 1.25;
+    padding: 3px 14px 3px 4px;
+    border-radius: 5px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+  }
+  .th-screen-meta h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-0);
+    line-height: 1.35;
+  }
+  .th-screen-desc {
+    font-size: 12.5px;
+    color: var(--text-1);
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+  .th-live-stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .th-stat-chip {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .th-stat-chip.stay { color: var(--emerald); border-color: rgba(82, 209, 138, 0.35); background: var(--emerald-dim); }
+  .th-stat-chip.gone { color: #ff9c85; border-color: rgba(255, 122, 92, 0.35); background: var(--coral-dim); }
+  .th-stat-chip.time { color: var(--gold-bright); border-color: rgba(240, 196, 117, 0.35); background: var(--gold-dim); }
+  .th-stat-chip.blind-mask { color: var(--gold-bright); border-color: rgba(240, 196, 117, 0.34); background: rgba(240, 196, 117, 0.10); }
+  .th-stat-chip.blind-mask-sub { color: var(--text-1); border-color: rgba(148, 163, 184, 0.28); background: rgba(148, 163, 184, 0.08); font-weight: 500; }
+  .th-screen-arc {
+    height: 5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(240, 196, 117, 0.08), rgba(240, 196, 117, 0.72), rgba(240, 196, 117, 0.08));
+    margin: 4px 14% 12px;
+    box-shadow: 0 4px 18px rgba(240, 196, 117, 0.25);
+  }
+  .th-seat-grid {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 7px;
+    padding: 4px 2px 8px;
+  }
+  .th-seat {
+    position: relative;
+    height: 28px;
+    border-radius: 7px 7px 4px 4px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(82, 209, 138, 0.22);
+    transition: transform 0.16s ease, background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, opacity 0.22s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: rgba(255, 255, 255, 0.55);
+    user-select: none;
+    cursor: pointer;
+    padding: 0;
+  }
+  .th-seat:hover { transform: translateY(-1px) scale(1.04); z-index: 2; border-color: rgba(255, 255, 255, 0.35); }
+  .th-seat.stay {
+    background: linear-gradient(180deg, rgba(240, 196, 117, 0.34), rgba(240, 196, 117, 0.16));
+    border-color: rgba(240, 196, 117, 0.42);
+    color: rgba(248, 217, 148, 0.85);
+  }
+  .th-seat.gone {
+    background: rgba(255, 255, 255, 0.025);
+    border-color: rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.18);
+  }
+  .th-seat.masked {
+    background: rgba(148, 163, 184, 0.08);
+    border-color: rgba(148, 163, 184, 0.20);
+    color: rgba(203, 213, 225, 0.38);
+  }
+  .th-seat.masked:hover {
+    background: rgba(148, 163, 184, 0.16);
+    border-color: rgba(240, 196, 117, 0.45);
+  }
+  .th-seat.featured {
+    font-weight: 700;
+    color: #fff;
+  }
+  .th-seat.featured.gone {
+    background: rgba(13, 15, 22, 0.94);
+    border: 1.5px solid rgba(255, 122, 92, 0.92);
+    color: #ffb29f;
+    box-shadow: 0 0 10px rgba(255, 122, 92, 0.32);
+  }
+  .th-seat.featured.stay {
+    background: rgba(82, 209, 138, 0.28);
+    border: 1.5px solid rgba(82, 209, 138, 0.85);
+    color: #d6ffe6;
+    box-shadow: 0 0 10px rgba(82, 209, 138, 0.24);
+  }
+  .th-seat.featured:hover { transform: translateY(-2px) scale(1.06); z-index: 2; }
+  .th-seat.selected {
+    outline: 2px solid #ffffff;
+    outline-offset: 1px;
+    transform: scale(1.08);
+    z-index: 3;
+  }
+  .th-timeline-bar {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .th-scrubber-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .th-play-btn {
+    appearance: none;
+    border: 1px solid rgba(240, 196, 117, 0.45);
+    background: var(--gold-dim);
+    color: var(--gold-bright);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .th-play-btn:hover { background: rgba(240, 196, 117, 0.24); }
+  .th-range {
+    flex: 1;
+    accent-color: var(--gold);
+    cursor: pointer;
+    min-width: 100px;
+  }
+  .th-quick-times {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .th-tbtn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .th-tbtn:hover, .th-tbtn.active {
+    color: var(--gold-bright);
+    border-color: rgba(240, 196, 117, 0.5);
+    background: var(--gold-dim);
+  }
+  .th-honest-note {
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: var(--text-2);
+    line-height: 1.5;
+  }
+  .th-chat-panel {
+    background: rgba(15, 18, 28, 0.92);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .th-seat-profile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .th-seat-id-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .th-seat-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 13px;
+    border: 1px solid rgba(255, 122, 92, 0.55);
+    background: var(--coral-dim);
+    color: #ffd3c7;
+    flex-shrink: 0;
+  }
+  .th-seat-avatar.is-stay {
+    border-color: rgba(82, 209, 138, 0.55);
+    background: var(--emerald-dim);
+    color: #b7f7cf;
+  }
+  .th-seat-role { font-size: 14.5px; font-weight: 700; color: var(--text-0); }
+  .th-seat-meta { font-size: 12px; color: var(--text-2); }
+  .th-status-badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .th-status-badge.gone { background: var(--coral-dim); color: #ffb29f; border: 1px solid rgba(255, 122, 92, 0.45); }
+  .th-status-badge.stay { background: var(--emerald-dim); color: #9bf0be; border: 1px solid rgba(82, 209, 138, 0.45); }
+  .th-quote-box {
+    background: rgba(255, 255, 255, 0.035);
+    border-left: 3px solid var(--coral);
+    border-radius: 0 10px 10px 0;
+    padding: 12px 14px;
+    font-size: 14px;
+    color: var(--text-0);
+    line-height: 1.65;
+  }
+  .th-quote-box.is-stay { border-left-color: var(--emerald); }
+  .th-q-label { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; letter-spacing: 0.02em; }
+  .th-q-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .th-q-chip {
+    appearance: none;
+    text-align: left;
+    border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-1);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .th-q-chip:hover { border-color: rgba(94, 196, 255, 0.55); color: var(--text-0); background: rgba(94, 196, 255, 0.07); }
+  .th-q-chip.active {
+    border-color: rgba(94, 196, 255, 0.72);
+    background: var(--cyan-dim);
+    color: #d8f2ff;
+  }
+  .th-answer-box {
+    background: rgba(94, 196, 255, 0.07);
+    border: 1px solid rgba(94, 196, 255, 0.28);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--text-0);
+    line-height: 1.65;
+  }
+  .th-answer-tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--cyan);
+    margin-bottom: 5px;
+    font-weight: 700;
+  }
+  .th-quick-seats {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .th-qs-pill {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .th-qs-pill.active, .th-qs-pill:hover {
+    color: #fff;
+    border-color: rgba(240, 196, 117, 0.55);
+    background: var(--gold-dim);
+  }
+  .th-truth-bar {
+    padding: 16px 28px 22px;
+    border-top: 1px solid var(--border);
+    background: rgba(240, 196, 117, 0.03);
+  }
+  .th-truth-toggle {
+    appearance: none;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 18px;
+    border-radius: 12px;
+    border: 1px solid rgba(240, 196, 117, 0.42);
+    background: linear-gradient(90deg, rgba(240, 196, 117, 0.14), rgba(94, 196, 255, 0.08));
+    color: var(--gold-bright);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+  }
+  .th-truth-toggle:hover { border-color: rgba(240, 196, 117, 0.72); }
+  .th-truth-drawer {
+    display: none;
+    margin-top: 16px;
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px solid var(--border-strong);
+    background: rgba(10, 12, 18, 0.92);
+  }
+  .th-truth-drawer.open { display: block; }
+  .th-truth-grid {
+    display: grid;
+    grid-template-columns: minmax(340px, 0.86fr) minmax(0, 1.34fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .th-truth-grid > div { min-width: 0; }
+  .th-svg-wrap {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .th-svg-wrap svg { width: 100%; height: auto; display: block; }
+  .th-truth-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.2px;
+    line-height: 1.45;
+  }
+  .th-truth-table th, .th-truth-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: break-word;
+  }
+  .th-truth-table th:first-child, .th-truth-table td:first-child {
+    min-width: 116px;
+    width: 23%;
+    word-break: keep-all;
+  }
+  .th-truth-table th { color: var(--text-2); font-weight: 600; font-size: 11.5px; }
+  .th-truth-table td.num { font-family: var(--font-mono); font-weight: 700; }
+  .th-truth-cta {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .mcp-card-box {
+    margin-top: 18px;
+    background: linear-gradient(135deg, rgba(94, 196, 255, 0.08), rgba(240, 196, 117, 0.06));
+    border: 1px solid rgba(94, 196, 255, 0.28);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+  }
+  .mcp-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  /* Responsive */
+  @media (max-width: 980px) {
+    .theater-stage-grid, .th-truth-grid { grid-template-columns: minmax(0, 1fr); }
+    .deck-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .deck-tab { border-bottom: 1px solid var(--border); }
+    .sandbox-body, .panel-grid, .qs-grid, .clip-card, .arch-detail { grid-template-columns: minmax(0, 1fr); }
+    .arch-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .arch-meta { justify-content: flex-start; }
+    .boundary-grid, .platform-grid { grid-template-columns: minmax(0, 1fr); }
+    .hook5-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
   @media (max-width: 1100px) {
     .hero-grid { grid-template-columns: minmax(0, 1fr); }
     .hero h1 { font-size: clamp(34px, 5vw, 48px); }
@@ -489,6 +1152,47 @@
     .sb-slices, .sb-lights, .brief-grid, .radar-grid, .pk-rounds, .breakdown-grid { grid-template-columns: minmax(0, 1fr); }
     .sandbox-topbar, .sandbox-presets, .sandbox-body, .deck-body { padding-left: 16px; padding-right: 16px; }
     .hero h1 { max-width: 100%; font-size: clamp(30px, 8.2vw, 38px); line-height: 1.2; }
+
+    .theater-head, .theater-controls, .theater-stage-grid, .th-truth-bar { padding-left: 14px; padding-right: 14px; }
+    .th-btn-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 6px; }
+    .th-pill-btn { padding: 7px 8px; font-size: 11.2px; text-align: center; line-height: 1.3; border-radius: 10px; }
+    .th-screen-strip { grid-template-columns: 94px minmax(0, 1fr); gap: 10px; padding: 10px; align-items: start; }
+    .th-phone-mini { width: 94px; height: auto; min-height: 128px; padding: 5px; border-radius: 11px; gap: 3px; }
+    .th-phone-center { font-size: 9px; white-space: nowrap; }
+    .th-phone-visual { height: 42px; }
+    .th-phone-bottom { font-size: 7.6px; line-height: 1.28; padding: 3px 4px; }
+    .th-seat-grid { gap: 4px; }
+    .th-seat { height: 26px; font-size: 8.5px; border-radius: 5px; }
+    .th-seat-legend { gap: 8px; font-size: 10.5px; }
+    .th-truth-toggle { font-size: 13px; padding: 11px 13px; }
+    .th-truth-drawer { padding: 12px; }
+    .th-truth-table { table-layout: fixed; width: 100%; font-size: 11.5px; }
+    .th-truth-table :is(th, td) { padding: 8px 4px; word-break: normal; overflow-wrap: anywhere; }
+    .th-truth-table :is(th, td):first-child { min-width: 0; width: 29%; word-break: normal; }
+    .container, .topnav-inner { padding: 0 16px; }
+    .nav-links { display: none; }
+    .nav-star { padding: 6px 10px; }
+    .nav-star span { display: none; }
+    .ver-badge { display: none; }
+    .hero { padding: 48px 0 36px; }
+    .sandbox-topbar, .sandbox-presets, .sandbox-body { padding-left: 16px; padding-right: 16px; }
+    .sb-slices, .sb-lights { grid-template-columns: minmax(0, 1fr); }
+    .hero-kicker { max-width: 100%; border-radius: 14px; line-height: 1.45; }
+    .hero h1 { font-size: clamp(26px, 7.6vw, 34px); word-break: break-word; }
+    .hero-en, .hero-sub { word-break: break-word; }
+    .sb-run-btn { min-width: 0; width: 100%; }
+    .sb-copy-btn { width: 100%; text-align: center; }
+    .sandbox-topbar, .brief-head, .causal-top, .platform-head { gap: 12px; }
+    .brand { font-size: 14px; gap: 7px; }
+    .deck-tabs { grid-template-columns: minmax(0, 1fr); }
+    .deck-tab { border-right: 0; }
+    .deck-body { padding: 18px 16px; }
+    .brief-grid, .radar-grid, .dual-lens, .pk-rounds, .breakdown-grid, .arch-flow { grid-template-columns: minmax(0, 1fr); }
+    .hook5-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .th-screen-strip { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+    .th-phone-mini { width: 108px; }
   }
 </style>
 </head>
@@ -504,16 +1208,17 @@
           </svg>
         </span>
         <span>Shine</span>
-        <span class="ver-badge">v2.1.0</span>
+        <span class="ver-badge">v2.2.0</span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
-        <a href="#live-sandbox" data-i18n="nav.sandbox">10 秒试测</a>
+        <a href="#theater-sandbox" data-i18n="nav.theater">百席沙盘</a>
+        <a href="#live-sandbox" data-i18n="nav.sandbox">10 秒试脚本</a>
         <a href="#modules" data-i18n="nav.modules">产品界面</a>
         <a href="#quickstart" data-i18n="nav.quickstart">本机启动</a>
       </nav>
       <div class="nav-actions">
         <div class="lang-switch" role="group" aria-label="Language switch">
-          <button class="lang-btn active" type="button" id="lang-btn-zh" data-lang-switch="zh" aria-pressed="true">中</button>
+          <button class="lang-btn active" type="button" id="lang-btn-zh" data-lang-switch="zh" aria-pressed="true" data-i18n="nav.langZh">中</button>
           <button class="lang-btn" type="button" id="lang-btn-en" data-lang-switch="en" aria-pressed="false">EN</button>
         </div>
         <a class="nav-star" href="https://github.com/shine9527-hash/Shine-audience-lab" target="_blank" rel="noopener">
@@ -528,11 +1233,12 @@
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <div class="hero-kicker" data-i18n="hero.kicker">开源本地观众实验室 · MIT</div>
+          <div class="hero-kicker" data-i18n-html="hero.kicker"><strong>v2.2.0 正式开源</strong> · 免 Key 百席真值沙盘 · 本地 MCP Server · MIT</div>
           <h1 data-i18n-html="hero.h1">让短视频流量，<br>不再只靠运气</h1>
-          <p class="hero-sub" data-i18n="hero.sub">发前标出观众会在哪一秒划走，只改那一处。浏览器 10 秒先试开头脚本，完整逐秒曲线在本机运行。</p>
+          <p class="hero-sub" data-i18n="hero.sub">发前标出观众会在哪一秒划走，只改那一处。免 API Key 体验 100 席真值放映厅与 10 秒开头沙盒，完整逐秒 X 光与 MCP Server 在本机运行。</p>
           <div class="cta-row">
-            <a class="btn btn-primary" href="#live-sandbox" data-i18n="hero.cta1">10 秒在线试脚本</a>
+            <a class="btn btn-primary" href="#theater-sandbox" data-i18n="hero.cta1">10 秒体验百席真值沙盘</a>
+            <a class="btn btn-secondary" href="#live-sandbox" data-i18n="hero.ctaScript">10 秒试开头脚本</a>
             <a class="btn btn-secondary" href="https://github.com/shine9527-hash/Shine-audience-lab" target="_blank" rel="noopener" data-i18n="hero.cta2">GitHub · Star / 下载本地版</a>
           </div>
           <p class="hero-note" data-i18n="hero.note">不是爆款保证。曲线是相对走势参考，不是平台真实留存百分比。</p>
@@ -550,6 +1256,146 @@
         </div>
       </div>
     </section>
+
+    <!-- v2.2.0 Zero-Key 100-Seat Truth Replay Sandbox -->
+    <section class="theater-section is-blind" id="theater-sandbox">
+      <div class="container">
+        <div class="theater-shell">
+          <div class="theater-head">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="tab-new" style="font-size:11px;padding:2px 8px;">v2.2 NEW · ZERO-KEY</span>
+                <span class="section-tag" style="margin-bottom:0;">100-SEAT TRUTH REPLAY SANDBOX · VERIFIED REAL CURVES</span>
+              </div>
+              <h2 data-i18n="th.h2">百席放映厅真值回放沙盘 · 点击座位（含 4 席实录盲看视角）看离场原因</h2>
+              <p class="theater-sub" data-i18n="th.sub">免安装、免 API Key。默认进入「无剧透盲看态」：揭晓前统一遮罩 96 个普通示意席与留存总数（绝不泄露实发高低），仅开放 4 席独立零记忆盲看实录供拖动 0–5 秒做独立判断；点击底部一键揭晓或「历史真值复盘」后，才按实发留存曲线亮灭 100 席并展示各案例真实采集窗与对账单。</p>
+            </div>
+            <div class="sandbox-live-pill">
+              <i></i>
+              <span data-i18n="th.livePill">纯静态真实数据回放 · 0 API 费用</span>
+            </div>
+          </div>
+
+          <div class="theater-controls">
+            <div class="th-btn-group" role="group" aria-label="Blind vs replay mode selector">
+              <button class="th-pill-btn active" type="button" data-th-mode="blind" id="th-mode-blind" data-i18n="th.modeBlind">🙈 无剧透盲看（默认）</button>
+              <button class="th-pill-btn" type="button" data-th-mode="replay" id="th-mode-replay" data-i18n="th.modeReplay">📊 历史真值复盘</button>
+            </div>
+            <div class="th-btn-group" role="group" aria-label="Verified case pair selector">
+              <button class="th-pill-btn active" type="button" data-th-pair="ip" id="th-pair-ip" data-i18n="th.pairIp">案例 1 · 知识口播（A / B 盲看对照）</button>
+              <button class="th-pill-btn" type="button" data-th-pair="drama" id="th-pair-drama" data-i18n="th.pairDrama">案例 2 · 情绪微剧场（A / B 盲看对照）</button>
+            </div>
+            <div class="th-btn-group" role="group" aria-label="Clip side selector">
+              <button class="th-pill-btn side-low active" type="button" data-th-side="low" id="th-side-low" data-i18n="th.sideLow">正在试映：片段 B</button>
+              <button class="th-pill-btn side-high" type="button" data-th-side="high" id="th-side-high" data-i18n="th.sideHigh">切换对照：片段 A</button>
+            </div>
+          </div>
+
+          <div class="theater-stage-grid">
+            <!-- Left: 100-Seat Dark Cinema + 6-inch Viewport Preview + Scrubber -->
+            <div class="th-cinema-panel">
+              <div class="th-screen-strip">
+                <div class="th-phone-mini theme-white-clutter" id="th-phone-mini" aria-label="6-inch mobile viewport summary">
+                  <div class="th-phone-top"><span id="th-phone-t">00:02.0</span><span>6" UI</span></div>
+                  <div class="th-phone-center" id="th-phone-center">白底 6 格卡片<br>小字密集无主焦</div>
+                  <div class="th-phone-ui-right" aria-hidden="true"><span></span><span></span><span></span></div>
+                  <div class="th-phone-bottom" id="th-phone-sub">“卡在几百播真不是被限流”</div>
+                </div>
+                <div class="th-screen-meta">
+                  <h3 id="th-clip-title">片段 B · 知识口播样本（无剧透盲看态）</h3>
+                  <p class="th-screen-desc" id="th-clip-scene">0.2s 直接切入白底多张信息卡，6 寸手机屏里字小且满屏无主焦；文字稿工整，点击下方座位先看陌生人前 2 秒真实反应。</p>
+                  <div class="th-live-stats">
+                    <span class="th-stat-chip time" id="th-stat-time">t = 2.0s</span>
+                    <span class="th-stat-chip blind-mask" id="th-stat-stay">盲看态 · 真实留存已遮罩（— / 100）</span>
+                    <span class="th-stat-chip blind-mask-sub" id="th-stat-gone">4 席独立盲看可点 · 揭晓后按曲线亮灭</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="th-screen-arc" aria-hidden="true"></div>
+              <div class="th-seat-legend" id="th-seat-legend" aria-label="Seat status legend">
+                <span class="th-leg-item"><i class="th-leg-dot masked"></i><span>中性灰=盲看遮罩（未揭晓曲线）</span></span>
+                <span class="th-leg-item"><i class="th-leg-dot feat-gone"></i><span data-i18n="th.legFeatGone">红框=实录离场视角</span></span>
+                <span class="th-leg-item"><i class="th-leg-dot feat-stay"></i><span data-i18n="th.legFeatStay">绿框=实录在座视角</span></span>
+              </div>
+              <div class="th-seat-grid" id="th-seat-grid" role="group" aria-label="100 schematic audience seats"></div>
+
+              <div class="th-timeline-bar">
+                <div class="th-scrubber-row">
+                  <button class="th-play-btn" type="button" id="th-play-btn" data-i18n="th.play">▶ 播放 0–5s</button>
+                  <input class="th-range" type="range" id="th-range" min="0" max="5" step="0.1" value="2.0" aria-label="Timeline seconds 0 to 5">
+                </div>
+                <div class="th-quick-times">
+                  <button class="th-tbtn" type="button" data-th-time="0.5" data-i18n="th.t05">0.5s 首眼</button>
+                  <button class="th-tbtn" type="button" data-th-time="1.0">1.0s</button>
+                  <button class="th-tbtn active" type="button" data-th-time="2.0" data-i18n="th.t20">2.0s 生死线</button>
+                  <button class="th-tbtn" type="button" data-th-time="4.0">4.0s</button>
+                  <button class="th-tbtn" type="button" data-th-time="5.0" data-i18n="th.t50">5.0s 续看</button>
+                </div>
+              </div>
+              <p class="th-honest-note" id="th-honest-note" data-i18n="th.honestNote">
+                说明：当前处于「无剧透盲看态」——96 个普通示意席已统一遮罩（不展示任何实发留存比例或明暗差异），仅开放 4 个独立零记忆盲看实录视角供先做判断；点击底部「揭晓」或上方「历史真值复盘」后，100 席灯阵才会按对应秒点的抖音实测留存曲线亮灭。
+              </p>
+            </div>
+
+            <!-- Right: Seat Interrogation Console -->
+            <div class="th-chat-panel" id="th-chat-panel" aria-live="polite">
+              <div class="th-proxy-banner" id="th-proxy-banner" style="display:none;"></div>
+              <div class="th-seat-profile">
+                <div class="th-seat-id-wrap">
+                  <div class="th-seat-avatar" id="th-avatar">#42</div>
+                  <div>
+                    <div class="th-seat-role" id="th-role">深夜刷手机泛路人</div>
+                    <div class="th-seat-meta" id="th-seat-meta">第 42 席 · 实录盲看视角</div>
+                  </div>
+                </div>
+                <span class="th-status-badge gone" id="th-seat-badge">1.6s 已划走</span>
+              </div>
+
+              <div class="th-quote-box" id="th-quote"></div>
+
+              <div>
+                <div class="th-q-label" data-i18n="th.qLabel">分层追问（严格区分：路人盲看 / 系统改镜 / 发后真值）：</div>
+                <div class="th-q-chips" id="th-q-chips"></div>
+              </div>
+
+              <div class="th-answer-box" id="th-answer-box">
+                <div class="th-answer-tag" id="th-answer-tag">0.2s–1.6s 画面核实</div>
+                <div id="th-answer-text"></div>
+              </div>
+
+              <div class="th-quick-seats" id="th-quick-seats" aria-label="Quick switch featured seats"></div>
+            </div>
+          </div>
+
+          <!-- 1-Click Verified Real Backend Truth Reveal Drawer -->
+          <div class="th-truth-bar">
+            <button class="th-truth-toggle" type="button" id="th-truth-toggle" aria-expanded="false" aria-controls="th-truth-drawer">
+              <span id="th-truth-btn-label" data-i18n="th.truthBtn">🔍 一键揭晓：本组实发抖音后台留存曲线、原发前误判与事后回测对账</span>
+              <span id="th-truth-chevron">展开对账 ↓</span>
+            </button>
+            <div class="th-truth-drawer" id="th-truth-drawer">
+              <div class="th-truth-grid">
+                <div class="th-svg-wrap" id="th-svg-wrap"></div>
+                <div>
+                  <table class="th-truth-table" id="th-truth-table"></table>
+                  <p class="th-honest-note" id="th-truth-provenance" style="margin-top:10px;"></p>
+                </div>
+              </div>
+              <div class="th-truth-cta">
+                <span style="font-size:12.5px;color:var(--text-1);" data-i18n="th.nextPrompt">看完真片对账，马上拿你自己的开头试试？</span>
+                <div class="th-btn-group">
+                  <a class="btn btn-primary" style="padding:8px 14px;font-size:12.5px;" href="#live-sandbox" data-i18n="th.toScript">10 秒测我的 0–5s 脚本 ↓</a>
+                  <a class="btn btn-ghost" style="padding:8px 14px;font-size:12.5px;" href="#quickstart" data-i18n="th.toMcp">本地跑完整视频 / 接入 MCP ↓</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10-Second Zero-Install Live Sandbox -->
 
     <section class="sandbox-section" id="live-sandbox">
       <div class="container">
@@ -657,7 +1503,7 @@
     <section class="section" id="modules">
       <div class="container">
         <div class="section-head">
-          <div class="section-kicker">v2.1.0</div>
+          <div class="section-kicker">v2.2.0</div>
           <h2 data-i18n="mod.h2">四个界面，按创作顺序看</h2>
           <p class="section-desc" data-i18n="mod.desc">点曲线回看原片、开头 PK、改镜单、24–25h 复盘。完整能力在本机运行。</p>
         </div>
@@ -674,7 +1520,7 @@
               <div class="tab-sub" data-i18n="mod.t2Sub">正反换序，冲突弃权</div>
             </button>
             <button class="deck-tab" role="tab" id="tab-revision" aria-selected="false" aria-controls="panel-revision" data-tab="revision">
-              <div class="tab-top"><span class="tab-num">03</span><span class="tab-new" data-i18n="mod.t3Badge">v2.1.0 X 光</span></div>
+              <div class="tab-top"><span class="tab-num">03</span><span class="tab-new" data-i18n="mod.t3Badge">点击回看 X 光</span></div>
               <div class="tab-title" data-i18n="mod.t3Title">逐秒 X 光</div>
               <div class="tab-sub" data-i18n="mod.t3Sub">点曲线回看 · 改镜单</div>
             </button>
@@ -768,10 +1614,10 @@
                     <div class="screen-bar">
                       <div class="dots"><span></span><span></span><span></span></div>
                       <div class="screen-url" data-i18n="m3.url">127.0.0.1:8800 · 逐秒 X 光</div>
-                      <button class="zoom-btn" id="m3-zoom-btn" type="button" data-zoom="./examples/v20-jev-xray-studio.png" data-caption="v2.1.0 逐秒 X 光：8.0s 掉崖红谷" data-i18n-caption="m3.zoomCap" data-i18n="common.zoom">放大</button>
+                      <button class="zoom-btn" id="m3-zoom-btn" type="button" data-zoom="./examples/v20-jev-xray-studio.png" data-caption="v2.2.0 逐秒 X 光：8.0s 掉崖红谷" data-i18n-caption="m3.zoomCap" data-i18n="common.zoom">放大</button>
                     </div>
                     <div class="screen-media">
-                      <img id="m3-screen-img" src="./examples/v20-jev-xray-studio.png" alt="Shine v2.1.0 second-by-second X-Ray UI" loading="lazy">
+                      <img id="m3-screen-img" src="./examples/v20-jev-xray-studio.png" alt="Shine v2.2.0 second-by-second X-Ray UI" loading="lazy">
                       <div class="screen-fallback" data-i18n-html="m3.fallback">预览图 <code>./examples/v20-jev-xray-studio.png</code> 将在发布包构建后显示。</div>
                     </div>
                     <div class="screen-cap" data-i18n="m3.cap">点曲线可回看原片对应秒点。意愿分只作相对走势参考。</div>
@@ -1003,6 +1849,17 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
             </div>
           </div>
         </div>
+        <div class="qs-card mcp-card" id="mcp-quickstart">
+          <div class="qs-head">
+            <h3 data-i18n="qs.mcpTitle">本地 MCP Server（Claude Code / Cursor / Codex 一行接入）</h3>
+            <button class="copy-btn" type="button" id="copy-mcp-btn" data-i18n="qs.mcpCopy">复制 MCP 命令</button>
+          </div>
+          <p class="qs-desc" data-i18n-html="qs.mcpDesc">纯 Python 3.11+ 标准库零依赖 stdio 服务，强制路径白名单与 0 费用默认安全闸（<code>eval_opening_2s</code> / <code>xray_full_video</code> / <code>compare_ab</code> / <code>query_account_ledger</code> / <code>export_channel_context</code> + 只读资源 <code>channel-audience-context.md</code>）。</p>
+          <pre class="code-box cli-pre" id="mcp-code" style="margin-top:10px;">python3 -B -X utf8 mcp_server.py --print-config --allowed-root /path/to/your/videos</pre>
+          <div class="qs-links">
+            <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/skills/shine-mcp/SKILL.md" target="_blank" rel="noopener" data-i18n="qs.lnkMcp">skills/shine-mcp/SKILL.md ↗</a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1055,7 +1912,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       </div>
       <div class="footer-bottom">
         <div data-i18n-html="hon.foot">
-          <strong>Shine · Audience Lab v2.1.0</strong> · MIT Open Source ·
+          <strong>Shine · Audience Lab v2.2.0</strong> · MIT Open Source ·
           <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>
         </div>
         <div class="footer-links">
@@ -1087,15 +1944,42 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
 
   /* ---------- Bilingual Dictionary (EN; ZH preserved automatically from DOM) ---------- */
   var I18N_EN = {
-    'meta.title': 'Shine · Audience Lab v2.1.0 — Take the guesswork out of short-video retention',
-    'meta.desc': 'Shine-audience-lab v2.1.0: spot which second viewers swipe away before you post, and fix only that moment. Test an opening script in 10s here; run full video X-Ray locally.',
-    'nav.sandbox': '10s Sandbox',
+    'meta.title': 'Shine · Audience Lab v2.2.0 — Take the guesswork out of short-video retention',
+    'meta.desc': 'Shine-audience-lab v2.2.0: spot which second viewers swipe away before you post, and fix only that moment. Try the zero-key 100-Seat Truth Replay Sandbox and 10s script check here; run full video X-Ray & local MCP Server locally.',
+    'nav.langZh': 'ZH',
+    'nav.theater': '100-Seat Replay',
+    'nav.sandbox': '10s Script',
     'nav.modules': 'Product',
     'nav.quickstart': 'Local setup',
-    'hero.kicker': 'Open-source local audience lab · MIT',
+    'hero.kicker': '<strong>v2.2.0 Open-Source</strong> · Zero-Key 100-Seat Replay · Local MCP Server · MIT',
     'hero.h1': 'Take the guesswork out of short-video retention.',
-    'hero.sub': 'Spot which second viewers swipe away before you post, and fix only that moment. Test an opening script in 10s here; run full video X-Ray locally.',
-    'hero.cta1': 'Try a script in 10 seconds',
+    'hero.sub': 'Spot which second viewers swipe away before you post, and fix only that moment. Explore the zero-key 100-Seat Truth Replay and 10s script sandbox here; run full-video X-Ray & local MCP Server on your machine.',
+    'hero.cta1': 'Explore 100-Seat Replay (10s)',
+    'hero.ctaScript': 'Test a 0–5s script',
+    'sb.bilingualBadge': 'ZH / EN',
+    'th.h2': 'Zero-Key 100-Seat Truth Replay · Click Any Seat (4 Grounded Persona Logs) to Ask Why',
+    'th.sub': 'Zero install, zero API key. Starts in Spoiler-Free Blind Mode by default: all 96 schematic seats and real retention totals stay masked before reveal (zero curve leakage), leaving only 4 independent zero-memory blind-watch logs active while you scrub 0–5s; click Reveal or Post-Publish Replay to map all 100 seats to real Douyin curves and per-case provenance.',
+    'th.legStay': 'Gold = Staying',
+    'th.legGone': 'Dim = Swiped',
+    'th.legFeatGone': 'Coral Frame = Logged Exit',
+    'th.legFeatStay': 'Green Frame = Logged Stay',
+    'th.livePill': 'Static Real-Data Replay · $0 API Cost',
+    'th.modeBlind': '🙈 Blind Mode (Default)',
+    'th.modeReplay': '📊 Post-Publish Replay',
+    'th.pairIp': 'Case 1 · Tech Talk (Blind A / B)',
+    'th.pairDrama': 'Case 2 · Micro-Drama (Blind A / B)',
+    'th.sideLow': 'Screening: Clip B',
+    'th.sideHigh': 'Compare: Clip A',
+    'th.play': '▶ Play 0–5s',
+    'th.t05': '0.5s First Glance',
+    'th.t20': '2.0s Hook Gate',
+    'th.t50': '5.0s Continuity',
+    'th.honestNote': 'Honest boundary: In Spoiler-Free Blind Mode, the 96 schematic seats are uniformly masked (no real retention counts or lit/dim curve hints are shown before reveal); only 4 independent zero-memory blind-watch logs are active. Click Reveal or Post-Publish Replay to map all 100 seats to real Douyin curves.',
+    'th.qLabel': 'Layered Q&A (Blind Viewer / System Revision / Post-Publish Replay):',
+    'th.truthBtn': '🔍 Reveal Real Douyin Retention Curves, Pre-Publish Miss & Post-Hoc Backtest Reconciliation',
+    'th.nextPrompt': 'Ready to test your own 0–5s hook next?',
+    'th.toScript': 'Test My 0–5s Hook in 10s (Free) ↓',
+    'th.toMcp': 'Run Full Video Locally / Plug in MCP ↓',
     'hero.cta2': 'GitHub · Star / Download local app',
     'hero.note': 'Not a guaranteed viral tool. The curve is a relative trend, not a platform retention percentage.',
     'curve.title': 'Free demo · 8.0s drop',
@@ -1130,7 +2014,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     'mod.t1Sub': 'Target vs. passerby',
     'mod.t2Title': 'Opening PK',
     'mod.t2Sub': 'Swapped order, conflict abstains',
-    'mod.t3Badge': 'v2.1.0 X-Ray',
+    'mod.t3Badge': 'Click-to-Seek X-Ray',
     'mod.t3Title': 'Second-by-second X-Ray',
     'mod.t3Sub': 'Click-to-seek · revision brief',
     'mod.t4Badge': '24–25h',
@@ -1163,7 +2047,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     'm2.r1Lbl': 'ROUND 1 · A → B',
     'm2.r2Lbl': 'ROUND 2 · B → A',
     'm3.url': '127.0.0.1:8800 · Second-by-second X-Ray',
-    'm3.zoomCap': 'v2.1.0 X-Ray: 8.0s drop valley',
+    'm3.zoomCap': 'v2.2.0 X-Ray: 8.0s drop valley',
     'm3.fallback': 'Preview image <code>./examples/v20-jev-xray-studio.png</code> renders after static build.',
     'm3.cap': 'Click the curve to review that second in the local clip. Stay-intent is a relative trend.',
     'm3.h3': 'Pin the drop second, then change only that shot',
@@ -1236,7 +2120,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     'qs.cost': 'Local playback and heuristic checks are free. Optional AI checks confirm cost before sending.',
     'qs.winTitle': 'Windows 1-click launch',
     'qs.winDl': 'Download ZIP ↗',
-    'qs.winDesc': 'Unzip, then double-click <code>启动新版.cmd</code>. Stop with <code>停止服务.cmd</code>.',
+    'qs.winDesc': 'Unzip, then double-click <code>start-windows.cmd</code> (or run <code>scripts/win_launch.ps1</code>). Stop with <code>scripts/win_stop.ps1</code> or <code>room.py --stop</code>.',
     'qs.cliTitle': 'Terminal launch',
     'qs.cliCopy': 'Copy commands',
     'qs.cliDesc': 'Use <code>python3</code> on macOS / Linux, or <code>python</code> on Windows.',
@@ -1246,6 +2130,10 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     'qs.agTitle': 'Hand setup to a desktop agent',
     'qs.agCopy': 'Copy for Agent',
     'qs.agTip': 'Needs a local agent with file access, such as Cursor or Claude Code. Browser-only chat cannot install it.',
+    'qs.mcpTitle': 'Local MCP Server (1-Line Setup for Claude Code / Cursor / Codex)',
+    'qs.mcpCopy': 'Copy MCP command',
+    'qs.mcpDesc': 'Pure Python 3.11+ stdlib zero-dep stdio server with strict path allowlist and $0-default safety gates (<code>eval_opening_2s</code> / <code>xray_full_video</code> / <code>compare_ab</code> / <code>query_account_ledger</code> / <code>export_channel_context</code> + read-only <code>channel-audience-context.md</code>).',
+    'qs.lnkMcp': 'skills/shine-mcp/SKILL.md ↗',
     'plat.h2': 'Embed hooks for AI video platforms',
     'plat.cta': 'Discuss integration ↗',
     'plat.c1h': 'Screen at generate time',
@@ -1261,7 +2149,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     'hon.b2p': 'AI simulation is not a viewer interview. The curve is a relative trend; review demos use synthetic cohorts.',
     'hon.b3h': 'Reproducible',
     'hon.b3p': 'The repo ships offline checks via <code>verify_offline.py</code> and documented capability bounds.',
-    'hon.foot': '<strong>Shine · Audience Lab v2.1.0</strong> · MIT Open Source · <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>'
+    'hon.foot': '<strong>Shine · Audience Lab v2.2.0</strong> · MIT Open Source · <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>'
   };
 
   var UI_STR = {
@@ -1270,6 +2158,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       copiedToast: '已复制到剪贴板',
       copiedBrief: '已复制 AI 改镜指令单 Prompt，可直接粘贴给视频生成器',
       copiedCli: '已复制 3 行启动命令',
+      copiedMcp: '已复制本地 MCP Server 配置生成命令',
       copiedAgent: '已复制 Agent 安装引导词',
       copiedSb: '已复制双视角审稿 Prompt，可直接发给豆包 / Gemini / Claude',
       sbNeedInput: '请先输入开头脚本或点上方预设',
@@ -1281,6 +2170,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       copiedToast: 'Copied to clipboard',
       copiedBrief: 'Copied AI Shot-Revision Brief — ready to paste into your video generator',
       copiedCli: 'Copied 3-line launch commands',
+      copiedMcp: 'Copied local MCP Server config command',
       copiedAgent: 'Copied local agent setup prompt',
       copiedSb: 'Copied Dual-Lens Review Prompt — paste into Gemini / Claude / ChatGPT',
       sbNeedInput: 'Paste an opening script or pick a preset first',
@@ -1882,12 +2772,12 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     en: [
       'Please install and launch Shine-audience-lab (https://github.com/shine9527-hash/Shine-audience-lab) locally on my machine (if already unpacked in this folder, start it right here).',
       '1. Read AI_SETUP.md first and verify Python 3.11+, ffmpeg, and ffprobe. If anything is missing, tell me how to install it. Do not upload my videos or read/ask for my API keys.',
-      '2. Start room.py in detached background mode strictly on loopback 127.0.0.1 port 8800 (`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite --detach`, or `python` on Windows) so it stays alive after our chat finishes. Verify the page loads, send me the local URL, and note I can restart via `启动新版.cmd` or stop via `停止服务.cmd` / `--stop`. Do not call paid models automatically.',
+      '2. Start room.py in detached background mode strictly on loopback 127.0.0.1 port 8800 (`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite --detach`, or `python` on Windows) so it stays alive after our chat finishes. Verify the page loads, send me the local URL, and note I can restart via `start-windows.cmd` (`scripts/win_launch.ps1`) or stop via `scripts/win_stop.ps1` / `--stop`. Do not call paid models automatically.',
       '3. Once running, briefly walk me through the 4 tabs in plain English:',
-      '   - Script Screening (脚本试映): 0–2s + 2–5s segmented checks, 5-Question Hook Guard, and dual-lens Target Audience vs. Cold Passerby A/B PK;',
-      '   - Opening PK (开头 PK): free First-2s / First-5s playback + optional swapped-order 2s PK (Gemini) or 0–5s dual-window PK (Doubao or Gemini);',
-      '   - Single-Clip Preview (单条试映): try the free interactive Second-by-Second X-Ray demo first, run 1-click web Jev X-Ray + Dual-Brain gate, <2.0s diagnosis, optional 2–5s continuity check, opt-in history_trained scoring with an 80% reference band, and 1-click AI Shot-Revision Brief;',
-      '   - My Audience (我的观众): import 5+ past clips with 2s swipe-away rates (optional 5s completion %), run the zero-cost Causal Backtest + Drift Alert + Top-3 Factor Radar, and log 24–25h post-publish outcomes.'
+      '   - Script Screening: 0–2s + 2–5s segmented checks, 5-Question Hook Guard, and dual-lens Target Audience vs. Cold Passerby A/B PK;',
+      '   - Opening PK: free First-2s / First-5s playback + optional swapped-order 2s PK (Gemini) or 0–5s dual-window PK (Doubao or Gemini);',
+      '   - Single-Clip Preview: try the free interactive Second-by-Second X-Ray demo first, run 1-click web Jev X-Ray + Dual-Brain gate, <2.0s diagnosis, optional 2–5s continuity check, opt-in history_trained scoring with an 80% reference band, and 1-click AI Shot-Revision Brief;',
+      '   - My Audience: import 5+ past clips with 2s swipe-away rates (optional 5s completion %), run the zero-cost Causal Backtest + Drift Alert + Top-3 Factor Radar, and log 24–25h post-publish outcomes.'
     ].join('\n')
   };
 
@@ -2446,6 +3336,954 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
   document.getElementById('copy-agent-btn').addEventListener('click', function () {
     copyText(document.getElementById('agent-prompt').textContent, this, UI_STR[currentLang].copiedAgent);
   });
+  var copyMcpBtn = document.getElementById('copy-mcp-btn');
+  if (copyMcpBtn) {
+    copyMcpBtn.addEventListener('click', function () {
+      copyText(document.getElementById('mcp-code').textContent, this, UI_STR[currentLang].copiedMcp);
+    });
+  }
+
+  /* ---------- v2.2.0 Zero-Key 100-Seat Truth Replay Sandbox Engine ---------- */
+  var TH_MINI_SVGS = {
+    'theme-white-clutter': '<svg viewBox="0 0 96 64" aria-hidden="true"><rect width="96" height="64" rx="4" fill="#edf1f7"/><rect x="5" y="6" width="26" height="22" rx="3" fill="#fff" stroke="#cbd5e1"/><rect x="35" y="6" width="26" height="22" rx="3" fill="#fff" stroke="#cbd5e1"/><rect x="65" y="6" width="26" height="22" rx="3" fill="#fff" stroke="#cbd5e1"/><rect x="5" y="34" width="26" height="22" rx="3" fill="#fff" stroke="#cbd5e1"/><rect x="35" y="34" width="26" height="22" rx="3" fill="#fff" stroke="#cbd5e1"/><rect x="65" y="34" width="26" height="22" rx="3" fill="#fff" stroke="#cbd5e1"/><line x1="9" y1="13" x2="27" y2="13" stroke="#94a3b8" stroke-width="2"/><line x1="39" y1="13" x2="57" y2="13" stroke="#94a3b8" stroke-width="2"/><line x1="69" y1="13" x2="87" y2="13" stroke="#94a3b8" stroke-width="2"/><line x1="9" y1="41" x2="25" y2="41" stroke="#cbd5e1" stroke-width="2"/><line x1="39" y1="41" x2="55" y2="41" stroke="#cbd5e1" stroke-width="2"/></svg>',
+    'theme-dark-cinema': '<svg viewBox="0 0 96 64" aria-hidden="true"><rect width="96" height="64" rx="4" fill="#090b12"/><ellipse cx="48" cy="14" rx="34" ry="8" fill="rgba(240,196,117,0.22)"/><path d="M18 16 Q48 8 78 16" fill="none" stroke="#f0c475" stroke-width="2.2"/><g fill="#f0c475" opacity="0.88"><circle cx="22" cy="30" r="3"/><circle cx="32" cy="30" r="3"/><circle cx="42" cy="30" r="3"/><circle cx="52" cy="30" r="3"/><circle cx="62" cy="30" r="3"/><circle cx="72" cy="30" r="3"/><circle cx="27" cy="42" r="3"/><circle cx="37" cy="42" r="3"/><circle cx="57" cy="42" r="3"/><circle cx="67" cy="42" r="3"/></g><g fill="#334155"><circle cx="47" cy="42" r="3"/><circle cx="32" cy="53" r="3"/><circle cx="47" cy="53" r="3"/><circle cx="62" cy="53" r="3"/></g></svg>',
+    'theme-warm-sweet': '<svg viewBox="0 0 96 64" aria-hidden="true"><defs><radialGradient id="wg" cx="50%" cy="48%" r="54%"><stop offset="0%" stop-color="#ffb877" stop-opacity="0.72"/><stop offset="100%" stop-color="#1f1419" stop-opacity="1"/></radialGradient></defs><rect width="96" height="64" rx="4" fill="url(#wg)"/><circle cx="33" cy="28" r="9" fill="#ffe7cf" opacity="0.9"/><circle cx="63" cy="30" r="9" fill="#ffd9b8" opacity="0.85"/><path d="M24 54 Q33 39 43 44" fill="none" stroke="#ffe7cf" stroke-width="3" stroke-linecap="round"/><path d="M72 54 Q63 40 53 45" fill="none" stroke="#ffd9b8" stroke-width="3" stroke-linecap="round"/><circle cx="48" cy="41" r="4.5" fill="#ff5b69"/><path d="M46 36 L48 34 L50 36" fill="none" stroke="#6ee7b7" stroke-width="1.6"/></svg>',
+    'theme-cold-anxious': '<svg viewBox="0 0 96 64" aria-hidden="true"><rect width="96" height="64" rx="4" fill="#0b1220"/><rect x="34" y="10" width="28" height="44" rx="4" fill="#131f36" stroke="#476699" stroke-width="1.5"/><rect x="38" y="16" width="20" height="7" rx="2" fill="#1e3256"/><text x="48" y="34" fill="#7aa7ff" font-size="9" font-family="monospace" text-anchor="middle">23:18</text><path d="M12 48 L22 48 L25 38 L29 54 L32 48" fill="none" stroke="#ff7a5c" stroke-width="1.6"/><path d="M64 48 L72 48 L75 36 L79 54 L84 48" fill="none" stroke="#ff7a5c" stroke-width="1.6"/></svg>'
+  };
+
+  var THEATER_DATA = {
+    ip: {
+      pairLabels: {
+        blind: { zh: '案例 1 · 知识口播（A / B 盲看对照）', en: 'Case 1 · Tech Talk (Blind A / B)' },
+        replay: { zh: '案例 1 · 知识口播（EP01 成熟窗 26.8万 vs EP04 T+5h11m 1,306）', en: 'Case 1 · Tech Talk (EP01 Mature 268k vs EP04 T+5h11m 1,306)' }
+      },
+      prePublishActual: {
+        hi: { zh: '首期冷启基准（无同版发前锁票）', en: 'Channel baseline (no pre-publish v3 ticket)' },
+        lo: { zh: '当时发前误判放行（冻结预估 2s 跳出 ≤33% / 5s ≥45%，实盘翻车）', en: 'PRE-PUBLISH MISS (froze ≤33% 2s bounce / ≥45% 5s; actual flopped)' }
+      },
+      postHocBacktest: {
+        hi: { zh: '事后校准回测绿灯 28.6（personal_ip_lab_v3.0；须综合≥27 且 s2≥24、s5≥24、清晰度≥0.45）', en: 'Post-hoc GREEN 28.6 (personal_ip_lab_v3.0; requires comp ≥27, s2 ≥24, s5 ≥24, clear2 ≥0.45)' },
+        lo: { zh: '事后校准回测红灯 7.7（personal_ip_lab_v3.0；触发综合<15 / s2<15 / 清晰度<0.20；非发前预警）', en: 'Post-hoc RED 7.7 (personal_ip_lab_v3.0; triggers <15 / s2 <15 / clear2 <0.20; post-hoc only, NOT pre-publish)' }
+      },
+      windowMeta: {
+        hi: { zh: '成熟自然流量窗 · 26.8 万播（原 CSV 为每 2 秒实测：0/2/4s 实测，1/3/5s 线性插值）', en: 'Mature organic window · 268k views (2s-step CSV: 0/2/4s measured, 1/3/5s interpolated)' },
+        lo: { zh: '发后 T+5h11m 截断快照 · 1,306 播（24h 未采/待采；0–5s 逐秒实测）', en: 'Post-publish T+5h11m snapshot · 1,306 views (24h uncollected; 0–5s measured)' }
+      },
+      truthBtn: {
+        zh: '🔍 一键揭晓：案例 1 实发抖音留存曲线、原发前误判与事后回测对账',
+        en: '🔍 Reveal Case 1 Real Douyin Retention Curves, Pre-Publish Miss & Post-Hoc Backtest'
+      },
+      provenance: {
+        zh: '数据出处与口径声明（案例 1 · 知识口播）：来自本号抖音后台实测导出留存 CSV（非统一 24h 窗口——EP01 为成熟自然流量窗且原 CSV 每 2 秒实测，1/3/5s 为空心线性插值点；EP04 为发后 T+5h11m 截断快照，24h 未采）。事后 personal_ip_lab_v3.0 校准回测（28.6 / 7.7）与当时实盘发前误判严格分列，绝不把事后回测包装成发前预警，也不作跨窗终局播放归因。',
+        en: 'Provenance (Case 1 · Tech Talk): Exported Douyin retention CSVs from our channel archive (NOT uniform 24h windows—EP01 is a mature-window 2s-step CSV where 1s/3s/5s are hollow linearly interpolated points; EP04 is an early T+5h11m snapshot with 24h uncollected). Post-hoc personal_ip_lab_v3.0 calibration outputs (28.6 / 7.7) are strictly separated from the original pre-publish miss, and cross-window view totals are never framed as final causal proof.'
+      },
+      low: {
+        theme: 'theme-white-clutter',
+        interpXs: [],
+        blindTitle: { zh: '片段 B · 知识口播样本（无剧透盲看态）', en: 'Clip B · Tech Talk Sample (Blind Mode)' },
+        blindScene: {
+          zh: '0.2s 直接切入白底多张信息卡，6 寸手机屏里字小且满屏无主焦；文字稿工整，点击下方座位先看陌生人前 2 秒真实反应。',
+          en: 'Opens at 0.2s on bright white multi-card layout with small text on a 6" phone. Script reads cleanly—click seats below to inspect reactions before revealing outcomes.'
+        },
+        title: { zh: 'B 片 · EP04 白底乱卡版（发后 T+5h11m 快照 1,306 播）', en: 'Clip B · EP04 White Cards (T+5h11m snapshot · 1,306 views)' },
+        scene: {
+          zh: '0.2s 直接切入白底多张信息卡，6 寸手机屏里字小且满屏无主焦；当时发前冻结预估曾误判放行（≤33% 2s 跳出），实际 T+5h11m 截断快照 2s 流失达 56.45%。',
+          en: 'Opens at 0.2s on bright white multi-card layout on a 6" phone. Original pre-publish call missed (froze ≤33% 2s bounce); actual T+5h11m snapshot lost 56.45% by 2s.'
+        },
+        phoneCenter: { zh: '白底 6 格卡片', en: '6 White Cards' },
+        phoneSub: { zh: '“卡在几百播真不是被限流”', en: '"Stuck at 500? Not shadowban"' },
+        curve: [[0, 100], [1, 71.08], [2, 43.55], [3, 30.53], [4, 25.72], [5, 20.91]],
+        peer:  [[0, 100], [1, 90.10], [2, 75.17], [3, 65.59], [4, 60.40], [5, 56.71]],
+        realMetrics: {
+          plays: { zh: '1,306', en: '1,306' },
+          ret2s: '43.55%',
+          peer2s: { zh: '落后同类 75.17% (-31.62pp)', en: '-31.62pp vs peer 75.17%' },
+          bounce2s: '56.45%',
+          ret4s: '25.72%'
+        },
+        seats: [
+          {
+            id: 14, exitAt: 0.8,
+            role: { zh: '下班躺床泛路人', en: 'Tired Late-Night Scroller' },
+            quote: {
+              zh: '“刚刷出来满屏刺眼白底，像打开一份密密麻麻的培训 PPT，我连主角在哪都没找到，大拇指不到 1 秒就本能划走了。”',
+              en: '"Blinding white screen packed like a training slide deck. I couldn\'t find a single focal point, so my thumb swiped away under 1 second."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：哪一帧最劝退？', en: '① Blind Watch: Which frame pushed you out?' }, tag: '发前零记忆盲看 · 0.2s–0.8s 视觉负荷', a: { zh: '第 0.2 秒亮出的白底 6 格小卡片在 6 寸手机屏上字号过小，叠加右侧抖音点赞头像栏，一眼感觉“要费劲读说明书”，根本不想停下来看。', en: 'At 0.2s, six dense white cards collide with the Douyin right-side icons on a 6" screen—feels like homework, triggering an instant thumb swipe.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：只改哪一处？', en: '② Studio Surgical Fix (System Note): What to change?' }, tag: '系统改镜建议（不含发后剧透）', a: { zh: '把 0.2s 的白底 6 格卡片替换成暗色单主体特写：画面里只留 1 个一眼能看清的动作或曲线冲突，0.5 秒内让观众眼球有明确落点。', en: 'Replace the 0.2s 6-card white grid with a dark single-subject close-up so the eye locks onto one clear visual conflict within 0.5s.' } },
+              { q: { zh: '③ 发后真值对账：纯文字打分误判在哪？', en: '③ Post-Publish Ground Truth: Why did text scoring fail?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '发后 T+5h11m 截断快照显示，该片在该窗口录得 1,306 播、2s 留存 43.55%（24h 终局未采）；而纯文本打分器一帧画面没看，曾把这段工整口播排进同批第二名。', en: 'The post-publish T+5h11m snapshot logged 1,306 views and 43.55% 2s retention (24h/mature outcome uncollected)—yet a text-only scorer ranked this clean script #2 because it never saw the 0.2s slide.' } }
+            ]
+          },
+          {
+            id: 42, exitAt: 1.6,
+            role: { zh: '短视频新手博主', en: 'Part-Time Creator' },
+            quote: {
+              zh: '“听到‘真不是被限流了’我顿了半秒，但画面像教课大纲，怀疑下一秒就要卖起号课，1.6 秒就失去了耐心。”',
+              en: '"The line about not being shadowbanned caught me for half a second, but the slide layout felt like a guru sales pitch—I swiped at 1.6s."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：哪一帧最劝退？', en: '① Blind Watch: Which frame pushed you out?' }, tag: '发前零记忆盲看 · 1.2s–1.6s 防卖课警报', a: { zh: '1.2 秒仍在静态白底卡片上铺字，没看见任何真实实验画面，第一反应不是好奇，而是“又一个教起号的营销号”。', en: 'At 1.2s the static white cards show zero real experiment visual, triggering an immediate "marketing guru" defense alarm.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：只改哪一处？', en: '② Studio Surgical Fix (System Note): What to change?' }, tag: '系统改镜建议 · 证据前置', a: { zh: '第 1 秒直接把真实实验界面或跳水曲线特写甩出来，让画面替口播作证，删掉白底说明卡片。', en: 'Cut directly at 1.0s to the live experiment screen or retention drop curve so visuals prove the spoken claim immediately.' } },
+              { q: { zh: '③ 发后真值对账：声画割裂差多少？', en: '③ Post-Publish Ground Truth: Audio-Visual gap?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '发后 T+5h11m 快照实测 2s 留存仅 43.55%（落后同类 75.17% 达 31.62pp）；把画面全换成白纸而原声不变，纯文本打分连小数点都不变。', en: 'In the T+5h11m snapshot, measured 2s retention was 43.55% (-31.62pp vs peer 75.17%), whereas a text-only scorer does not budge even if the frame is blank paper.' } }
+            ]
+          },
+          {
+            id: 68, exitAt: 2.8,
+            role: { zh: '重度自媒体运营', en: 'Full-Time Growth Operator' },
+            quote: {
+              zh: '“冲着限流话题撑过了前 2 秒，但到第 3 秒画面信息还是散的，没看到实锤画面，3 秒前也就划走了。”',
+              en: '"I stayed past 2s for the shadowban hook, but by 2.8s the frame still felt cluttered with zero concrete proof, so I left."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：第 2–3 秒发生了什么？', en: '① Blind Watch: What broke between 2–3s?' }, tag: '发前零记忆盲看 · 2.0s–2.8s 无兑现', a: { zh: '过了第 2 秒仍然满屏细字平铺，镜头没有推近到具体证据，等了一秒没见实锤，手指就划走了。', en: 'Past 2s the screen stays cluttered with tiny labels and zero visual zoom into real proof, so patience runs out.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：只改哪一处？', en: '② Studio Surgical Fix (System Note): What to change?' }, tag: '系统改镜建议 · 2–3s 视觉兑现', a: { zh: '在 2.2 秒推近到单条红崖掉点的特写位置，用 1 个大号视觉锚点承接前 2 秒抛出的问题。', en: 'Punch in at 2.2s onto one single red cliff marker to visibly pay off the opening claim.' } },
+              { q: { zh: '③ 发后真值对账：2s 到 3s 掉了多少？', en: '③ Post-Publish Ground Truth: 2s to 3s drop?' }, tag: '发后历史复盘（非发前已知）', a: { zh: 'T+5h11m 实测 CSV 显示：2s 留存 43.55% 到 3s 再掉 13pp 至 30.53%，4s 仅剩 25.72%。当时旧版发前冻结预测曾误判放行（估 2s 跳出 ≤33%）；事后升级的 v3.0 校准回测打出 7.7 分红灯，印证了 6 寸手机壳截断复检的必要性。', en: 'T+5h11m CSV fell from 43.55% (2s) to 30.53% (3s) and 25.72% (4s). Our original pre-publish call missed (froze ≤33% 2s bounce); post-hoc v3.0 calibration backtest scored 7.7 RED, motivating the 6" mobile-viewport upgrade.' } }
+            ]
+          },
+          {
+            id: 91, exitAt: null,
+            role: { zh: '铁杆技术同行', en: 'Hardcore Tech Peer' },
+            quote: {
+              zh: '“我本身就在研究短视频留存，所以忍住了开头刺眼的白底卡片，留下来想听你后面怎么拆。”',
+              en: '"I study retention professionally, so I tolerated the noisy white cards past 5s just to hear your breakdown."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：为什么你没划走？', en: '① Blind Watch: Why did you stay past 5s?' }, tag: '发前零记忆盲看 · 垂直同行幸存', a: { zh: '因为我本来就在找这个话题，哪怕排版粗糙也愿意忍一下；但我猜普通路人肯定受不了这个刺眼白底。', en: 'I actively hunt for this topic so I pushed through rough visuals—though a casual scroller would likely bounce immediately.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：如何兼顾路人？', en: '② Studio Surgical Fix (System Note): Keep cold viewers too?' }, tag: '系统改镜建议 · 降门槛不降硬核', a: { zh: '保留专业内容深度，只把 0–2s 入口改为暗调单焦视觉舞台，让非专业路人也能 0.5 秒看清主角。', en: 'Keep the rigorous proof, and switch only 0–2s to a dark single-focal visual stage readable in 0.5s.' } },
+              { q: { zh: '③ 发后真值对账：T+5h11m 快照 4–5s 留存怎样？', en: '③ Post-Publish Ground Truth: 4–5s retention in T+5h11m snapshot?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '发后 T+5h11m 快照 CSV 显示，该片到第 4 秒仅余 25.72%（第 5 秒 20.91%；24h 未采），说明该早期窗口前 5 秒已出现明显流失断层，单靠垂直铁粉难以拉平入口留存。', en: 'The T+5h11m snapshot CSV logged only 25.72% remaining at 4s and 20.91% at 5s (24h uncollected)—showing steep early drop-off that niche peers alone could not offset.' } }
+            ]
+          }
+        ]
+      },
+      high: {
+        theme: 'theme-dark-cinema',
+        interpXs: [1, 3, 5],
+        blindTitle: { zh: '片段 A · 知识口播样本（无剧透盲看态）', en: 'Clip A · Tech Talk Sample (Blind Mode)' },
+        blindScene: {
+          zh: '暗黑单焦放映厅开场，文字克制、呼吸语速约 4.36 字/秒；点击下方座位先看陌生人前 2 秒真实反应，底部可随时揭晓后台真值。',
+          en: 'Single-focal obsidian theater opening with calm 4.36 chars/s pacing; click seats below to inspect reactions before revealing backend metrics.'
+        },
+        title: { zh: 'A 片 · EP01 AI 虚拟放映厅（成熟自然流量窗 26.8 万播）', en: 'Clip A · EP01 AI Screening Room (Mature organic · 268k views)' },
+        scene: {
+          zh: '暗黑单焦放映厅开场，文字克制、呼吸语速 4.36 字/秒；成熟流量窗原 CSV 每 2 秒实测：2s 留存 66.48%（跑赢同类 63.83%），4s 实测 52.54%（1/3/5s 为线性插值）。',
+          en: 'Single-focal obsidian theater stage at 4.36 chars/s; mature-window 2s-step CSV measured 66.48% at 2s (+2.65pp vs peer 63.83%) and 52.54% at 4s (1/3/5s linearly interpolated).'
+        },
+        phoneCenter: { zh: '暗黑百席放映厅', en: 'Dark 100-Seat Room' },
+        phoneSub: { zh: '“100 个 AI 观众在黑影里看片”', en: '"100 AI viewers in a dark theater"' },
+        curve: [[0, 100], [1, 83.2], [2, 66.48], [3, 59.5], [4, 52.54], [5, 47.7]],
+        peer:  [[0, 100], [1, 81.9], [2, 63.83], [3, 54.7], [4, 45.67], [5, 41.4]],
+        realMetrics: {
+          plays: { zh: '26.8 万', en: '268k' },
+          ret2s: '66.48%',
+          peer2s: { zh: '跑赢同类 63.83% (+2.65pp)', en: '+2.65pp vs peer 63.83%' },
+          bounce2s: '33.52%',
+          ret4s: '52.54%'
+        },
+        seats: [
+          {
+            id: 19, exitAt: 1.4,
+            role: { zh: '只看娱乐搞笑的路人', en: 'Pure-Entertainment Scroller' },
+            quote: {
+              zh: '“画面挺干净高级的，但我晚上只想刷段子放松，听到是 AI 实验类的就顺手划走了。”',
+              en: '"Looks clean and cinematic, but tonight I only want comedy clips—I swiped once I realized it is a tech experiment."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：画面有让你反感吗？', en: '① Blind Watch: Did the visual bother you?' }, tag: '发前零记忆盲看 · 正常题材筛选', a: { zh: '画面完全不烦人，也没有卖课感，单纯是我今晚不想动脑看科技实验，顺手滑下一条。', en: 'Zero annoyance and no guru vibe—I just wanted pure comedy tonight, so I scrolled past calmly.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：需要改吗？', en: '② Studio Surgical Fix (System Note): Worth changing?' }, tag: '系统改镜建议 · 守住定位边界', a: { zh: '不必为迎合纯娱乐路人而破坏质感；若微调，可将悬念结果反差提前半拍，提升泛好奇人群停看率。', en: 'Do not dilute visual craft for pure comedy scrollers; optionally pull the curiosity reveal half a beat earlier.' } },
+              { q: { zh: '③ 发后真值对账：这个流失率算好吗？', en: '③ Post-Publish Ground Truth: Was retention strong?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '成熟流量窗原 CSV 实测 2s 留存 66.48%（跑赢同类 63.83% +2.65pp），4s 实测 52.54%（跑赢同类 +6.87pp；1/3/5s 为线性插值）；事后 v3.0 校准回测为绿灯 28.6 分。', en: 'Mature-window CSV measured 66.48% at 2s (+2.65pp vs peer 63.83%) and 52.54% at 4s (1/3/5s interpolated); post-hoc v3.0 calibration backtest scored 28.6 GREEN.' } }
+            ]
+          },
+          {
+            id: 35, exitAt: 3.6,
+            role: { zh: '随手路过的职场人', en: 'Casual Office Viewer' },
+            quote: {
+              zh: '“前 2 秒被黑金放映厅吸住了，留到 3.6 秒觉得偏创作者工具，收藏完先继续往下刷了。”',
+              en: '"The dark-gold screening room hooked me past 2s; at 3.6s I realized it’s for creators, so I saved it and moved on."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：什么让你停过 2 秒？', en: '① Blind Watch: What held you past 2s?' }, tag: '发前零记忆盲看 · 0–2s 视觉奇观', a: { zh: '暗场里一排排亮灭的座位很直观，没有满屏字幕轰炸，一眼就知道讲的是“看片现场”。', en: 'The dark theater with glowing seats was immediately readable with zero text overload.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：如何留得更久？', en: '② Studio Surgical Fix (System Note): Keep non-creators longer?' }, tag: '系统改镜建议 · 跨圈层类比', a: { zh: '在 3–5 秒顺带把“发片前试映”类比成“交方案/投简历前找陌生人先看”，可扩大非创作者代入感。', en: 'Bridge "pre-publish screening" to "testing a deck or resume with strangers" around 3–5s to widen appeal.' } },
+              { q: { zh: '③ 发后真值对账：4s 数据如何？', en: '③ Post-Publish Ground Truth: 4s data?' }, tag: '发后历史复盘（非发前已知）', a: { zh: 'EP01 成熟自然流量窗实测 4s 留存 52.54%（领先同类 45.67%），收藏率 3.65%，该成熟窗录得 26.8 万自然播放。', en: 'In EP01\'s mature organic window, measured 4s retention hit 52.54% (vs 45.67% peer) with a 3.65% save rate and 268k organic views.' } }
+            ]
+          },
+          {
+            id: 58, exitAt: null,
+            role: { zh: '资深内容创作者', en: 'Experienced Video Creator' },
+            quote: {
+              zh: '“0.5 秒暗场画面很稳，语速不急不躁，听到把 100 个观众放进黑影里谁划走就灭灯，立刻想看实测准不准。”',
+              en: '"Clean dark opening, unhurried voice, and the 100-seat dimming metaphor immediately made me stay to see if it actually works."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：最抓你的点是哪？', en: '① Blind Watch: What hooked you most?' }, tag: '发前零记忆盲看 · 零卖课感', a: { zh: '画面干净、语气像真正在做实验而不是喊口号，让我相信后面会拿出真结果对照。', en: 'Clean framing and calm lab tone—felt like a real experiment rather than hype.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：核心可复用点？', en: '② Studio Surgical Fix (System Note): Reusable takeaway?' }, tag: '系统改镜建议 · 入口模板', a: { zh: '前 2 秒坚持「1 个强辨识主视觉 + 1 个可证伪实验悬念」，并先在 6 寸手机壳里检查无遮挡。', en: 'Keep 1 unmistakable focal stage + 1 falsifiable experiment premise in 0–2s, checked in 6" mobile bounds.' } },
+              { q: { zh: '③ 发后真值对账：互动峰在哪里？', en: '③ Post-Publish Ground Truth: Peak engagement?' }, tag: '发后历史复盘（非发前已知）', a: { zh: 'EP01 成熟自然流量窗后台 CSV 记录：自曝早期翻车处触发 2.41x 同类点赞峰，片尾邀约冲到 3.19x，该窗整片点赞率 4.78%。', en: 'EP01\'s mature-window engagement CSV logged a 2.41x peer like spike on self-exposing failure and 3.19x at the ending invite (4.78% like rate).' } }
+            ]
+          },
+          {
+            id: 84, exitAt: null,
+            role: { zh: 'AI 产品开发者', en: 'AI Product Builder' },
+            quote: {
+              zh: '“不吹算法多神、一上来就说拿真实后台误差对账，这种克制比满屏 99 分营销工具可信得多，愿意看到底。”',
+              en: '"Promising real backend error checks instead of bragging 99/100 scores earned immediate trust—I stayed to the end."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：最打动你的信号？', en: '① Blind Watch: Strongest trust signal?' }, tag: '发前零记忆盲看 · 诚实克制', a: { zh: '敢把“验证准不准”摆在明面上讲，没有浮夸特效和满屏数据轰炸，一眼像真工程团队做的。', en: 'Leading with falsifiable verification instead of flashy buzzwords immediately signaled real engineering.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：工程如何复用？', en: '② Studio Surgical Fix (System Note): Engineering handoff?' }, tag: '系统改镜建议 · MCP 接入', a: { zh: '本地安装零依赖 `mcp_server.py` 后，可直接把前 2 秒试映与历史账本查询接进 Claude / Cursor / Codex。', en: 'Plug the zero-dep local `mcp_server.py` into Claude / Cursor / Codex to screen cuts before export.' } },
+              { q: { zh: '③ 发后真值对账：对照 B 片赢在哪？', en: '③ Post-Publish Ground Truth: Margin vs Clip B?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '按各自实测 CSV 对比 0–4s 入口曲线：EP01（成熟自然流量窗 26.8 万播）与 EP04（发后 T+5h11m 截断快照 1,306 播，24h 未采）在 2s 留存相差 +22.93pp（66.48% vs 43.55%），4s 相差 +26.82pp（52.54% vs 25.72%）；因两片采集窗口不同，此处仅对比分秒留存差，不作跨窗终局播放归因。', en: 'Comparing measured 0–4s curves in each clip\'s own window: EP01 (mature organic window, 268k views) vs EP04 (early T+5h11m snapshot, 1,306 views, 24h uncollected) differed by +22.93pp at 2s (66.48% vs 43.55%) and +26.82pp at 4s (52.54% vs 25.72%). The windows differ. Only same-second retention is compared.' } }
+            ]
+          }
+        ]
+      }
+    },
+    drama: {
+      pairLabels: {
+        blind: { zh: '案例 2 · 情绪微剧场（A / B 盲看对照）', en: 'Case 2 · Micro-Drama (Blind A / B)' },
+        replay: { zh: '案例 2 · 情绪微剧场（实发历史 CSV · 126万+ vs 2.0万）', en: 'Case 2 · Micro-Drama (Verified CSV · 1.26M+ vs 20k)' }
+      },
+      prePublishActual: {
+        hi: { zh: '已核实历史实发作品（无同版 v3 锁票）', en: 'Verified published archive clip (pre-v3)' },
+        lo: { zh: '裸通用大模型盲测曾误判 B 片更佳', en: 'Bare general LLM mistakenly preferred Clip B' }
+      },
+      postHocBacktest: {
+        hi: { zh: '校准观众视角历史盲排判 A 片胜出', en: 'Calibrated audience blind replay picked Clip A' },
+        lo: { zh: '校准观众视角历史盲排判退（提示情绪防御风险）', en: 'Calibrated audience replay flagged avoidance risk' }
+      },
+      windowMeta: {
+        hi: { zh: '已核实历史留存 CSV（原始档案未单记小时窗）· 126 万+ 播 / 10.31 万+ 赞', en: 'Verified archived retention CSV (capture hour unrecorded) · 1.26M+ views / 103k+ likes' },
+        lo: { zh: '已核实历史留存 CSV（原始档案未单记小时窗）· 2.0 万播 / 554 赞', en: 'Verified archived retention CSV (capture hour unrecorded) · 20k views / 554 likes' }
+      },
+      truthBtn: {
+        zh: '🔍 一键揭晓：案例 2 实发微剧场留存曲线与裸模型 vs 校准对照',
+        en: '🔍 Reveal Case 2 Real Micro-Drama Retention Curves & Bare-LLM vs Calibrated Audit'
+      },
+      provenance: {
+        zh: '数据出处与口径声明（案例 2 · 情绪微剧场）：曲线与互动数来自本号已核实历史实发档案导出留存 CSV（《下意识的偏爱》126 万+ 播 / 10.31 万+ 赞 vs 《焦虑型依恋》2.0 万播 / 554 赞，0–5s 均为逐秒实测点，无插值点）。两片历史归档未单独记录精确采集小时数，此处不补造统一 24h 或其它未披露时间窗；仅用于展示裸通用大模型与校准观众视角盲排差异，不承诺未见账号绝对预测率。',
+        en: 'Provenance (Case 2 · Micro-Drama): Curves and engagement totals come from our verified published micro-drama archive CSVs (Subconscious Favoritism 1.26M+ views / 103k+ likes vs Anxious Attachment 20k views / 554 likes; all 0–5s points are 1s-step measured CSV points with zero interpolation). Exact capture hours were not recorded separately in those legacy exports, so no undisclosed or uniform 24h window is fabricated here. Historical comparison only—no accuracy guarantee on unseen channels.'
+      },
+      low: {
+        theme: 'theme-cold-anxious',
+        interpXs: [],
+        blindTitle: { zh: '片段 B · 情绪微剧场样本（无剧透盲看态）', en: 'Clip B · Micro-Drama Sample (Blind Mode)' },
+        blindScene: {
+          zh: '深夜冷色调等微信不回、心率飙升的压抑近景；点击下方座位先看陌生人前 2 秒真实反应，底部可随时揭晓后台真值。',
+          en: 'Cold late-night close-up waiting for a text reply with tense heartbeat cues; click seats below before revealing backend retention.'
+        },
+        title: { zh: 'B 片 · 《焦虑型依恋》（实发历史 CSV · 2.0 万播 / 554 赞）', en: 'Clip B · Anxious Attachment (Verified CSV · 20k views / 554 likes)' },
+        scene: {
+          zh: '深夜冷色调等微信不回、心率飙升压抑感；裸大模型理性夸“太真实太扎心”，但真人下班刷手机前 2 秒触发情绪防御，2s 跳出高达 39.90%。',
+          en: 'Cold dark late-night waiting for a text. Bare LLMs praise it as "so real", yet real tired scrollers trigger emotional avoidance—39.90% bounced in 2s.'
+        },
+        phoneCenter: { zh: '冷蓝深夜等微信', en: 'Cold Night Text Wait' },
+        phoneSub: { zh: '“他怎么还不回消息……”', en: '"Why hasn’t he replied..."' },
+        curve: [[0, 100], [1, 80.50], [2, 60.10], [3, 51.50], [4, 46.95], [5, 44.20]],
+        peer:  [[0, 100], [1, 91.14], [2, 72.55], [3, 62.40], [4, 56.30], [5, 52.12]],
+        realMetrics: {
+          plays: { zh: '2.0 万 (554 赞)', en: '20k (554 likes)' },
+          ret2s: '60.10%',
+          peer2s: { zh: '落后同类 72.55% (-12.45pp)', en: '-12.45pp vs peer 72.55%' },
+          bounce2s: '39.90%',
+          ret4s: '46.95%'
+        },
+        seats: [
+          {
+            id: 16, exitAt: 0.9,
+            role: { zh: '深夜放松刷抖音的上班族', en: 'Decompressing After Work' },
+            quote: {
+              zh: '“累了一天躺床上刷手机，一上来就是冷冰冰等消息、焦虑感扑面而来，虽然真实但我不想此刻给自己找堵，直接划走了。”',
+              en: '"Exhausted after work and hit with cold texting anxiety at second 0. It’s realistic, sure, but I don’t want stress right now—instant swipe."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：哪一帧最劝退？', en: '① Blind Watch: Which moment caused the swipe?' }, tag: '发前零记忆盲看 · 0.0s–1.0s 情绪防御', a: { zh: '冷暗底色配上死盯手机屏幕的压抑感，半秒就让人胸口发闷；下班只想刷点轻松暖心的，手比脑子先划走了。', en: 'Cold dark framing and tense phone-staring hit like an instant wave of dread—my thumb swiped before my brain finished processing.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：只改哪一处？', en: '② Studio Surgical Fix (System Note): What to change?' }, tag: '系统改镜建议 · 暖入口反差法', a: { zh: '前 2 秒不要平铺压抑，先给一个具象温暖或微光悬念动作（如屏幕突然亮起），第 3 秒再落进委屈反转。', en: 'Replace the bleak 0–2s opening with a warm micro-action or curious light-up beat, then pivot into tension at 3s.' } },
+              { q: { zh: '③ 发后真值对账：为什么裸 AI 猜反了？', en: '③ Post-Publish Ground Truth: Why did bare LLMs fail?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '第 1 秒实测留存已跌至 80.50%（落后同类 91.14% 整整 10.6pp），2s 仅 60.10%；裸大模型当影评人夸“写实”，忘了路人的大拇指会躲避负能量。', en: 'Real CSV dropped to 80.50% at 1s (-10.6pp vs peer) and 60.10% at 2s; bare LLMs praised realism while ignoring human thumb avoidance.' } }
+            ]
+          },
+          {
+            id: 39, exitAt: 1.8,
+            role: { zh: '恋爱中年轻观众', en: 'Young Couple Viewer' },
+            quote: {
+              zh: '“看懂是在讲等消息焦虑，但画面太窒息了，既不想点赞也不好意思转给对象（怕像在阴阳怪气吵架）。”',
+              en: '"I get the texting anxiety, but it feels suffocating—I wouldn’t send this to my partner because it feels like picking a fight."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：为什么不想转发？', en: '① Blind Watch: Why skip sharing?' }, tag: '发前零记忆盲看 · 社交转发压力', a: { zh: '整段都是单方面委屈压抑，如果发给另一半很像在指责对方不够关心自己，怕引发吵架，看完直接划走了。', en: 'It feels like one-sided resentment—sending it to a partner risks starting an argument, so I swiped away.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：怎么降低转发压力？', en: '② Studio Surgical Fix (System Note): Lower share friction?' }, tag: '系统改镜建议 · 双向温柔出口', a: { zh: '在 2–5 秒补入对方温柔回应或小偏爱动作，把“控诉你不回消息”改成“原来你也懂我的不安”。', en: 'Add a tender reciprocal action in 2–5s so sharing feels like warmth instead of accusation.' } },
+              { q: { zh: '③ 发后真值对账：真实数据怎么验证？', en: '③ Post-Publish Ground Truth: Real numbers?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '该片实测 2s 留存落后同类 12.45pp，整片点赞率仅 2.77%（554 赞）；存入本机 24h 账本后可显著拉出“冷压抑风险因子”。', en: 'Real 2s retention lagged peers by 12.45pp with a 2.77% like rate (554 likes); logging it in your 24h ledger surfaces this risk factor.' } }
+            ]
+          },
+          {
+            id: 63, exitAt: 3.4,
+            role: { zh: '共鸣型情感观众', en: 'Empathy-Driven Viewer' },
+            quote: {
+              zh: '“前 2 秒觉得扎心停下来了，但到 3.4 秒情绪一直往下压、没有新转折，觉得太沉重就划走了。”',
+              en: '"Stopped at 2s because it felt relatable, but by 3.4s it stayed heavy without relief or twist, so I left."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：第 3 秒缺什么？', en: '① Blind Watch: What was missing at 3s?' }, tag: '发前零记忆盲看 · 情绪单一平推', a: { zh: '一直在放大心慌焦虑，没有给观众一个“接下来会反转还是被安慰”的新期待，越看越累。', en: 'The anxiety kept escalating with no hint of relief or twist, making it exhausting to keep watching.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：只改哪一处？', en: '② Studio Surgical Fix (System Note): Single surgical edit?' }, tag: '系统改镜建议 · 3s 情绪转折', a: { zh: '在 2.5–3.2s 加入一个打破冷色调的暖光来电/推门微动作，让前 2 秒的揪心获得情绪释放。', en: 'Introduce a warm light-up call or door-opening beat at 2.5–3.2s to release the early tension.' } },
+              { q: { zh: '③ 发后真值对账：中段留存曲线？', en: '③ Post-Publish Ground Truth: Mid-clip curve?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '后台 3s 留存 51.50%（同类 62.40%）、4s 留存 46.95%（同类 56.30%），前 2 秒挖下的坑中段始终没爬回来。', en: 'Real CSV logged 51.50% at 3s (vs 62.40% peer) and 46.95% at 4s (vs 56.30% peer)—never recovering the 2s deficit.' } }
+            ]
+          },
+          {
+            id: 89, exitAt: null,
+            role: { zh: '刚经历冷战的精准受众', en: 'Directly Relatable Viewer' },
+            quote: {
+              zh: '“我昨晚刚这么等过微信，所以全程看完了，还发给闺蜜吐槽了一下。”',
+              en: '"This literally happened to me last night, so I watched all the way and shared it with my best friend."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：为什么你会看完？', en: '① Blind Watch: Why did you finish it?' }, tag: '发前零记忆盲看 · 窄众精准共鸣', a: { zh: '刚好撞上我这两天的心情，觉得被说中了；但平时心情好时刷到可能也会划走。', en: 'Hit my exact mood right now, though on a normal relaxed night I might have swiped past too.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：如何提前避坑？', en: '② Studio Surgical Fix (System Note): Catch before posting?' }, tag: '系统改镜建议 · 发前初选+PK', a: { zh: '在 Shine「开头 PK」里先锁下你自己的个人初选，再对比校准过的观众视角，提前发现“我觉得扎心 vs 路人 2 秒划走”的分歧。', en: 'Lock your own prior in Opening PK before running calibrated screening to spot creator-vs-scroller divergence early.' } },
+              { q: { zh: '③ 发后真值对账：对照 A 片差多远？', en: '③ Post-Publish Ground Truth: Gap vs Clip A?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '已核实历史留存 CSV 显示，该片 2s 跳出 39.90%（2s 留存 60.10%），同画风 A 片 2s 留存高出 +15.62pp（75.72% vs 60.10%）；两片历史归档统计分别为 2.0 万播与 126 万+ 播（同赛道历史留存与播量对照，不作单一因素因果断言）。', en: 'In our archived retention CSVs, Clip B logged a 39.90% 2s bounce (60.10% retention) while same-style Clip A held +15.62pp more at 2s (75.72% vs 60.10%), with archived totals of 20k vs 1.26M+ views (historical comparison, not a single-factor causal claim).' } }
+            ]
+          }
+        ]
+      },
+      high: {
+        theme: 'theme-warm-sweet',
+        interpXs: [],
+        blindTitle: { zh: '片段 A · 情绪微剧场样本（无剧透盲看态）', en: 'Clip A · Micro-Drama Sample (Blind Mode)' },
+        blindScene: {
+          zh: '暖光近景「把草莓喂给对方、兜里攒着糖」，0.5 秒大廓形动作清晰；点击下方座位先看陌生人前 2 秒真实反应，底部可随时揭晓后台真值。',
+          en: 'Warm close-up of feeding a strawberry and saving candy with a clear 0.5s gesture; click seats below before revealing backend retention.'
+        },
+        title: { zh: 'A 片 · 《下意识的偏爱》（实发历史 CSV · 126 万+ 播 / 10.31 万+ 赞）', en: 'Clip A · Subconscious Favoritism (Verified CSV · 1.26M+ views / 103k+ likes)' },
+        scene: {
+          zh: '暖光近景「把草莓喂给对方、兜里攒着糖」，0.5 秒零压迫、高转发欲；实测 2s 留存 75.72%（原生 2s 跳出仅 24.06%），4s 留存 60.21%。',
+          en: 'Warm close-up of feeding a strawberry and saving candy—0.5s instant warmth and zero-pressure shareability. Real 2s retention hit 75.72% (24.06% bounce), 4s 60.21%.'
+        },
+        phoneCenter: { zh: '暖光递草莓近景', en: 'Warm Strawberry Beat' },
+        phoneSub: { zh: '“把甜的那一口留给你”', en: '"Saving the sweetest bite for you"' },
+        curve: [[0, 100], [1, 86.07], [2, 75.72], [3, 69.84], [4, 60.21], [5, 53.36]],
+        peer:  [[0, 100], [1, 86.17], [2, 68.78], [3, 60.37], [4, 54.84], [5, 50.75]],
+        realMetrics: {
+          plays: { zh: '126 万+ (10.31万赞)', en: '1.26M+ (103k likes)' },
+          ret2s: '75.72%',
+          peer2s: { zh: '跑赢同类 68.78% (+6.94pp)', en: '+6.94pp vs peer 68.78%' },
+          bounce2s: '24.06%',
+          ret4s: '60.21%'
+        },
+        seats: [
+          {
+            id: 11, exitAt: 1.5,
+            role: { zh: '只刷数码测评的路人', en: 'Tech-Only Scroller' },
+            quote: {
+              zh: '“暖光挺舒服的，不过我平时不看情感动画，1.5 秒看清题材就平静滑走了。”',
+              en: '"Pleasant warm lighting, just not my genre—I only watch tech reviews, so I swiped calmly at 1.5s."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：有让你觉得反感吗？', en: '① Blind Watch: Any negative pushback?' }, tag: '发前零记忆盲看 · 零负反馈入口', a: { zh: '完全不反感，画风暖洋洋的很舒服，只是不对我平时口味，平静滑过，绝不会点“不感兴趣”。', en: 'Zero hostility—pleasant warm palette; simply not my genre, so I scrolled neutrally.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：首帧赢在哪？', en: '② Studio Surgical Fix (System Note): Why does frame 1 work?' }, tag: '系统改镜建议 · 先降阻力再讲戏', a: { zh: '保住 0.5 秒大廓形暖光手部递物动作，静音刷到也能零思考读懂善意与偏爱。', en: 'Preserve the clear 0.5s warm silhouette gesture—instantly legible on mute with zero cognitive tax.' } },
+              { q: { zh: '③ 发后真值对账：真实跳出有多低？', en: '③ Post-Publish Ground Truth: Real 2s bounce?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '原生 2s 跳出仅 24.06%（2s 留存 75.72%，领先同类 68.78% 接近 +7pp），创下本号情绪剧场入口纪录。', en: 'Native 2s bounce hit 24.06% (75.72% retention vs 68.78% peer, +6.94pp), setting our channel record.' } }
+            ]
+          },
+          {
+            id: 47, exitAt: 4.2,
+            role: { zh: '单身泛娱乐路人', en: 'Single Casual Viewer' },
+            quote: {
+              zh: '“画面暖洋洋的看得心情很好，4 秒被甜到嘴角上扬，点了个赞继续刷下一条。”',
+              en: '"Super cozy lighting—smiled by 4s, tapped like, and scrolled on happily."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：单身路人也会留下来？', en: '① Blind Watch: Why stay even if single?' }, tag: '发前零记忆盲看 · 治愈感普适', a: { zh: '不肉麻也不说教，递草莓和攒糖两个小动作很具体，睡前看一眼心情直接变好了。', en: 'Not cheesy or preachy—concrete small gestures (strawberry, candy) feel genuinely comforting late at night.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：中段节奏原则？', en: '② Studio Surgical Fix (System Note): Mid-clip pacing?' }, tag: '系统改镜建议 · 动作连击不灌鸡汤', a: { zh: '3–5 秒用第二个具象小动作承接第一个动作，不要插大字鸡汤把情绪说破。', en: 'Follow the first concrete gesture with a second beat at 3–5s instead of inserting preachy quote cards.' } },
+              { q: { zh: '③ 发后真值对账：3–5s 数据表现？', en: '③ Post-Publish Ground Truth: 3–5s metrics?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '实测 3s 留存 69.84%（+9.5pp）、4s 60.21%；3–5s 动作连击触发 2.25x 同类点赞峰，全片点赞率达 8.18%。', en: '3s hit 69.84% (+9.5pp vs peer), 4s 60.21%; the 3–5s beat drove 2.25x peer like velocity (8.18% overall like rate).' } }
+            ]
+          },
+          {
+            id: 72, exitAt: null,
+            role: { zh: '恋爱中高频转发观众', en: 'Partner-Sharing Viewer' },
+            quote: {
+              zh: '“0.5 秒看到递草莓就嘴角上扬了，看完立刻艾特对象：你看，这就是你每次把好吃的塞给我！”',
+              en: '"Smiled within 0.5s at the strawberry gesture—immediately tagged my partner because this is literally us."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：为什么愿意立刻转发？', en: '① Blind Watch: Why share immediately?' }, tag: '发前零记忆盲看 · 零压力转发欲', a: { zh: '转给对象等于撒娇和夸他，完全没有任何指责或压力，看到第 3 秒心里就已经想好要艾特谁了。', en: 'Sending it feels like affection with zero guilt—by second 3 I already knew who I wanted to tag.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：如何保住优势？', en: '② Studio Surgical Fix (System Note): Protect what works?' }, tag: '系统改镜建议 · 静音大廓形', a: { zh: '在改版时锁定暖色光影与人物手部大廓形，用 Shine「改镜单 MUST KEEP」锁死别被视频 AI 洗丢。', en: 'Lock warm lighting and clear hand silhouette under MUST KEEP so generative rerolls never erase the hook.' } },
+              { q: { zh: '③ 发后真值对账：真实转发规模？', en: '③ Post-Publish Ground Truth: Real share count?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '实盘跑出 3.55 万+ 分享、34.4% 享赞比与 10.31 万+ 点赞；校准观众视角在盲测中明确将 A 片排在 B 片之前。', en: 'Achieved 35.5k+ real shares (34.4% share-to-like) and 103k+ likes; calibrated audience blind-ranked Clip A clearly ahead.' } }
+            ]
+          },
+          {
+            id: 95, exitAt: null,
+            role: { zh: '同赛道内容研究者', en: 'Format Researcher' },
+            quote: {
+              zh: '“把这两条放在一起对比，一下就看明白为什么不能凭感觉拍脑袋选片——同一个画风，情绪入口差一点，结果天差地别。”',
+              en: '"Comparing these two side by side shows why gut-feel picking fails—same art style, tiny mood shift in 0–2s, huge retention gulf."'
+            },
+            qa: [
+              { q: { zh: '① 发前盲看：你最关注什么差异？', en: '① Blind Watch: Key difference you noticed?' }, tag: '发前零记忆盲看 · 同画风情绪对照', a: { zh: '两条都是极简双人动画，但 A 片让人 0.5 秒想停下来暖一下，B 片让人本能想划走避压抑。', en: 'Same minimalist two-character style—Clip A invites comfort in 0.5s while Clip B triggers avoidance.' } },
+              { q: { zh: '② 系统改镜（非路人口述）：我自己的号怎么用？', en: '② Studio Surgical Fix (System Note): How do I start?' }, tag: '系统改镜建议 · 5 条旧片冷启动', a: { zh: '先去下方 10 秒沙盒测你的开头脚本；装本机版导入 5+ 条自己发过的旧片，或一行接入本地 MCP Server。', en: 'Test a hook below in 10s, then import 5+ published clips locally or connect the local MCP Server.' } },
+              { q: { zh: '③ 发后真值对账：数据来源与边界？', en: '③ Post-Publish Ground Truth: Provenance?' }, tag: '发后历史复盘 · 诚实边界', a: { zh: '曲线来自本号真实抖音后台留存 CSV（2s: 75.72% vs 60.10%，4s: 60.21% vs 46.95%）；历史对比用于方法验证，不承诺未见账号绝对预测率。', en: 'Curves come from our exported Douyin CSVs (2s: 75.72% vs 60.10%, 4s: 60.21% vs 46.95%); historical proof, never a guarantee on unseen channels.' } }
+            ]
+          }
+        ]
+      }
+    }
+  };
+
+  var thState = { pair: 'ip', side: 'low', blindMode: true, t: 2.0, seatId: 42, clickedSeat: 42, qIdx: 0, truthOpen: false, timer: null };
+
+  function thSnapTime(v) {
+    var num = parseFloat(v);
+    if (!isFinite(num)) num = 0;
+    var clamped = Math.max(0, Math.min(5.0, num));
+    return Math.round(clamped * 10) / 10;
+  }
+
+  function thInterp(curve, t) {
+    if (t <= curve[0][0]) return curve[0][1];
+    for (var i = 0; i < curve.length - 1; i++) {
+      var x0 = curve[i][0], y0 = curve[i][1], x1 = curve[i + 1][0], y1 = curve[i + 1][1];
+      if (t >= x0 && t <= x1) {
+        var r = (x1 === x0) ? 0 : (t - x0) / (x1 - x0);
+        return y0 + (y1 - y0) * r;
+      }
+    }
+    return curve[curve.length - 1][1];
+  }
+
+  function thBuildSeatOrder() {
+    var order = [];
+    for (var i = 1; i <= 100; i++) order.push(i);
+    /* Deterministic pseudo-shuffled exit order so dimmed seats spread naturally across rows */
+    order.sort(function (a, b) {
+      var ha = ((a * 37 + 13) % 101);
+      var hb = ((b * 37 + 13) % 101);
+      return ha - hb;
+    });
+    return order;
+  }
+  var TH_EXIT_ORDER = thBuildSeatOrder();
+
+  function renderTheaterTruth() {
+    var pairObj = THEATER_DATA[thState.pair];
+    var svgWrap = document.getElementById('th-svg-wrap');
+    var tbl = document.getElementById('th-truth-table');
+    var provEl = document.getElementById('th-truth-provenance');
+    if (thState.blindMode && !thState.truthOpen) {
+      if (svgWrap) {
+        svgWrap.innerHTML = '<div style="padding:18px;text-align:center;font-size:12px;color:var(--text-2);">' +
+          (currentLang === 'en' ? 'Blind mode active — real retention curves remain hidden until reveal.' : '当前为无剧透盲看态——实发留存曲线在点击揭晓前保持隐藏。') +
+          '</div>';
+      }
+      if (tbl) tbl.innerHTML = '';
+      if (provEl) provEl.textContent = '';
+      return;
+    }
+    var hi = pairObj.high;
+    var lo = pairObj.low;
+    var preAct = pairObj.prePublishActual;
+    var postBt = pairObj.postHocBacktest;
+    var winMeta = pairObj.windowMeta;
+    var W = 440, H = 226, PL = 42, PR = 20, PT = 34, PB = 30;
+    function sx(sec) { return PL + (sec / 5.0) * (W - PL - PR); }
+    function sy(pct) { return PT + ((100 - pct) / 100) * (H - PT - PB); }
+    function poly(pts) {
+      return pts.map(function (p) { return sx(p[0]).toFixed(1) + ',' + sy(p[1]).toFixed(1); }).join(' ');
+    }
+    function pointMarkers(pts, color, interpList) {
+      var iset = {};
+      (interpList || []).forEach(function (x) { iset[x] = true; });
+      return pts.map(function (p) {
+        var cx = sx(p[0]).toFixed(1), cy = sy(p[1]).toFixed(1);
+        if (iset[p[0]]) {
+          return '<circle cx="' + cx + '" cy="' + cy + '" r="3.8" fill="#10141f" stroke="' + color + '" stroke-width="1.8" stroke-dasharray="1.5,1"/>';
+        }
+        return '<circle cx="' + cx + '" cy="' + cy + '" r="3.6" fill="' + color + '" stroke="#0a0c12" stroke-width="1.2"/>';
+      }).join('');
+    }
+    var yTicks = [100, 75, 50, 25, 0];
+    var gridLines = yTicks.map(function (yv) {
+      var y = sy(yv).toFixed(1);
+      return '<line x1="' + PL + '" y1="' + y + '" x2="' + (W - PR) + '" y2="' + y + '" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>' +
+        '<text x="' + (PL - 6) + '" y="' + (parseFloat(y) + 3.5) + '" fill="#8a94a8" font-size="10" font-family="monospace" text-anchor="end">' + yv + '%</text>';
+    }).join('');
+    var xTicks = [0, 1, 2, 3, 4, 5].map(function (xv) {
+      var x = sx(xv).toFixed(1);
+      var mark = (hi.interpXs && hi.interpXs.indexOf(xv) >= 0) ? '*' : '';
+      return '<text x="' + x + '" y="' + (H - 8) + '" fill="#8a94a8" font-size="10" font-family="monospace" text-anchor="middle">' + xv + 's' + mark + '</text>';
+    }).join('');
+    var x2 = sx(2.0);
+    var yHi2 = sy(thInterp(hi.curve, 2));
+    var yLo2 = sy(thInterp(lo.curve, 2));
+    var lblA = currentLang === 'en' ? 'Clip A (Real CSV)' : 'A 片（实发 CSV）';
+    var lblB = currentLang === 'en' ? 'Clip B (Real CSV)' : 'B 片（实发 CSV）';
+    var lblGate = currentLang === 'en' ? '2.0s Gate' : '2.0s 生死线';
+    var hasInterp = (hi.interpXs && hi.interpXs.length > 0) || (lo.interpXs && lo.interpXs.length > 0);
+    var lblPts = hasInterp
+      ? (currentLang === 'en' ? '● Measured   ○ Linear Interp (*)' : '● 实测点   ○ 线性插值点(*)')
+      : (currentLang === 'en' ? '● Measured (0–5s CSV, 1s step)' : '● 逐秒实测点（0–5s 原表）');
+    var svg = [
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Verified Douyin 0-5s retention comparison chart">',
+      gridLines,
+      '<line x1="' + x2.toFixed(1) + '" y1="' + PT + '" x2="' + x2.toFixed(1) + '" y2="' + (H - PB) + '" stroke="rgba(240,196,117,0.42)" stroke-dasharray="3,3" stroke-width="1.2"/>',
+      '<polyline fill="none" stroke="#f0c475" stroke-width="2.8" points="' + poly(hi.curve) + '"/>',
+      '<polyline fill="none" stroke="#ff7a5c" stroke-width="2.8" points="' + poly(lo.curve) + '"/>',
+      pointMarkers(hi.curve, '#f0c475', hi.interpXs),
+      pointMarkers(lo.curve, '#ff7a5c', lo.interpXs),
+      '<rect x="' + (x2 + 8).toFixed(1) + '" y="' + (yHi2 - 22).toFixed(1) + '" width="54" height="17" rx="4" fill="#10141f" stroke="rgba(240,196,117,0.75)" stroke-width="1"/>',
+      '<text x="' + (x2 + 35).toFixed(1) + '" y="' + (yHi2 - 10).toFixed(1) + '" fill="#f8d994" font-size="10.5" font-weight="700" font-family="monospace" text-anchor="middle">' + hi.realMetrics.ret2s + '</text>',
+      '<rect x="' + (x2 - 62).toFixed(1) + '" y="' + (yLo2 + 8).toFixed(1) + '" width="54" height="17" rx="4" fill="#10141f" stroke="rgba(255,122,92,0.75)" stroke-width="1"/>',
+      '<text x="' + (x2 - 35).toFixed(1) + '" y="' + (yLo2 + 20).toFixed(1) + '" fill="#ffb29f" font-size="10.5" font-weight="700" font-family="monospace" text-anchor="middle">' + lo.realMetrics.ret2s + '</text>',
+      xTicks,
+      '<rect x="' + PL + '" y="6" width="10" height="3" fill="#f0c475"/><text x="' + (PL + 14) + '" y="11" fill="#f8d994" font-size="10">' + lblA + '</text>',
+      '<rect x="' + (PL + 132) + '" y="6" width="10" height="3" fill="#ff7a5c"/><text x="' + (PL + 146) + '" y="11" fill="#ffb29f" font-size="10">' + lblB + '</text>',
+      '<line x1="' + (PL + 256) + '" y1="7.5" x2="' + (PL + 268) + '" y2="7.5" stroke="rgba(240,196,117,0.65)" stroke-dasharray="3,2" stroke-width="1.3"/><text x="' + (PL + 272) + '" y="11" fill="#9aa5b8" font-size="10">' + lblGate + '</text>',
+      '<text x="' + PL + '" y="24" fill="#9aa5b8" font-size="9.5" font-family="monospace">' + lblPts + '</text>',
+      '</svg>'
+    ].join('');
+    svgWrap.innerHTML = svg;
+
+    if (currentLang === 'en') {
+      tbl.innerHTML =
+        '<thead><tr><th>Audit Dimension (Separated by Stage)</th><th>Clip A</th><th>Clip B</th></tr></thead>' +
+        '<tbody>' +
+        '<tr><td>Actual Pre-Publish Call</td><td class="num" style="color:var(--text-1);font-weight:500;">' + preAct.hi.en + '</td><td class="num" style="color:#ffb29f;font-weight:600;">' + preAct.lo.en + '</td></tr>' +
+        '<tr><td>Post-Hoc Calibration Backtest</td><td class="num" style="color:var(--emerald);font-weight:500;">' + postBt.hi.en + '</td><td class="num" style="color:#ffb29f;font-weight:500;">' + postBt.lo.en + '</td></tr>' +
+        '<tr><td>Measured 2s Retention (vs Own Peer)</td><td class="num" style="color:var(--gold-bright)">' + hi.realMetrics.ret2s + '<div style="font-size:10.5px;color:var(--emerald);font-weight:500;">' + hi.realMetrics.peer2s.en + '</div></td><td class="num" style="color:#ffb29f">' + lo.realMetrics.ret2s + '<div style="font-size:10.5px;color:#ffb29f;font-weight:500;">' + lo.realMetrics.peer2s.en + '</div></td></tr>' +
+        '<tr><td>Measured 4s Retention (Same Sec)</td><td class="num">' + hi.realMetrics.ret4s + '</td><td class="num">' + lo.realMetrics.ret4s + '</td></tr>' +
+        '<tr><td>Collection Window &amp; Views</td><td class="num" style="color:var(--gold-bright);font-weight:500;">' + winMeta.hi.en + '</td><td class="num" style="color:#ffb29f;font-weight:500;">' + winMeta.lo.en + '</td></tr>' +
+        '</tbody>';
+    } else {
+      tbl.innerHTML =
+        '<thead><tr><th>分层对账维度（严禁混标发前与事后）</th><th>A 片</th><th>B 片</th></tr></thead>' +
+        '<tbody>' +
+        '<tr><td>当时实盘发前预测</td><td class="num" style="color:var(--text-1);font-weight:500;">' + preAct.hi.zh + '</td><td class="num" style="color:#ffb29f;font-weight:600;">' + preAct.lo.zh + '</td></tr>' +
+        '<tr><td>事后校准回测输出</td><td class="num" style="color:var(--emerald);font-weight:500;">' + postBt.hi.zh + '</td><td class="num" style="color:#ffb29f;font-weight:500;">' + postBt.lo.zh + '</td></tr>' +
+        '<tr><td>实测 2s 留存（vs 各自同类）</td><td class="num" style="color:var(--gold-bright)">' + hi.realMetrics.ret2s + '<div style="font-size:10.5px;color:var(--emerald);font-weight:500;">' + hi.realMetrics.peer2s.zh + '</div></td><td class="num" style="color:#ffb29f">' + lo.realMetrics.ret2s + '<div style="font-size:10.5px;color:#ffb29f;font-weight:500;">' + lo.realMetrics.peer2s.zh + '</div></td></tr>' +
+        '<tr><td>同秒 4s 实测留存</td><td class="num">' + hi.realMetrics.ret4s + '</td><td class="num">' + lo.realMetrics.ret4s + '</td></tr>' +
+        '<tr><td>采集窗口与实发播放</td><td class="num" style="color:var(--gold-bright);font-weight:500;">' + winMeta.hi.zh + '</td><td class="num" style="color:#ffb29f;font-weight:500;">' + winMeta.lo.zh + '</td></tr>' +
+        '</tbody>';
+    }
+    provEl.textContent = pairObj.provenance[currentLang];
+  }
+
+  function renderTheater() {
+    thState.t = thSnapTime(thState.t);
+    var pairObj = THEATER_DATA[thState.pair];
+    var clip = pairObj[thState.side];
+    var lang = currentLang;
+    var blind = !!thState.blindMode;
+    var secEl = document.getElementById('theater-sandbox');
+    if (secEl) secEl.classList.toggle('is-blind', blind);
+    /* In blind mode, NEVER read or derive any DOM output from clip.curve */
+    var stayCount = 0;
+    var goneCount = 0;
+    if (!blind) {
+      var retPct = thInterp(clip.curve, thState.t);
+      stayCount = Math.max(0, Math.min(100, Math.round(retPct)));
+      goneCount = 100 - stayCount;
+    }
+
+    /* Sync mode buttons & spoiler-free vs replay button labels */
+    document.querySelectorAll('[data-th-mode]').forEach(function (mb) {
+      mb.classList.toggle('active', (mb.getAttribute('data-th-mode') === 'blind') === blind);
+    });
+    var ipBtn = document.getElementById('th-pair-ip');
+    var drBtn = document.getElementById('th-pair-drama');
+    if (ipBtn) ipBtn.textContent = THEATER_DATA.ip.pairLabels[blind ? 'blind' : 'replay'][lang];
+    if (drBtn) drBtn.textContent = THEATER_DATA.drama.pairLabels[blind ? 'blind' : 'replay'][lang];
+    var sLowBtn = document.getElementById('th-side-low');
+    var sHiBtn = document.getElementById('th-side-high');
+    if (sLowBtn) {
+      sLowBtn.textContent = blind
+        ? (lang === 'en' ? 'Screening: Clip B' : '正在试映：片段 B')
+        : (lang === 'en' ? 'Replay: Clip B (High-Bounce)' : '复盘对照：B 片（高跳出）');
+    }
+    if (sHiBtn) {
+      sHiBtn.textContent = blind
+        ? (lang === 'en' ? 'Compare: Clip A' : '切换对照：片段 A')
+        : (lang === 'en' ? 'Replay: Clip A (High-Retention)' : '复盘对照：A 片（高留存）');
+    }
+    var truthBtnLbl = document.getElementById('th-truth-btn-label');
+    if (truthBtnLbl && pairObj.truthBtn) {
+      truthBtnLbl.textContent = pairObj.truthBtn[lang];
+    }
+    var playBtn = document.getElementById('th-play-btn');
+    if (playBtn) {
+      playBtn.textContent = thState.timer
+        ? (lang === 'en' ? '⏸ Pause' : '⏸ 暂停回放')
+        : (lang === 'en' ? '▶ Play 0–5s' : '▶ 播放 0–5s');
+    }
+
+    var phoneEl = document.getElementById('th-phone-mini');
+    phoneEl.className = 'th-phone-mini ' + clip.theme;
+    document.getElementById('th-phone-t').textContent = '00:0' + thState.t.toFixed(1);
+    document.getElementById('th-phone-center').innerHTML =
+      '<span class="th-phone-visual">' + (TH_MINI_SVGS[clip.theme] || '') + '</span><span>' + clip.phoneCenter[lang] + '</span>';
+    document.getElementById('th-phone-sub').textContent = clip.phoneSub[lang];
+
+    document.getElementById('th-clip-title').textContent = blind ? clip.blindTitle[lang] : clip.title[lang];
+    document.getElementById('th-clip-scene').textContent = blind ? clip.blindScene[lang] : clip.scene[lang];
+    document.getElementById('th-stat-time').textContent = 't = ' + thState.t.toFixed(1) + 's';
+
+    var statStayEl = document.getElementById('th-stat-stay');
+    var statGoneEl = document.getElementById('th-stat-gone');
+    var legendEl = document.getElementById('th-seat-legend');
+    var honestEl = document.getElementById('th-honest-note');
+    if (blind) {
+      statStayEl.className = 'th-stat-chip blind-mask';
+      statStayEl.textContent = lang === 'en' ? 'Blind Mode · Real Retention Hidden (— / 100)' : '盲看态 · 真实留存已遮罩（— / 100）';
+      statGoneEl.className = 'th-stat-chip blind-mask-sub';
+      statGoneEl.textContent = lang === 'en' ? '4 Logged Blind Views Active · Curve Unlocks on Reveal' : '4 席独立盲看可点 · 揭晓后按曲线亮灭';
+      if (legendEl) {
+        legendEl.innerHTML = lang === 'en'
+          ? '<span class="th-leg-item"><i class="th-leg-dot masked"></i><span>Neutral = Blind Masked (Curve Hidden)</span></span>' +
+            '<span class="th-leg-item"><i class="th-leg-dot feat-gone"></i><span>Coral Frame = Logged Exit</span></span>' +
+            '<span class="th-leg-item"><i class="th-leg-dot feat-stay"></i><span>Green Frame = Logged Stay</span></span>'
+          : '<span class="th-leg-item"><i class="th-leg-dot masked"></i><span>中性灰=盲看遮罩（未揭晓曲线）</span></span>' +
+            '<span class="th-leg-item"><i class="th-leg-dot feat-gone"></i><span>红框=实录离场视角</span></span>' +
+            '<span class="th-leg-item"><i class="th-leg-dot feat-stay"></i><span>绿框=实录在座视角</span></span>';
+      }
+      if (honestEl) {
+        honestEl.textContent = lang === 'en'
+          ? 'Honest boundary: In Spoiler-Free Blind Mode, the 96 schematic seats are uniformly masked (no real retention counts or lit/dim curve hints are shown before reveal); only 4 independent zero-memory blind-watch logs are active. Click Reveal or Post-Publish Replay to map all 100 seats to real Douyin curves.'
+          : '说明：当前处于「无剧透盲看态」——96 个普通示意席已统一遮罩（不展示任何实发留存比例或明暗差异），仅开放 4 个独立零记忆盲看实录视角供先做判断；点击底部「揭晓」或上方「历史真值复盘」后，100 席灯阵才会按对应秒点的抖音实测留存曲线亮灭。';
+      }
+    } else {
+      statStayEl.className = 'th-stat-chip stay';
+      statStayEl.textContent = lang === 'en' ? (stayCount + ' / 100 Staying') : (stayCount + ' / 100 席在座');
+      statGoneEl.className = 'th-stat-chip gone';
+      statGoneEl.textContent = lang === 'en' ? (goneCount + ' Swiped Away') : (goneCount + ' 席已划走');
+      if (legendEl) {
+        legendEl.innerHTML = lang === 'en'
+          ? '<span class="th-leg-item"><i class="th-leg-dot stay"></i><span>Gold = Staying</span></span>' +
+            '<span class="th-leg-item"><i class="th-leg-dot gone"></i><span>Dim = Swiped</span></span>' +
+            '<span class="th-leg-item"><i class="th-leg-dot feat-gone"></i><span>Coral Frame = Logged Exit</span></span>' +
+            '<span class="th-leg-item"><i class="th-leg-dot feat-stay"></i><span>Green Frame = Logged Stay</span></span>'
+          : '<span class="th-leg-item"><i class="th-leg-dot stay"></i><span>金色=仍在座</span></span>' +
+            '<span class="th-leg-item"><i class="th-leg-dot gone"></i><span>暗灰=已划走</span></span>' +
+            '<span class="th-leg-item"><i class="th-leg-dot feat-gone"></i><span>红框=实录离场视角</span></span>' +
+            '<span class="th-leg-item"><i class="th-leg-dot feat-stay"></i><span>绿框=实录在座视角</span></span>';
+      }
+      if (honestEl) {
+        honestEl.textContent = lang === 'en'
+          ? 'Honest boundary: In Post-Publish Replay Mode, the 100-seat grid is a schematic proportion map driven by real Douyin retention at each second (not 100 independent human interviews). The 4 framed seats hold zero-memory blind-watch logs, strictly separated from the real backend CSV curves below.'
+          : '说明：当前处于「历史真值复盘态」——100 个座位按对应秒点抖音实测留存比例映射为示意席位（非 100 位独立真人访谈）；亮框的 4 席典型视角整理自本号零记忆盲看实录，与下方真实后台 CSV 曲线严格分栏标注。';
+      }
+    }
+    document.getElementById('th-range').value = thState.t.toFixed(1);
+
+    /* Ensure selected seat belongs to current clip */
+    var featMap = {};
+    clip.seats.forEach(function (s) { featMap[s.id] = s; });
+    if (!featMap[thState.seatId]) {
+      thState.seatId = clip.seats[0].id;
+      thState.clickedSeat = clip.seats[0].id;
+      thState.qIdx = 0;
+    }
+
+    /* Build exited set: in blind mode ONLY independent featured logs use exitAt (never clip.curve);
+       in replay mode map all 100 schematic seats to exact curve goneCount */
+    var goneSet = {};
+    if (blind) {
+      clip.seats.forEach(function (s) {
+        if (s.exitAt !== null && thState.t >= s.exitAt) {
+          goneSet[s.id] = true;
+        }
+      });
+    } else {
+      var used = 0;
+      clip.seats.forEach(function (s) {
+        if (s.exitAt !== null && thState.t >= s.exitAt && used < goneCount) {
+          goneSet[s.id] = true;
+          used++;
+        }
+      });
+      for (var i = 0; i < TH_EXIT_ORDER.length && used < goneCount; i++) {
+        var sid = TH_EXIT_ORDER[i];
+        if (!featMap[sid] && !goneSet[sid]) {
+          goneSet[sid] = true;
+          used++;
+        }
+      }
+    }
+
+    function pickBestPersonaForSeat(seatNum, seatIsGone) {
+      if (featMap[seatNum]) {
+        return { seat: featMap[seatNum], sameState: true, reason: 'exact' };
+      }
+      if (blind) {
+        /* Blind mode: non-featured seats hide real curve state -> match strictly by seat-number distance */
+        var nearest = clip.seats[0];
+        var minDist = Math.abs(nearest.id - seatNum);
+        for (var j = 1; j < clip.seats.length; j++) {
+          var dj = Math.abs(clip.seats[j].id - seatNum);
+          if (dj < minDist) { nearest = clip.seats[j]; minDist = dj; }
+        }
+        return { seat: nearest, sameState: null, reason: 'blind_masked_nearest' };
+      }
+      var samePool = clip.seats.filter(function (s) {
+        var sGone = !!goneSet[s.id];
+        return sGone === seatIsGone;
+      });
+      if (samePool.length > 0) {
+        var best = samePool[0];
+        var bestDist = Math.abs(best.id - seatNum);
+        for (var k = 1; k < samePool.length; k++) {
+          var d = Math.abs(samePool[k].id - seatNum);
+          if (d < bestDist) { best = samePool[k]; bestDist = d; }
+        }
+        return { seat: best, sameState: true, reason: 'same_state' };
+      }
+      if (seatIsGone) {
+        /* No logged persona has exited yet at this early timestamp: pick earliest upcoming exit and state mismatch honestly */
+        var exiting = clip.seats.filter(function (s) { return s.exitAt !== null; });
+        exiting.sort(function (a, b) { return a.exitAt - b.exitAt; });
+        return { seat: exiting[0] || clip.seats[0], sameState: false, reason: 'no_logged_exit_yet' };
+      }
+      return { seat: clip.seats[clip.seats.length - 1], sameState: false, reason: 'no_logged_stay_left' };
+    }
+
+    /* Re-sync non-featured clicked seat matching whenever timeline t or mode changes */
+    var seatMatch = { seat: featMap[thState.seatId] || clip.seats[0], sameState: true, reason: 'exact' };
+    if (thState.clickedSeat && !featMap[thState.clickedSeat]) {
+      seatMatch = pickBestPersonaForSeat(thState.clickedSeat, !blind && !!goneSet[thState.clickedSeat]);
+      thState.seatId = seatMatch.seat.id;
+    }
+
+    var grid = document.getElementById('th-seat-grid');
+    grid.innerHTML = '';
+    for (var n = 1; n <= 100; n++) {
+      var f = featMap[n];
+      var isGone = !!goneSet[n];
+      var el = document.createElement('button');
+      el.type = 'button';
+      var isSelected = (n === thState.clickedSeat) || (!thState.clickedSeat && n === thState.seatId);
+      if (blind && !f) {
+        el.className = 'th-seat masked' + (isSelected ? ' selected' : '');
+      } else {
+        el.className = 'th-seat ' + (isGone ? 'gone' : 'stay') + (f ? ' featured' : '') + (isSelected ? ' selected' : '');
+      }
+      el.textContent = f ? ('#' + n) : '';
+      el.setAttribute('data-seat-num', String(n));
+      if (f) el.setAttribute('data-seat-pick', String(n));
+      if (f) {
+        el.setAttribute('aria-label', (lang === 'en' ? 'Logged Seat #' : '实录第 ') + n + ' ' + f.role[lang]);
+      } else if (blind) {
+        el.setAttribute('aria-label', lang === 'en'
+          ? ('Seat #' + n + ' (blind masked · mapped to real curve on reveal)')
+          : ('第 ' + n + ' 席（盲看遮罩 · 揭晓后按实发曲线映射）'));
+      } else {
+        el.setAttribute('aria-label', (lang === 'en' ? 'Seat #' : '第 ') + n + (isGone ? (lang === 'en' ? ' (swiped away)' : ' 席（已划走）') : (lang === 'en' ? ' (staying)' : ' 席（在座）')));
+      }
+      (function (seatNum, seatGoneFlag) {
+        el.addEventListener('click', function () {
+          var matched = pickBestPersonaForSeat(seatNum, seatGoneFlag);
+          thState.clickedSeat = seatNum;
+          thState.seatId = matched.seat.id;
+          thState.qIdx = 0;
+          renderTheater();
+          if (window.innerWidth <= 980) {
+            var panel = document.getElementById('th-chat-panel');
+            if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+      })(n, !blind && isGone);
+      grid.appendChild(el);
+    }
+
+    /* Render right-side interrogation console */
+    var activeSeat = seatMatch.seat;
+    var seatGoneNow = !!goneSet[activeSeat.id];
+    var proxyEl = document.getElementById('th-proxy-banner');
+    proxyEl.setAttribute('data-match-state', seatMatch.reason);
+    if (thState.clickedSeat && thState.clickedSeat !== activeSeat.id) {
+      proxyEl.style.display = 'block';
+      if (seatMatch.reason === 'blind_masked_nearest') {
+        proxyEl.textContent = lang === 'en'
+          ? ('Blind Mode (Masked): Schematic seat #' + thState.clickedSeat + ' hides real retention status before reveal — showing nearest logged blind-watch persona #' + activeSeat.id + ' (' + activeSeat.role.en + '). Reveal below to map all 100 seats to real curves.')
+          : ('盲看遮罩态：示意席 #' + thState.clickedSeat + ' 在揭晓前不显示真实留存状态，已切换至席号最近的独立盲看实录视角 #' + activeSeat.id + '（' + activeSeat.role.zh + '）。点击底部揭晓后将按实发曲线亮灭 100 席。');
+      } else if (seatMatch.reason === 'same_state') {
+        proxyEl.textContent = lang === 'en'
+          ? ('Seat #' + thState.clickedSeat + ' is a schematic seat (' + (seatGoneNow ? 'swiped' : 'staying') + ' at t=' + thState.t.toFixed(1) + 's) — matched to same-state logged persona #' + activeSeat.id + ' (' + activeSeat.role.en + ').')
+          : ('你点了示意席 #' + thState.clickedSeat + '（t=' + thState.t.toFixed(1) + 's ' + (seatGoneNow ? '已划走' : '仍在座') + '）· 自动匹配同状态实录盲看视角 #' + activeSeat.id + '（' + activeSeat.role.zh + '）。');
+      } else if (seatMatch.reason === 'no_logged_exit_yet') {
+        var exitSecTxt = activeSeat.exitAt !== null ? activeSeat.exitAt.toFixed(1) + 's' : '>5s';
+        proxyEl.textContent = lang === 'en'
+          ? ('Seat #' + thState.clickedSeat + ' is a schematic seat already swiped away at t=' + thState.t.toFixed(1) + 's, but none of the 4 logged personas exited before ' + thState.t.toFixed(1) + 's. Showing nearest upcoming exit #' + activeSeat.id + ' (still watching now, leaves at ' + exitSecTxt + ' — NOT same state).')
+          : ('你点了示意席 #' + thState.clickedSeat + '（t=' + thState.t.toFixed(1) + 's 已离场），但 4 条实录盲看中尚无早于 ' + thState.t.toFixed(1) + 's 的离场记录；以下暂显示最早将于 ' + exitSecTxt + ' 划走的邻近参考视角 #' + activeSeat.id + '（此刻仍在座，非同状态）。');
+      } else {
+        proxyEl.textContent = lang === 'en'
+          ? ('Seat #' + thState.clickedSeat + ' has no logged persona in the exact same state at t=' + thState.t.toFixed(1) + 's — showing nearest logged reference #' + activeSeat.id + ' (NOT same state).')
+          : ('你点了示意席 #' + thState.clickedSeat + '，当前 t=' + thState.t.toFixed(1) + 's 暂无同状态实录视角，暂展示邻近参考视角 #' + activeSeat.id + '（非同状态）。');
+      }
+    } else {
+      proxyEl.style.display = 'none';
+    }
+
+    var av = document.getElementById('th-avatar');
+    av.textContent = '#' + activeSeat.id;
+    av.className = 'th-seat-avatar' + (seatGoneNow ? '' : ' is-stay');
+    document.getElementById('th-role').textContent = activeSeat.role[lang];
+    document.getElementById('th-seat-meta').textContent = lang === 'en'
+      ? ('Logged Seat #' + activeSeat.id + ' · Zero-memory blind-watch persona')
+      : ('第 ' + activeSeat.id + ' 席 · 零记忆盲看实录视角');
+    var badge = document.getElementById('th-seat-badge');
+    if (activeSeat.exitAt === null) {
+      badge.className = 'th-status-badge stay';
+      badge.textContent = lang === 'en' ? 'Stayed Past 5s' : '全程在座 (>5s)';
+    } else if (seatGoneNow) {
+      badge.className = 'th-status-badge gone';
+      badge.textContent = lang === 'en' ? ('Swiped @ ' + activeSeat.exitAt.toFixed(1) + 's') : (activeSeat.exitAt.toFixed(1) + 's 已划走');
+    } else {
+      badge.className = 'th-status-badge stay';
+      badge.textContent = lang === 'en' ? ('Still watching (leaves @ ' + activeSeat.exitAt.toFixed(1) + 's)') : ('此刻在座（将在 ' + activeSeat.exitAt.toFixed(1) + 's 划走）');
+    }
+    var qBox = document.getElementById('th-quote');
+    qBox.className = 'th-quote-box' + (seatGoneNow ? '' : ' is-stay');
+    qBox.textContent = activeSeat.quote[lang];
+
+    var chipsWrap = document.getElementById('th-q-chips');
+    chipsWrap.innerHTML = '';
+    var maxBlindIdx = blind ? Math.min(1, activeSeat.qa.length - 1) : (activeSeat.qa.length - 1);
+    if (thState.qIdx > maxBlindIdx) thState.qIdx = 0;
+    activeSeat.qa.forEach(function (qaItem, idx) {
+      var isLockedTruth = blind && idx >= 2;
+      var qb = document.createElement('button');
+      qb.type = 'button';
+      qb.className = 'th-q-chip' + (!isLockedTruth && idx === thState.qIdx ? ' active' : '');
+      if (isLockedTruth) {
+        qb.setAttribute('data-qa-unlock', 'true');
+        qb.textContent = lang === 'en' ? '🔒 ③ Post-Publish Truth (Click to Reveal)' : '🔒 ③ 发后真值对账（点击揭晓）';
+        qb.addEventListener('click', function () {
+          thState.blindMode = false;
+          thState.truthOpen = true;
+          thState.qIdx = idx;
+          var tgl = document.getElementById('th-truth-toggle');
+          if (tgl) tgl.setAttribute('aria-expanded', 'true');
+          var drw = document.getElementById('th-truth-drawer');
+          if (drw) drw.classList.add('open');
+          renderTheater();
+        });
+      } else {
+        qb.textContent = qaItem.q[lang];
+        qb.addEventListener('click', function () {
+          thState.qIdx = idx;
+          renderTheater();
+        });
+      }
+      chipsWrap.appendChild(qb);
+    });
+    var activeQA = activeSeat.qa[thState.qIdx];
+    document.getElementById('th-answer-tag').textContent = lang === 'en' ? activeQA.q.en : activeQA.tag;
+    document.getElementById('th-answer-text').textContent = activeQA.a[lang];
+
+    var qsWrap = document.getElementById('th-quick-seats');
+    qsWrap.innerHTML = '<span style="font-size:11px;color:var(--text-2);width:100%;margin-bottom:2px;">' + (lang === 'en' ? 'Switch logged personas:' : '切换 4 席实录视角：') + '</span>';
+    clip.seats.forEach(function (s) {
+      var sb = document.createElement('button');
+      sb.type = 'button';
+      sb.className = 'th-qs-pill' + (s.id === activeSeat.id ? ' active' : '');
+      sb.textContent = '#' + s.id + (s.exitAt === null ? (lang === 'en' ? ' Stay' : ' 在座') : (' ' + s.exitAt.toFixed(1) + 's'));
+      sb.addEventListener('click', function () {
+        thState.seatId = s.id;
+        thState.clickedSeat = s.id;
+        thState.qIdx = 0;
+        renderTheater();
+      });
+      qsWrap.appendChild(sb);
+    });
+
+    document.querySelectorAll('[data-th-time]').forEach(function (tb) {
+      var tv = thSnapTime(tb.getAttribute('data-th-time'));
+      tb.classList.toggle('active', Math.abs(tv - thState.t) < 0.001);
+    });
+
+    renderTheaterTruth();
+    document.getElementById('th-truth-chevron').textContent = thState.truthOpen
+      ? (lang === 'en' ? 'Hide ↑' : '收起对账 ↑')
+      : (lang === 'en' ? 'Reveal ↓' : '展开对账 ↓');
+  }
+
+  function stopTheaterPlayback() {
+    if (thState.timer) {
+      clearInterval(thState.timer);
+      thState.timer = null;
+    }
+    var pb = document.getElementById('th-play-btn');
+    if (pb) pb.textContent = currentLang === 'en' ? '▶ Play 0–5s' : '▶ 播放 0–5s';
+  }
+
+  document.querySelectorAll('[data-th-pair]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      stopTheaterPlayback();
+      thState.pair = btn.getAttribute('data-th-pair');
+      thState.t = 2.0;
+      thState.clickedSeat = null;
+      thState.qIdx = 0;
+      document.querySelectorAll('[data-th-pair]').forEach(function (b) { b.classList.toggle('active', b === btn); });
+      renderTheater();
+    });
+  });
+
+  document.querySelectorAll('[data-th-side]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      stopTheaterPlayback();
+      thState.side = btn.getAttribute('data-th-side');
+      thState.t = 2.0;
+      thState.clickedSeat = null;
+      thState.qIdx = 0;
+      document.querySelectorAll('[data-th-side]').forEach(function (b) { b.classList.toggle('active', b === btn); });
+      renderTheater();
+    });
+  });
+
+  document.getElementById('th-range').addEventListener('input', function () {
+    stopTheaterPlayback();
+    thState.t = thSnapTime(this.value);
+    renderTheater();
+  });
+
+  document.querySelectorAll('[data-th-time]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      stopTheaterPlayback();
+      thState.t = thSnapTime(btn.getAttribute('data-th-time'));
+      renderTheater();
+    });
+  });
+
+  document.getElementById('th-play-btn').addEventListener('click', function () {
+    if (thState.timer) {
+      stopTheaterPlayback();
+      return;
+    }
+    if (thState.t >= 5.0) thState.t = 0.0;
+    this.textContent = currentLang === 'en' ? '⏸ Pause' : '⏸ 暂停回放';
+    thState.timer = setInterval(function () {
+      thState.t = thSnapTime(thState.t + 0.1);
+      renderTheater();
+      if (thState.t >= 5.0) stopTheaterPlayback();
+    }, 140);
+  });
+
+  document.querySelectorAll('[data-th-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var wantBlind = btn.getAttribute('data-th-mode') === 'blind';
+      thState.blindMode = wantBlind;
+      if (wantBlind) {
+        thState.truthOpen = false;
+        if (thState.qIdx >= 2) thState.qIdx = 0;
+      } else {
+        thState.truthOpen = true;
+      }
+      var tgl = document.getElementById('th-truth-toggle');
+      if (tgl) tgl.setAttribute('aria-expanded', thState.truthOpen ? 'true' : 'false');
+      var drw = document.getElementById('th-truth-drawer');
+      if (drw) drw.classList.toggle('open', thState.truthOpen);
+      renderTheater();
+    });
+  });
+
+  document.getElementById('th-truth-toggle').addEventListener('click', function () {
+    thState.truthOpen = !thState.truthOpen;
+    if (thState.truthOpen) thState.blindMode = false;
+    this.setAttribute('aria-expanded', thState.truthOpen ? 'true' : 'false');
+    document.getElementById('th-truth-drawer').classList.toggle('open', thState.truthOpen);
+    renderTheater();
+  });
+
 
   /* ---------- Master Language Switcher (zh / en) ---------- */
   function applyLanguage(lang, persist) {
@@ -2490,7 +4328,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       readmeLnk.setAttribute(
         'href',
         currentLang === 'en'
-          ? 'https://github.com/shine9527-hash/Shine-audience-lab/blob/main/README.md'
+          ? 'https://github.com/shine9527-hash/Shine-audience-lab/blob/main/README.en.md'
           : 'https://github.com/shine9527-hash/Shine-audience-lab/blob/main/README.zh-CN.md'
       );
     }
@@ -2507,6 +4345,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     renderBrief(currentBriefKey);
     renderBacktest(currentBtCohort);
     renderArch(currentArchIdx);
+    renderTheater();
     runSandbox();
     renderHeroCurve();
 
@@ -2618,3 +4457,5 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
   applyLanguage(detectInitialLang(), false);
 })();
 </script>
+</body>
+</html>

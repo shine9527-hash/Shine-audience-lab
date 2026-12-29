@@ -1,17 +1,99 @@
+<div align="center">
+
 [简体中文](README.md) · [English](README.en.md)
 
-# Shine · AI 虚拟观众实验室
+# Shine · Audience Lab
 
-发之前，看出观众会在哪一秒划走，并拿到只改那一处的改镜单。
+### AI 视频时代的「观众验证与仿真基础设施」
 
-把 AI 做视频从「抽流量彩票」，变成一套开拍前可预演、发前可改镜、发后能复盘的「观众理解闭环」。
+**生成工具大幅压低了视频供给成本，人类前几秒的注意力成了真正的稀缺瓶颈。**<br>
+**在按下发布键之前，用物理截断的真实观众视角看出哪一秒容易划走、只改那一处，再用 24 小时实盘留存持续校准你的专属观众先验。**
 
-[![v2.1.0](https://img.shields.io/badge/release-v2.1.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
-[![免配 Python 依赖](https://img.shields.io/badge/Python%20%E4%BE%9D%E8%B5%96-%E5%85%8D%20pip%20install-2ea44f?style=flat-square)](#快速开始)
-[![10 秒在线试用: shinefun.xyz](https://img.shields.io/badge/10%E7%A7%92%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%94%A8-shinefun.xyz%20(%E4%B8%AD%2FEN)-0A66C2?style=flat-square)](https://shinefun.xyz/#live-sandbox)
-[![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
+<p>
+  <a href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest"><img src="https://img.shields.io/badge/release-v2.2.0-6366f1?style=flat-square" alt="v2.2.0" /></a>
+  <a href="#快速开始"><img src="https://img.shields.io/badge/Python%203.11%2B-Zero%20pip%20install-2ea44f?style=flat-square" alt="Zero pip install" /></a>
+  <a href="https://shinefun.xyz/#theater-sandbox"><img src="https://img.shields.io/badge/%E7%99%BE%E5%B8%AD%E7%9C%9F%E5%80%BC%E6%94%BE%E6%98%A0%E5%8E%85-shinefun.xyz%20(%E4%B8%AD%2FEN)-0A66C2?style=flat-square" alt="100-Seat Truth Replay" /></a>
+  <a href="skills/shine-mcp/SKILL.md"><img src="https://img.shields.io/badge/MCP%20Server-Claude%20%7C%20Cursor%20%7C%20Codex-f0c475?style=flat-square" alt="Local MCP Server" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-eab308?style=flat-square" alt="License: MIT" /></a>
+</p>
 
-> **⚡ 10 秒零安装先体验：** 打开 **[shinefun.xyz](https://shinefun.xyz/#live-sandbox)** 直接粘贴一段 `0–5` 秒口播开头——**免安装、免 API Key、不上传视频**。这个浏览器沙盒**只检查开头脚本（`0–5s`）**：按语速切出前 2 秒 / 2–5 秒，做 4 项防自嗨体检，并一键复制双视角审稿提示词。**完整视频的逐秒 X 光在本机运行**，不在这个 10 秒网页沙盒里完成。海外访客可打开 [英文说明](README.en.md)，或直达 [英文版沙盒](https://shinefun.xyz/?lang=en#live-sandbox)。
+<p>
+  <a href="https://shinefun.xyz/#theater-sandbox"><strong>▶ 10 秒免密钥体验百席放映厅（shinefun.xyz）</strong></a> ·
+  <a href="#local-mcp"><strong>🔌 一行注册 Claude / Cursor / Codex（MCP）</strong></a> ·
+  <a href="#快速开始"><strong>⚡ 60 秒本地部署</strong></a>
+</p>
+
+<a href="https://shinefun.xyz/#theater-sandbox">
+  <img src="./examples/v22-theater-blind-zh.png" alt="Shine Audience Lab v2.2.0 百席放映厅无剧透盲看态：0 安装、0 API Key，揭晓前统一遮罩 96 席与留存总数" width="900" />
+</a>
+<p><em>实机截图 · <a href="https://shinefun.xyz/#theater-sandbox">shinefun.xyz 百席放映厅无剧透盲看态</a>：0 安装 · 0 API Key · 揭晓前统一遮罩 96 席与留存总数（仅开放 4 席独立零记忆盲看实录），以 0.1s 精度拖动时间轴做出你自己的判断，再点揭晓核对真实抖音后台留存曲线。</em></p>
+
+</div>
+
+---
+
+## 为什么是现在：AI 视频被忽略的另一半
+
+过去两年，AI 视频产业几乎把主要算力投入在了**供给侧**（Sora / 可灵 / 即梦 / Veo），生成门槛与供给成本持续下降。供给越拥挤，**观众前几秒的注意力门槛反而越苛刻**——真正缺的早已不是“把视频做出来”，而是发前知道真实观众为什么留下、为什么划走。
+
+| 范式 | 实际看了什么 | 为什么在真实流量池里失效 / 为何成立 |
+| :--- | :--- | :--- |
+| **纯文本“爆款打分表”** | 只读口播文字，**一帧画面不看、一秒原声不听** | 无法看见第 `0.2s` 的白底 PPT、暗杂画面或音画脱节，容易把“高分作文、低留存视频”判成高分。 |
+| **裸多模态大模型直接看全片** | 一次性看完全片直到结局再给总分 | 模型容易**偷看后半段反转，反过来替平淡的前 2 秒找借口**。在同团队 13 条核心作品按实测差距筛选出的 44 组历史对决中，默认 `gemini-4-hydrogen` 裸估仅 `21/44`（接近随机猜测）。 |
+| **Shine Audience Lab（验证层 + 数据飞轮）** | **物理截断 `<2.0s / <5.0s` 零记忆盲看 + 本机点曲线回看 X 光 + 24–25h 实盘留存回流** | 先按 6 寸手机真实注意力窗口硬切防剧透，再输出 `MUST KEEP / ONLY CHANGE` 单点改镜指令，并在本机 SQLite 沉淀跨期实盘校准先验。同一 44 组历史筛选基准 `21/44 → 31/44`，校准路线 `35/44 → 39/44`（公开汇总指标与离线样例可通过 `verify_offline.py` 校验，不代表跨账号泛化保证）。 |
+
+---
+
+## 三层架构：从 10 秒体验到 Agent 与平台基础设施
+
+Shine 围绕**创作者工作流 + AI Agent 协议 + 私有数据闭环**设计为三层本地优先架构（Layer 1–3 核心能力均已在本仓开源交付，平台级直连属后续合作愿景）：
+
+| 架构层级 | 核心形态 | 解决什么问题 & 数据边界 |
+| :--- | :--- | :--- |
+| **Layer 1 · 公域零门槛体验层（已上线）** | **[shinefun.xyz](https://shinefun.xyz/#theater-sandbox)**（百席真值回放沙盘 + 10 秒双语脚本沙盒） | 0 安装、0 API Key、0 上传，10 秒亲测无剧透盲看，并直接检验自己的一段 `0–5s` 开头脚本。 |
+| **Layer 2 · 本地优先创作者工作台（已交付）** | `room.py` + `room.html` + 本机 `shine-local.sqlite`（免 `pip install`） | 四步闭环：`脚本试映 → 开头 PK → 逐秒 X 光点曲线回看与 AI 局部改镜单 → 我的观众 24–25h 因果回测与 Top-3 留人雷达`。**默认全本机处理**（完整原片与后台账本留在本机 SQLite）；仅在你逐次弹窗确认开启可选云端 AI 试映时，向你所选模型商发送裁剪后的前 2–5s 切片或关键帧拼图。 |
+| **Layer 3 · Agent 原生协议层（已交付） & 平台内嵌（合作愿景）** | **`mcp_server.py`**（标准 JSON-RPC 2.0 stdio）+ [`skills/shine-mcp/SKILL.md`](skills/shine-mcp/SKILL.md) + `agent_bridge.py` | 支持一行注册进 **Claude Code / Codex / Cursor / Antigravity**，暴露 5 个受控工具与只读 `channel-audience-context.md`，让 AI 视频 Agent 在消耗生成额度前先过观众审片闸（面向第三方视频平台的深度内嵌见[平台级集成愿景](#从个人工作室到平台级集成)）。 |
+
+<a id="local-mcp"></a>
+
+### 🔌 一行接入 Claude Code / Codex / Cursor（零依赖本地 MCP Server）
+
+```bash
+# Claude Code 直接注册（macOS/Linux 用 python3；Windows 替换为 python）：
+claude mcp add shine-audience-lab -- python3 -B -X utf8 /abs/path/to/Shine-audience-lab/mcp_server.py --allowed-root /abs/path/to/your/videos
+
+# Codex 直接注册：
+codex mcp add shine-audience-lab -- python3 -B -X utf8 /abs/path/to/Shine-audience-lab/mcp_server.py --allowed-root /abs/path/to/your/videos
+
+# Cursor / Antigravity 生成可粘贴 JSON 配置：
+python3 -B -X utf8 mcp_server.py --print-config --allowed-root /abs/path/to/your/videos
+```
+
+- **五大受控工具 + 只读上下文**：`eval_opening_2s`（前 2 秒体检）· `xray_full_video`（逐秒 X 光与原始浮点切点预检）· `compare_ab`（正反换序 PK）· `query_account_ledger`（跨源去重只读查账）· `export_channel_context`（导出脱敏 `shine://channel-audience-context.md`）。
+- **工程级安全边界**：`--allowed-root` 路径白名单（含真实操作系统联接点/符号链接越界拦截）；默认 `$0` 外部调用（实调须同时传 `allow_external_api=true` + `confirm_outbound=true`）；只读查账不写入 `24–25h` 正式账本。详见 [skills/shine-mcp/SKILL.md](skills/shine-mcp/SKILL.md)。
+
+---
+
+### 真实验证成绩单与透明边界（公开可校验）
+
+> **不卖爆款玄学，也不藏翻车案例：** 我们把自己在实盘中**发前误判放行**的样本（`EP04`）连同真实留存曲线与事后校准对照，原封不动放进 [百席放映厅沙盘](https://shinefun.xyz/#theater-sandbox) 接受检验。
+
+| 验证维度 | 公开实测结果（非承诺绝对准确率） | 样本边界与校验入口 |
+| :--- | :--- | :--- |
+| **同团队 44 组历史前 2 秒对决** | 默认 `gemini-4-hydrogen`：裸估 `21/44` → 框架 `31/44`；校准 `gemini-decision-1`：裸估 `35/44` → 框架 `39/44` | 源自同团队 13 条核心作品按实测差距事后筛选（历史基准，不代表跨账号泛化；汇总表与离线样例可运行 `verify_offline.py` 校验） |
+| **本号双组实发真片公开回放** | 知识口播 `EP01 (成熟窗 26.8万播 · 2s 留存 66.48%)` vs `EP04 (T+5h11m 快照 1,306播 · 2s 留存 43.55%)`；情绪微剧场 `126万+播 (2s 留存 75.72%)` vs `2.0万播 (2s 留存 60.10%)` | [百席真值回放沙盘](https://shinefun.xyz/#theater-sandbox) 默认无剧透盲看，揭晓页明示各自采集窗、EP01 插值点与原发前误判（历史复盘，不保证未见账号） |
+| **零依赖工程与离线回归套件** | 纯 Python 3.11+ 标准库（0 第三方包）、MCP 路径白名单 + `$0` 默认闸 + 35 项协议/安全/沙盘专项测试 | 本机运行 `verify_offline.py`（核验公开汇总表与离线样例，不重跑私有原片）+ `unittest discover -s tests` 离线复跑全部回归 |
+
+<details>
+<summary>展开查看：百席放映厅「一键揭晓后」真实抖音后台曲线对账截图（含剧透，建议先去上方沙盘盲看）</summary>
+
+<p align="center">
+  <a href="https://shinefun.xyz/#theater-sandbox">
+    <img src="./examples/v22-theater-sandbox-zh.png" alt="Shine Audience Lab v2.2.0 百席放映厅揭晓态：真实抖音后台留存曲线、采集窗口与原发前误判对账" width="880" />
+  </a>
+</p>
+
+</details>
 
 [实机界面](#四模块实机界面) · [改镜单示例](#revision-card-1-3s) · [8.0 秒 X 光掉崖](#xray-drop-8-0s) · [四步闭环](#四步闭环怎么用) · [快速开始](#快速开始) · [四个入口](#四个入口分别帮你做什么) · [平台级集成](#从个人工作室到平台级集成) · [费用与隐私](#费用与隐私透明账) · [路线图](ROADMAP.md) · [更新日志](CHANGELOG.md)
 
@@ -20,8 +102,8 @@
 ## 四模块实机界面
 
 <p align="center">
-  <a href="https://shinefun.xyz/#live-sandbox">
-    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.1.0 实机演示：10秒开头脚本沙盒 → 逐秒留存 X 光 8.0s 掉崖曲线 → 开头 PK → 1键复制改镜指令单" width="880" />
+  <a href="https://shinefun.xyz/#theater-sandbox">
+    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.2.0 实机演示：10秒开头脚本沙盒 → 逐秒留存 X 光 8.0s 掉崖曲线 → 开头 PK → 1键复制改镜指令单" width="880" />
   </a>
 </p>
 <p align="center"><em>17 秒无声实机演示：10 秒浏览器沙盒只测开头脚本 → 本机逐秒 X 光点到 8.0s 掉崖红谷 → 开头 PK → 1 键复制 4 段式 AI 改镜指令。</em></p>
@@ -97,15 +179,16 @@
 
 | 启动方式 | 适合谁 | 操作步骤 |
 | :--- | :--- | :--- |
-| **方式零：10 秒在线脚本沙盒** | 想先 10 秒看效果、不想装任何软件 | 打开 **[shinefun.xyz](https://shinefun.xyz/#live-sandbox)**（支持 `中 / EN` 切换），粘贴一段 `0–5` 秒口播开头 → 0 安装、0 API Key、0 上传。沙盒**只检查开头脚本（`0–5s`）**，直接看前 2 秒 / 2–5 秒节奏切分、4 项防自嗨体检，并一键复制双视角审稿提示词。完整视频逐秒 X 光在本机运行。 |
+| **方式零：免 Key 百席真值沙盘 & 10 秒脚本沙盒** | 想先 10 秒看真实案例、不想装任何软件 | 打开 **[shinefun.xyz 百席真值沙盘](https://shinefun.xyz/#theater-sandbox)** 默认无剧透盲看（揭晓前统一遮罩 96 席与留存总数，仅展 4 席独立盲看实录），拖动 0–5 秒时间轴后再揭晓实发留存曲线并按曲线亮灭 100 席；或直达 **[10 秒脚本沙盒](https://shinefun.xyz/#live-sandbox)** 粘贴 `0–5s` 开头脚本做免费初筛（均 0 安装/0 API Key/0 上传）。完整视频逐秒 X 光在本机运行。 |
 | **方式一：Windows 一键启动** | 想跑完整视频试映、不想碰命令行的创作者 | 装好 Python 3.11+ / FFmpeg 后，下载 [最新 Release ZIP](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) 解压 → 双击根目录 **`启动新版.cmd`**（保持黑框不关，如已在后台运行会自动直接开网页），浏览器自动打开 [http://127.0.0.1:8800/](http://127.0.0.1:8800/)；后台模式可双击 **`停止服务.cmd`** 停服。 |
 | **方式二：3 行命令启动** | macOS / Linux / 习惯终端的用户 | `git clone https://github.com/shine9527-hash/Shine-audience-lab.git`<br>`cd Shine-audience-lab`<br>`python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite` |
-| **方式三：Agent 原生有声闭环 + 命令行逐秒 X 光（`v1.8–v2.0`）** | 已在使用多模态 Coding Agent（Antigravity Gemini / Claude Code / Codex）的创作者 | 用 `agent_bridge.py`（[skills/agent-native-loop/SKILL.md](skills/agent-native-loop/SKILL.md)）完成 **慢脑**（0 额外 REST API 费的原生有声 `<2s / <5s` 试映、换序 PK、改镜单与 `agent_native_sealed` 独立 24h 回流）+ 可选 **快脑**（纯标准库 `xray-jev` 逐秒留存 X 光扫描与 `dual-brain` 双脑把关）。 |
+| **方式三：本地 MCP Server（`v2.2.0` 新增 · 一行接入 Agent）** | 使用 Claude Code / Cursor / Codex / Antigravity 的创作者与开发者 | 纯标准库零依赖 stdio 服务：`python3 -B -X utf8 mcp_server.py --print-config --allowed-root /path/to/videos`（指南见 [skills/shine-mcp/SKILL.md](skills/shine-mcp/SKILL.md)）。暴露 `eval_opening_2s` / `xray_full_video` / `compare_ab` / `query_account_ledger` / `export_channel_context` 与只读 `channel-audience-context.md`，强制路径白名单与 `$0` 默认安全闸。 |
+| **方式四：Agent 原生有声闭环 + 命令行逐秒 X 光（`v1.8–v2.0`）** | 已在使用多模态 Coding Agent（Antigravity Gemini / Claude Code / Codex）的创作者 | 用 `agent_bridge.py`（[skills/agent-native-loop/SKILL.md](skills/agent-native-loop/SKILL.md)）完成 **慢脑**（0 额外 REST API 费的原生有声 `<2s / <5s` 试映、换序 PK、改镜单与 `agent_native_sealed` 独立 24h 回流）+ 可选 **快脑**（纯标准库 `xray-jev` 逐秒留存 X 光扫描与 `dual-brain` 双脑把关）。 |
 
 > **本机完整版前置要求：** Python 3.11+、FFmpeg 和 FFprobe（纯 Python 标准库，免 `pip install`）。**费用与 Key 透明账：** 浏览器脚本沙盒、本机回看、防自嗨初筛、旧片复盘雷达和 AI 改镜指令卡**完全免费**；按需直连豆包 / Gemini 做 AI 试映单条约几分钱，每次外发前**必先弹窗预览发送内容并由你点确认，绝不暗中扣费**。密钥与启动细节见 [AI_SETUP.md](AI_SETUP.md)。
 
 <details>
-<summary>方式四：交给本机 AI 助手自动安装并带你上手（点击展开复制一段话）</summary>
+<summary>方式五：交给本机 AI 助手自动安装并带你上手（点击展开复制一段话）</summary>
 
 > ⚠️ **注意：** 需要能操作本机文件的桌面助手（如 **豆包办公 / WorkBuddy / 千问办公 / Claude Code / Cursor**）；普通网页版聊天机器人无法操作你的本地电脑。
 
@@ -173,7 +256,7 @@
 - **确定性局部改镜指令（`build_shot_revision_brief_stdlib`）**：
   - 本机将 `0–2s`、`2–5s` 与脚本试映结构化输出拼装为四段式 Prompt（`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`），0 额外云端请求。
 - **Agent 技能与离线校验**：
-  - 技能文件：[`skills/script-precheck/SKILL.md`](skills/script-precheck/SKILL.md) · [`skills/opening-2s/SKILL.md`](skills/opening-2s/SKILL.md)
+  - 技能文件：[`skills/shine-mcp/SKILL.md`](skills/shine-mcp/SKILL.md) · [`skills/script-precheck/SKILL.md`](skills/script-precheck/SKILL.md) · [`skills/opening-2s/SKILL.md`](skills/opening-2s/SKILL.md)
   - 校验命令：
     ```bash
     python -B -S -X utf8 skills/opening-2s/scripts/verify_offline.py

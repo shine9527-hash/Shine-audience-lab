@@ -1,17 +1,99 @@
+<div align="center">
+
 [简体中文](README.md) · [English](README.en.md)
 
-# Shine · AI Audience Lab
+# Shine · Audience Lab
 
-**See the exact second viewers swipe away before you publish, and get a shot-revision brief that changes only that one spot.**
+### The Audience Verification & Simulation Layer for the AI Video Era
 
-**Stop playing the traffic lottery with AI video tools. Turn 0–5s audience reaction into a measurable, self-calibrating pre-publish loop.**
+**Generative video models drastically lowered supply cost. The first few seconds of human attention are now the real bottleneck.**<br>
+**Stress-test every opening against physically cut, spoiler-free audience simulation, patch only the drop-off second, and calibrate locally with real 24-hour retention.**
 
-[![v2.1.0](https://img.shields.io/badge/release-v2.1.0-6366f1?style=flat-square)](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest)
-[![Zero Python Deps](https://img.shields.io/badge/Python%20deps-Zero%20pip%20install-2ea44f?style=flat-square)](#quick-start)
-[![10s Live Sandbox: shinefun.xyz](https://img.shields.io/badge/10s%20Live%20Sandbox-shinefun.xyz%20(EN%2F%E4%B8%AD)-0A66C2?style=flat-square)](https://shinefun.xyz/?lang=en#live-sandbox)
-[![License: MIT](https://img.shields.io/badge/License-MIT-eab308?style=flat-square)](LICENSE)
+<p>
+  <a href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest"><img src="https://img.shields.io/badge/release-v2.2.0-6366f1?style=flat-square" alt="v2.2.0" /></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Python%203.11%2B-Zero%20pip%20install-2ea44f?style=flat-square" alt="Zero pip install" /></a>
+  <a href="https://shinefun.xyz/?lang=en#theater-sandbox"><img src="https://img.shields.io/badge/100--Seat%20Truth%20Replay-shinefun.xyz%20(EN%2FZH)-0A66C2?style=flat-square" alt="100-Seat Truth Replay" /></a>
+  <a href="skills/shine-mcp/SKILL.md"><img src="https://img.shields.io/badge/MCP%20Server-Claude%20%7C%20Cursor%20%7C%20Codex-f0c475?style=flat-square" alt="Local MCP Server" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-eab308?style=flat-square" alt="License: MIT" /></a>
+</p>
 
-> **⚡ Try in 10 seconds (zero install, bilingual EN / 中文):** Paste any `0–5s` opening script at **[shinefun.xyz (English Sandbox)](https://shinefun.xyz/?lang=en#live-sandbox)** — **0 install, 0 API key, 0 uploads**. This browser sandbox **checks opening scripts (`0–5s`) only**: speech-rate `0–2s / 2–5s` pacing splits, a 4-light cold-viewer reality check, and a 1-click dual-lens review prompt. **Full-video second-by-second X-Ray runs locally**, after you launch the studio on your machine. Chinese visitors can start from the default homepage **[README.md](README.md)** or the Chinese sandbox at **[shinefun.xyz/#live-sandbox](https://shinefun.xyz/#live-sandbox)**.
+<p>
+  <a href="https://shinefun.xyz/?lang=en#theater-sandbox"><strong>▶ Try the Zero-Key 100-Seat Replay (shinefun.xyz)</strong></a> ·
+  <a href="#local-mcp"><strong>🔌 1-Line MCP for Claude / Codex / Cursor</strong></a> ·
+  <a href="#quick-start"><strong>⚡ 60s Local Launch</strong></a>
+</p>
+
+<a href="https://shinefun.xyz/?lang=en#theater-sandbox">
+  <img src="./examples/v22-theater-blind-en.png" alt="Shine Audience Lab v2.2.0 Spoiler-Free Blind Mode: all 96 schematic seats and real retention totals stay masked before reveal" width="900" />
+</a>
+<p><em>Live screenshot · <a href="https://shinefun.xyz/?lang=en#theater-sandbox">shinefun.xyz Spoiler-Free Blind Mode</a>: 0 install · 0 API key · all 96 schematic seats and real retention totals remain masked before reveal (only 4 independent zero-memory viewer logs are active). Scrub 0–5s at 0.1s precision to form your own call first, then reveal the published retention curves.</em></p>
+
+</div>
+
+---
+
+## Why Now: The Missing Half of AI Video
+
+Over the past two years, most AI video R&D focused on **supply** (Sora, Kling, Jimeng, Veo), driving down production cost while making early-second attention competition far tougher.
+
+| Paradigm | What It Actually Observes | Why It Breaks / Why Shine Works |
+| :--- | :--- | :--- |
+| **Text-only "viral scorers"** | Reads transcript only — **0 video frames, 0 seconds of audio** | Completely blind to a dead visual frame at `0.2s`, weak pacing, or audio mismatch; routinely over-scores well-written scripts that collapse on screen. |
+| **Naked VLM watching the full clip** | Watches straight through to the ending before scoring | **Peeks at the payoff and rationalizes weak openings.** Across 44 historical opening pairs selected post-hoc by ground-truth gap from 13 same-team clips, default naked `gemini-4-hydrogen` scored `21/44` (near random chance). |
+| **Shine Audience Lab (Verification Layer + Data Flywheel)** | **Physically cut `<2.0s / <5.0s` spoiler-free screening + local click-to-seek X-Ray + 24–25h real-data loop** | Cuts footage physically before evaluation, outputs surgical `MUST KEEP / ONLY CHANGE` revision prompts, and calibrates locally in SQLite against real 24–25h outcomes. Same 44-pair historical benchmark: `21/44 → 31/44`; calibrated scorer `35/44 → 39/44` (public summary tables & offline fixtures verifiable via `verify_offline.py`; not a cross-account generalization guarantee). |
+
+---
+
+## The 3-Layer Stack: From 10-Second Trial to Agent & Platform Infrastructure
+
+Shine is architected as a local-first, three-layer stack (Layers 1–3 core capabilities ship today in this MIT repo; deep upstream platform embedding is a future partner integration track):
+
+| Layer | Surface | Role & Privacy Boundary |
+| :--- | :--- | :--- |
+| **Layer 1 · Zero-Friction Public Entry (Live)** | **[shinefun.xyz](https://shinefun.xyz/?lang=en#theater-sandbox)** (100-Seat Truth Replay + 10s Bilingual Script Sandbox) | 0 install, 0 API key, 0 uploads — lets anyone experience spoiler-free 0–5s screening and test an opening script in 10 seconds. |
+| **Layer 2 · Local-First Creator Studio (Shipped)** | `room.py` + `room.html` + local `shine-local.sqlite` (`0` pip installs) | Complete 4-step loop (`Script Screening → Opening PK → Click-to-Seek X-Ray & Revision Brief → 24–25h Causal Backtest & Top-3 Factor Radar`). **Local-first by default** (full footage and ledgers stay in local SQLite); optional cloud AI checks only send trimmed 2–5s slices or frame strips to your chosen provider after explicit per-request confirmation. |
+| **Layer 3 · Agent Protocol (Shipped) & Platform Embed (Vision)** | **`mcp_server.py`** (JSON-RPC 2.0 stdio) + [`skills/shine-mcp/SKILL.md`](skills/shine-mcp/SKILL.md) + `agent_bridge.py` | 1-line registration for **Claude Code, Codex, Cursor, and Antigravity**, exposing 5 guarded tools plus read-only `channel-audience-context.md` so AI video agents self-audit before burning render credits (see [Platform Integration Vision](#from-solo-studio-to-platform-integration)). |
+
+<a id="local-mcp"></a>
+
+### 🔌 1-Line MCP Registration for Claude Code / Codex / Cursor
+
+```bash
+# Claude Code direct registration (use python on Windows):
+claude mcp add shine-audience-lab -- python3 -B -X utf8 /abs/path/to/Shine-audience-lab/mcp_server.py --allowed-root /abs/path/to/your/videos
+
+# Codex direct registration:
+codex mcp add shine-audience-lab -- python3 -B -X utf8 /abs/path/to/Shine-audience-lab/mcp_server.py --allowed-root /abs/path/to/your/videos
+
+# Cursor / Antigravity ready-to-paste JSON snippet:
+python3 -B -X utf8 mcp_server.py --print-config --allowed-root /abs/path/to/your/videos
+```
+
+- **Five guarded tools + read-only resource:** `eval_opening_2s`, `xray_full_video` (with exact pre-rounding raw-float bounds), `compare_ab`, `query_account_ledger` (cross-source deduplicated via `opening_content_id_v1`), and `export_channel_context` (`shine://channel-audience-context.md`).
+- **Hard local safety boundaries:** `--allowed-root` path allowlist (including OS symlink / NTFS junction escape rejection), `$0`-default outbound gate (`allow_external_api=true` + `confirm_outbound=true` required for live calls), and zero contamination of official `24–25h` ledgers. See [skills/shine-mcp/SKILL.md](skills/shine-mcp/SKILL.md).
+
+---
+
+### Empirical Proof Summary & Radical Transparency (Verifiable Offline)
+
+> **Zero black-box hype:** We publish our own real **pre-publish miss** (`EP04`) alongside real retention curves and post-hoc calibration directly inside the [100-Seat Truth Replay Sandbox](https://shinefun.xyz/?lang=en#theater-sandbox).
+
+| Dimension | Published / Reproducible Result (No Viral Guarantee) | Scope & Verification |
+| :--- | :--- | :--- |
+| **44 Historical Same-Team 2s Pairs** | Default `gemini-4-hydrogen`: Bare `21/44` → Framework `31/44`; Calibrated `gemini-decision-1`: Bare `35/44` → Framework `39/44` | Selected post-hoc by ground-truth gap from 13 same-team clips (historical benchmark, not cross-account generalization; summary tables & offline fixtures verified via `verify_offline.py`) |
+| **2 Real Published Channel Pairs** | Tech Talk `EP01 (mature 268k · 2s ret 66.48%)` vs `EP04 (T+5h11m 1,306 · 2s ret 43.55%)`; Micro-Drama `1.26M+ (2s ret 75.72%)` vs `20k (2s ret 60.10%)` | [100-Seat Truth Replay](https://shinefun.xyz/?lang=en#theater-sandbox) (spoiler-free blind mode first; discloses windows, interpolation & pre-publish miss) |
+| **Local-First Safety & Automated Tests** | Pure Python 3.11+ stdlib (`0` pip packages); MCP allowlist, `$0`-default gate, and 35 protocol/security/sandbox regression tests | Verified offline via `verify_offline.py` (checks public tables & fixtures, does not rerun private clips) + `unittest discover -s tests` |
+
+<details>
+<summary>Preview: Revealed 100-Seat Truth Reconciliation Screenshot (spoilers — try Blind Mode above first)</summary>
+
+<p align="center">
+  <a href="https://shinefun.xyz/?lang=en#theater-sandbox">
+    <img src="./examples/v22-theater-sandbox-en.png" alt="Shine Audience Lab v2.2.0 Revealed Truth Reconciliation: Douyin retention curves, collection windows, and pre-publish miss" width="880" />
+  </a>
+</p>
+
+</details>
 
 [Visual showcase](#4-module-live-visual-showcase) · [4-step loop](#how-the-4-step-loop-works) · [Quick start](#quick-start) · [Capabilities](#capability-overview) · [Platform integration](#from-solo-studio-to-platform-integration) · [Privacy & cost](#privacy--cost) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
@@ -20,8 +102,8 @@
 ## 4-Module Live Visual Showcase
 
 <p align="center">
-  <a href="https://shinefun.xyz/?lang=en#live-sandbox">
-    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.1.0 Walkthrough: 10s Hook Sandbox, Second-by-Second Retention X-Ray, and 1-Click AI Shot-Revision Brief" width="880" />
+  <a href="https://shinefun.xyz/?lang=en#theater-sandbox">
+    <img src="./examples/v20-demo-loop.gif" alt="Shine Audience Lab v2.2.0 Walkthrough: 10s Hook Sandbox, Second-by-Second Retention X-Ray, and 1-Click AI Shot-Revision Brief" width="880" />
   </a>
 </p>
 <p align="center"><em>17-second walkthrough: 10s browser sandbox for opening scripts → local second-by-second X-Ray pinning the 8.0s drop cliff → Opening PK → 1-click AI shot-revision brief.</em></p>
@@ -83,9 +165,9 @@ Keep these two examples separate. The **1.3s card** revises the rain-and-red-coa
 
 ## Quick Start
 
-### Option 0: 10-Second Zero-Install Script Sandbox (Browser Only)
+### Option 0: Zero-Key 100-Seat Truth Replay & 10-Second Script Sandbox (Browser Only)
 
-Open **[shinefun.xyz](https://shinefun.xyz/?lang=en#live-sandbox)** (supports instant `中 / EN` switching) and paste any `0–5s` opening script — **0 install, 0 API key, 0 uploads**. The sandbox checks opening scripts (`0–5s`) only: instant `0–2s / 2–5s` pacing splits (~2.8 English words/s or ~5.5 Chinese chars/s), a 4-light cold-viewer reality check, and a 1-click dual-lens review prompt in 10 seconds before installing the full local studio. Full-video second-by-second X-Ray runs locally.
+Open the **[Zero-Key 100-Seat Truth Replay at shinefun.xyz](https://shinefun.xyz/?lang=en#theater-sandbox)** in spoiler-free blind mode (all 96 schematic seats and real retention totals stay masked until reveal; only 4 grounded blind-watch logs are active while scrubbing `0–5s`), then reveal real Douyin retention curves with explicit collection windows and our real pre-publish miss audit, or jump straight to the **[10-second script sandbox](https://shinefun.xyz/?lang=en#live-sandbox)** (`ZH / EN`) — **0 install, 0 API key, 0 uploads**. Full-video second-by-second X-Ray runs locally.
 
 ### Option 1: 3-Line Local Studio Launch (macOS / Linux / Windows)
 
@@ -98,8 +180,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite
 ```
 
 Then open **[http://127.0.0.1:8800/](http://127.0.0.1:8800/)** (loopback only — do not expose to the public internet).
-- **Windows ZIP shortcut:** Extract the [latest release ZIP](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) and double-click **`启动新版.cmd`** (Windows launcher; keep the terminal window open). Opening `room.html` directly only loads the legacy offline demo.
+- **Windows ZIP shortcut:** Extract the [latest release ZIP](https://github.com/shine9527-hash/Shine-audience-lab/releases/latest) and double-click **`start-windows.cmd`** (or `启动新版.cmd`; keep the terminal window open). Opening `room.html` directly only loads the legacy offline demo.
 - **Full setup & key notes:** [AI_SETUP.md](AI_SETUP.md)
+- **Local MCP Server (`v2.2.0` · 1-Line Integration for Claude Code / Cursor / Codex):** Run `python3 -B -X utf8 mcp_server.py --print-config --allowed-root /path/to/videos` (see [skills/shine-mcp/SKILL.md](skills/shine-mcp/SKILL.md)) to expose path-allowlisted, `$0`-default `eval_opening_2s`, `xray_full_video`, `compare_ab`, `query_account_ledger`, `export_channel_context`, and read-only `channel-audience-context.md` with zero `pip install` (optional `google-genai` SDK only for certain live Gemini calls).
 - **Zero-API-Key Agent-Native Mode & Fast+Slow Dual-Brain X-Ray (`v1.8.0–v1.9.0`):** Running a multimodal Coding Agent (Antigravity Gemini, Claude Code, Codex)? Use `agent_bridge.py` + [skills/agent-native-loop/SKILL.md](skills/agent-native-loop/SKILL.md) to combine **Slow Brain** (0-extra-API-key native video+audio diagnosis, swapped PK, shot-revision briefs, and `agent_native_sealed` 24h loop) with optional **Fast Brain** (`xray-jev`: pure-stdlib `gemini-decision-1` causal retention X-Ray + `dual-brain` AND gate to catch both visual-drag collapses and early-pitch traps).
 
 <details>
@@ -170,7 +253,7 @@ The core loop in this repo is pure Python stdlib and decoupled from the local we
 - **Deterministic Shot-Revision Brief (`build_shot_revision_brief_stdlib`):**
   - Converts existing `0–2s`, `2–5s`, and Script Screening payloads into a copyable 4-part prompt (`MUST KEEP / ONLY CHANGE / DO NOT BREAK / VERIFY`) at 0 extra API calls.
 - **Agent skills & offline checks:**
-  - Skills: [`skills/script-precheck/SKILL.md`](skills/script-precheck/SKILL.md) · [`skills/opening-2s/SKILL.md`](skills/opening-2s/SKILL.md)
+  - Skills: [`skills/shine-mcp/SKILL.md`](skills/shine-mcp/SKILL.md) · [`skills/script-precheck/SKILL.md`](skills/script-precheck/SKILL.md) · [`skills/opening-2s/SKILL.md`](skills/opening-2s/SKILL.md)
   - Verification:
     ```bash
     python -B -S -X utf8 skills/opening-2s/scripts/verify_offline.py

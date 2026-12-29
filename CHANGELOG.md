@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.2.0 (2026-12-29) — 免 API Key「百席放映厅真值回放沙盘」+ 零依赖本地 `MCP Server`（Claude Code / Cursor / Codex 一行接入）+ 门面升级
+
+- **免 API Key「百席放映厅真值回放沙盘」（`docs/pages_index.html` · 中英双语 · 0 API 费用）**：保留 `shinefun.xyz` 极简暗黑视觉语言，在首屏下方新增纯静态真实数据回放沙盘，内置本号 2 组真实实发对照样本（知识口播 `EP01 成熟自然流量窗 26.8万播` vs `EP04 发后 T+5h11m 截断快照 1,306播`；情绪微剧场 `《下意识的偏爱》126万+播` vs `《焦虑型依恋》2.0万播`）：
+  - **真正无剧透盲看态**：揭晓前彻底将留存总数、96 个普通示意席样式、图例、底部说明、选席提示与隐藏抽屉 100% 与实发留存曲线解耦（全部 96 席统一中性遮罩，仅开放 4 席独立零记忆盲看实录；交换实发曲线后盲看态 DOM 逐字节一致）；
+  - **`0.1s` 精确时间轴同步与窗口精准问答**：滑块步进与快捷键容差严格锁死在 `0.1s`（`<0.001` 精确高亮）；全部 32 条中英第 3 问零“最终”/零 `final`、零跨窗因果归因；点击揭晓后按当前案例动态切换证据来源、采集窗口、EP01 `1/3/5s` 线性插值空心点图例与原发前误判实录；
+  - **双端视觉与全页零残留验收**：`390×844` 手机端为揭晓对账表启用固定列宽与安全换行（0 越界列、0 单元格横向溢出），英文模式全页达成 0 可见汉字。
+- **纯 Python 3.11+ 标准库本地优先 `MCP Server` + `SKILL.md` + 只读 `channel-audience-context.md`（`mcp_server.py` + `skills/shine-mcp/SKILL.md` + `personal/mm_engine.py` + `personal/loop_memory.py` + `personal/web.py` + `agent_bridge.py`）**：
+  - 离线协议与查账零 `pip install`（部分 Gemini 外部实调需可选 `google-genai` SDK），标准 JSON-RPC 2.0 over stdio 暴露 `eval_opening_2s`、`xray_full_video`、`compare_ab`、`query_account_ledger`、`export_channel_context` 五大工具与只读资源 `shine://channel-audience-context.md`，一行 `--print-config` 即可接入 Claude Code / Cursor / Codex / Antigravity；
+  - **安全与边界铁闸**：严格 `--allowed-root` 路径白名单（含真实操作系统 NTFS 联接点/符号链接越界拦截）；默认 `$0` 外部调用（实调强制 `allow_external_api=true` + `confirm_outbound=true` 双确认）；`xray_full_video` 使用精确 `Decimal` 在舍入前校验原始有限秒值切点（`>=0.8s`、`5s` 范围 `<=5.0s`、`<=duration_s-0.15s`）；JSON-RPC `tools/call` 严格拦截显式 `"arguments": null`（`-32602`）；
+  - **跨源统一内容标识 `opening_content_id_v1`**：实现 SQLite 与个人回流账本精准跨源去重（官方 SQLite 优先；缺少统一标识的旧版个人记录自动分库列示，绝不跨库虚跨 5 条基线门槛），永远只读 0 费用且绝不污染 `24–25h` 正式账本。
+- **全套协议、安全与跨端自动化回归（`tests/test_v220_mcp_and_sandbox.py`）**：新增 35 项端到端与边界回归测试，覆盖真实 `demo/rain/ridge` 双写跨源去重、原始浮点边界、显式 `arguments=null` `-32602`、真实操作系统重解析点越界阻断、沙盘盲看解耦/32 条问答/手机端固定表宽/英文零汉字，以及 `README.en.md` 生成表同步核验。
+
 ## v2.1.0 (2026-12-28) — 交互式逐秒 X 光点曲线回看原片、PK 发前个人初选与分歧选片工作台、免费档冷启动诚实展示
 
 - **逐秒 X 光曲线直连原片回看（`room.html` · 0 额外付费调用）**：创作者在「单条试映」点击、手机触屏或键盘确认 X 光曲线上任意可定位检查点，直接从该秒点前 `0.5s` 起跳播回看自己上传的完整本地原片（实测 8.0s / 10.5s 定位误差 `0.000s`），亲眼核实 AI 诊断是否有理。全长复看状态与原有 2 秒 / 5 秒切片回放完全隔离（退出复看后 2s/5s 上限仍严守），悬停或焦点移动不误触发跳播，完整处理首尾边界、短片、换片、过期响应与示例隔离，并明确区分「AI 风险检查点」与「平台后台真实留存掉点」。

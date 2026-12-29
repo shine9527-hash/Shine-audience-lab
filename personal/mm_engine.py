@@ -25,6 +25,7 @@ import re
 import shutil
 import statistics
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.error
@@ -221,6 +222,8 @@ def slice_strict_2s_mp4(src_video: pathlib.Path, dst_mp4: pathlib.Path) -> dict:
     dst = pathlib.Path(dst_mp4)
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_suffix(".tmp.mp4")
+    if dst.is_symlink() or tmp.is_symlink():
+        raise ValueError("输出切片路径不允许为符号链接，已拦截。")
 
     opts = ("-protocol_whitelist", "file", "-format_whitelist", "mov,matroska,webm")
     v_idx, a_idx, v_start, a_rel_s = _probe_av_origin(src, ffprobe, opts)
@@ -310,15 +313,34 @@ def slice_strict_2s_mp4(src_video: pathlib.Path, dst_mp4: pathlib.Path) -> dict:
                    "outside_window" if a_rel_s >= 1.92 else "silent")
     tmp.replace(dst)
     raw = dst.read_bytes()
+    content_id_v1 = compute_opening_content_id_v1(src)
     return {
         "mp4_path": str(dst),
         "bytes": len(raw),
         "sha256": hashlib.sha256(raw).hexdigest(),
+        "opening_content_id_v1": content_id_v1,
         "has_audio": has_audio,
         "audio_offset_s": round(a_rel_s, 4),
         "audio_state": audio_state,
         "duration_s": round(dur, 3),
     }
+
+
+def compute_opening_content_id_v1(src_video: pathlib.Path) -> str | None:
+    """Compute versioned decoded opening content ID (`opening_content_id_v1`) matching
+    `skills/opening-2s/scripts/media.py:inspect_opening(src)['opening']`
+    (SHA-256 of 16 decoded 64x36 gray frames + 2.0s 16kHz mono s16le PCM).
+    Returns None gracefully if source does not satisfy strict opening inspection rules."""
+    try:
+        scripts_dir = pathlib.Path(__file__).resolve().parent.parent / "skills" / "opening-2s" / "scripts"
+        if str(scripts_dir) not in sys.path:
+            sys.path.insert(0, str(scripts_dir))
+        import media as _media_mod
+        ev = _media_mod.inspect_opening(src_video)
+        val = str(ev.get("opening") or "").strip().lower()
+        return val if len(val) == 64 else None
+    except Exception:
+        return None
 
 
 def verify_synthetic_boundary_invariance() -> dict:
@@ -3785,6 +3807,8 @@ def slice_strict_5s_mp4(src_video: pathlib.Path, dst_mp4: pathlib.Path) -> dict:
     dst = pathlib.Path(dst_mp4)
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_suffix(".tmp.mp4")
+    if dst.is_symlink() or tmp.is_symlink():
+        raise ValueError("输出切片路径不允许为符号链接，已拦截。")
 
     opts = ("-protocol_whitelist", "file", "-format_whitelist", "mov,matroska,webm")
     v_idx, a_idx, v_start, a_rel_s = _probe_av_origin(src, ffprobe, opts)

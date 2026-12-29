@@ -109,6 +109,7 @@ def slice_video_for_agent(src_video: pathlib.Path, out_dir: pathlib.Path) -> dic
         "schema": "shine-agent-slice-manifest-v1",
         "source_name": src.name,
         "opening_sha16": sha_2s[:16],
+        "opening_content_id_v1": meta_2s.get("opening_content_id_v1"),
         "payload_sha_2s": sha_2s,
         "payload_sha_5s": sha_5s,
         "source_has_audio": has_aud_2s,
@@ -247,6 +248,7 @@ def evaluate_agent_2s(
             vec=vec,
             bank_sha=None,
             shadow_challenger=est.get("shadow_challenger"),
+            opening_content_id_v1=manifest.get("opening_content_id_v1"),
             now_epoch=now_epoch,
         )
 
@@ -254,6 +256,7 @@ def evaluate_agent_2s(
     if import_actual_pct is not None:
         item: dict[str, Any] = {
             "opening_sha16": op16,
+            "opening_content_id_v1": manifest.get("opening_content_id_v1"),
             "actual_pct": float(import_actual_pct),
             "vec": vec,
             "card_summary": {

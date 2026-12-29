@@ -423,6 +423,17 @@ def load_settled_mm_history(
     return out
 
 
+def _norm_content_id_v1(raw) -> str | None:
+    if raw is None or raw == "":
+        return None
+    if not isinstance(raw, str):
+        raise ValueError("opening_content_id_v1 必须为 12–64 位十六进制字符串。")
+    val = raw.strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{12,64}", val):
+        raise ValueError("opening_content_id_v1 格式非法（需 12–64 位十六进制字符串）。")
+    return val
+
+
 @_with_data_write_lock
 def import_history_references(
     data_dir: pathlib.Path,
@@ -521,8 +532,9 @@ def import_history_references(
         existing_ops.add(op)
         aud_obs_item = aud and t_str in ("tier3_flagship", "tier3_agent_native") and mod_str == "native_video_audio_2s"
         card_sum = mm_engine.sanitize_card_summary(it.get("card_summary"), audio_observed=aud_obs_item)
+        cid_v1 = _norm_content_id_v1(it.get("opening_content_id_v1") or it.get("content_id_v1"))
         ref_id = "ref_" + _canonical_sha([scope, trk, t_str, m_str, mod_str, aud, _encode_opt_bank(b_norm), op])[:16]
-        led["imported_references"].append({
+        ref_entry = {
             "ref_id": ref_id,
             "provenance": "imported_history_reference",
             "account_scope": scope,
@@ -540,7 +552,10 @@ def import_history_references(
             "vec": vec_clean,
             "card_summary": card_sum,
             "imported_at": _epoch_to_iso(ep),
-        })
+        }
+        if cid_v1 is not None:
+            ref_entry["opening_content_id_v1"] = cid_v1
+        led["imported_references"].append(ref_entry)
         imported += 1
 
     sha = save_ledger(data_dir, led)
@@ -590,6 +605,7 @@ def record_prepublish(
     shadow_challenger: dict | None = None,
     is_backfill: bool = False,
     applied_hypothesis_id: str | None = None,
+    opening_content_id_v1: str | None = None,
     now_epoch: float | None = None,
 ) -> dict:
     """Seal a scoped pre-publish prediction ticket with full integrity & exact replay snapshot."""
@@ -626,6 +642,7 @@ def record_prepublish(
             )
 
     ep = _now_epoch(now_epoch)
+    cid_v1 = _norm_content_id_v1(opening_content_id_v1)
     adv_clean = str(edit_advice or "").strip()[:200]
     adv_present = bool(adv_clean) if edit_advice_present is None else bool(edit_advice_present)
     entry = {
@@ -685,6 +702,8 @@ def record_prepublish(
         "needs_reflection": False,
         "reflection_id": None,
     }
+    if cid_v1 is not None:
+        entry["opening_content_id_v1"] = cid_v1
     if (prediction_snapshot or {}).get("previously_imported"):
         led.setdefault("unpublished",{})[entry["ticket_id"]]='auto_replay'  # Hide reminders while allowing explicit publication of a reused opening.
     led["records"].append(entry)
