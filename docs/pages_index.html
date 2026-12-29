@@ -105,22 +105,25 @@
 
   .hero { padding: 72px 0 40px; }
   .hero-grid {
-    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 48px; align-items: center;
+    display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(280px, 0.88fr);
+    gap: clamp(28px, 3.2vw, 48px); align-items: center;
   }
+  .hero-copy, .curve-card { min-width: 0; max-width: 100%; }
   .hero-kicker {
     display: inline-flex; align-items: center; gap: 8px;
     color: var(--text-3); font-size: 13px; font-weight: 500; margin-bottom: 18px;
   }
   .hero h1 {
-    font-size: clamp(34px, 5vw, 56px);
-    line-height: 1.12; letter-spacing: -0.045em; font-weight: 600;
-    max-width: 13em;
-    word-break: keep-all;
+    font-size: clamp(30px, 2.85vw, 40px);
+    line-height: 1.2; letter-spacing: -0.035em; font-weight: 600;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
   }
+  html[lang="zh-CN"] .hero h1 { word-break: keep-all; }
   .hero-sub {
     margin-top: 18px; color: var(--text-2); font-size: 18px; line-height: 1.5;
-    max-width: 34em;
+    max-width: 100%;
   }
   .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
   .btn {
@@ -468,8 +471,12 @@
 
   .hook5-grid, .dual-lens, .spec-list, .screen-pills, .module-eyebrow, .hero-en, .proof-pills, .hero-legacy-link { display: none; }
 
+  @media (max-width: 1100px) {
+    .hero-grid { grid-template-columns: minmax(0, 1fr); }
+    .hero h1 { font-size: clamp(30px, 4.2vw, 40px); }
+  }
   @media (max-width: 960px) {
-    .hero-grid, .sandbox-body, .panel-grid, .clip-card, .qs-grid, .platform-grid, .boundary-grid, .arch-flow, .deck-tabs {
+    .sandbox-body, .panel-grid, .clip-card, .qs-grid, .platform-grid, .boundary-grid, .arch-flow, .deck-tabs {
       grid-template-columns: minmax(0, 1fr);
     }
     .deck-tab { border-right: 0; border-bottom: 1px solid var(--line); }
@@ -481,7 +488,7 @@
     .nav-star span { display: none; }
     .sb-slices, .sb-lights, .brief-grid, .radar-grid, .pk-rounds, .breakdown-grid { grid-template-columns: minmax(0, 1fr); }
     .sandbox-topbar, .sandbox-presets, .sandbox-body, .deck-body { padding-left: 16px; padding-right: 16px; }
-    .hero h1 { max-width: none; font-size: clamp(28px, 7.4vw, 34px); line-height: 1.22; }
+    .hero h1 { max-width: 100%; font-size: clamp(28px, 7.4vw, 34px); line-height: 1.22; }
   }
 </style>
 </head>
@@ -520,9 +527,9 @@
   <main id="top">
     <section class="hero">
       <div class="container hero-grid">
-        <div>
+        <div class="hero-copy">
           <div class="hero-kicker" data-i18n="hero.kicker">开源本地观众实验室 · MIT</div>
-          <h1 data-i18n-html="hero.h1">发前看出观众<br>会在哪一秒划走，<br>并给出只改那一处的改镜单</h1>
+          <h1 data-i18n-html="hero.h1">发前看出观众会在哪一秒划走，<br>并给出只改那一处的改镜单</h1>
           <p class="hero-sub" data-i18n="hero.sub">先在浏览器里 10 秒试开头脚本；完整视频的逐秒 X 光在你自己的电脑上运行。</p>
           <div class="cta-row">
             <a class="btn btn-primary" href="#live-sandbox" data-i18n="hero.cta1">10 秒在线试脚本</a>
@@ -1086,7 +1093,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     'nav.modules': 'Product',
     'nav.quickstart': 'Local setup',
     'hero.kicker': 'Open-source local audience lab · MIT',
-    'hero.h1': 'See the exact second<br>viewers swipe away,<br>then get a one-shot revision brief',
+    'hero.h1': 'See the exact second viewers swipe away,<br>then get a one-shot revision brief',
     'hero.sub': 'Try an opening script in the browser in 10 seconds. Full-video second-by-second X-Ray runs on your own machine.',
     'hero.cta1': 'Try a script in 10 seconds',
     'hero.cta2': 'GitHub · Star / Download local app',
