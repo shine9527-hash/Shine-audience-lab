@@ -3,2061 +3,512 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shine · Audience Lab v2.1.0 — 点曲线回看原片、PK 发前初选、逐秒留存 X 光与 10 秒零安装脚本沙盒</title>
-<meta name="description" content="Shine-audience-lab v2.1.0：中英双语开源短视频观众实验室。新增逐秒 X 光曲线直连原片回看（0 额外费用）、0–2s PK 轻量发前个人初选与分歧选片工作台、免费档冷启动诚实展示；内置 10 秒免安装脚本沙盒、双脑联合把关、AI 改镜指令单与 24–25h 旧片复盘留人雷达。">
+<title>Shine · Audience Lab v2.1.0 — 发前看出观众会在哪一秒划走</title>
+<meta name="description" content="Shine-audience-lab v2.1.0：发前看出观众会在哪一秒划走，并给出只改那一处的改镜单。内置 10 秒免安装脚本沙盒；完整视频逐秒 X 光在本机运行。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Shine · Audience Lab — Second-by-Second Retention X-Ray for Short Videos">
 <meta property="og:description" content="Zero-dep Python + FFmpeg local retention X-Ray, 10s browser hook sandbox, surgical AI shot-revision prompts (Kling/Veo/Sora), and 24–25h causal calibration.">
 <meta property="og:image" content="https://shinefun.xyz/examples/social-preview-1280x640.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://shinefun.xyz/examples/social-preview-1280x640.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111113'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f4f4f5' stroke-width='2'/%3E%3Cpolygon points='13.5 11.5 22 16 13.5 20.5' fill='%23f4f4f5'/%3E%3C/svg%3E">
 <style>
   :root {
-    --bg-0: #090a0e;
-    --bg-1: #11131a;
-    --bg-2: #171a24;
-    --bg-3: #1e2230;
-    --text-0: #f6f7fb;
-    --text-1: #c7cedd;
-    --text-2: #8a94a8;
-    --text-3: #636d82;
-    --gold: #f0c475;
-    --gold-bright: #f8d994;
-    --gold-dim: rgba(240, 196, 117, 0.14);
-    --cyan: #5ec4ff;
-    --cyan-dim: rgba(94, 196, 255, 0.13);
-    --emerald: #52d18a;
-    --emerald-dim: rgba(82, 209, 138, 0.13);
-    --coral: #ff7a5c;
-    --coral-dim: rgba(255, 122, 92, 0.14);
-    --amber: #f5b041;
-    --amber-dim: rgba(245, 176, 65, 0.14);
-    --border: rgba(255, 255, 255, 0.09);
-    --border-strong: rgba(255, 255, 255, 0.16);
-    --radius-sm: 10px;
-    --radius-md: 14px;
-    --radius-lg: 20px;
-    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-    --shadow-xl: 0 28px 72px rgba(0, 0, 0, 0.62);
-    --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+    --bg: #09090b;
+    --bg-elev: #111113;
+    --bg-soft: #18181b;
+    --text: #f4f4f5;
+    --text-2: #a1a1aa;
+    --text-3: #71717a;
+    --line: rgba(255,255,255,0.08);
+    --line-strong: rgba(255,255,255,0.14);
+    --accent: #fafafa;
+    --drop: #f07167;
+    --ok: #86efac;
+    --warn: #fbbf24;
+    --bad: #fb7185;
+    --radius: 16px;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; background: var(--bg-0); color: var(--text-0); }
+  html { scroll-behavior: smooth; background: var(--bg); color: var(--text); }
   body {
-    font-family: var(--font-sans);
-    background: var(--bg-0);
-    color: var(--text-0);
-    line-height: 1.65;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
+  a { color: inherit; }
+  img, video, svg { max-width: 100%; display: block; }
+  button, input, textarea { font: inherit; color: inherit; }
+  code { font-family: var(--mono); font-size: 0.92em; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .container { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
 
-  /* Ambient Cinema Backdrop */
-  .cinema-bg {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background:
-      radial-gradient(62% 48% at 18% 0%, rgba(240, 196, 117, 0.11) 0%, rgba(240, 196, 117, 0) 68%),
-      radial-gradient(50% 42% at 86% 6%, rgba(94, 196, 255, 0.09) 0%, rgba(94, 196, 255, 0) 65%),
-      radial-gradient(45% 40% at 50% 100%, rgba(82, 209, 138, 0.05) 0%, rgba(9, 10, 14, 0) 70%);
-  }
-  .cinema-grid {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 18%, transparent 80%);
-    -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, #000 18%, transparent 80%);
-  }
-
-  .page-shell { position: relative; z-index: 1; }
-  .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
-  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-
-  /* Sticky Top Navigation */
   .topnav {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    background: rgba(9, 10, 14, 0.78);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(9,9,11,0.78);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--line);
   }
   .topnav-inner {
-    max-width: 1160px;
+    width: min(1120px, calc(100% - 48px));
     margin: 0 auto;
-    padding: 0 24px;
-    height: 64px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    height: 60px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
   }
   .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    color: var(--text-0);
-    font-weight: 700;
-    font-size: 15px;
-    letter-spacing: -0.01em;
-    flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 10px;
+    text-decoration: none; font-weight: 600; letter-spacing: -0.02em; font-size: 15px;
   }
   .brand-mark {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, rgba(248, 217, 148, 0.22), rgba(94, 196, 255, 0.16));
-    border: 1px solid rgba(240, 196, 117, 0.45);
-    display: grid;
-    place-items: center;
-    box-shadow: 0 0 20px rgba(240, 196, 117, 0.18);
+    width: 26px; height: 26px; border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    display: grid; place-items: center; background: var(--bg-soft);
   }
-  .brand-mark svg { width: 15px; height: 15px; }
+  .brand-mark svg { width: 13px; height: 13px; }
   .ver-badge {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--gold-dim);
-    color: var(--gold-bright);
-    border: 1px solid rgba(240, 196, 117, 0.35);
-    letter-spacing: 0.02em;
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    padding: 2px 7px; border-radius: 999px;
+    border: 1px solid var(--line-strong); color: var(--text-2);
   }
-  .nav-links {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+  .nav-links { display: flex; align-items: center; gap: 4px; }
   .nav-links a {
-    text-decoration: none;
-    color: var(--text-1);
-    font-size: 13.5px;
-    font-weight: 500;
-    padding: 6px 11px;
-    border-radius: 8px;
-    transition: color 0.15s ease, background 0.15s ease;
-  }
-  .nav-links a:hover {
-    color: var(--text-0);
-    background: rgba(255, 255, 255, 0.06);
-  }
-  .nav-star {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    text-decoration: none;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-0);
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid var(--border-strong);
-    padding: 7px 14px;
-    border-radius: 999px;
-    transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
-    flex-shrink: 0;
-  }
-  .nav-star:hover {
-    border-color: rgba(240, 196, 117, 0.55);
-    background: rgba(240, 196, 117, 0.12);
-    transform: translateY(-1px);
-  }
-  .nav-star svg { width: 15px; height: 15px; color: var(--gold); }
-
-  /* Hero Section */
-  .hero {
-    padding: 72px 0 56px;
-  }
-  .hero-kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    padding: 5px 13px 5px 9px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border-strong);
-    font-size: 12.5px;
-    color: var(--text-1);
-    margin-bottom: 24px;
-  }
-  .pulse-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--gold);
-    box-shadow: 0 0 0 4px rgba(240, 196, 117, 0.22);
-  }
-  .hero-kicker strong { color: var(--gold-bright); font-weight: 600; }
-
-  .hero h1 {
-    font-size: clamp(32px, 4.7vw, 56px);
-    font-weight: 800;
-    line-height: 1.18;
-    letter-spacing: -0.03em;
-    max-width: 1020px;
-    text-wrap: balance;
-    color: #fff;
-  }
-  .hero h1 .hl-gold {
-    background: linear-gradient(120deg, var(--gold-bright) 0%, var(--gold) 52%, #e9a94b 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  .hero-en {
-    margin-top: 16px;
-    font-size: clamp(14.5px, 1.55vw, 17.5px);
-    color: var(--cyan);
-    font-weight: 500;
-    letter-spacing: -0.005em;
-    opacity: 0.92;
-  }
-  .hero-sub {
-    margin-top: 14px;
-    font-size: 16px;
-    color: var(--text-1);
-    max-width: 790px;
-    line-height: 1.72;
-  }
-
-  .proof-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 26px;
-  }
-  .proof-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 14px;
-    border-radius: 10px;
-    background: var(--bg-1);
-    border: 1px solid var(--border);
-    font-size: 13px;
-    color: var(--text-1);
-  }
-  .proof-pill i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    display: inline-block;
-  }
-  .proof-pill.p-gold i { background: var(--gold); }
-  .proof-pill.p-cyan i { background: var(--cyan); }
-  .proof-pill.p-green i { background: var(--emerald); }
-
-  .cta-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-    margin-top: 30px;
-  }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 13px 22px;
-    border-radius: 12px;
-    font-size: 14.5px;
-    font-weight: 700;
-    text-decoration: none;
-    border: 1px solid transparent;
-    cursor: pointer;
-    font-family: inherit;
-    transition: transform 0.16s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-  }
-  .btn:hover { transform: translateY(-1px); }
-  .btn-primary {
-    background: linear-gradient(135deg, var(--gold-bright) 0%, var(--gold) 58%, #dfa145 100%);
-    color: #090a0e;
-    box-shadow: 0 10px 28px rgba(240, 196, 117, 0.24);
-  }
-  .btn-primary:hover {
-    box-shadow: 0 14px 36px rgba(240, 196, 117, 0.34);
-  }
-  .btn-secondary {
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--text-0);
-    border-color: var(--border-strong);
-  }
-  .btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.28);
-  }
-  .btn-ghost {
-    background: transparent;
-    color: var(--text-1);
-    border-color: var(--border);
-  }
-  .btn-ghost:hover {
-    color: var(--text-0);
-    border-color: var(--border-strong);
-    background: rgba(255, 255, 255, 0.04);
-  }
-  .hero-legacy-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 13px;
-    color: var(--text-2);
-    text-decoration: none;
-    padding: 6px 4px;
-    transition: color 0.15s ease;
-  }
-  .hero-legacy-link:hover {
-    color: var(--gold-bright);
-    text-decoration: underline;
-  }
-
-  /* v1.6 Live Interactive Sandbox */
-  .sandbox-section {
-    padding: 20px 0 64px;
-  }
-  .sandbox-shell {
-    background: linear-gradient(180deg, rgba(24, 28, 40, 0.92) 0%, rgba(15, 17, 24, 0.98) 100%);
-    border: 1px solid rgba(240, 196, 117, 0.34);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-xl), 0 0 0 1px rgba(240, 196, 117, 0.06) inset;
-    overflow: hidden;
-  }
-  .sandbox-topbar {
-    padding: 22px 26px 18px;
-    border-bottom: 1px solid var(--border);
-    background: linear-gradient(90deg, rgba(240, 196, 117, 0.08) 0%, rgba(9, 10, 14, 0.45) 55%, rgba(94, 196, 255, 0.06) 100%);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 14px;
-  }
-  .sandbox-topbar h2 {
-    font-size: clamp(21px, 2.6vw, 29px);
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    color: #fff;
-    margin-top: 6px;
-    line-height: 1.24;
-  }
-  .sandbox-sub {
-    margin-top: 6px;
-    font-size: 13.8px;
-    color: var(--text-1);
-    max-width: 720px;
-  }
-  .sandbox-live-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    font-weight: 700;
-    padding: 5px 11px;
-    border-radius: 999px;
-    background: var(--emerald-dim);
-    color: var(--emerald);
-    border: 1px solid rgba(82, 209, 138, 0.35);
-    flex-shrink: 0;
-  }
-  .sandbox-live-pill i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--emerald);
-    display: inline-block;
-  }
-  .sandbox-presets {
-    padding: 13px 26px;
-    border-bottom: 1px solid var(--border);
-    background: rgba(9, 10, 14, 0.56);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-  .preset-label {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--text-2);
-    margin-right: 4px;
-  }
-  .preset-btn {
-    appearance: none;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border-strong);
-    color: var(--text-1);
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 600;
-    padding: 7px 13px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
-  }
-  .preset-btn:hover {
-    background: rgba(255, 255, 255, 0.09);
-    color: #fff;
-    transform: translateY(-1px);
-  }
-  .preset-btn.active {
-    background: rgba(240, 196, 117, 0.17);
-    border-color: rgba(240, 196, 117, 0.58);
-    color: var(--gold-bright);
-  }
-  .sandbox-body {
-    padding: 24px 26px 26px;
-    display: grid;
-    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.16fr);
-    gap: 24px;
-    align-items: start;
-  }
-  .sb-input-col {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .sb-field-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 6px;
-  }
-  .sb-field-head label {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text-0);
-  }
-  .sb-char-meta {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--text-2);
-  }
-  .sb-textarea, .sb-input {
-    width: 100%;
-    background: #08090e;
-    border: 1px solid var(--border-strong);
-    border-radius: 12px;
-    color: var(--text-0);
-    font-family: inherit;
-    font-size: 14px;
-    line-height: 1.65;
-    padding: 12px 14px;
-    transition: border-color 0.16s ease, box-shadow 0.16s ease;
-  }
-  .sb-textarea {
-    resize: vertical;
-    min-height: 126px;
-  }
-  .sb-textarea:focus, .sb-input:focus {
-    outline: none;
-    border-color: rgba(240, 196, 117, 0.62);
-    box-shadow: 0 0 0 3px rgba(240, 196, 117, 0.12);
-  }
-  .sb-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-  }
-  .sb-run-btn {
-    flex: 1;
-    min-width: 200px;
-    padding: 12px 18px;
-    font-size: 14px;
-  }
-  .sb-clear-btn {
-    padding: 11px 14px;
-    font-size: 13px;
-  }
-  .sb-privacy-note {
-    font-size: 12px;
-    color: var(--text-2);
-    line-height: 1.55;
-    padding: 9px 12px;
-    border-radius: 9px;
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid var(--border);
-  }
-  .sb-output-col {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .sb-slices {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  .sb-slice-card {
-    background: rgba(8, 9, 14, 0.86);
-    border: 1px solid var(--border-strong);
-    border-radius: 12px;
-    padding: 12px 14px;
-  }
-  .sb-slice-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 7px;
-  }
-  .sb-slice-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--text-0);
-  }
-  .sb-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-  .sb-dot.ok { background: var(--emerald); box-shadow: 0 0 8px rgba(82, 209, 138, 0.55); }
-  .sb-dot.warn { background: var(--amber); box-shadow: 0 0 8px rgba(245, 176, 65, 0.55); }
-  .sb-dot.bad { background: var(--coral); box-shadow: 0 0 8px rgba(255, 122, 92, 0.6); }
-  .sb-slice-stat {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-2);
-  }
-  .sb-slice-text {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--gold-bright);
-    line-height: 1.55;
-    min-height: 42px;
-    word-break: break-word;
-  }
-  .sb-slice-text.is-empty {
-    color: var(--text-3);
-    font-weight: 400;
-    font-style: italic;
-  }
-  .sb-lights {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .sb-light {
-    background: rgba(8, 9, 14, 0.78);
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--border-strong);
-    border-radius: 11px;
-    padding: 11px 13px;
-  }
-  .sb-light.st-ok { border-left-color: var(--emerald); background: linear-gradient(135deg, rgba(82, 209, 138, 0.06), rgba(8, 9, 14, 0.85) 60%); }
-  .sb-light.st-warn { border-left-color: var(--amber); background: linear-gradient(135deg, rgba(245, 176, 65, 0.08), rgba(8, 9, 14, 0.85) 60%); }
-  .sb-light.st-bad { border-left-color: var(--coral); background: linear-gradient(135deg, rgba(255, 122, 92, 0.09), rgba(8, 9, 14, 0.85) 60%); }
-  .sb-light-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 4px;
-  }
-  .sb-light-name {
-    font-size: 12.8px;
-    font-weight: 700;
-    color: var(--text-0);
-  }
-  .sb-pill {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 700;
-    padding: 1px 7px;
-    border-radius: 999px;
-  }
-  .st-ok .sb-pill { background: var(--emerald-dim); color: var(--emerald); }
-  .st-warn .sb-pill { background: var(--amber-dim); color: var(--gold-bright); }
-  .st-bad .sb-pill { background: var(--coral-dim); color: var(--coral); }
-  .sb-light-msg {
-    font-size: 12.3px;
-    color: var(--text-1);
-    line-height: 1.5;
-  }
-  .sb-verdict {
-    padding: 13px 15px;
-    border-radius: 12px;
-    font-size: 13.5px;
-    line-height: 1.58;
-    border: 1px solid var(--border);
-  }
-  .sb-verdict.v-bad {
-    background: rgba(255, 122, 92, 0.11);
-    border-color: rgba(255, 122, 92, 0.36);
-    color: #ffdcd3;
-  }
-  .sb-verdict.v-warn {
-    background: rgba(245, 176, 65, 0.11);
-    border-color: rgba(245, 176, 65, 0.36);
-    color: #fde8bc;
-  }
-  .sb-verdict.v-ok {
-    background: rgba(82, 209, 138, 0.11);
-    border-color: rgba(82, 209, 138, 0.34);
-    color: #d7fbe5;
-  }
-  .sb-verdict strong { color: #fff; }
-  .sb-footer-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding-top: 2px;
-  }
-  .sb-copy-btn {
-    padding: 10px 16px;
-    font-size: 13px;
-  }
-  .sb-next-link {
-    font-size: 12.5px;
-    color: var(--cyan);
-    text-decoration: none;
-    font-weight: 600;
-  }
-  .sb-next-link:hover { text-decoration: underline; }
-
-  /* Collapsible Lab Proof inside Module 04 */
-  .lab-proof-details {
-    margin-top: 14px;
-    background: rgba(9, 10, 14, 0.68);
-    border: 1px solid var(--border-strong);
-    border-radius: 11px;
-    overflow: hidden;
-  }
-  .lab-proof-details summary {
-    cursor: pointer;
-    padding: 11px 14px;
-    font-size: 12.8px;
-    font-weight: 700;
-    color: var(--cyan);
-    list-style: none;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    user-select: none;
-  }
-  .lab-proof-details summary::-webkit-details-marker { display: none; }
-  .lab-proof-details summary::after {
-    content: "展开 ▾";
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-2);
-  }
-  .lab-proof-details[open] summary::after { content: "收起 ▴"; }
-  .lab-proof-details[open] summary { border-bottom: 1px solid var(--border); }
-  .lab-proof-body {
-    padding: 12px 14px;
-    font-size: 12.5px;
-    color: var(--text-2);
-    line-height: 1.65;
-  }
-  .lab-proof-body code {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--gold-bright);
-    background: rgba(240, 196, 117, 0.1);
-    padding: 1px 5px;
-    border-radius: 4px;
-  }
-
-  /* Section Headings */
-  .section {
-    padding: 64px 0;
-    border-top: 1px solid var(--border);
-  }
-  .section-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 28px;
-  }
-  .section-head > div {
-    flex: 1;
-    min-width: 280px;
-  }
-  .section-tag {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 8px;
-  }
-  .section h2 {
-    font-size: clamp(24px, 3vw, 34px);
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    line-height: 1.22;
-    color: #fff;
-  }
-  .section-desc {
-    margin-top: 8px;
-    font-size: 15px;
-    color: var(--text-2);
-    max-width: 72ch;
-    text-wrap: pretty;
-  }
-  .module-lead, .spec-item p, .arch-node p, .pk-round-pick {
-    text-wrap: pretty;
-  }
-
-  /* Interactive 4-Module Deck */
-  .deck-shell {
-    background: linear-gradient(180deg, rgba(23, 26, 36, 0.86) 0%, rgba(17, 19, 26, 0.94) 100%);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-xl);
-    overflow: hidden;
-  }
-  .deck-tabs {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-bottom: 1px solid var(--border);
-    background: rgba(9, 10, 14, 0.56);
-  }
-  .deck-tab {
-    appearance: none;
-    background: transparent;
-    border: 0;
-    border-right: 1px solid var(--border);
-    padding: 16px 18px;
-    text-align: left;
-    cursor: pointer;
-    color: var(--text-2);
-    font-family: inherit;
-    position: relative;
-    transition: background 0.18s ease, color 0.18s ease;
-  }
-  .deck-tab:last-child { border-right: 0; }
-  .deck-tab:hover {
-    background: rgba(255, 255, 255, 0.03);
-    color: var(--text-0);
-  }
-  .deck-tab[aria-selected="true"] {
-    background: rgba(240, 196, 117, 0.08);
-    color: var(--text-0);
-  }
-  .deck-tab[aria-selected="true"]::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    background: linear-gradient(90deg, var(--gold-bright), var(--cyan));
-  }
-  .tab-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 4px;
-  }
-  .tab-num {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--gold);
-  }
-  .tab-new {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 700;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: var(--emerald-dim);
-    color: var(--emerald);
-    border: 1px solid rgba(82, 209, 138, 0.32);
-  }
-  .tab-title {
-    font-size: 14.5px;
-    font-weight: 700;
-    color: inherit;
-    line-height: 1.3;
-  }
-  .tab-sub {
-    font-size: 12px;
-    color: var(--text-2);
-    margin-top: 2px;
-  }
-
-  .deck-body { padding: 26px; }
-  .tab-panel { display: none; animation: panelFade 0.24s ease; }
-  .tab-panel.active { display: block; }
-  @keyframes panelFade {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .panel-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: 24px;
-    align-items: center;
-  }
-  .screen-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 10px 14px 12px;
-    background: rgba(9, 10, 14, 0.72);
-    border-top: 1px solid var(--border);
-  }
-  .screen-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-1);
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid var(--border);
-    padding: 4px 10px;
-    border-radius: 999px;
-  }
-  .screen-pill i {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--gold);
-    display: inline-block;
-  }
-  .panel-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-  }
-
-  /* Studio Window Screenshot Frame */
-  .screen-frame {
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-strong);
-    background: #0b0d13;
-    overflow: hidden;
-    box-shadow: var(--shadow-md);
-  }
-  .screen-bar {
-    height: 36px;
-    padding: 0 14px;
-    background: rgba(255, 255, 255, 0.03);
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .dots { display: flex; gap: 6px; }
-  .dots span {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.16);
-  }
-  .screen-url {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--text-2);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .zoom-btn {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid var(--border);
-    color: var(--text-1);
-    font-size: 11px;
-    padding: 3px 8px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-  .zoom-btn:hover { background: rgba(240, 196, 117, 0.16); color: var(--gold-bright); }
-  .screen-media {
-    position: relative;
-    background: #0a0c12;
-    min-height: 240px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .screen-media img {
-    display: block;
-    width: 100%;
-    height: auto;
-    cursor: zoom-in;
-  }
-  .screen-fallback {
-    display: none;
-    padding: 36px 24px;
-    text-align: center;
-    color: var(--text-2);
-    font-size: 13px;
-  }
-  .screen-media.is-fallback img { display: none; }
-  .screen-media.is-fallback .screen-fallback { display: block; }
-  .screen-cap {
-    padding: 11px 14px;
-    font-size: 12.5px;
-    color: var(--text-2);
-    border-top: 1px solid var(--border);
-    background: rgba(9, 10, 14, 0.55);
-  }
-
-  /* Info / Feature Explanation Column */
-  .module-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--cyan);
-    margin-bottom: 8px;
-  }
-  .module-title {
-    font-size: 22px;
-    font-weight: 800;
-    line-height: 1.28;
-    letter-spacing: -0.02em;
-    color: #fff;
-  }
-  .module-lead {
-    margin-top: 10px;
-    font-size: 14.5px;
-    color: var(--text-1);
-  }
-
-  .spec-list {
-    margin-top: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .spec-item {
-    background: rgba(9, 10, 14, 0.58);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 13px 15px;
-  }
-  .spec-item h4 {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--text-0);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 4px;
-  }
-  .spec-item p {
-    font-size: 13px;
-    color: var(--text-2);
-    line-height: 1.6;
-  }
-  .badge-mini {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 6px;
-  }
-  .b-gold { background: var(--gold-dim); color: var(--gold-bright); }
-  .b-cyan { background: var(--cyan-dim); color: var(--cyan); }
-  .b-green { background: var(--emerald-dim); color: var(--emerald); }
-  .b-coral { background: var(--coral-dim); color: var(--coral); }
-
-  /* Interactive Swapped PK Mini Visualizer (Tab 1) */
-  .pk-sim {
-    margin-top: 16px;
-    background: rgba(9, 10, 14, 0.72);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 15px 16px;
-  }
-  .pk-sim-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 12px;
-    flex-wrap: wrap;
-  }
-  .pk-sim-head span {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--gold-bright);
-  }
-  .seg-group {
-    display: inline-flex;
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 2px;
-    gap: 2px;
-  }
-  .seg-btn {
-    background: transparent;
-    border: 0;
-    color: var(--text-2);
-    font-size: 11.5px;
-    font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-  .seg-btn.active {
-    background: rgba(240, 196, 117, 0.18);
-    color: var(--gold-bright);
-  }
-  .pk-rounds {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .pk-round {
-    background: var(--bg-1);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 11px 12px;
-    font-size: 12.5px;
-  }
-  .pk-round-label {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-2);
-    margin-bottom: 4px;
-  }
-  .pk-round-pick {
-    font-weight: 700;
-    color: var(--text-0);
-  }
-  .pk-verdict {
-    margin-top: 10px;
-    padding: 10px 12px;
-    border-radius: 9px;
-    font-size: 12.5px;
-    line-height: 1.55;
-  }
-  .pk-verdict.ok {
-    background: var(--emerald-dim);
-    border: 1px solid rgba(82, 209, 138, 0.32);
-    color: #d7fbe5;
-  }
-  .pk-verdict.abstain {
-    background: var(--amber-dim);
-    border: 1px solid rgba(245, 176, 65, 0.35);
-    color: #fde8bc;
-  }
-
-  /* Tab 2: Live AI Shot-Revision Brief */
-  .brief-workbench {
-    background: rgba(9, 10, 14, 0.78);
-    border: 1px solid rgba(240, 196, 117, 0.28);
-    border-radius: var(--radius-md);
-    padding: 20px;
-  }
-  .brief-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-  .brief-head-left h3 {
-    font-size: 16px;
-    font-weight: 800;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .brief-head-left p {
-    font-size: 12.5px;
-    color: var(--text-2);
-    margin-top: 3px;
-  }
-  .brief-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-  .brief-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .brief-card {
-    border-radius: 12px;
-    padding: 14px 15px;
-    border: 1px solid var(--border);
-    background: var(--bg-1);
-  }
-  .brief-card.c-keep { border-left: 3px solid var(--emerald); background: linear-gradient(135deg, rgba(82, 209, 138, 0.07), var(--bg-1) 55%); }
-  .brief-card.c-change { border-left: 3px solid var(--gold); background: linear-gradient(135deg, rgba(240, 196, 117, 0.08), var(--bg-1) 55%); }
-  .brief-card.c-guard { border-left: 3px solid var(--coral); background: linear-gradient(135deg, rgba(255, 122, 92, 0.08), var(--bg-1) 55%); }
-  .brief-card.c-verify { border-left: 3px solid var(--cyan); background: linear-gradient(135deg, rgba(94, 196, 255, 0.08), var(--bg-1) 55%); }
-
-  .brief-card-tag {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    margin-bottom: 6px;
-  }
-  .c-keep .brief-card-tag { color: var(--emerald); }
-  .c-change .brief-card-tag { color: var(--gold-bright); }
-  .c-guard .brief-card-tag { color: var(--coral); }
-  .c-verify .brief-card-tag { color: var(--cyan); }
-  .brief-card ul {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 13px;
-    color: var(--text-1);
-  }
-  .brief-card li {
-    position: relative;
-    padding-left: 14px;
-    line-height: 1.55;
-  }
-  .brief-card li::before {
-    content: "•";
-    position: absolute;
-    left: 0;
-    color: var(--text-3);
-  }
-
-  .prompt-preview-bar {
-    margin-top: 14px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    background: #07080c;
-    border: 1px solid var(--border);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .prompt-targets {
-    font-size: 12.5px;
-    color: var(--text-2);
-  }
-  .prompt-targets strong { color: var(--text-0); }
-  .copy-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 8px 14px;
-    border-radius: 9px;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: inherit;
-    border: 1px solid rgba(240, 196, 117, 0.45);
-    background: rgba(240, 196, 117, 0.14);
-    color: var(--gold-bright);
-    transition: background 0.15s ease, transform 0.12s ease;
-  }
-  .copy-btn:hover { background: rgba(240, 196, 117, 0.24); transform: translateY(-1px); }
-  .copy-btn.copied {
-    background: var(--emerald-dim);
-    border-color: rgba(82, 209, 138, 0.48);
-    color: var(--emerald);
-  }
-
-  /* Tab 3: Dual-Lens Script Cards */
-  .dual-lens {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-top: 16px;
-  }
-  .lens-card {
-    background: rgba(9, 10, 14, 0.65);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px;
-  }
-  .lens-card h4 {
-    font-size: 13.5px;
-    font-weight: 700;
-    margin-bottom: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .lens-score {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    padding: 2px 8px;
-    border-radius: 999px;
-  }
-  .lens-card p { font-size: 12.8px; color: var(--text-2); line-height: 1.58; }
-
-  .hook5-box {
-    margin-top: 14px;
-    background: rgba(9, 10, 14, 0.65);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 16px;
-  }
-  .hook5-title {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--gold-bright);
-    margin-bottom: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .hook5-grid {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .hook5-q {
-    background: var(--bg-1);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 9px 10px;
-    font-size: 11.8px;
-    color: var(--text-1);
-  }
-  .hook5-q b {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: var(--cyan);
-    margin-bottom: 3px;
-  }
-
-  /* Tab 4: Causal Backtest & Retention Radar */
-  .causal-workbench {
-    background: rgba(9, 10, 14, 0.78);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    padding: 20px;
-  }
-  .causal-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-  .demo-disclaimer {
-    font-size: 12px;
-    color: var(--text-2);
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border);
-    padding: 4px 10px;
-    border-radius: 999px;
-  }
-  .drift-banner {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 13px 15px;
-    border-radius: 12px;
-    background: var(--amber-dim);
-    border: 1px solid rgba(245, 176, 65, 0.38);
-    margin-bottom: 16px;
-  }
-  .drift-icon {
-    flex-shrink: 0;
-    width: 24px;
-    height: 24px;
-    border-radius: 7px;
-    background: rgba(245, 176, 65, 0.24);
-    color: var(--gold-bright);
-    display: grid;
-    place-items: center;
-    font-weight: 800;
-    font-size: 13px;
-  }
-  .drift-text { font-size: 13px; color: #fce9c5; line-height: 1.55; }
-  .drift-text strong { color: #fff; }
-
-  .table-wrap { overflow-x: auto; }
-  .bt-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-    min-width: 560px;
-  }
-  .bt-table th, .bt-table td {
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-  }
-  .bt-table th {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--text-2);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    background: rgba(255, 255, 255, 0.025);
-  }
-  .bt-table tr.row-best {
-    background: rgba(82, 209, 138, 0.07);
-  }
-  .bt-table td code {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--cyan);
-  }
-  .bt-table tr.row-best td code { color: var(--emerald); }
-
-  .radar-grid {
-    margin-top: 18px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-  }
-  .radar-col {
-    background: var(--bg-1);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 16px;
-  }
-  .radar-col h4 {
-    font-size: 13px;
-    font-weight: 700;
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .radar-col.boosters h4 { color: var(--emerald); }
-  .radar-col.risks h4 { color: var(--coral); }
-  .bar-item { margin-bottom: 11px; }
-  .bar-item:last-child { margin-bottom: 0; }
-  .bar-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12.5px;
-    margin-bottom: 5px;
-    gap: 8px;
-  }
-  .bar-name { color: var(--text-0); font-weight: 600; }
-  .bar-val { font-family: var(--font-mono); font-size: 12px; font-weight: 700; }
-  .boosters .bar-val { color: var(--emerald); }
-  .risks .bar-val { color: var(--coral); }
-  .bar-track {
-    height: 7px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.07);
-    overflow: hidden;
-  }
-  .bar-fill {
-    height: 100%;
-    border-radius: 999px;
-    transition: width 0.35s ease;
-  }
-  .boosters .bar-fill { background: linear-gradient(90deg, #2fb872, var(--emerald)); }
-  .risks .bar-fill { background: linear-gradient(90deg, #e85d40, var(--coral)); }
-  .audio-guard-pill {
-    margin-top: 12px;
-    font-size: 12px;
-    color: var(--text-2);
-    padding: 8px 11px;
-    border-radius: 8px;
-    background: rgba(94, 196, 255, 0.07);
-    border: 1px solid rgba(94, 196, 255, 0.22);
-  }
-
-  /* Full-Loop Architecture Strip */
-  .arch-flow {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    position: relative;
-  }
-  .arch-node {
-    appearance: none;
-    text-align: left;
-    font-family: inherit;
-    background: var(--bg-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 18px 18px 16px;
-    cursor: pointer;
-    position: relative;
-    transition: border-color 0.18s ease, background 0.18s ease, transform 0.16s ease;
-  }
-  .arch-node:hover {
-    border-color: var(--border-strong);
-    transform: translateY(-2px);
-  }
-  .arch-node.active {
-    border-color: rgba(240, 196, 117, 0.55);
-    background: linear-gradient(180deg, rgba(240, 196, 117, 0.09) 0%, var(--bg-1) 60%);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-  }
-  .arch-step {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--gold);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
-  }
-  .arch-arrow {
-    color: var(--text-3);
-    font-size: 14px;
-  }
-  .arch-node h3 {
-    font-size: 15.5px;
-    font-weight: 800;
-    color: #fff;
-    margin-bottom: 6px;
-  }
-  .arch-node p {
-    font-size: 12.8px;
-    color: var(--text-2);
-    line-height: 1.55;
-  }
-  .arch-detail {
-    margin-top: 16px;
-    background: linear-gradient(90deg, rgba(23, 26, 36, 0.92), rgba(17, 19, 26, 0.96));
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    padding: 18px 22px;
-    display: grid;
-    grid-template-columns: 1.35fr 1fr;
-    gap: 20px;
-    align-items: center;
-  }
-  .arch-detail h4 {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--gold-bright);
-    margin-bottom: 6px;
-  }
-  .arch-detail p { font-size: 13.5px; color: var(--text-1); }
-  .arch-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: flex-end;
-  }
-  .arch-chip {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    padding: 6px 11px;
-    border-radius: 8px;
-    background: rgba(9, 10, 14, 0.72);
-    border: 1px solid var(--border);
-    color: var(--text-1);
-  }
-
-  /* Playable Real Clip Demo (Ridge) */
-  .clip-card {
-    background: linear-gradient(135deg, rgba(23, 26, 36, 0.92), rgba(17, 19, 26, 0.96));
-    border: 1px solid rgba(240, 196, 117, 0.25);
-    border-radius: var(--radius-lg);
-    padding: 24px;
-    display: grid;
-    grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
-    gap: 26px;
-    align-items: center;
-    box-shadow: var(--shadow-md);
-  }
-  .video-shell {
-    background: #000;
-    border-radius: 14px;
-    overflow: hidden;
-    border: 1px solid var(--border-strong);
-  }
-  .video-shell video {
-    display: block;
-    width: 100%;
-    height: auto;
-    max-height: 360px;
-    background: #000;
-  }
-  .video-caption {
-    padding: 9px 12px;
-    background: #0d0f15;
-    border-top: 1px solid var(--border);
-    font-size: 12px;
-    color: var(--text-2);
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .breakdown-grid {
-    margin-top: 14px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .bd-item {
-    background: rgba(9, 10, 14, 0.65);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 11px 13px;
-  }
-  .bd-item span {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--gold);
-    margin-bottom: 3px;
-  }
-  .bd-item p { font-size: 12.8px; color: var(--text-1); line-height: 1.5; }
-
-  /* Quick Start & Copy to Agent */
-  .cost-reassurance {
-    margin-top: 14px;
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    padding: 9px 14px;
-    border-radius: 10px;
-    background: rgba(82, 209, 138, 0.09);
-    border: 1px solid rgba(82, 209, 138, 0.3);
-    font-size: 13px;
-    font-weight: 600;
-    color: #d7fbe5;
-  }
-  .cost-reassurance i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--emerald);
-    flex-shrink: 0;
-  }
-  .qs-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 20px;
-    align-items: stretch;
-  }
-  .qs-card {
-    background: var(--bg-1);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-  }
-  .win-quickstart-box {
-    background: linear-gradient(135deg, rgba(240, 196, 117, 0.13) 0%, rgba(23, 26, 36, 0.92) 72%);
-    border: 1px solid rgba(240, 196, 117, 0.42);
-    border-radius: 12px;
-    padding: 14px 15px;
-    margin-bottom: 16px;
-  }
-  .win-quickstart-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 6px;
-  }
-  .win-quickstart-title {
-    font-size: 14.5px;
-    font-weight: 800;
-    color: var(--gold-bright);
-    display: flex;
-    align-items: center;
-    gap: 7px;
-  }
-  .win-quickstart-box p {
-    font-size: 13px;
-    color: var(--text-1);
-    line-height: 1.55;
-    margin-bottom: 0;
-  }
-  .win-quickstart-box code {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    background: rgba(9, 10, 14, 0.65);
-    color: var(--gold-bright);
-    padding: 1px 6px;
-    border-radius: 5px;
-    border: 1px solid rgba(240, 196, 117, 0.28);
-  }
-  .win-dl-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 13px;
-    border-radius: 8px;
-    font-size: 12.5px;
-    font-weight: 700;
-    text-decoration: none;
-    background: linear-gradient(135deg, var(--gold-bright) 0%, var(--gold) 65%);
-    color: #090a0e;
-    transition: transform 0.14s ease, box-shadow 0.16s ease;
-  }
-  .win-dl-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(240, 196, 117, 0.28);
-  }
-  .qs-divider {
-    height: 1px;
-    background: var(--border);
-    margin: 2px 0 14px;
-  }
-  .agent-tip {
-    margin-bottom: 12px;
-    padding: 9px 12px;
-    border-radius: 9px;
-    background: var(--amber-dim);
-    border: 1px solid rgba(245, 176, 65, 0.36);
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #fde8bc;
-    line-height: 1.5;
-  }
-  .qs-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-  .qs-head h3 { font-size: 15.5px; font-weight: 800; color: #fff; }
-  .qs-card p.qs-desc { font-size: 13px; color: var(--text-2); margin-bottom: 10px; }
-  pre.code-box {
-    background: #07080c;
-    border: 1px solid var(--border);
-    border-radius: 11px;
-    padding: 13px 14px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 1.62;
-    color: var(--gold-bright);
-    overflow-x: auto;
-    white-space: pre-wrap;
-    word-break: break-word;
-    flex: 1;
-  }
-  pre.code-box.cli-pre {
-    font-size: 11.5px;
-    padding: 12px 13px;
-    white-space: pre-wrap;
-    overflow-wrap: break-word;
-    word-break: normal;
-    overflow-x: auto;
-    flex: 0 0 auto;
-  }
-
-  /* Platform Integration Strip */
-  .platform-banner {
-    background: linear-gradient(135deg, rgba(240, 196, 117, 0.08) 0%, rgba(17, 19, 26, 0.96) 48%, rgba(94, 196, 255, 0.06) 100%);
-    border: 1px solid rgba(240, 196, 117, 0.32);
-    border-radius: var(--radius-lg);
-    padding: 26px 26px 24px;
-    box-shadow: var(--shadow-md);
-  }
-  .platform-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 20px;
-  }
-  .platform-head h2 {
-    font-size: clamp(20px, 2.4vw, 27px);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: #fff;
-    margin-top: 4px;
-  }
-  .platform-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-  }
-  .platform-card {
-    background: rgba(9, 10, 14, 0.72);
-    border: 1px solid rgba(240, 196, 117, 0.22);
-    border-radius: var(--radius-md);
-    padding: 18px 18px 16px;
-    transition: border-color 0.18s ease, transform 0.16s ease;
-  }
-  .platform-card:hover {
-    border-color: rgba(240, 196, 117, 0.5);
-    transform: translateY(-2px);
-  }
-  .platform-num {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--gold-bright);
-    letter-spacing: 0.06em;
-    margin-bottom: 8px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--gold-dim);
-    border: 1px solid rgba(240, 196, 117, 0.28);
-  }
-  .platform-card h3 {
-    font-size: 15.5px;
-    font-weight: 800;
-    color: #fff;
-    margin-bottom: 7px;
-  }
-  .platform-card p {
-    font-size: 13px;
-    color: var(--text-1);
-    line-height: 1.62;
-    text-wrap: pretty;
-  }
-  .platform-card code {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--gold-bright);
-    background: rgba(240, 196, 117, 0.1);
-    padding: 1px 5px;
-    border-radius: 4px;
-  }
-  .agent-pre-wrap {
-    position: relative;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-  .agent-pre-wrap::after {
-    content: "";
-    position: absolute;
-    left: 1px;
-    right: 1px;
-    bottom: 1px;
-    height: 36px;
-    border-radius: 0 0 10px 10px;
-    background: linear-gradient(180deg, rgba(7, 8, 12, 0) 0%, rgba(7, 8, 12, 0.92) 100%);
-    pointer-events: none;
-  }
-  pre.code-box.agent-pre {
-    color: #d6e4ff;
-    max-height: 326px;
-    padding-bottom: 34px;
-    overflow-y: auto;
-  }
-  .qs-links {
-    margin-top: 14px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .qs-links a {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--cyan);
-    text-decoration: none;
-  }
-  .qs-links a:hover { text-decoration: underline; }
-
-  /* Honest Boundaries & Footer */
-  .footer {
-    padding: 52px 0 64px;
-    border-top: 1px solid var(--border);
-    background: rgba(7, 8, 12, 0.65);
-  }
-  .boundary-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    margin-bottom: 28px;
-  }
-  .boundary-card {
-    background: var(--bg-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 16px 18px;
-  }
-  .boundary-card h4 {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--text-0);
-    margin-bottom: 6px;
-  }
-  .boundary-card p {
-    font-size: 12.8px;
-    color: var(--text-2);
-    line-height: 1.6;
-  }
-  .footer-bottom {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding-top: 22px;
-    border-top: 1px solid var(--border);
-    font-size: 13px;
-    color: var(--text-2);
-  }
-  .footer-bottom a { color: var(--cyan); text-decoration: none; }
-  .footer-bottom a:hover { text-decoration: underline; }
-  .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
-
-  /* Lightbox Modal for Screenshots */
-  .lightbox {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    background: rgba(4, 5, 8, 0.9);
-    backdrop-filter: blur(8px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-  }
-  .lightbox.open { display: flex; }
-  .lightbox-inner {
-    max-width: 1120px;
-    width: 100%;
-    background: var(--bg-1);
-    border: 1px solid var(--border-strong);
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: var(--shadow-xl);
-  }
-  .lightbox-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 16px;
-    border-bottom: 1px solid var(--border);
-    font-size: 13px;
-    color: var(--text-1);
-  }
-  .lightbox-close {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid var(--border);
-    color: #fff;
-    padding: 4px 11px;
-    border-radius: 7px;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 12px;
-  }
-  .lightbox img {
-    display: block;
-    width: 100%;
-    max-height: 82vh;
-    object-fit: contain;
-    background: #07080c;
-  }
-
-  /* Toast */
-  .toast {
-    position: fixed;
-    right: 22px;
-    bottom: 22px;
-    z-index: 120;
-    background: var(--bg-2);
-    color: var(--text-0);
-    border: 1px solid rgba(82, 209, 138, 0.45);
-    padding: 10px 16px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    box-shadow: var(--shadow-md);
-    opacity: 0;
-    transform: translateY(10px);
-    pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-  }
-  .toast.show { opacity: 1; transform: translateY(0); }
-
-
-  /* Bilingual Language Switcher & Overflow Hygiene (v1.9.0) */
-  html {
-    overflow-x: clip;
-    max-width: 100%;
-  }
-  .page-shell {
-    overflow-x: clip;
-    width: 100%;
-    max-width: 100%;
-  }
-  .sandbox-body > *, .panel-grid > *, .qs-grid > *, .clip-card > *, .arch-detail > *,
-  .sb-slices > *, .sb-lights > *, .brief-grid > *, .radar-grid > *,
-  .sandbox-shell, .deck-shell, .qs-card, .causal-workbench, .brief-workbench, .screen-frame {
-    min-width: 0;
-    max-width: 100%;
-  }
-  .sb-field-head {
-    gap: 10px;
-  }
-  .sb-char-meta, .sb-slice-stat {
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .sb-slice-head {
-    gap: 8px;
-    flex-wrap: nowrap;
-  }
-  .sb-slice-label {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-  }
-  .sb-footer-bar {
-    justify-content: space-between;
-    align-items: center;
-  }
-  .sandbox-live-pill, .lens-score {
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .lens-card h4 {
-    gap: 8px;
-  }
-  .screen-url {
-    min-width: 0;
-    flex: 1;
-  }
-  .nav-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
-  }
+    text-decoration: none; color: var(--text-2); font-size: 13.5px; font-weight: 500;
+    padding: 6px 10px; border-radius: 8px;
+  }
+  .nav-links a:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .nav-actions { display: flex; align-items: center; gap: 10px; }
   .lang-switch {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border-strong);
-    gap: 2px;
-  }
-  .pulse-dot {
-    flex-shrink: 0;
+    display: inline-flex; padding: 3px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg-elev);
   }
   .lang-btn {
-    border: 0;
-    background: transparent;
-    color: var(--text-2);
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
-    line-height: 1.2;
+    border: 0; background: transparent; color: var(--text-3);
+    min-width: 34px; height: 26px; border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 600;
   }
-  .lang-btn:hover { color: var(--text-1); }
-  .lang-btn.active {
-    background: var(--gold);
-    color: #090a0e;
-    box-shadow: 0 1px 8px rgba(240, 196, 117, 0.35);
+  .lang-btn.active { background: var(--accent); color: #09090b; }
+  .nav-star {
+    display: inline-flex; align-items: center; gap: 7px;
+    text-decoration: none; height: 34px; padding: 0 12px;
+    border-radius: 999px; border: 1px solid var(--line-strong);
+    font-size: 13px; font-weight: 600; background: var(--bg-elev);
+  }
+  .nav-star svg { width: 13px; height: 13px; }
+  .nav-star:hover { background: #1c1c20; }
+
+  .hero { padding: 72px 0 40px; }
+  .hero-grid {
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 48px; align-items: center;
+  }
+  .hero-kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--text-3); font-size: 13px; font-weight: 500; margin-bottom: 18px;
+  }
+  .hero h1 {
+    font-size: clamp(34px, 5vw, 56px);
+    line-height: 1.12; letter-spacing: -0.045em; font-weight: 600;
+    max-width: 13em;
+    word-break: keep-all;
+  }
+  .hero-sub {
+    margin-top: 18px; color: var(--text-2); font-size: 18px; line-height: 1.5;
+    max-width: 34em;
+  }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    text-decoration: none; border: 0; cursor: pointer;
+    height: 44px; padding: 0 18px; border-radius: 999px;
+    font-size: 14px; font-weight: 600; letter-spacing: -0.01em;
+  }
+  .btn-primary { background: var(--accent); color: #09090b; }
+  .btn-primary:hover { background: #e4e4e7; }
+  .btn-secondary, .btn-ghost {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--line-strong);
+  }
+  .btn-secondary:hover, .btn-ghost:hover { background: rgba(255,255,255,0.04); }
+  .hero-note { margin-top: 16px; color: var(--text-3); font-size: 13px; }
+
+  .curve-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 18px 18px 14px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+  }
+  .curve-head, .curve-foot {
+    display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+  }
+  .curve-head strong { font-size: 13px; font-weight: 600; }
+  .curve-head span, .curve-foot { color: var(--text-3); font-size: 12px; }
+  .curve-svg { width: 100%; height: auto; margin: 8px 0 4px; }
+  .curve-readout {
+    margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line);
+    color: var(--text-2); font-size: 13px;
+  }
+  .curve-readout b { color: var(--text); font-weight: 600; }
+  .curve-point { cursor: pointer; }
+  .curve-point circle { transition: r 0.15s ease; }
+
+  .section { padding: 72px 0; }
+  .section-head { margin-bottom: 28px; max-width: 40em; }
+  .section-kicker {
+    color: var(--text-3); font-size: 12px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px;
+  }
+  .section h2 {
+    font-size: clamp(26px, 3.4vw, 36px);
+    letter-spacing: -0.035em; font-weight: 600; line-height: 1.15;
+  }
+  .section-desc { margin-top: 10px; color: var(--text-2); font-size: 16px; }
+
+  .sandbox-section { padding: 24px 0 72px; }
+  .sandbox-shell {
+    background: var(--bg-elev);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    overflow: hidden;
+  }
+  .sandbox-topbar, .sandbox-presets, .sandbox-body { padding: 22px 24px; }
+  .sandbox-topbar { border-bottom: 1px solid var(--line); }
+  .sandbox-topbar h2 { font-size: 24px; letter-spacing: -0.03em; font-weight: 600; }
+  .sandbox-sub { margin-top: 8px; color: var(--text-2); font-size: 14.5px; max-width: 46em; }
+  .sandbox-live-pill {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 12px;
+    color: var(--text-3); font-size: 12px;
+  }
+  .sandbox-live-pill i {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--ok);
+  }
+  .sandbox-presets {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    border-bottom: 1px solid var(--line); background: rgba(255,255,255,0.015);
+  }
+  .preset-label { color: var(--text-3); font-size: 12.5px; margin-right: 4px; }
+  .preset-btn, .seg-btn {
+    border: 1px solid var(--line); background: transparent; color: var(--text-2);
+    border-radius: 999px; padding: 7px 12px; cursor: pointer; font-size: 12.5px; font-weight: 550;
+  }
+  .preset-btn.active, .seg-btn.active {
+    background: var(--accent); color: #09090b; border-color: var(--accent);
+  }
+  .sandbox-body {
+    display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 24px;
+  }
+  .sb-input-col, .sb-output-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .sb-field-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .sb-field-head label { font-size: 13px; font-weight: 600; }
+  .sb-char-meta { color: var(--text-3); font-size: 12px; font-family: var(--mono); }
+  .sb-textarea, .sb-input {
+    width: 100%; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px 13px; outline: none;
+  }
+  .sb-textarea { min-height: 132px; resize: vertical; line-height: 1.5; }
+  .sb-textarea:focus, .sb-input:focus { border-color: var(--line-strong); }
+  .sb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sb-privacy-note { color: var(--text-3); font-size: 12px; line-height: 1.5; }
+  .sb-slices, .sb-lights { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sb-slice-card, .sb-light {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+  }
+  .sb-slice-head, .sb-light-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .sb-slice-label, .sb-light-name { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .sb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
+  .sb-dot.ok { background: var(--ok); }
+  .sb-dot.warn { background: var(--warn); }
+  .sb-dot.bad { background: var(--bad); }
+  .sb-slice-stat { color: var(--text-3); font-size: 11.5px; font-family: var(--mono); }
+  .sb-slice-text { margin-top: 8px; color: var(--text-2); font-size: 13px; min-height: 2.6em; }
+  .sb-slice-text.is-empty { color: var(--text-3); }
+  .sb-light { border-left: 2px solid var(--line-strong); }
+  .sb-light.st-ok { border-left-color: var(--ok); }
+  .sb-light.st-warn { border-left-color: var(--warn); }
+  .sb-light.st-bad { border-left-color: var(--bad); }
+  .sb-pill {
+    font-size: 11px; font-weight: 650; padding: 2px 7px; border-radius: 999px;
+    background: rgba(255,255,255,0.05); color: var(--text-2);
+  }
+  .st-ok .sb-pill { color: var(--ok); }
+  .st-warn .sb-pill { color: var(--warn); }
+  .st-bad .sb-pill { color: var(--bad); }
+  .sb-light-msg { margin-top: 8px; color: var(--text-2); font-size: 12.5px; }
+  .sb-verdict {
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+    font-size: 13.5px; color: var(--text-2); background: var(--bg);
+  }
+  .sb-verdict strong { color: var(--text); }
+  .sb-verdict.v-ok { border-color: rgba(134,239,172,0.28); }
+  .sb-verdict.v-warn { border-color: rgba(251,191,36,0.28); }
+  .sb-verdict.v-bad { border-color: rgba(251,113,133,0.28); }
+  .sb-footer-bar { display: flex; flex-direction: column; gap: 10px; }
+  .copy-btn {
+    border: 1px solid var(--line-strong); background: var(--bg-soft); color: var(--text);
+    border-radius: 10px; padding: 10px 12px; cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .copy-btn.copied { color: var(--ok); }
+  .sb-next-link { color: var(--text-3); font-size: 12.5px; text-decoration: none; }
+  .sb-next-link:hover { color: var(--text); }
+  .sb-star-nudge {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 12px 14px; border-radius: 12px;
+    border: 1px solid var(--line-strong); background: rgba(255,255,255,0.03);
+  }
+  .sb-star-nudge[hidden] { display: none; }
+  .sb-star-nudge p { font-size: 13.5px; color: var(--text); }
+  .sb-star-nudge a {
+    text-decoration: none; font-size: 13px; font-weight: 650;
+    background: var(--accent); color: #09090b; border-radius: 999px; padding: 8px 12px;
   }
 
-  /* Responsive */
-  @media (max-width: 980px) {
-    .deck-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .deck-tab { border-bottom: 1px solid var(--border); }
-    .sandbox-body, .panel-grid, .qs-grid, .clip-card, .arch-detail { grid-template-columns: minmax(0, 1fr); }
-    .arch-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .arch-meta { justify-content: flex-start; }
-    .boundary-grid, .platform-grid { grid-template-columns: minmax(0, 1fr); }
-    .hook5-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .deck-shell {
+    border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: var(--bg-elev);
+  }
+  .deck-tabs {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+  }
+  .deck-tab {
+    text-align: left; border: 0; border-right: 1px solid var(--line);
+    background: transparent; color: var(--text-2); padding: 16px 16px 14px; cursor: pointer;
+  }
+  .deck-tab:last-child { border-right: 0; }
+  .deck-tab[aria-selected="true"] { background: rgba(255,255,255,0.03); color: var(--text); }
+  .tab-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .tab-num, .badge-mini, .tab-new {
+    font-size: 11px; color: var(--text-3); font-family: var(--mono); letter-spacing: 0.04em;
+  }
+  .tab-title { font-size: 14.5px; font-weight: 600; color: inherit; }
+  .tab-sub { margin-top: 4px; font-size: 12px; color: var(--text-3); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .deck-body { padding: 22px; }
+  .panel-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 22px; }
+  .panel-stack { display: flex; flex-direction: column; gap: 18px; }
+  .screen-frame {
+    border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #0c0c0e;
+  }
+  .screen-bar {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    border-bottom: 1px solid var(--line); color: var(--text-3); font-size: 12px;
+  }
+  .dots { display: flex; gap: 5px; }
+  .dots span { width: 7px; height: 7px; border-radius: 50%; background: #3f3f46; }
+  .screen-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zoom-btn {
+    border: 1px solid var(--line); background: transparent; color: var(--text-2);
+    border-radius: 8px; padding: 4px 8px; cursor: pointer; font-size: 12px;
+  }
+  .screen-media { position: relative; background: #050506; }
+  .screen-media img { width: 100%; cursor: zoom-in; }
+  .screen-fallback { display: none; padding: 28px; color: var(--text-3); font-size: 13px; }
+  .screen-media.is-fallback img { display: none; }
+  .screen-media.is-fallback .screen-fallback { display: block; }
+  .screen-cap { padding: 10px 12px 12px; color: var(--text-3); font-size: 12.5px; }
+  .module-title { font-size: 22px; letter-spacing: -0.03em; font-weight: 600; line-height: 1.25; }
+  .module-lead { margin-top: 10px; color: var(--text-2); font-size: 14.5px; }
+  .quiet-list { margin-top: 16px; display: grid; gap: 10px; }
+  .quiet-list li { color: var(--text-2); font-size: 13.5px; list-style: none; padding-left: 14px; position: relative; }
+  .quiet-list li::before {
+    content: ""; position: absolute; left: 0; top: 0.55em; width: 5px; height: 5px; border-radius: 50%; background: var(--text-3);
+  }
+  details.more {
+    margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px;
+  }
+  details.more summary {
+    cursor: pointer; color: var(--text-2); font-size: 13px; font-weight: 550;
+  }
+  details.more .more-body { margin-top: 10px; color: var(--text-3); font-size: 13px; }
+
+  .brief-workbench, .causal-workbench, .pk-sim {
+    border: 1px solid var(--line); border-radius: 16px; padding: 16px; background: var(--bg);
+  }
+  .brief-head, .causal-top, .pk-sim-head {
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 14px;
+  }
+  .brief-head h3, .causal-top strong, .pk-sim-head span { font-size: 15px; font-weight: 600; }
+  .brief-head p, .demo-disclaimer { color: var(--text-3); font-size: 12.5px; }
+  .brief-actions, .seg-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .brief-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .brief-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--bg-elev); }
+  .brief-card-tag { font-size: 12px; font-weight: 650; margin-bottom: 8px; color: var(--text-2); }
+  .brief-card ul { padding-left: 16px; color: var(--text-2); font-size: 12.5px; }
+  .brief-card li + li { margin-top: 6px; }
+  .prompt-preview-bar { margin-top: 12px; color: var(--text-3); font-size: 12px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .pk-rounds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pk-round { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .pk-round-label { color: var(--text-3); font-size: 11.5px; font-family: var(--mono); margin-bottom: 6px; }
+  .pk-round-pick, .pk-verdict { font-size: 13px; color: var(--text-2); }
+  .pk-verdict { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }
+  .pk-verdict.ok { border-color: rgba(134,239,172,0.28); }
+  .pk-verdict.abstain { border-color: rgba(251,191,36,0.28); }
+
+  .drift-banner {
+    display: flex; gap: 10px; align-items: flex-start;
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px;
+  }
+  .drift-icon {
+    width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(251,191,36,0.15); color: var(--warn); font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+  .drift-text { color: var(--text-2); font-size: 13px; }
+  .table-wrap { overflow-x: auto; }
+  .bt-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .bt-table th, .bt-table td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); color: var(--text-2); }
+  .bt-table th { color: var(--text-3); font-weight: 550; }
+  .bt-table tr.row-best td { color: var(--text); }
+  .radar-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .radar-col { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .radar-col h4 { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; margin-bottom: 10px; }
+  .bar-item + .bar-item { margin-top: 8px; }
+  .bar-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-2); }
+  .bar-track { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.06); margin-top: 5px; overflow: hidden; }
+  .bar-fill { height: 100%; background: #d4d4d8; }
+  .boosters .bar-fill { background: #86efac; }
+  .risks .bar-fill { background: #fb7185; }
+  .audio-guard-pill { margin-top: 12px; color: var(--text-3); font-size: 12px; }
+  .lab-proof-details { margin-top: 12px; }
+  .lab-proof-details summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
+  .lab-proof-body { margin-top: 8px; color: var(--text-3); font-size: 12.5px; }
+
+  .arch-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .arch-node {
+    text-align: left; border: 1px solid var(--line); background: var(--bg-elev);
+    border-radius: 14px; padding: 16px; cursor: pointer; color: var(--text-2);
+  }
+  .arch-node.active { border-color: var(--line-strong); color: var(--text); background: #16161a; }
+  .arch-step { color: var(--text-3); font-size: 11.5px; font-family: var(--mono); margin-bottom: 8px; }
+  .arch-node h3 { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+  .arch-node p { display: none; }
+  .arch-detail {
+    margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .arch-detail h4 { font-size: 15px; }
+  .arch-detail p { margin-top: 6px; color: var(--text-2); font-size: 13.5px; max-width: 52em; }
+  .arch-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+  .arch-chip {
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px;
+    color: var(--text-3); font-size: 11.5px;
+  }
+
+  .clip-card {
+    display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 22px;
+    border: 1px solid var(--line); border-radius: 20px; padding: 18px; background: var(--bg-elev);
+  }
+  .video-shell video { width: 100%; border-radius: 12px; background: #000; }
+  .video-caption { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; color: var(--text-3); font-size: 12.5px; }
+  .breakdown-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .bd-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .bd-item span { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; }
+  .bd-item p { color: var(--text-2); font-size: 12.5px; }
+
+  .qs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .qs-card { border: 1px solid var(--line); border-radius: 16px; padding: 18px; background: var(--bg-elev); }
+  .qs-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .qs-head h3, .win-quickstart-title { font-size: 15px; font-weight: 600; }
+  .qs-desc, .win-quickstart-box p, .agent-tip { color: var(--text-2); font-size: 13px; }
+  .win-quickstart-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .win-dl-btn { color: var(--text); font-size: 12.5px; }
+  .qs-divider { height: 1px; background: var(--line); margin: 16px 0; }
+  .code-box {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px; overflow: auto; font-family: var(--mono); font-size: 12px; color: var(--text-2); white-space: pre-wrap;
+  }
+  .qs-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+  .qs-links a { color: var(--text-2); font-size: 12.5px; }
+  .cost-reassurance { margin-top: 10px; color: var(--text-3); font-size: 13px; }
+
+  .platform-banner { border: 1px solid var(--line); border-radius: 18px; padding: 22px; background: var(--bg-elev); }
+  .platform-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 16px; }
+  .platform-head h2 { font-size: 22px; letter-spacing: -0.03em; }
+  .platform-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .platform-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .platform-num { color: var(--text-3); font-size: 11px; font-family: var(--mono); margin-bottom: 8px; }
+  .platform-card h3 { font-size: 15px; margin-bottom: 6px; }
+  .platform-card p { color: var(--text-2); font-size: 13px; }
+
+  .footer { padding: 48px 0 56px; border-top: 1px solid var(--line); }
+  .footer h2 { font-size: 22px; letter-spacing: -0.03em; margin: 8px 0 16px; }
+  .boundary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .boundary-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .boundary-card h4 { font-size: 14px; margin-bottom: 8px; }
+  .boundary-card p { color: var(--text-2); font-size: 13px; }
+  .footer-bottom {
+    margin-top: 22px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    color: var(--text-3); font-size: 13px;
+  }
+  .footer-links { display: flex; flex-wrap: wrap; gap: 12px; }
+  .footer-links a, .footer-bottom a { color: var(--text-2); }
+
+  .lightbox {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none;
+    align-items: center; justify-content: center; z-index: 100; padding: 24px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox-inner { width: min(1100px, 100%); }
+  .lightbox-bar { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: var(--text-2); }
+  .lightbox-close { border: 1px solid var(--line-strong); background: transparent; color: var(--text); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  .lightbox img { width: 100%; border-radius: 12px; border: 1px solid var(--line); }
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; z-index: 120;
+    background: var(--bg-elev); border: 1px solid var(--line-strong);
+    padding: 10px 14px; border-radius: 10px; font-size: 13px;
+    opacity: 0; transform: translateY(8px); pointer-events: none; transition: 0.2s ease;
+  }
+  .toast.show { opacity: 1; transform: none; }
+
+  .hook5-grid, .dual-lens, .spec-list, .screen-pills, .module-eyebrow, .hero-en, .proof-pills, .hero-legacy-link { display: none; }
+
+  @media (max-width: 960px) {
+    .hero-grid, .sandbox-body, .panel-grid, .clip-card, .qs-grid, .platform-grid, .boundary-grid, .arch-flow, .deck-tabs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .deck-tab { border-right: 0; border-bottom: 1px solid var(--line); }
+    .nav-links { display: none; }
+    .hero { padding-top: 48px; }
   }
   @media (max-width: 680px) {
-    .container, .topnav-inner { padding: 0 16px; }
-    .nav-links { display: none; }
-    .nav-star { padding: 6px 10px; }
+    .container, .topnav-inner { width: calc(100% - 32px); }
     .nav-star span { display: none; }
-    .ver-badge { display: none; }
-    .hero { padding: 48px 0 36px; }
-    .sandbox-topbar, .sandbox-presets, .sandbox-body { padding-left: 16px; padding-right: 16px; }
-    .sb-slices, .sb-lights { grid-template-columns: minmax(0, 1fr); }
-    .hero-kicker { max-width: 100%; border-radius: 14px; line-height: 1.45; }
-    .hero h1 { font-size: clamp(26px, 7.6vw, 34px); word-break: break-word; }
-    .hero-en, .hero-sub { word-break: break-word; }
-    .sb-run-btn { min-width: 0; width: 100%; }
-    .sb-copy-btn { width: 100%; text-align: center; }
-    .sandbox-topbar, .brief-head, .causal-top, .platform-head { gap: 12px; }
-    .brand { font-size: 14px; gap: 7px; }
-    .deck-tabs { grid-template-columns: minmax(0, 1fr); }
-    .deck-tab { border-right: 0; }
-    .deck-body { padding: 18px 16px; }
-    .brief-grid, .radar-grid, .dual-lens, .pk-rounds, .breakdown-grid, .arch-flow { grid-template-columns: minmax(0, 1fr); }
-    .hook5-grid { grid-template-columns: minmax(0, 1fr); }
+    .sb-slices, .sb-lights, .brief-grid, .radar-grid, .pk-rounds, .breakdown-grid { grid-template-columns: minmax(0, 1fr); }
+    .sandbox-topbar, .sandbox-presets, .sandbox-body, .deck-body { padding-left: 16px; padding-right: 16px; }
+    .hero h1 { max-width: none; font-size: clamp(28px, 7.4vw, 34px); line-height: 1.22; }
   }
 </style>
 </head>
 <body>
-<div class="cinema-bg" aria-hidden="true"></div>
-<div class="cinema-grid" aria-hidden="true"></div>
-
 <div class="page-shell">
-  <!-- Sticky Top Nav -->
   <header class="topnav">
     <div class="topnav-inner">
       <a class="brand" href="#top">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#f8d994">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="9"></circle>
-            <polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="#f8d994" stroke="none"></polygon>
+            <polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"></polygon>
           </svg>
         </span>
-        <span>Shine · Audience Lab</span>
+        <span>Shine</span>
         <span class="ver-badge">v2.1.0</span>
       </a>
-
       <nav class="nav-links" aria-label="Main navigation">
         <a href="#live-sandbox" data-i18n="nav.sandbox">10 秒试测</a>
-        <a href="#modules" data-i18n="nav.modules">4 大模块</a>
-        <a href="#architecture" data-i18n="nav.arch">4 步闭环</a>
-        <a href="#clip-demo" data-i18n="nav.demo">实片试映</a>
-        <a href="#quickstart" data-i18n="nav.quickstart">60 秒部署</a>
-        <a href="#honesty" data-i18n="nav.honesty">开源验真</a>
+        <a href="#modules" data-i18n="nav.modules">产品界面</a>
+        <a href="#quickstart" data-i18n="nav.quickstart">本机启动</a>
       </nav>
-
       <div class="nav-actions">
         <div class="lang-switch" role="group" aria-label="Language switch">
           <button class="lang-btn active" type="button" id="lang-btn-zh" data-lang-switch="zh" aria-pressed="true">中</button>
           <button class="lang-btn" type="button" id="lang-btn-en" data-lang-switch="en" aria-pressed="false">EN</button>
         </div>
-
         <a class="nav-star" href="https://github.com/shine9527-hash/Shine-audience-lab" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"></path></svg>
           <span>GitHub Star</span>
@@ -2067,92 +518,73 @@
   </header>
 
   <main id="top">
-    <!-- Hero Section -->
     <section class="hero">
-      <div class="container">
-        <div class="hero-kicker">
-          <span class="pulse-dot" aria-hidden="true"></span>
-          <span data-i18n-html="hero.kicker"><strong>v2.1.0 开源发布</strong> · 点击 X 光曲线直跳原片 + PK 发前个人初选与分歧复看 + 10 秒零安装脚本沙盒</span>
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-kicker" data-i18n="hero.kicker">开源本地观众实验室 · MIT</div>
+          <h1 data-i18n-html="hero.h1">发前看出观众<br>会在哪一秒划走，<br>并给出只改那一处的改镜单</h1>
+          <p class="hero-sub" data-i18n="hero.sub">先在浏览器里 10 秒试开头脚本；完整视频的逐秒 X 光在你自己的电脑上运行。</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#live-sandbox" data-i18n="hero.cta1">10 秒在线试脚本</a>
+            <a class="btn btn-secondary" href="https://github.com/shine9527-hash/Shine-audience-lab" target="_blank" rel="noopener" data-i18n="hero.cta2">GitHub · Star / 下载本地版</a>
+          </div>
+          <p class="hero-note" data-i18n="hero.note">不是爆款保证。曲线是相对走势参考，不是平台真实留存百分比。</p>
         </div>
-
-        <h1 data-i18n-html="hero.h1">给前 5 秒拍一张「逐秒 X 光」，<br>把 AI 视频变成<span class="hl-gold">可定位、可改镜、可自校准</span>的观众闭环</h1>
-        <p class="hero-en" data-i18n="hero.en">Second-by-Second Causal Retention X-Ray · Fast+Slow Dual-Brain Gate · 24–25h Real-World Calibration</p>
-        <p class="hero-sub" data-i18n="hero.sub">
-          专为短视频创作者与 AI 视频工作流打造的开源观众实验室：网页端直接点按即可生成「逐秒留存 X 光曲线」钉出掉崖秒点，联动双脑联合把关与零额外费用 AI 改镜指令单，并以 24–25h 真实后台数据持续校准你的账号。
-        </p>
-
-        <div class="proof-pills" aria-label="Core engineering traits">
-          <span class="proof-pill p-gold"><i></i><span data-i18n="hero.pill1">纯 Python 标准库 · 零第三方依赖</span></span>
-          <span class="proof-pill p-cyan"><i></i><span data-i18n="hero.pill2">网页逐秒 X 光曲线 · 双脑联合把关</span></span>
-          <span class="proof-pill p-green"><i></i><span data-i18n="hero.pill3">24–25h 实测复盘 · 按时间线不马后炮</span></span>
-        </div>
-
-        <div class="cta-row">
-          <a class="btn btn-primary" href="#live-sandbox">
-            <span data-i18n="hero.cta1">10 秒免安装试测脚本</span>
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:2px;flex-shrink:0;"><path d="M8 3v10M4 9l4 4 4-4"></path></svg>
-          </a>
-          <a class="btn btn-secondary" href="#modules" id="hero-xray-jump" data-i18n="hero.ctaXray">先看逐秒 X 光实机界面 ↓</a>
-          <a class="btn btn-ghost" href="https://github.com/shine9527-hash/Shine-audience-lab" target="_blank" rel="noopener" data-i18n="hero.cta2">GitHub 源码与 60 秒部署 ↗</a>
-          <a class="hero-legacy-link" href="./classic.html" data-i18n="hero.legacy">经典静态演示（《雨中来客》）↗</a>
+        <div class="curve-card" aria-label="Retention X-Ray demo curve">
+          <div class="curve-head">
+            <strong data-i18n="curve.title">免费示例 · 8.0s 掉崖</strong>
+            <span data-i18n="curve.hint">点击秒点查看</span>
+          </div>
+          <svg class="curve-svg" id="hero-curve" viewBox="0 0 560 230" role="img" aria-label="Interactive retention curve"></svg>
+          <div class="curve-readout" id="hero-curve-readout">点 8.0s 掉崖红谷，看这一秒发生了什么。</div>
+          <div class="curve-foot">
+            <span data-i18n="curve.foot">意愿分 0–100 仅作相对走势 · 完整视频 X 光在本机运行</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 10-Second Zero-Install Live Sandbox -->
     <section class="sandbox-section" id="live-sandbox">
       <div class="container">
         <div class="sandbox-shell">
           <div class="sandbox-topbar">
-            <div>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span class="tab-new" style="font-size:11px;padding:2px 8px;">中 / EN</span>
-                <span class="section-tag" style="margin-bottom:0;">ZERO-INSTALL LIVE SANDBOX · RUNS IN BROWSER</span>
-              </div>
-              <h2 data-i18n="sb.h2">10 秒免安装 · 测你的开头自不自嗨</h2>
-              <p class="sandbox-sub" data-i18n="sb.sub">不用装软件、不用填 API Key、不上传一个字。粘贴你的前 5 秒口播，或点下方 3 个典型预设，立即按真实语速切出 0–2s / 2–5s 并跑完 4 格防自嗨体检灯。</p>
-            </div>
+            <h2 data-i18n="sb.h2">10 秒试你的开头脚本</h2>
+            <p class="sandbox-sub" data-i18n="sb.sub">免安装、免 API Key、不上传。粘贴前 5 秒口播，或点一个预设。</p>
             <div class="sandbox-live-pill">
               <i></i>
-              <span data-i18n="sb.livePill">0 费用 · 纯浏览器本地演算 &lt;5ms</span>
+              <span data-i18n="sb.livePill">纯浏览器本地演算 · 只检查开头脚本</span>
             </div>
           </div>
-
           <div class="sandbox-presets" role="group" aria-label="Sample presets">
-            <span class="preset-label" data-i18n="sb.presetLabel">一键试测预设：</span>
-            <button class="preset-btn active" type="button" data-preset="0" data-i18n="sb.preset0">① 踩雷反例 · 慢热卖课腔</button>
-            <button class="preset-btn" type="button" data-preset="1" data-i18n="sb.preset1">② 痛点反常识 · 干货口播</button>
-            <button class="preset-btn" type="button" data-preset="2" data-i18n="sb.preset2">③ 情感微剧场 · 极简动作</button>
+            <span class="preset-label" data-i18n="sb.presetLabel">预设</span>
+            <button class="preset-btn active" type="button" data-preset="0" data-i18n="sb.preset0">慢热卖课腔</button>
+            <button class="preset-btn" type="button" data-preset="1" data-i18n="sb.preset1">痛点口播</button>
+            <button class="preset-btn" type="button" data-preset="2" data-i18n="sb.preset2">情感微剧场</button>
           </div>
-
           <div class="sandbox-body">
             <div class="sb-input-col">
               <div>
                 <div class="sb-field-head">
-                  <label for="sb-script" data-i18n="sb.scriptLabel">你的开头脚本（前 5 秒口播 / 画面动作，最多 300 字）</label>
+                  <label for="sb-script" data-i18n="sb.scriptLabel">开头脚本（最多 300 字）</label>
                   <span class="sb-char-meta" id="sb-char-meta">0 / 300 字 · 约 0.0s</span>
                 </div>
                 <textarea class="sb-textarea" id="sb-script" maxlength="300" data-i18n-placeholder="sb.scriptPh" placeholder="粘贴你打算拍的短视频开头前 2–3 句话，例如：其实你的视频卡在 500 播放，真不是被限流了……"></textarea>
               </div>
-
               <div>
                 <div class="sb-field-head">
-                  <label for="sb-visual" data-i18n="sb.visualLabel">第一镜画面（选填，测静音能不能看懂）</label>
+                  <label for="sb-visual" data-i18n="sb.visualLabel">第一镜画面（选填）</label>
                   <span class="sb-char-meta" data-i18n="sb.visualOpt">选填</span>
                 </div>
                 <input class="sb-input" id="sb-visual" type="text" maxlength="120" data-i18n-placeholder="sb.visualPh" placeholder="例：固定机位对镜头念稿 / 暗调放映厅 60 位观众第 2 秒起身离席">
               </div>
-
               <div class="sb-actions">
-                <button class="btn btn-primary sb-run-btn" type="button" id="sb-run-btn" data-i18n="sb.runBtn">10 秒测自嗨（0 费用纯本地）</button>
-                <button class="btn btn-ghost sb-clear-btn" type="button" id="sb-clear-btn" data-i18n="sb.clearBtn">清空重写</button>
+                <button class="btn btn-primary sb-run-btn" type="button" id="sb-run-btn" data-i18n="sb.runBtn">开始体检</button>
+                <button class="btn btn-ghost sb-clear-btn" type="button" id="sb-clear-btn" data-i18n="sb.clearBtn">清空</button>
               </div>
-
               <div class="sb-privacy-note" data-i18n-html="sb.privacy">
-                按本机 <code>script_lab.py</code> 同源语速模型（中文约 5.5 字/秒 · 英文约 2.8 词/秒）与规则引擎直接在浏览器本地运算，零网络请求；仅作开拍前防自嗨初筛，不预测爆款概率，合规提醒以平台最新官方细则为准。
+                按本机同源语速模型在浏览器本地运算，零网络请求。只作开拍前初筛，不预测爆款。
               </div>
             </div>
-
             <div class="sb-output-col" aria-live="polite">
               <div class="sb-slices">
                 <div class="sb-slice-card">
@@ -2170,7 +602,6 @@
                   <div class="sb-slice-text" id="sb-text-25"></div>
                 </div>
               </div>
-
               <div class="sb-lights">
                 <div class="sb-light st-bad" id="sb-light-speed">
                   <div class="sb-light-top">
@@ -2179,7 +610,6 @@
                   </div>
                   <div class="sb-light-msg" id="sb-msg-speed"></div>
                 </div>
-
                 <div class="sb-light st-bad" id="sb-light-ad">
                   <div class="sb-light-top">
                     <span class="sb-light-name" data-i18n="sb.l2">2. 去推销 / 防自嗨</span>
@@ -2187,7 +617,6 @@
                   </div>
                   <div class="sb-light-msg" id="sb-msg-ad"></div>
                 </div>
-
                 <div class="sb-light st-bad" id="sb-light-visual">
                   <div class="sb-light-top">
                     <span class="sb-light-name" data-i18n="sb.l3">3. 画面与冲突锚点</span>
@@ -2195,7 +624,6 @@
                   </div>
                   <div class="sb-light-msg" id="sb-msg-visual"></div>
                 </div>
-
                 <div class="sb-light st-ok" id="sb-light-compliance">
                   <div class="sb-light-top">
                     <span class="sb-light-name" data-i18n="sb.l4">4. 合规与禁词提醒</span>
@@ -2204,12 +632,14 @@
                   <div class="sb-light-msg" id="sb-msg-compliance"></div>
                 </div>
               </div>
-
               <div class="sb-verdict v-bad" id="sb-verdict"></div>
-
+              <div class="sb-star-nudge" id="sb-star-nudge" hidden>
+                <p data-i18n="sb.starNudge">觉得有用？去 GitHub 点个 Star 支持 MIT 开源本地版</p>
+                <a href="https://github.com/shine9527-hash/Shine-audience-lab" target="_blank" rel="noopener">GitHub Star</a>
+              </div>
               <div class="sb-footer-bar">
-                <button class="copy-btn sb-copy-btn" type="button" id="sb-copy-prompt-btn" data-i18n="sb.copyBtn">一键复制完整双视角 Prompt（发给豆包/Gemini/Claude 深度审稿）</button>
-                <a class="sb-next-link" href="#quickstart" data-i18n="sb.nextLink">想连真实视频画面一起测？60 秒本机启动 ↓</a>
+                <button class="copy-btn sb-copy-btn" type="button" id="sb-copy-prompt-btn" data-i18n="sb.copyBtn">复制双视角审稿 Prompt</button>
+                <a class="sb-next-link" href="#quickstart" data-i18n="sb.nextLink">要测真实画面？本机启动完整版 ↓</a>
               </div>
             </div>
           </div>
@@ -2217,351 +647,238 @@
       </div>
     </section>
 
-    <!-- 4-Module Live Showcase Deck -->
     <section class="section" id="modules">
       <div class="container">
         <div class="section-head">
-          <div>
-            <div class="section-tag">INTERACTIVE 4-MODULE DECK · v2.1.0</div>
-            <h2 data-i18n="mod.h2">四大核心模块交互预览（按真实创作顺序排列）</h2>
-            <p class="section-desc" data-i18n="mod.desc">从拍前筛稿 → 开头 PK → 单条逐秒 X 光与改镜 → 24–25h 旧片复盘，四个界面严格对齐创作时间线，点击切换实机预览。</p>
-          </div>
-          <a class="btn btn-ghost" style="padding:9px 15px;font-size:13px;" href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest" target="_blank" rel="noopener" data-i18n="mod.dlZip">下载创作者安装包 (ZIP) ↗</a>
+          <div class="section-kicker">v2.1.0</div>
+          <h2 data-i18n="mod.h2">四个界面，按创作顺序看</h2>
+          <p class="section-desc" data-i18n="mod.desc">点曲线回看原片、开头 PK、改镜单、24–25h 复盘。完整能力在本机运行。</p>
         </div>
-
         <div class="deck-shell">
           <div class="deck-tabs" role="tablist" aria-label="Shine Audience Lab 4 Modules">
             <button class="deck-tab" role="tab" id="tab-script" aria-selected="true" aria-controls="panel-script" data-tab="script">
-              <div class="tab-top">
-                <span class="tab-num">MODULE 01</span>
-                <span class="badge-mini b-gold" data-i18n="mod.t1Badge">拍前排雷</span>
-              </div>
+              <div class="tab-top"><span class="tab-num">01</span><span class="badge-mini" data-i18n="mod.t1Badge">拍前</span></div>
               <div class="tab-title" data-i18n="mod.t1Title">脚本试映</div>
-              <div class="tab-sub" data-i18n="mod.t1Sub">目标受众 vs 路人 · Hook 五问防自嗨</div>
+              <div class="tab-sub" data-i18n="mod.t1Sub">目标受众 vs 路人</div>
             </button>
-
             <button class="deck-tab" role="tab" id="tab-pk" aria-selected="false" aria-controls="panel-pk" data-tab="pk">
-              <div class="tab-top">
-                <span class="tab-num">MODULE 02</span>
-                <span class="badge-mini b-cyan">0–2s &amp; 0–5s</span>
-              </div>
+              <div class="tab-top"><span class="tab-num">02</span><span class="badge-mini">0–2s</span></div>
               <div class="tab-title" data-i18n="mod.t2Title">开头 PK</div>
-              <div class="tab-sub" data-i18n="mod.t2Sub">A→B / B→A 正反换序 · 冲突弃权</div>
+              <div class="tab-sub" data-i18n="mod.t2Sub">正反换序，冲突弃权</div>
             </button>
-
             <button class="deck-tab" role="tab" id="tab-revision" aria-selected="false" aria-controls="panel-revision" data-tab="revision">
-              <div class="tab-top">
-                <span class="tab-num">MODULE 03</span>
-                <span class="tab-new" data-i18n="mod.t3Badge">v2.0 逐秒 X 光</span>
-              </div>
-              <div class="tab-title" data-i18n="mod.t3Title">单条试映 &amp; 逐秒 X 光</div>
-              <div class="tab-sub" data-i18n="mod.t3Sub">掉崖红谷曲线 · 快慢双脑 · 1 键改镜单</div>
+              <div class="tab-top"><span class="tab-num">03</span><span class="tab-new" data-i18n="mod.t3Badge">v2.1.0 X 光</span></div>
+              <div class="tab-title" data-i18n="mod.t3Title">逐秒 X 光</div>
+              <div class="tab-sub" data-i18n="mod.t3Sub">点曲线回看 · 改镜单</div>
             </button>
-
             <button class="deck-tab" role="tab" id="tab-causal" aria-selected="false" aria-controls="panel-causal" data-tab="causal">
-              <div class="tab-top">
-                <span class="tab-num">MODULE 04</span>
-                <span class="tab-new" data-i18n="mod.t4Badge">数据复盘</span>
-              </div>
-              <div class="tab-title" data-i18n="mod.t4Title">旧片复盘 &amp; 留人雷达</div>
-              <div class="tab-sub" data-i18n="mod.t4Sub">24–25h 真实回流 · 波动预警 · Top-3 归因</div>
+              <div class="tab-top"><span class="tab-num">04</span><span class="tab-new" data-i18n="mod.t4Badge">24–25h</span></div>
+              <div class="tab-title" data-i18n="mod.t4Title">旧片复盘</div>
+              <div class="tab-sub" data-i18n="mod.t4Sub">留人雷达 · 漂移预警</div>
             </button>
           </div>
-
           <div class="deck-body">
-            <!-- TAB 1: Script Dual-Lens Screening -->
             <div class="tab-panel active" id="panel-script" role="tabpanel" aria-labelledby="tab-script">
               <div class="panel-grid">
                 <div class="screen-frame">
                   <div class="screen-bar">
                     <div class="dots"><span></span><span></span><span></span></div>
-                    <div class="screen-url" data-i18n="m1.url">127.0.0.1:8800 · 脚本双视角试映（拍摄前防自嗨）</div>
-                    <button class="zoom-btn" type="button" data-zoom="./examples/v15-script-dual-lens.png" data-caption="模块 01 · 脚本试映：目标受众 vs 泛公域路人双视角 + Hook 五问" data-i18n-caption="m1.zoomCap" data-i18n="common.zoom">放大查看</button>
+                    <div class="screen-url" data-i18n="m1.url">127.0.0.1:8800 · 脚本试映</div>
+                    <button class="zoom-btn" type="button" data-zoom="./examples/v15-script-dual-lens.png" data-caption="脚本试映：目标受众 vs 泛路人" data-i18n-caption="m1.zoomCap" data-i18n="common.zoom">放大</button>
                   </div>
                   <div class="screen-media">
-                    <img src="./examples/v15-script-dual-lens.png" alt="Shine v2.0.0 Script Dual-Lens Screening UI" loading="eager">
+                    <img src="./examples/v15-script-dual-lens.png" alt="Shine script dual-lens screening UI" loading="eager">
                     <div class="screen-fallback" data-i18n-html="m1.fallback">预览图 <code>./examples/v15-script-dual-lens.png</code> 将在发布包构建后显示。</div>
                   </div>
-                  <div class="screen-cap" data-i18n="m1.cap">实机截图：花一分钱算力生成视频之前，先用目标受众与泛公域路人两套眼光审前 5 秒台词与第一镜构想。</div>
-                  <div class="screen-pills" aria-label="Runtime & model support">
-                    <span class="screen-pill"><i></i><span data-i18n="common.local100">100% 本地运行</span></span>
-                    <span class="screen-pill"><i style="background:var(--emerald)"></i><span data-i18n="m1.pill2">0 元初筛 + 选配深度双视角</span></span>
-                    <span class="screen-pill"><i style="background:var(--cyan)"></i><span data-i18n="common.models">支持 Gemini / 豆包</span></span>
-                  </div>
+                  <div class="screen-cap" data-i18n="m1.cap">开拍前，用目标受众和路人两套眼光看前 5 秒。</div>
                 </div>
-
                 <div>
-                  <div class="module-eyebrow">MODULE 01 · PRE-PRODUCTION GUARD · DUAL-LENS ADVISORY</div>
-                  <h3 class="module-title" data-i18n="m1.h3">在消耗任何视频生成额度之前，先掐灭「创作者自嗨」</h3>
-                  <p class="module-lead" data-i18n="m1.lead">同一句开头，核心目标人群可能觉得“说到心坎里”，泛公域路人却在 1.5 秒就以为是硬广。脚本试映将两类视角显式拆开，并在本地先跑 0 元 4 格体检与红黄蓝合规护栏。</p>
-
-                  <div class="dual-lens">
-                    <div class="lens-card">
-                      <h4>
-                        <span style="color:var(--emerald);" data-i18n="m1.lensA">视角 A · 目标受众</span>
-                        <span class="lens-score b-green" data-i18n="m1.lensABadge">实用/共鸣</span>
-                      </h4>
-                      <p data-i18n="m1.lensADesc">代入你填写的 200 字目标人群画像，检查前 3 秒是否精准命中痛点、身份认领与真实消费/情绪动机。</p>
-                    </div>
-                    <div class="lens-card">
-                      <h4>
-                        <span style="color:var(--coral);" data-i18n="m1.lensB">视角 B · 泛公域路人</span>
-                        <span class="lens-score b-coral" data-i18n="m1.lensBBadge">防划走压力</span>
-                      </h4>
-                      <p data-i18n="m1.lensBDesc">零背景陌生人冷刷视角：检测卖课腔、术语门槛、慢热铺垫与前 2 秒信息模糊风险，输出分歧选稿建议。</p>
-                    </div>
-                  </div>
-
-                  <div class="hook5-box">
-                    <div class="hook5-title">
-                      <span data-i18n="m1.h5Title">Hook 5 秒防自嗨五问（结构化诊断）</span>
-                      <span class="badge-mini b-gold" data-i18n="m1.h5Badge">拍前避坑顾问</span>
-                    </div>
-                    <div class="hook5-grid">
-                      <div class="hook5-q" data-i18n-html="m1.q1"><b>Q1 · 停下理由</b>0–2s 凭什么不划走？</div>
-                      <div class="hook5-q" data-i18n-html="m1.q2"><b>Q2 · 画面可演</b>不靠字幕能看懂吗？</div>
-                      <div class="hook5-q" data-i18n-html="m1.q3"><b>Q3 · 谁在看我</b>目标与路人冲突吗？</div>
-                      <div class="hook5-q" data-i18n-html="m1.q4"><b>Q4 · 3–5s 兑现</b>有没有接住前 2s 期待？</div>
-                      <div class="hook5-q" data-i18n-html="m1.q5"><b>Q5 · 删掉废话</b>哪一句删掉立刻更狠？</div>
-                    </div>
-                  </div>
+                  <h3 class="module-title" data-i18n="m1.h3">先排除自嗨，再花生成额度</h3>
+                  <p class="module-lead" data-i18n="m1.lead">同一句开头，核心观众可能觉得说到心里，路人却在 1.5 秒当成广告。</p>
+                  <ul class="quiet-list">
+                    <li data-i18n="m1.lensADesc">目标受众：痛点、身份、真实动机</li>
+                    <li data-i18n="m1.lensBDesc">泛路人：卖课腔、慢热、前 2 秒含糊</li>
+                  </ul>
+                  <details class="more">
+                    <summary data-i18n="m1.h5Title">Hook 五问</summary>
+                    <div class="more-body" data-i18n="m1.more">0–2s 为何停下、静音能否看懂、两类观众是否冲突、2–5s 有没有兑现、哪句删掉更狠。</div>
+                  </details>
                 </div>
               </div>
             </div>
 
-            <!-- TAB 2: Opening PK -->
             <div class="tab-panel" id="panel-pk" role="tabpanel" aria-labelledby="tab-pk">
-              <div class="panel-grid">
-                <div class="screen-frame">
-                  <div class="screen-bar">
-                    <div class="dots"><span></span><span></span><span></span></div>
-                    <div class="screen-url" data-i18n="m2.url">127.0.0.1:8800 · 开头 PK（0–2s &amp; 0–5s 双窗换序）</div>
-                    <button class="zoom-btn" type="button" data-zoom="./examples/v15-opening-pk.png" data-caption="模块 02 · 开头 PK（0–2s &amp; 0–5s 正反换序双向复核界面）" data-i18n-caption="m2.zoomCap" data-i18n="common.zoom">放大查看</button>
+              <div class="panel-stack">
+                <div class="panel-grid">
+                  <div class="screen-frame">
+                    <div class="screen-bar">
+                      <div class="dots"><span></span><span></span><span></span></div>
+                      <div class="screen-url" data-i18n="m2.url">127.0.0.1:8800 · 开头 PK</div>
+                      <button class="zoom-btn" type="button" data-zoom="./examples/v15-opening-pk.png" data-caption="开头 PK：0–2s 与 0–5s 正反换序" data-i18n-caption="m2.zoomCap" data-i18n="common.zoom">放大</button>
+                    </div>
+                    <div class="screen-media">
+                      <img src="./examples/v15-opening-pk.png" alt="Shine opening PK UI" loading="lazy">
+                      <div class="screen-fallback" data-i18n-html="m2.fallback">预览图 <code>./examples/v15-opening-pk.png</code> 将在发布包构建后显示。</div>
+                    </div>
+                    <div class="screen-cap" data-i18n="m2.cap">先并排回看前 2 秒 / 前 5 秒，再做正反换序对照。</div>
                   </div>
-                  <div class="screen-media">
-                    <img src="./examples/v15-opening-pk.png" alt="Shine v2.0.0 Opening PK 0-2s and 0-5s Swapped A/B UI" loading="lazy">
-                    <div class="screen-fallback" data-i18n-html="m2.fallback">预览图 <code>./examples/v15-opening-pk.png</code> 将在发布包构建后显示。</div>
-                  </div>
-                  <div class="screen-cap" data-i18n="m2.cap">实机截图：左侧先免 API 同步并排回看前 2 秒 / 前 5 秒；确认后再发正反换序 PK，支持豆包（10 格 5 秒帧拼图）与 Gemini（原生 5 秒有声视频）。</div>
-                  <div class="screen-pills" aria-label="Runtime & model support">
-                    <span class="screen-pill"><i></i><span data-i18n="common.local100">100% 本地运行</span></span>
-                    <span class="screen-pill"><i style="background:var(--emerald)"></i><span data-i18n="m2.pill2">零上传原片</span></span>
-                    <span class="screen-pill"><i style="background:var(--cyan)"></i><span data-i18n="common.models">支持 Gemini / 豆包</span></span>
+                  <div>
+                    <h3 class="module-title" data-i18n="m2.h3">两条开头，换序各看一次</h3>
+                    <p class="module-lead" data-i18n="m2.lead">两轮指向同一条才推荐；冲突就弃权，把决定留给你。</p>
+                    <details class="more">
+                      <summary data-i18n="m2.s1h">为什么要换序</summary>
+                      <div class="more-body" data-i18n="m2.s1p">单次二选一容易受出场顺序干扰。A→B 与 B→A 都看过，才能排除这种偏差。</div>
+                    </details>
                   </div>
                 </div>
-
-                <div>
-                  <div class="module-eyebrow">MODULE 02 · SWAP-ORDER DUAL-WINDOW PK · 0–2s + 2–5s</div>
-                  <h3 class="module-title" data-i18n="m2.h3">不止看哪条好看，而是先查「广告警报」再核「第 3–5 秒兑现」</h3>
-                  <p class="module-lead" data-i18n="m2.lead">单次二选一易受顺序干扰。Shine 强制把两段开头按 A→B 与 B→A 换序各问一次，并同步核验 0–2s 停看与 2–5s 有没有兑现开头承诺。</p>
-
-                  <div class="spec-list">
-                    <div class="spec-item">
-                      <h4 data-i18n-html="m2.s1h"><span class="badge-mini b-cyan">防顺序偏差</span> 正反换序双向复核，反向即弃权</h4>
-                      <p data-i18n="m2.s1p">只有在 A→B 与 B→A 两轮指向同一条、且 10 分制双窗优势跨过门槛时才给出推荐；两轮冲突或差距微弱，直接标记「留给你决定」，拒绝硬编胜者。</p>
-                    </div>
-                    <div class="spec-item">
-                      <h4 data-i18n-html="m2.s2h"><span class="badge-mini b-gold">0–5s 双窗</span> 识破「前 2 秒唬人、第 3 秒垮掉」</h4>
-                      <p data-i18n="m2.s2p">独立拆分 0–2s 防卖课/广告警报与 2–5s 有没有兑现开头承诺；不足 5 秒的视频自动拦截并保留合规 2 秒流程，绝不越界补脑。</p>
+                <div class="pk-sim">
+                  <div class="pk-sim-head">
+                    <span data-i18n="m2.simTitle">换序裁判演示</span>
+                    <div class="seg-group" role="group" aria-label="Switch PK simulation">
+                      <button class="seg-btn active" type="button" data-pk-mode="agree" data-i18n="m2.simAgree">同向一致</button>
+                      <button class="seg-btn" type="button" data-pk-mode="conflict" data-i18n="m2.simConflict">两轮冲突</button>
                     </div>
                   </div>
-
-                  <div class="pk-sim">
-                    <div class="pk-sim-head">
-                      <span data-i18n="m2.simTitle">交互演示：10 分制双窗换序裁判模拟</span>
-                      <div class="seg-group" role="group" aria-label="Switch PK simulation">
-                        <button class="seg-btn active" type="button" data-pk-mode="agree" data-i18n="m2.simAgree">同向一致（推荐）</button>
-                        <button class="seg-btn" type="button" data-pk-mode="conflict" data-i18n="m2.simConflict">两轮冲突（弃权）</button>
-                      </div>
+                  <div class="pk-rounds">
+                    <div class="pk-round">
+                      <div class="pk-round-label" data-i18n="m2.r1Lbl">ROUND 1 · A → B</div>
+                      <div class="pk-round-pick" id="pk-r1"></div>
                     </div>
-                    <div class="pk-rounds">
-                      <div class="pk-round">
-                        <div class="pk-round-label" data-i18n="m2.r1Lbl">ROUND 1 · 顺序 A → B</div>
-                        <div class="pk-round-pick" id="pk-r1"></div>
-                      </div>
-                      <div class="pk-round">
-                        <div class="pk-round-label" data-i18n="m2.r2Lbl">ROUND 2 · 换序 B → A</div>
-                        <div class="pk-round-pick" id="pk-r2"></div>
-                      </div>
+                    <div class="pk-round">
+                      <div class="pk-round-label" data-i18n="m2.r2Lbl">ROUND 2 · B → A</div>
+                      <div class="pk-round-pick" id="pk-r2"></div>
                     </div>
-                    <div class="pk-verdict ok" id="pk-verdict"></div>
                   </div>
+                  <div class="pk-verdict ok" id="pk-verdict"></div>
                 </div>
               </div>
             </div>
 
-            <!-- TAB 3: Single Screening, Jev X-Ray & AI Shot-Revision Brief -->
             <div class="tab-panel" id="panel-revision" role="tabpanel" aria-labelledby="tab-revision">
               <div class="panel-stack">
                 <div class="panel-grid">
                   <div class="screen-frame">
                     <div class="screen-bar">
                       <div class="dots"><span></span><span></span><span></span></div>
-                      <div class="screen-url" data-i18n="m3.url">127.0.0.1:8800 · 单条试映 · 逐秒 X 光曲线 &amp; 双脑联合把关</div>
-                      <button class="zoom-btn" id="m3-zoom-btn" type="button" data-zoom="./examples/v20-jev-xray-studio.png" data-caption="模块 03 · v2.0 网页端交互式逐秒 X 光曲线（8.0s 掉崖红谷）与双脑联合把关" data-i18n-caption="m3.zoomCap" data-i18n="common.zoom">放大查看</button>
+                      <div class="screen-url" data-i18n="m3.url">127.0.0.1:8800 · 逐秒 X 光</div>
+                      <button class="zoom-btn" id="m3-zoom-btn" type="button" data-zoom="./examples/v20-jev-xray-studio.png" data-caption="v2.1.0 逐秒 X 光：8.0s 掉崖红谷" data-i18n-caption="m3.zoomCap" data-i18n="common.zoom">放大</button>
                     </div>
                     <div class="screen-media">
-                      <img id="m3-screen-img" src="./examples/v20-jev-xray-studio.png" alt="Shine v2.1.0 Interactive Second-by-Second Jev X-Ray Curve and Dual-Brain Gate UI" loading="lazy">
+                      <img id="m3-screen-img" src="./examples/v20-jev-xray-studio.png" alt="Shine v2.1.0 second-by-second X-Ray UI" loading="lazy">
                       <div class="screen-fallback" data-i18n-html="m3.fallback">预览图 <code>./examples/v20-jev-xray-studio.png</code> 将在发布包构建后显示。</div>
                     </div>
-                    <div class="screen-cap" data-i18n="m3.cap">实机截图：在「单条试映」一键拍逐秒 X 光（前 5 秒约不到 1 分钱 / 全片约 1 分钱），或 0 费用点击免费示例交互查看每个秒点的续看意愿与掉崖红谷，并自动联动双脑把关与 4 段式 AI 改镜单。</div>
+                    <div class="screen-cap" data-i18n="m3.cap">点曲线可回看原片对应秒点。意愿分只作相对走势参考。</div>
                   </div>
-
                   <div>
-                    <div class="module-eyebrow">MODULE 03 · v2.0 · SECOND-BY-SECOND X-RAY + DUAL-BRAIN + SHOT-REVISION BRIEF</div>
-                    <h3 class="module-title" data-i18n="m3.h3">一眼钉出「观众在哪一秒划走」，再翻译成 AI 视频听得懂的局部改镜单</h3>
-                    <p class="module-lead" data-i18n-html="m3.lead">v2.0 把 <strong>逐秒留存 X 光扫描</strong> 正式做进本机放映厅：按秒切段盲看防止 AI 偷看后面剧情，画出交互式续看折线与红色掉崖谷底，并与慢脑 2–5s 语义诊断融合为 <strong>双脑联合把关</strong>，0 额外调用直出 4 段式 AI 局部改镜单。</p>
-
-                    <div class="spec-list">
-                      <div class="spec-item">
-                        <h4 data-i18n-html="m3.s1h"><span class="badge-mini b-cyan">v2.0 网页逐秒 X 光</span> 3 套场景尺子 + 交互折线 + 免费示例</h4>
-                        <p data-i18n="m3.s1p">支持通用短片/口播、剧情微剧场、中长视频三套尺子，每次扫描前明示切点与极低预估费用；意愿分（0–100）仅作同赛道相对定位与掉崖排查，不代表平台真实留存率 %，无密钥也可零费用点「免费看 X 光示例」体验。</p>
+                    <h3 class="module-title" data-i18n="m3.h3">钉出掉崖秒点，只改那一处</h3>
+                    <p class="module-lead" data-i18n="m3.lead">本机画出逐秒续看曲线，再给出 MUST KEEP / ONLY CHANGE 改镜单。</p>
+                    <div class="screen-frame" style="margin-top:16px;">
+                      <div class="screen-bar">
+                        <div class="screen-url" data-i18n="m3.revUrl">改镜单示例 · 只改第 1.3 秒</div>
+                        <button class="zoom-btn" type="button" data-zoom="./examples/v15-single-revision.png" data-caption="1.3 秒改镜单示例" data-i18n-caption="m3.revCap" data-i18n="common.zoom">放大</button>
                       </div>
-                      <div class="spec-item">
-                        <h4 data-i18n-html="m3.s2h"><span class="badge-mini b-green">双脑把关 + 0 费用改镜单</span> 保住好钩子，只动掉崖那一秒</h4>
-                        <p data-i18n="m3.s2p">逐秒快脑抓画面密字拖沓与片中深坑，语义慢脑抓早切推销与空洞口播，任一红灯即提醒拦截；直接输出 MUST KEEP / ONLY CHANGE 改镜指令单贴给 LibTV / 可灵 / 即梦 / Veo / Sora。</p>
+                      <div class="screen-media">
+                        <img src="./examples/v15-single-revision.png" alt="Shine shot-revision brief example" loading="lazy">
+                        <div class="screen-fallback">预览图将在发布包构建后显示。</div>
                       </div>
                     </div>
+                    <details class="more">
+                      <summary data-i18n="m3.s1h">X 光怎么读</summary>
+                      <div class="more-body" data-i18n="m3.s1p">完整视频 X 光在本机运行。浏览器沙盒只检查开头脚本。无密钥也可先看免费示例。</div>
+                    </details>
                   </div>
                 </div>
-
-                <!-- Interactive Live AI Shot-Revision Brief Workbench -->
                 <div class="brief-workbench">
                   <div class="brief-head">
-                    <div class="brief-head-left">
-                      <h3 data-i18n="m3.wbTitle">在线体验：AI 改镜指令单（可 1 键复制直贴生成器）</h3>
-                      <p data-i18n="m3.wbSub">切换下方真实业务场景，实时查看 4 色结构化改镜卡并复制完整 Prompt</p>
+                    <div>
+                      <h3 data-i18n="m3.wbTitle">改镜指令单预览</h3>
+                      <p data-i18n="m3.wbSub">切换场景，复制可直接贴给生成器的 Prompt</p>
                     </div>
                     <div class="brief-actions">
                       <div class="seg-group" role="group" aria-label="Switch brief scenario">
-                        <button class="seg-btn active" type="button" data-brief-scene="emotion" data-i18n="m3.scEmotion">情感微剧场 · 0–5s</button>
-                        <button class="seg-btn" type="button" data-brief-scene="store" data-i18n="m3.scStore">探店/口播 · 去广告感</button>
+                        <button class="seg-btn active" type="button" data-brief-scene="emotion" data-i18n="m3.scEmotion">情感微剧场</button>
+                        <button class="seg-btn" type="button" data-brief-scene="store" data-i18n="m3.scStore">探店 / 口播</button>
                       </div>
-                      <button class="copy-btn" type="button" id="copy-brief-btn" data-i18n="m3.copyBtn">复制完整改镜 Prompt</button>
+                      <button class="copy-btn" type="button" id="copy-brief-btn" data-i18n="m3.copyBtn">复制改镜 Prompt</button>
                     </div>
                   </div>
-
                   <div class="brief-grid">
-                    <div class="brief-card c-keep">
-                      <div class="brief-card-tag" data-i18n="m3.tagKeep">① MUST KEEP · 保住别改丢</div>
-                      <ul id="brief-keep"></ul>
-                    </div>
-                    <div class="brief-card c-change">
-                      <div class="brief-card-tag" data-i18n="m3.tagChange">② ONLY CHANGE · 只改这一处</div>
-                      <ul id="brief-change"></ul>
-                    </div>
-                    <div class="brief-card c-guard">
-                      <div class="brief-card-tag" data-i18n="m3.tagGuard">③ DO NOT BREAK · 防返工红线</div>
-                      <ul id="brief-guard"></ul>
-                    </div>
-                    <div class="brief-card c-verify">
-                      <div class="brief-card-tag" data-i18n="m3.tagVerify">④ VERIFY · 放回 PK 验收</div>
-                      <ul id="brief-verify"></ul>
-                    </div>
+                    <div class="brief-card c-keep"><div class="brief-card-tag" data-i18n="m3.tagKeep">MUST KEEP</div><ul id="brief-keep"></ul></div>
+                    <div class="brief-card c-change"><div class="brief-card-tag" data-i18n="m3.tagChange">ONLY CHANGE</div><ul id="brief-change"></ul></div>
+                    <div class="brief-card c-guard"><div class="brief-card-tag" data-i18n="m3.tagGuard">DO NOT BREAK</div><ul id="brief-guard"></ul></div>
+                    <div class="brief-card c-verify"><div class="brief-card-tag" data-i18n="m3.tagVerify">VERIFY</div><ul id="brief-verify"></ul></div>
                   </div>
-
                   <div class="prompt-preview-bar">
-                    <div class="prompt-targets" data-i18n-html="m3.targets">
-                      <strong>适配下游：</strong>LibTV · 可灵（Kling） · 即梦（Jimeng） · Google Veo · OpenAI Sora · 剪映局部重剪
-                    </div>
-                    <span class="num" style="font-size:11.5px;color:var(--emerald);" data-i18n="m3.zeroCallNote">本机 0 额外请求自动生成 · 支持一键复制</span>
+                    <div class="prompt-targets" data-i18n-html="m3.targets">LibTV · 可灵 · 即梦 · Veo · Sora</div>
+                    <span data-i18n="m3.zeroCallNote">本机 0 额外请求生成</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- TAB 4: Old-Clip Review & Retention Radar -->
             <div class="tab-panel" id="panel-causal" role="tabpanel" aria-labelledby="tab-causal">
               <div class="panel-stack">
                 <div class="panel-grid">
                   <div class="screen-frame">
                     <div class="screen-bar">
                       <div class="dots"><span></span><span></span><span></span></div>
-                      <div class="screen-url" data-i18n="m4.url">127.0.0.1:8800 · 我的观众 · 旧片复盘 &amp; 留人雷达</div>
-                      <button class="zoom-btn" type="button" data-zoom="./examples/v15-causal-backtest.png" data-caption="模块 04 · 旧片复盘 &amp; 留人雷达（按时间线滚动检验、漂移预警与 Top-3 归因）" data-i18n-caption="m4.zoomCap" data-i18n="common.zoom">放大查看</button>
+                      <div class="screen-url" data-i18n="m4.url">127.0.0.1:8800 · 我的观众</div>
+                      <button class="zoom-btn" type="button" data-zoom="./examples/v15-causal-backtest.png" data-caption="旧片复盘与留人雷达" data-i18n-caption="m4.zoomCap" data-i18n="common.zoom">放大</button>
                     </div>
                     <div class="screen-media">
-                      <img src="./examples/v15-causal-backtest.png" alt="Shine v2.0.0 Old-Clip Review and Retention Radar UI" loading="lazy">
+                      <img src="./examples/v15-causal-backtest.png" alt="Shine 24-25h review and retention radar UI" loading="lazy">
                       <div class="screen-fallback" data-i18n-html="m4.fallback">预览图 <code>./examples/v15-causal-backtest.png</code> 将在发布包构建后显示。</div>
                     </div>
-                    <div class="screen-cap" data-i18n-html="m4.cap">实机截图：完全在本地 0 外部调用运行 <code>POST /personal/loop/backtest</code>，按发布时间逐条复盘你自己的历史片子，绝不用未来数据反推过去。</div>
+                    <div class="screen-cap" data-i18n="m4.cap">用你自己的 24–25h 账本复盘，不拿未来数据倒推过去。</div>
                   </div>
-
                   <div>
-                    <div class="module-eyebrow">MODULE 04 · v2.0 · OLD-CLIP REVIEW &amp; RETENTION RADAR</div>
-                    <h3 class="module-title" data-i18n="m4.h3">用你自己的 24–25h 真实账本，看清「到底什么留住了观众」</h3>
-                    <p class="module-lead" data-i18n="m4.lead">不吹黑盒神效。导入旧片与发后 24–25 小时真实跳出率后，本机 0 费用按发布时间顺序复盘，直接拆出你的账号最吃香的 Top-3 留人动作与 Top-3 劝退雷区。</p>
-
-                    <div class="spec-list">
-                      <div class="spec-item">
-                        <h4 data-i18n-html="m4.s1h"><span class="badge-mini b-gold">波动预警 + 留人雷达</span> 自动抓出近期 5 条流量/状态突变</h4>
-                        <p data-i18n="m4.s1p">当最近 5 条真实 2s 跳出率明显偏离历史水位时自动拉响琥珀色警报，并拆出本号 Top-3 留人因子与 Top-3 划走风险（纯视觉档自动屏蔽音频维度）。</p>
-                      </div>
-                      <div class="spec-item">
-                        <h4 data-i18n-html="m4.s2h"><span class="badge-mini b-cyan">history_trained · 80% 参考区间</span> 用旧片特征给新片差异出分，且不污染官方账本</h4>
-                        <p data-i18n-html="m4.s2p">已导入 5–100+ 条旧片的创作者可显式切换 <code>prediction_profile="history_trained"</code>，获得基于自身历史特征的内容差异化预估与 <strong>80% 参考区间</strong>，同时与正式 24–25h 发前试映账本严格隔离。</p>
-                      </div>
-                    </div>
-
-                    <details class="lab-proof-details">
-                      <summary data-i18n="m4.labSum">🔬 Lab Proof · 查看按时间线严格因果验证细节（Walk-Forward + 标准化岭回归）</summary>
-                      <div class="lab-proof-body" data-i18n-html="m4.labBody">
-                        系统在复盘第 <em>t</em> 条视频时，严格只允许读取第 <em>1…t−1</em> 条同账号、同配置且发后落在 <code>[24.0h, 25.0h]</code> 闭区间的历史记录，正面与 <code>account_mean</code> / <code>fixed_share</code> 两条确定性基线同场对决，并用标准化岭回归残差模型（<code>joint_ridge_on_mean</code>）核验误差与成对排序；改动未来任意一条记录都不会影响过去任何一步的结果，杜绝马后炮与数据泄露。
-                      </div>
+                    <h3 class="module-title" data-i18n="m4.h3">发后 24–25 小时，看清什么留住了人</h3>
+                    <p class="module-lead" data-i18n="m4.lead">导入旧片与真实跳出率后，本机标出 Top-3 留人特征和划走雷区。</p>
+                    <details class="lab-proof-details more">
+                      <summary data-i18n="m4.labSum">Lab Proof · 按时间线验证</summary>
+                      <div class="lab-proof-body" data-i18n-html="m4.labBody">复盘第 <em>t</em> 条时，只读取此前同账号、且落在 <code>[24.0h, 25.0h]</code> 的记录。</div>
                     </details>
                   </div>
                 </div>
-
-                <!-- Interactive Old-Clip Review & Retention Radar Preview -->
                 <div class="causal-workbench">
                   <div class="causal-top">
-                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                      <strong style="font-size:15.5px;color:#fff;" data-i18n="m4.wbTitle">交互式旧片复盘 &amp; 留人雷达预览</strong>
-                      <span class="demo-disclaimer" data-i18n="m4.wbDisc">演示用合成队列数据（真号须以本机 24–25h 实测为准）</span>
+                    <div>
+                      <strong data-i18n="m4.wbTitle">合成队列演示</strong>
+                      <div class="demo-disclaimer" data-i18n="m4.wbDisc">演示数据，真号以本机 24–25h 实测为准</div>
                     </div>
                     <div class="seg-group" role="group" aria-label="Switch backtest cohort">
-                      <button class="seg-btn active" type="button" data-bt-cohort="vision80" data-i18n="m4.coA">队列 A · 80 条视觉档（含近期漂移）</button>
-                      <button class="seg-btn" type="button" data-bt-cohort="audio48" data-i18n="m4.coB">队列 B · 48 条原生有声档</button>
+                      <button class="seg-btn active" type="button" data-bt-cohort="vision80" data-i18n="m4.coA">队列 A · 视觉档</button>
+                      <button class="seg-btn" type="button" data-bt-cohort="audio48" data-i18n="m4.coB">队列 B · 有声档</button>
                     </div>
                   </div>
-
                   <div class="drift-banner" id="bt-drift-box">
                     <div class="drift-icon" aria-hidden="true">!</div>
                     <div class="drift-text" id="bt-drift-text"></div>
                   </div>
-
                   <div class="table-wrap">
                     <table class="bt-table" aria-label="Backtest method comparison">
                       <thead>
                         <tr>
-                          <th data-i18n="m4.th1">复盘对照方法（按时间线滚动检验）</th>
+                          <th data-i18n="m4.th1">方法</th>
                           <th data-i18n="m4.th2">说明</th>
-                          <th data-i18n="m4.th3">平均误差 MAE (pp)</th>
-                          <th data-i18n="m4.th4">成对排序准确率</th>
-                          <th data-i18n="m4.th5">云端额外请求</th>
+                          <th data-i18n="m4.th3">MAE (pp)</th>
+                          <th data-i18n="m4.th4">成对排序</th>
+                          <th data-i18n="m4.th5">额外请求</th>
                         </tr>
                       </thead>
                       <tbody id="bt-tbody"></tbody>
                     </table>
                   </div>
-
                   <div class="radar-grid">
                     <div class="radar-col boosters">
-                      <h4>
-                        <span data-i18n="m4.boostH">▲ Top-3 留人因子（降低 2s 跳出）</span>
-                        <span class="num" style="font-size:11px;opacity:0.85;" data-i18n="m4.boostUnit">pp / SD（越负越留人）</span>
-                      </h4>
+                      <h4><span data-i18n="m4.boostH">Top-3 留人因子</span><span class="num" data-i18n="m4.boostUnit">pp / SD</span></h4>
                       <div id="radar-boosters"></div>
                     </div>
                     <div class="radar-col risks">
-                      <h4>
-                        <span data-i18n="m4.riskH">▼ Top-3 划走风险（推高 2s 跳出）</span>
-                        <span class="num" style="font-size:11px;opacity:0.85;" data-i18n="m4.riskUnit">pp / SD（越正越易划走）</span>
-                      </h4>
+                      <h4><span data-i18n="m4.riskH">Top-3 划走风险</span><span class="num" data-i18n="m4.riskUnit">pp / SD</span></h4>
                       <div id="radar-risks"></div>
                     </div>
                   </div>
-
                   <div class="audio-guard-pill" id="bt-audio-guard"></div>
                 </div>
               </div>
@@ -2571,43 +888,34 @@
       </div>
     </section>
 
-    <!-- Interactive Full-Loop Architecture Strip -->
     <section class="section" id="architecture">
       <div class="container">
         <div class="section-head">
-          <div>
-            <div class="section-tag">FULL-LOOP WORKFLOW · 4-STEP PRODUCTION CYCLE</div>
-            <h2 data-i18n="arch.h2">如何无缝嵌入 AI 视频生产闭环</h2>
-            <p class="section-desc" data-i18n="arch.desc">对视频生成平台与专业团队而言，Shine 不抢渲染算力，而是补上上游最缺的一环：用可验证的观众反馈把「盲目重抽」变成「定向迭代」。点击任意阶段查看每一步输入与产出。</p>
-          </div>
+          <h2 data-i18n="arch.h2">四步闭环</h2>
+          <p class="section-desc" data-i18n="arch.desc">筛稿、选开头、改一处、发后复盘。</p>
         </div>
-
         <div class="arch-flow" role="tablist" aria-label="4-step loop">
           <button class="arch-node active" type="button" data-arch="0">
-            <div class="arch-step"><span data-i18n="arch.s1Tag">STEP 01 · 脚本试映</span><span class="arch-arrow">→</span></div>
-            <h3 data-i18n="arch.s1H3">01 脚本试映 · 拍前双视角筛稿</h3>
-            <p data-i18n="arch.s1P">目标受众 vs 泛路人双视角排雷，搭配防自嗨五问与拍前合规护栏。</p>
+            <div class="arch-step" data-i18n="arch.s1Tag">01</div>
+            <h3 data-i18n="arch.s1H3">脚本试映</h3>
+            <p data-i18n="arch.s1P">拍前双视角筛稿</p>
           </button>
-
           <button class="arch-node" type="button" data-arch="1">
-            <div class="arch-step"><span data-i18n="arch.s2Tag">STEP 02 · 开头 PK</span><span class="arch-arrow">→</span></div>
-            <h3 data-i18n="arch.s2H3">02 开头 PK · 0–5s 正反换序选片</h3>
-            <p data-i18n="arch.s2P">A→B 与 B→A 换序排除顺序干扰，同步核查 0–2s 停看与 2–5s 兑现。</p>
+            <div class="arch-step" data-i18n="arch.s2Tag">02</div>
+            <h3 data-i18n="arch.s2H3">开头 PK</h3>
+            <p data-i18n="arch.s2P">正反换序选片</p>
           </button>
-
           <button class="arch-node" type="button" data-arch="2">
-            <div class="arch-step"><span data-i18n="arch.s3Tag">STEP 03 · 逐秒 X 光与改镜</span><span class="arch-arrow">→</span></div>
-            <h3 data-i18n="arch.s3H3">03 单条逐秒 X 光 &amp; 改镜指令 · 只改一处</h3>
-            <p data-i18n="arch.s3P">一键拍逐秒 X 光钉出掉崖秒点，联动双脑把关与 0 费用 4 段改镜 Prompt 直连 LibTV / 可灵 / 即梦 / Veo / Sora，改完回 02 复验。</p>
+            <div class="arch-step" data-i18n="arch.s3Tag">03</div>
+            <h3 data-i18n="arch.s3H3">X 光与改镜</h3>
+            <p data-i18n="arch.s3P">只改掉崖那一处</p>
           </button>
-
           <button class="arch-node" type="button" data-arch="3">
-            <div class="arch-step"><span data-i18n="arch.s4Tag">STEP 04 · 旧片复盘</span><span class="arch-arrow">↺</span></div>
-            <h3 data-i18n="arch.s4H3">04 旧片复盘 &amp; 留人雷达 · 24–25h 校准</h3>
-            <p data-i18n="arch.s4P">用发后 24–25h 真实跳出率校准本号水位，0 费用抓出 Top-3 留人/劝退因子反哺下一条。</p>
+            <div class="arch-step" data-i18n="arch.s4Tag">04</div>
+            <h3 data-i18n="arch.s4H3">旧片复盘</h3>
+            <p data-i18n="arch.s4P">24–25h 校准</p>
           </button>
         </div>
-
         <div class="arch-detail" aria-live="polite">
           <div>
             <h4 id="arch-title"></h4>
@@ -2618,109 +926,71 @@
       </div>
     </section>
 
-    <!-- Playable Real Clip Demo -->
     <section class="section" id="clip-demo">
       <div class="container">
         <div class="section-head">
-          <div>
-            <div class="section-tag">LIVE 2-SECOND SAMPLE · NO INSTALL NEEDED</div>
-            <h2 data-i18n="clip.h2">现在就看 2 秒：真实内嵌样片《山那边》</h2>
-            <p class="section-desc" data-i18n="clip.desc">不用装软件，直接点开左侧 2 秒有声示例，对照右侧观众视角拆解卡，体会「画面未演即未发生」的逐拍观察方法。</p>
-          </div>
+          <h2 data-i18n="clip.h2">先看 2 秒样片《山那边》</h2>
+          <p class="section-desc" data-i18n="clip.desc">不用安装。对照右侧拆解，看陌生人如何决定留下或划走。</p>
         </div>
-
         <div class="clip-card">
           <div class="video-shell">
             <video controls playsinline muted preload="metadata" src="./examples/ridge.mp4"></video>
             <div class="video-caption">
-              <span data-i18n-html="clip.vidCap">内置示例：<strong>《山那边》</strong>（默认静音预加载，可点音量键试听原声）</span>
+              <span data-i18n-html="clip.vidCap">内置示例：<strong>《山那边》</strong></span>
               <span class="num">00:00 – 00:02</span>
             </div>
           </div>
-
           <div>
-            <div class="module-eyebrow">2-SECOND AUDIENCE BREAKDOWN · DEMO VIEW</div>
-            <h3 class="module-title" style="font-size:21px;" data-i18n="clip.h3">陌生观众在 2 秒内如何决定「留下来」还是「划走」？</h3>
-            <p class="module-lead" style="margin-top:8px;" data-i18n-html="clip.lead">
-              下载本机启动后，进入<strong>「单条试映 → 免费看 5 种模拟反应」</strong>即可免 API 密钥离线跑通《山那边》完整演示；也可打开 <a href="./classic.html" style="color:var(--gold-bright);">经典演示页《雨中来客》</a> 体验静态盲测练习。
-            </p>
-
+            <h3 class="module-title" data-i18n="clip.h3">2 秒内，留下还是划走</h3>
+            <p class="module-lead" data-i18n-html="clip.lead">本机启动后可免密钥跑完整演示；也可打开 <a href="./classic.html">经典演示页《雨中来客》</a>。</p>
             <div class="breakdown-grid">
-              <div class="bd-item">
-                <span data-i18n="clip.b1t">0.0–1.0s · 第一眼可见事实</span>
-                <p data-i18n="clip.b1p">开屏即给清晰主体与景深空间，不用等黑屏淡入，陌生人 0.5 秒内能定位画面重心。</p>
-              </div>
-              <div class="bd-item">
-                <span data-i18n="clip.b2t">1.0–2.0s · 我在等什么（钩子）</span>
-                <p data-i18n="clip.b2p">视线与动作/声场共同指向「山那边有什么」，把好奇心锚定在下一秒画面而不是空洞口号。</p>
-              </div>
-              <div class="bd-item">
-                <span data-i18n="clip.b3t">LEAVE TRIGGER · 潜在划走风险</span>
-                <p data-i18n="clip.b3p">若第 2 秒后仍停留在空镜抒情而未给出具体反差或人物回应，路人耐心会在 2.5–3.5s 骤降。</p>
-              </div>
-              <div class="bd-item">
-                <span data-i18n="clip.b4t">ONLY CHANGE · 下一步验证动作</span>
-                <p data-i18n="clip.b4p">保留前 2 秒主体构图，切入 2–5s 续看体检并生成改镜指令单，把两版开头送回 PK 对比。</p>
-              </div>
+              <div class="bd-item"><span data-i18n="clip.b1t">0.0–1.0s</span><p data-i18n="clip.b1p">主体清楚，陌生人能立刻找到画面重心。</p></div>
+              <div class="bd-item"><span data-i18n="clip.b2t">1.0–2.0s</span><p data-i18n="clip.b2p">视线指向「山那边有什么」，把好奇留给下一秒。</p></div>
+              <div class="bd-item"><span data-i18n="clip.b3t">划走风险</span><p data-i18n="clip.b3p">若 2 秒后仍停在空镜抒情，耐心会很快下降。</p></div>
+              <div class="bd-item"><span data-i18n="clip.b4t">下一步</span><p data-i18n="clip.b4p">保住前 2 秒构图，再检查 2–5 秒并生成改镜单。</p></div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Quick Start (60s & Copy to Coding Agent) -->
     <section class="section" id="quickstart">
       <div class="container">
         <div class="section-head">
-          <div>
-            <div class="section-tag">60-SECOND LOCAL DEPLOYMENT · ZERO TELEMETRY</div>
-            <h2 data-i18n="qs.h2">60 秒在本机启动完整版（或直接交给你的 AI 助手）</h2>
-            <p class="section-desc" data-i18n-html="qs.desc">需 Python 3.11+、FFmpeg 与 FFprobe；零第三方 Python 包依赖，完全运行在 <code>http://127.0.0.1:8800/</code>。</p>
-            <div class="cost-reassurance">
-              <i></i>
-              <span data-i18n="qs.cost">费用透明：本机回看与防自嗨初筛免费；AI 试映直连豆包 / Gemini 单条仅几分钱，发前必弹窗确认</span>
-            </div>
-          </div>
+          <h2 data-i18n="qs.h2">60 秒在本机启动</h2>
+          <p class="section-desc" data-i18n-html="qs.desc">需 Python 3.11+、FFmpeg 与 FFprobe。完整版运行在 <code>http://127.0.0.1:8800/</code>。</p>
+          <div class="cost-reassurance" data-i18n="qs.cost">本机回看与初筛免费；可选 AI 试映发前会弹窗确认费用。</div>
         </div>
-
         <div class="qs-grid">
           <div class="qs-card">
             <div class="win-quickstart-box">
               <div class="win-quickstart-top">
-                <div class="win-quickstart-title">
-                  <span data-i18n="qs.winTitle">Windows 小白一键启动（免命令行）</span>
-                  <span class="badge-mini b-gold" data-i18n="qs.winBadge">推荐创作者</span>
-                </div>
-                <a class="win-dl-btn" href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest" target="_blank" rel="noopener" data-i18n="qs.winDl">下载安装包 ZIP ↗</a>
+                <div class="win-quickstart-title" data-i18n="qs.winTitle">Windows 一键启动</div>
+                <a class="win-dl-btn" href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest" target="_blank" rel="noopener" data-i18n="qs.winDl">下载 ZIP ↗</a>
               </div>
-              <p data-i18n-html="qs.winDesc">已装好 Python / FFmpeg 的 Windows 用户：下载最新 Release ZIP，解压后双击 <code>启动新版.cmd</code> 自动打开暗黑放映厅（后台模式可双击 <code>停止服务.cmd</code> 停止）。<strong>如电脑从未装过环境，推荐直接用右侧桌面 AI 助手一键自动配置。</strong></p>
+              <p data-i18n-html="qs.winDesc">解压后双击 <code>启动新版.cmd</code>。停止时双击 <code>停止服务.cmd</code>。</p>
             </div>
-
             <div class="qs-divider"></div>
-
             <div class="qs-head">
-              <h3 data-i18n="qs.cliTitle">方式一：命令行 3 行启动（开发者 / macOS / Linux）</h3>
+              <h3 data-i18n="qs.cliTitle">命令行启动</h3>
               <button class="copy-btn" type="button" id="copy-cli-btn" data-i18n="qs.cliCopy">复制命令</button>
             </div>
-            <p class="qs-desc" data-i18n-html="qs.cliDesc">开发者、团队评测或离线校验（Windows 如无 <code>python3</code> 可换用 <code>python</code>）：</p>
+            <p class="qs-desc" data-i18n-html="qs.cliDesc">macOS / Linux 用 <code>python3</code>；Windows 可用 <code>python</code>。</p>
             <pre class="code-box cli-pre" id="cli-code">git clone https://github.com/shine9527-hash/Shine-audience-lab.git
 cd Shine-audience-lab
 python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
             <div class="qs-links">
-              <a href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest" target="_blank" rel="noopener" data-i18n="qs.lnkZip">下载最新安装包 ZIP ↗</a>
-              <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/AI_SETUP.md" target="_blank" rel="noopener" data-i18n="qs.lnkSetup">阅读 AI_SETUP.md ↗</a>
-              <a id="qs-readme-link" href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/README.zh-CN.md" target="_blank" rel="noopener" data-i18n="qs.lnkReadme">中文完整文档 ↗</a>
+              <a href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest" target="_blank" rel="noopener" data-i18n="qs.lnkZip">安装包 ZIP ↗</a>
+              <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/AI_SETUP.md" target="_blank" rel="noopener" data-i18n="qs.lnkSetup">AI_SETUP.md ↗</a>
+              <a id="qs-readme-link" href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/README.zh-CN.md" target="_blank" rel="noopener" data-i18n="qs.lnkReadme">中文文档 ↗</a>
             </div>
           </div>
-
           <div class="qs-card">
             <div class="qs-head">
-              <h3 data-i18n="qs.agTitle">方式二：1 键复制给桌面 AI 助手自动安装</h3>
+              <h3 data-i18n="qs.agTitle">交给桌面 AI 助手安装</h3>
               <button class="copy-btn" type="button" id="copy-agent-btn" data-i18n="qs.agCopy">复制给 Agent</button>
             </div>
-            <div class="agent-tip" data-i18n="qs.agTip">
-              ⚠️ 适用于可操作本机文件的桌面 AI 助手（豆包办公 / WorkBuddy / 千问办公 / Claude Code / Cursor），普通网页版聊天机器人无法操作电脑
-            </div>
+            <div class="agent-tip" data-i18n="qs.agTip">需要能操作本机文件的助手，例如 Cursor / Claude Code。普通网页聊天无法安装。</div>
             <div class="agent-pre-wrap">
               <pre class="code-box agent-pre" id="agent-prompt"></pre>
             </div>
@@ -2729,33 +999,28 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       </div>
     </section>
 
-    <!-- Platform Integration Roadmap Banner -->
-    <section class="section" id="platform" style="padding:48px 0;">
+    <section class="section" id="platform" style="padding-top:0;">
       <div class="container">
         <div class="platform-banner">
           <div class="platform-head">
-            <div>
-              <div class="section-tag" style="margin-bottom:4px;">PLATFORM INTEGRATION · FOR AI VIDEO PLATFORMS</div>
-              <h2 data-i18n="plat.h2">面向 AI 视频平台原生内嵌（Platform Integration）</h2>
-            </div>
-            <a class="btn btn-ghost" style="padding:8px 14px;font-size:12.5px;" href="mailto:ts2011nirvana@gmail.com?subject=Shine%20Audience%20Lab%20Platform%20Integration" data-i18n="plat.cta">探讨平台内嵌与共创 ↗</a>
+            <h2 data-i18n="plat.h2">给 AI 视频平台的内嵌接口</h2>
+            <a class="btn btn-ghost" href="mailto:ts2011nirvana@gmail.com?subject=Shine%20Audience%20Lab%20Platform%20Integration" data-i18n="plat.cta">联系共创 ↗</a>
           </div>
-
           <div class="platform-grid">
             <div class="platform-card">
-              <div class="platform-num">01 · ZERO-SETUP SCREENING</div>
-              <h3 data-i18n="plat.c1h">免配环境 · 生成即预检</h3>
-              <p data-i18n="plat.c1p">内嵌至视频生成工作流，出片瞬间自动跑 0–5s 观众体检，无需创作者本地装 Python / FFmpeg，把观众反馈直接前置到生成框旁。</p>
+              <div class="platform-num">01</div>
+              <h3 data-i18n="plat.c1h">生成即预检</h3>
+              <p data-i18n="plat.c1p">把 0–5 秒观众体检放到生成框旁边。</p>
             </div>
             <div class="platform-card">
-              <div class="platform-num">02 · TARGETED INPAINT</div>
-              <h3 data-i18n="plat.c2h">局部重绘防洗丢</h3>
-              <p data-i18n-html="plat.c2p">把 <code>MUST KEEP / ONLY CHANGE</code> 结构化直连平台局部重绘与分镜编辑，保住已生效的好画面，减少无效抽卡算力浪费。</p>
+              <div class="platform-num">02</div>
+              <h3 data-i18n="plat.c2h">只改一处</h3>
+              <p data-i18n="plat.c2p">MUST KEEP / ONLY CHANGE 直连局部重绘。</p>
             </div>
             <div class="platform-card">
-              <div class="platform-num">03 · RETENTION FLYWHEEL</div>
-              <h3 data-i18n="plat.c3h">平台自动回流飞轮</h3>
-              <p data-i18n="plat.c3p">打通发布端真实 2s/5s 留存回流，按赛道沉淀专属观众模型，把「卖算力单价」升级为「卖高成片率与长期续费」。</p>
+              <div class="platform-num">03</div>
+              <h3 data-i18n="plat.c3h">发后回流</h3>
+              <p data-i18n="plat.c3p">用真实 2s/5s 数据按时间线校准。</p>
             </div>
           </div>
         </div>
@@ -2763,30 +1028,27 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     </section>
   </main>
 
-  <!-- Honest Boundaries & Footer -->
   <footer class="footer" id="honesty">
     <div class="container">
-      <div class="section-tag">HONEST BOUNDARIES · OPEN-SOURCE VERIFIABILITY</div>
-      <h2 style="font-size:22px;font-weight:800;margin-bottom:18px;color:#fff;" data-i18n="hon.h2">公开边界与诚实声明</h2>
-
+      <div class="section-kicker">HONEST BOUNDARIES</div>
+      <h2 data-i18n="hon.h2">公开边界</h2>
       <div class="boundary-grid">
         <div class="boundary-card">
-          <h4 data-i18n="hon.b1h">1. 本地优先，无作者服务器中转</h4>
-          <p data-i18n-html="hon.b1p">本页为纯公开静态展示页，10 秒在线沙盒全部在你的浏览器本地运行，不收集 API Key 也不上传任何文稿或视频。完整版运行在你自己的电脑 <code>http://127.0.0.1:8800/</code>；仅在你明确点击确认发起 AI 试映或 PK 时，将严格裁剪后的前 2 秒或前 5 秒素材直连发送至你自己选择的模型服务商。</p>
+          <h4 data-i18n="hon.b1h">本地优先</h4>
+          <p data-i18n-html="hon.b1p">沙盒在浏览器本地运行，不上传文稿或视频。完整版在 <code>127.0.0.1:8800</code>。</p>
         </div>
         <div class="boundary-card">
-          <h4 data-i18n="hon.b2h">2. AI 模拟 ≠ 真人访谈，不承诺爆款</h4>
-          <p data-i18n-html="hon.b2p">试映反馈、改镜指令单与换序 PK 衡量的是多模态模型的模拟偏好与结构风险，不能替代真实市场发布。页内旧片复盘演示使用的是合成队列示例；真实账号效果须以自身同配置新片在发后严格 <code>[24.0h, 25.0h]</code> 闭区间的实测数据持续核验。</p>
+          <h4 data-i18n="hon.b2h">不承诺爆款</h4>
+          <p data-i18n-html="hon.b2p">AI 模拟不是真人访谈。曲线是相对走势，复盘演示用合成队列。</p>
         </div>
         <div class="boundary-card">
-          <h4 data-i18n="hon.b3h">3. 指标透明可复现，欢迎同行挑刺</h4>
-          <p data-i18n-html="hon.b3p">仓库公开了离线自检脚本（<code>verify_offline.py</code>）、结构化指标快照与各模块适用边界。完整功能范围、多模型实验样本局限与赛道共创说明均公开于仓库文档，不做夸大宣传。</p>
+          <h4 data-i18n="hon.b3h">可复现</h4>
+          <p data-i18n-html="hon.b3p">仓库公开离线自检 <code>verify_offline.py</code> 与能力边界。</p>
         </div>
       </div>
-
       <div class="footer-bottom">
         <div data-i18n-html="hon.foot">
-          <strong>Shine · Audience Lab v2.1.0</strong> · MIT Open Source · 创作者共创与合作联系：
+          <strong>Shine · Audience Lab v2.1.0</strong> · MIT Open Source ·
           <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>
         </div>
         <div class="footer-links">
@@ -2794,7 +1056,6 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
           <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/ROADMAP.md" target="_blank" rel="noopener">ROADMAP.md</a>
           <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/CAPABILITY_MATRIX.md" target="_blank" rel="noopener">CAPABILITY_MATRIX.md</a>
           <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/README.md" target="_blank" rel="noopener">README.md</a>
-          <a href="https://github.com/shine9527-hash/Shine-audience-lab/blob/main/README.zh-CN.md" target="_blank" rel="noopener">README.zh-CN.md</a>
           <a href="./classic.html">classic.html</a>
         </div>
       </div>
@@ -2802,7 +1063,6 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
   </footer>
 </div>
 
-<!-- Lightbox Modal -->
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot lightbox">
   <div class="lightbox-inner">
     <div class="lightbox-bar">
@@ -2812,8 +1072,6 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     <img id="lightbox-img" src="" alt="Screenshot preview">
   </div>
 </div>
-
-<!-- Toast Notification -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -2822,206 +1080,181 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
 
   /* ---------- Bilingual Dictionary (EN; ZH preserved automatically from DOM) ---------- */
   var I18N_EN = {
-    'meta.title': 'Shine · Audience Lab v2.1.0 — Click-to-Seek Retention X-Ray, Pre-AI PK Prior & 10s Hook Sandbox',
-    'meta.desc': 'Shine-audience-lab v2.1.0: Open-source AI short-video audience lab featuring click-to-seek Second-by-Second Retention X-Ray (0 extra calls), voluntary pre-AI PK human prior & disagreement review, honest free-tier cold start, 10s browser script sandbox, Dual-Brain Gate, and 24–25h causal calibration.',
+    'meta.title': 'Shine · Audience Lab v2.1.0 — See the exact second viewers swipe away',
+    'meta.desc': 'Shine-audience-lab v2.1.0: see the exact second viewers swipe away, then get a one-shot revision brief. 10s browser script sandbox; full-video X-Ray runs locally.',
     'nav.sandbox': '10s Sandbox',
-    'nav.modules': '4 Modules',
-    'nav.arch': '4-Step Loop',
-    'nav.demo': '2s Sample',
-    'nav.quickstart': '60s Setup',
-    'nav.honesty': 'Boundaries',
-    'hero.kicker': '<strong>v2.1.0 Open-Source Release</strong> · Click-to-Seek Retention X-Ray + Pre-AI PK Prior & Disagreement View + 10s Sandbox',
-    'hero.h1': 'Take a second-by-second X-Ray of your first 5 seconds.<br>Turn AI video into a <span class="hl-gold">targeted, self-calibrating loop</span>.',
-    'hero.en': 'Second-by-Second Causal Retention X-Ray · Fast+Slow Dual-Brain AND Gate · Strictly Causal 24–25h Calibration',
-    'hero.sub': 'An open-source audience lab for short-video creators and AI video workflows: click once in the local studio to plot an interactive second-by-second retention X-Ray curve that pins the exact drop-off second, fuse Fast+Slow Dual-Brain verdicts, copy zero-cost AI shot-revision prompts, and calibrate against real 24–25h metrics.',
-    'hero.pill1': 'Pure Python stdlib · Zero pip install',
-    'hero.pill2': 'Interactive Web X-Ray Curve · Dual-Brain Gate',
-    'hero.pill3': '24–25h walk-forward loop · Zero hindsight',
-    'hero.cta1': 'Try 10s Script Sandbox (Zero Install)',
-    'hero.ctaXray': 'Preview v2.0 X-Ray Studio ↓',
-    'hero.cta2': 'GitHub Source & 60s Setup ↗',
-    'hero.legacy': 'Classic Static Demo (Rain Visitor) ↗',
-    'sb.h2': '10-Second Zero-Install Hook Check · Are You Talking to Yourself?',
-    'sb.sub': 'Zero install, zero API key, zero uploads. Paste your first 5 seconds of spoken hook—or click one of the 3 presets below—for instant 0–2s / 2–5s pacing splits and a 4-light cold-viewer reality check.',
-    'sb.livePill': '0 Cost · Local Browser Scan <5ms',
-    'sb.presetLabel': 'Try a preset:',
-    'sb.preset0': '① Swipe Risk · Slow Guru Intro',
-    'sb.preset1': '② Counter-Intuitive · Pain-Point Hook',
-    'sb.preset2': '③ Micro-Drama · Pure Visual Action',
-    'sb.scriptLabel': 'Your opening script (first 5s spoken line or visual action, max 300 chars)',
+    'nav.modules': 'Product',
+    'nav.quickstart': 'Local setup',
+    'hero.kicker': 'Open-source local audience lab · MIT',
+    'hero.h1': 'See the exact second<br>viewers swipe away,<br>then get a one-shot revision brief',
+    'hero.sub': 'Try an opening script in the browser in 10 seconds. Full-video second-by-second X-Ray runs on your own machine.',
+    'hero.cta1': 'Try a script in 10 seconds',
+    'hero.cta2': 'GitHub · Star / Download local app',
+    'hero.note': 'Not a guaranteed viral tool. The curve is a relative trend, not a platform retention percentage.',
+    'curve.title': 'Free demo · 8.0s drop',
+    'curve.hint': 'Click a second',
+    'curve.foot': 'Stay-intent 0–100 is a relative trend · Full-video X-Ray runs locally',
+    'sb.h2': 'Check your opening script in 10 seconds',
+    'sb.sub': 'No install, no API key, no upload. Paste the first 5 seconds, or pick a preset.',
+    'sb.livePill': 'Runs locally in the browser · opening scripts only',
+    'sb.presetLabel': 'Presets',
+    'sb.preset0': 'Slow guru intro',
+    'sb.preset1': 'Pain-point hook',
+    'sb.preset2': 'Micro-drama',
+    'sb.scriptLabel': 'Opening script (max 300 chars)',
     'sb.scriptPh': 'Paste the first 2–3 sentences of your TikTok / Reels / Shorts opening, e.g.: Your video stuck at 500 views is not a shadowban…',
-    'sb.visualLabel': 'First-frame visual (optional — mute-scroll check)',
+    'sb.visualLabel': 'First-frame visual (optional)',
     'sb.visualOpt': 'Optional',
     'sb.visualPh': 'e.g. Static tripod talking-head / Dim theater where half the crowd stands up at 2.0s',
-    'sb.runBtn': 'Run 10s Hook Scan (Free · Local)',
+    'sb.runBtn': 'Run check',
     'sb.clearBtn': 'Clear',
-    'sb.privacy': 'Runs 100% locally in your browser using the same pacing model as <code>script_lab.py</code> (~2.8 English words/s · ~5.5 Chinese chars/s) with zero network requests. Pre-shoot heuristic scan only — never predicts viral odds; always check latest platform ad policies.',
+    'sb.privacy': 'Uses the same pacing model as the local app, entirely in your browser, with zero network requests. Pre-shoot heuristic only — never predicts viral odds.',
     'sb.l1': '1. Hook Speed',
     'sb.l2': '2. Anti-Pitch / No Guru Talk',
     'sb.l3': '3. Visual & Conflict Anchor',
     'sb.l4': '4. Policy & Claim Guard',
-    'sb.copyBtn': 'Copy Full Dual-Lens Review Prompt (for Gemini / Claude / ChatGPT)',
-    'sb.nextLink': 'Want to test real video cuts too? 60s local setup ↓',
-    'mod.h2': '4 Core Modules in True Creation Order',
-    'mod.desc': 'Strictly aligned to your workflow timeline: Script Screening → Opening A/B → Single-Clip X-Ray & Revision Brief → 24–25h Post-Publish Review & Factor Radar. Click any module to preview.',
-    'mod.dlZip': 'Download Creator Package (ZIP) ↗',
-    'mod.t1Badge': 'Pre-Shoot',
+    'sb.copyBtn': 'Copy Dual-Lens Review Prompt',
+    'sb.nextLink': 'Need to test real footage? Launch the local studio ↓',
+    'sb.starNudge': 'Useful? Star the MIT local app on GitHub',
+    'mod.h2': 'Four screens, in creation order',
+    'mod.desc': 'Click-to-seek X-Ray, opening PK, revision brief, and 24–25h review. Full capability runs locally.',
+    'mod.t1Badge': 'Pre-shoot',
     'mod.t1Title': 'Script Screening',
-    'mod.t1Sub': 'Target vs. Passerby · 5Q Hook Guard',
-    'mod.t2Title': 'Opening A/B',
-    'mod.t2Sub': 'A→B / B→A Swapped · Conflict Abstain',
-    'mod.t3Badge': 'v2.0 X-Ray',
-    'mod.t3Title': 'Single-Clip & Jev X-Ray',
-    'mod.t3Sub': 'Drop-Valley Curve · Dual-Brain · Shot Prompt',
-    'mod.t4Badge': '24–25h Loop',
-    'mod.t4Title': 'Post-Publish Review & Radar',
-    'mod.t4Sub': '24–25h Loop · Drift Alert · Top-3 Drivers',
+    'mod.t1Sub': 'Target vs. passerby',
+    'mod.t2Title': 'Opening PK',
+    'mod.t2Sub': 'Swapped order, conflict abstains',
+    'mod.t3Badge': 'v2.1.0 X-Ray',
+    'mod.t3Title': 'Second-by-second X-Ray',
+    'mod.t3Sub': 'Click-to-seek · revision brief',
+    'mod.t4Badge': '24–25h',
+    'mod.t4Title': 'Post-publish review',
+    'mod.t4Sub': 'Retention radar · drift alert',
     'common.zoom': 'Expand',
-    'common.local100': '100% Local App',
-    'common.models': 'Gemini / Doubao Ready',
     'common.lbCap': 'Screenshot Preview',
     'common.lbClose': 'Close (ESC)',
-    'm1.url': '127.0.0.1:8800 · Dual-Lens Script Screening (Pre-Shoot Guard)',
-    'm1.zoomCap': 'Module 01 · Dual-Lens Script Screening (Local studio UI currently in Chinese; bilingual app UI on v2.1 roadmap)',
+    'm1.url': '127.0.0.1:8800 · Script Screening',
+    'm1.zoomCap': 'Script Screening: Target Audience vs Cold Passerby',
     'm1.fallback': 'Preview image <code>./examples/v15-script-dual-lens.png</code> renders after static build.',
-    'm1.cap': 'Live studio capture (local app UI is currently in Chinese): screen your first 5 seconds through both Target Audience and Cold Passerby eyes before spending generation credits.',
-    'm1.pill2': 'Free Local Scan + Optional AI Dual-Lens',
-    'm1.h3': 'Kill creator self-indulgence before burning a single video generation credit',
-    'm1.lead': 'The exact same opening line can feel spot-on to your niche audience yet trigger an instant ad-alarm for cold scrollers at 1.5s. Script Screening splits both lenses explicitly and runs a free 4-light check + compliance guardrail locally first.',
-    'm1.lensA': 'Lens A · Target Audience',
-    'm1.lensABadge': 'Pain-Point Pull',
-    'm1.lensADesc': 'Applies your 200-char target viewer profile to test whether the first 3 seconds hit a real pain point, identity recognition, or genuine emotional/utility payoff.',
-    'm1.lensB': 'Lens B · Cold Passerby',
-    'm1.lensBBadge': 'Swipe Pressure',
-    'm1.lensBDesc': 'Zero-context cold feed perspective: catches guru tone, jargon barriers, slow build-ups, and 0–2s ambiguity, with split-verdict guidance when the two lenses disagree.',
-    'm1.h5Title': '5-Question Anti-Self-Indulgence Hook Check',
-    'm1.h5Badge': 'Pre-Shoot Advisor',
-    'm1.q1': '<b>Q1 · Stop Reason</b>Why stop scrolling in 0–2s?',
-    'm1.q2': '<b>Q2 · Visual Proof</b>Clear even on mute?',
-    'm1.q3': '<b>Q3 · Lens Split</b>Target vs. Passerby conflict?',
-    'm1.q4': '<b>Q4 · 2–5s Payoff</b>Does 2–5s keep the 0–2s promise?',
-    'm1.q5': '<b>Q5 · Cut the Fat</b>Which line makes it sharper if deleted?',
-    'm2.url': '127.0.0.1:8800 · Opening A/B Head-to-Head (0–2s & 0–5s Swapped)',
-    'm2.zoomCap': 'Module 02 · Opening A/B 0–2s & 0–5s Swapped-Order Head-to-Head (Local studio UI currently in Chinese)',
+    'm1.cap': 'Before shooting, read the first 5 seconds through both target-audience and passerby eyes.',
+    'm1.h3': 'Kill self-indulgence before spending generation credits',
+    'm1.lead': 'The same opening can feel personal to your niche and like an ad to a cold scroller at 1.5s.',
+    'm1.lensADesc': 'Target audience: pain point, identity, real motive',
+    'm1.lensBDesc': 'Cold passerby: guru tone, slow build, vague first 2s',
+    'm1.h5Title': '5-question hook check',
+    'm1.more': 'Why stop in 0–2s, mute readability, lens conflict, 2–5s payoff, and which line to cut.',
+    'm2.url': '127.0.0.1:8800 · Opening PK',
+    'm2.zoomCap': 'Opening PK: 0–2s and 0–5s swapped order',
     'm2.fallback': 'Preview image <code>./examples/v15-opening-pk.png</code> renders after static build.',
-    'm2.cap': 'Live studio capture: free synchronized 2s / 5s side-by-side playback first; optional swapped-order A/B supports Doubao (10-frame strip) and Gemini (native 5s audio+video).',
-    'm2.pill2': 'Zero Full-Video Uploads',
-    'm2.h3': 'Screen for 0–2s ad-alarm first, then verify whether 2–5s actually pays off',
-    'm2.lead': 'Single-pass A/B picks suffer from position bias. Shine forces both A→B and B→A passes and checks both 0–2s stop-scroll pull and 2–5s promise fulfillment.',
-    'm2.s1h': '<span class="badge-mini b-cyan">Order-Bias Guard</span> Swapped-order verification; conflicts auto-abstain',
-    'm2.s1p': 'Only recommends a winner when both A→B and B→A agree above margin. Conflicting or razor-thin pairs abstain and hand the call back to you instead of fabricating a noisy winner.',
-    'm2.s2h': '<span class="badge-mini b-gold">0–5s Dual Window</span> Catch clickbait 2s hooks that collapse at second 3',
-    'm2.s2p': 'Scores 0–2s ad/sales alarm separately from 2–5s continuity payoff. Clips under 5 seconds automatically stay in the valid 2s track instead of hallucinating unseen frames.',
-    'm2.simTitle': 'Interactive Demo: 0–10 Swapped-Order Dual-Window Judge',
-    'm2.simAgree': 'Both Passes Agree (Recommend)',
-    'm2.simConflict': 'Passes Conflict (Abstain)',
-    'm2.r1Lbl': 'ROUND 1 · ORDER A → B',
-    'm2.r2Lbl': 'ROUND 2 · SWAPPED B → A',
-    'm3.url': '127.0.0.1:8800 · Single-Clip · Second-by-Second Jev X-Ray & Dual-Brain Gate',
-    'm3.zoomCap': 'Module 03 · v2.1.0 Interactive Click-to-Seek Web Retention X-Ray Curve (8.0s Drop Valley) & Dual-Brain Gate (English view via ?lang=en)',
-    'm3.fallback': 'Preview image <code>./examples/v20-jev-xray-studio-en.png</code> renders after static build.',
-    'm3.cap': 'Live studio capture: click once in Single-Clip Preview to scan causal second-by-second retention (~$0.0008 for 0–5s / ~$0.0019 full clip), or click the free interactive demo with zero API keys to inspect drop valleys and Dual-Brain verdicts.',
-    'm3.h3': 'Pinpoint the exact second viewers swipe away, then generate surgical AI shot-revision prompts',
-    'm3.lead': 'v2.0 brings <strong>Second-by-Second Causal Retention X-Ray (Jev Fast-Brain)</strong> straight into the local web studio: physically truncates causal prefixes so AI never peeks ahead, plots an interactive curve with red drop valleys, fuses with Slow-Brain semantics into a <strong>Dual-Brain AND Gate</strong>, and assembles <code>shine-shot-revision-brief-v1</code> at <strong>0 extra API calls</strong>.',
-    'm3.s1h': '<span class="badge-mini b-cyan">v2.0 Web X-Ray</span> 3 profile rubrics + interactive SVG curve + free demo',
-    'm3.s1p': 'Supports universal_short, narrative_drama, and long_form profiles with upfront cost previews before sending; stay-intent scores (0–100) are relative drop-off signals (never guaranteed platform %); visitors without a Gemini key can click the free interactive demo right inside Single-Clip Preview.',
-    'm3.s2h': '<span class="badge-mini b-green">Dual-Brain + 0-Cost Revision</span> Keep winning hooks; fix the exact drop second',
-    'm3.s2p': 'Fast Brain catches dense-text drag and mid-video valleys while Slow Brain catches early pitching and hollow scripts—outputting ready-to-paste MUST KEEP / ONLY CHANGE briefs for LibTV, Kling, Jimeng, Veo, or Sora.',
-    'm3.zeroCallNote': '0 extra cloud calls · Ready for 1-click copy',
-    'm3.wbTitle': 'Interactive Preview: AI Shot-Revision Brief (1-Click Copy)',
-    'm3.wbSub': 'Switch scenarios below to inspect the 4-part structured brief and copy the ready-to-paste prompt',
-    'm3.scEmotion': 'Micro-Drama · 0–5s',
-    'm3.scStore': 'Food / Talking-Head · Low Ad-Alarm',
-    'm3.copyBtn': 'Copy Full Revision Prompt',
-    'm3.tagKeep': '① MUST KEEP · Preserve Working Hook',
-    'm3.tagChange': '② ONLY CHANGE · Single Surgical Fix',
-    'm3.tagGuard': '③ DO NOT BREAK · Anti-Regression Guard',
-    'm3.tagVerify': '④ VERIFY · Re-Test in Opening A/B',
-    'm3.targets': '<strong>Built for:</strong> LibTV · Kling · Jimeng · Google Veo · OpenAI Sora · CapCut / Premiere targeted recuts',
-    'm4.url': '127.0.0.1:8800 · My Audience · Post-Publish Review & Factor Radar',
-    'm4.zoomCap': 'Module 04 · Strictly Causal Walk-Forward Backtest, Drift Alert & Top-3 Factor Radar (Local studio UI currently in Chinese)',
+    'm2.cap': 'Play the first 2s / 5s side by side, then compare in swapped order.',
+    'm2.h3': 'Two openings, judged in both orders',
+    'm2.lead': 'Recommend only when both passes agree. If they conflict, abstain and leave the call to you.',
+    'm2.s1h': 'Why swap order',
+    'm2.s1p': 'A single A/B pick is biased by which cut plays first. Shine asks A→B and B→A.',
+    'm2.simTitle': 'Swapped-order judge demo',
+    'm2.simAgree': 'Both agree',
+    'm2.simConflict': 'Passes conflict',
+    'm2.r1Lbl': 'ROUND 1 · A → B',
+    'm2.r2Lbl': 'ROUND 2 · B → A',
+    'm3.url': '127.0.0.1:8800 · Second-by-second X-Ray',
+    'm3.zoomCap': 'v2.1.0 X-Ray: 8.0s drop valley',
+    'm3.fallback': 'Preview image <code>./examples/v20-jev-xray-studio.png</code> renders after static build.',
+    'm3.cap': 'Click the curve to review that second in the local clip. Stay-intent is a relative trend.',
+    'm3.h3': 'Pin the drop second, then change only that shot',
+    'm3.lead': 'The local studio plots a stay-intent curve, then writes a MUST KEEP / ONLY CHANGE brief.',
+    'm3.revUrl': 'Revision brief · change only 1.3s',
+    'm3.revCap': '1.3s shot-revision brief example',
+    'm3.s1h': 'How to read the X-Ray',
+    'm3.s1p': 'Full-video X-Ray runs locally. The browser sandbox checks opening scripts only. A free demo works with no API key.',
+    'm3.wbTitle': 'Revision brief preview',
+    'm3.wbSub': 'Switch scenarios and copy a prompt you can paste into a generator',
+    'm3.scEmotion': 'Micro-drama',
+    'm3.scStore': 'Shop / talking-head',
+    'm3.copyBtn': 'Copy revision prompt',
+    'm3.tagKeep': 'MUST KEEP',
+    'm3.tagChange': 'ONLY CHANGE',
+    'm3.tagGuard': 'DO NOT BREAK',
+    'm3.tagVerify': 'VERIFY',
+    'm3.targets': 'LibTV · Kling · Jimeng · Veo · Sora',
+    'm3.zeroCallNote': 'Generated locally with 0 extra calls',
+    'm4.url': '127.0.0.1:8800 · My Audience',
+    'm4.zoomCap': 'Post-publish review and retention radar',
     'm4.fallback': 'Preview image <code>./examples/v15-causal-backtest.png</code> renders after static build.',
-    'm4.cap': 'Live studio capture: runs <code>POST /personal/loop/backtest</code> 100% locally at 0 API cost, evaluating your past clips strictly in publish order with zero hindsight leakage.',
-    'm4.h3': 'Use your own 24–25h ledger to see what actually keeps your viewers watching',
-    'm4.lead': 'No black-box hype. Import past clips with 24–25h swipe-away rates and run a zero-cost chronological backtest to surface your account’s Top-3 retention boosters and Top-3 drop-off risks.',
-    'm4.s1h': '<span class="badge-mini b-gold">Drift Alert + Factor Radar</span> Catch Recent-5 retention shifts early',
-    'm4.s1p': 'Triggers an amber drift alert whenever your last 5 clips shift noticeably from your historical baseline, and ranks Top-3 visual/audio drivers (vision-only cohorts strictly strip audio dims).',
-    'm4.s2h': '<span class="badge-mini b-cyan">history_trained · 80% Band</span> Differentiated scoring with honest uncertainty',
-    'm4.s2p': 'Creators with 5–100+ imported clips can opt into <code>prediction_profile="history_trained"</code> for immediate per-clip content scoring plus a strictly causal <strong>80% reference interval</strong>—fully isolated from official 24–25h pre-publish tickets.',
-    'm4.labSum': '🔬 Lab Proof · Inspect Strictly Causal Walk-Forward & Standardized Ridge Details',
-    'm4.labBody': 'When evaluating clip <em>t</em>, the engine strictly reads only clips <em>1…t−1</em> from the same account, config, and <code>[24.0h, 25.0h]</code> settlement window—benchmarking <code>joint_ridge_on_mean</code> head-to-head against deterministic <code>account_mean</code> and <code>fixed_share</code> baselines. Editing any future row never alters any past step.',
-    'm4.wbTitle': 'Interactive Causal Backtest & Retention Radar Preview',
-    'm4.wbDisc': 'Synthetic demo cohort (always verify on your own 24–25h local ledger)',
-    'm4.coA': 'Cohort A · 80 Vision Clips (with Recent Drift)',
-    'm4.coB': 'Cohort B · 48 Native Audio+Video Clips',
-    'm4.th1': 'Walk-Forward Method (Chronological)',
-    'm4.th2': 'Description',
+    'm4.cap': 'Review with your own 24–25h ledger. Future rows never rewrite the past.',
+    'm4.h3': 'After 24–25 hours, see what actually held attention',
+    'm4.lead': 'Import past clips and real swipe-away rates. The local studio surfaces Top-3 keepers and drop risks.',
+    'm4.labSum': 'Lab Proof · chronological check',
+    'm4.labBody': 'When reviewing clip <em>t</em>, only earlier same-account rows inside <code>[24.0h, 25.0h]</code> are read.',
+    'm4.wbTitle': 'Synthetic cohort demo',
+    'm4.wbDisc': 'Demo data only — verify on your own 24–25h local ledger',
+    'm4.coA': 'Cohort A · vision',
+    'm4.coB': 'Cohort B · audio+video',
+    'm4.th1': 'Method',
+    'm4.th2': 'Notes',
     'm4.th3': 'MAE (pp)',
-    'm4.th4': 'Pairwise Acc',
-    'm4.th5': 'Extra API Calls',
-    'm4.boostH': '▲ Top-3 Retention Boosters (Lower 2s Swipe-Away)',
-    'm4.boostUnit': 'pp / SD (more negative = stronger hold)',
-    'm4.riskH': '▼ Top-3 Drop-Off Risks (Higher 2s Swipe-Away)',
-    'm4.riskUnit': 'pp / SD (more positive = faster swipe)',
-    'arch.h2': 'How Shine Plugs Into an AI Video Production Loop',
-    'arch.desc': 'For AI video platforms and creator studios, Shine does not compete on rendering compute—it fills the missing audience verification layer that turns blind rerolls into targeted iteration. Click any step below.',
-    'arch.s1Tag': 'STEP 01 · SCRIPT',
-    'arch.s1H3': '01 Script Screening · Dual-Lens Filter',
-    'arch.s1P': 'Screen drafts through Target Audience vs. Cold Passerby eyes + 5Q Hook Guard before shooting.',
-    'arch.s2Tag': 'STEP 02 · OPENING A/B',
-    'arch.s2H3': '02 Opening A/B · 0–5s Swapped Head-to-Head',
-    'arch.s2P': 'Eliminate order bias with A→B / B→A passes across both 0–2s stop-scroll and 2–5s payoff.',
-    'arch.s3Tag': 'STEP 03 · X-RAY & REVISION',
-    'arch.s3H3': '03 Second-by-Second X-Ray & Shot Brief',
-    'arch.s3P': 'Pinpoint the exact drop-off second with Jev X-Ray + Dual-Brain gate, copy 0-cost prompts for LibTV / Kling / Jimeng / Veo / Sora, then re-verify at Step 02.',
-    'arch.s4Tag': 'STEP 04 · LOOP',
-    'arch.s4H3': '04 Post-Publish Review · 24–25h Calibration',
-    'arch.s4P': 'Log real 24–25h metrics, surface Top-3 drivers & drift alerts, and feed insights back into Step 01.',
-    'clip.h2': 'Watch 2 Seconds Right Now: Built-In Sample "Over the Ridge"',
-    'clip.desc': 'Zero setup required. Play the 2-second clip on the left and read the audience breakdown on the right to see our "unperformed on screen = never happened" discipline in action.',
-    'clip.vidCap': 'Built-in sample: <strong>"Over the Ridge"</strong> (muted by default; click unmute for native audio)',
-    'clip.h3': 'How does a cold viewer decide to stay or swipe in 2 seconds?',
-    'clip.lead': 'After launching locally, open <strong>Single-Clip Preview → Free 5 Simulated Reactions</strong> to run the full offline demo with zero API keys, or try the <a href="./classic.html" style="color:var(--gold-bright);">Classic Static Demo ("Rain Visitor")</a>.',
-    'clip.b1t': '0.0–1.0s · First-Glance Observable Fact',
-    'clip.b1p': 'Opens immediately on a clear subject and spatial depth—no black fade-in, so a stranger locks onto the focal point within 0.5s.',
-    'clip.b2t': '1.0–2.0s · What Am I Waiting For? (Hook)',
-    'clip.b2p': 'Gaze, movement, and soundfield point toward what lies beyond the ridge, anchoring curiosity in the next visual beat rather than empty slogans.',
-    'clip.b3t': 'LEAVE TRIGGER · Drop-Off Risk',
-    'clip.b3p': 'If the cut lingers on scenic B-roll past 2.0s without a concrete contrast or human response, cold passerby patience drops sharply at 2.5–3.5s.',
-    'clip.b4t': 'ONLY CHANGE · Next Verification Step',
-    'clip.b4p': 'Lock the working 0–2s framing, run the 2–5s continuity check + shot-revision brief, and send both cuts back to Swapped Opening PK.',
-    'qs.h2': 'Launch the Full Studio Locally in 60s (or Hand It to Your AI Agent)',
-    'qs.desc': 'Requires Python 3.11+, FFmpeg, and FFprobe. Zero third-party Python packages—runs strictly on loopback <code>http://127.0.0.1:8800/</code>.',
-    'qs.cost': 'Transparent cost: local playback, heuristic scan, backtest & revision briefs are 100% free; optional Gemini/Doubao calls cost pennies with explicit preview confirmation every time.',
-    'qs.winTitle': 'Windows 1-Click Launcher (No CLI Needed)',
-    'qs.winBadge': 'Creator Pick',
-    'qs.winDl': 'Download Release ZIP ↗',
-    'qs.winDesc': 'On Windows with Python / FFmpeg installed: download the latest Release ZIP, unzip, and double-click <code>启动新版.cmd</code> to open the studio (use <code>停止服务.cmd</code> to stop background mode). <strong>No dev environment yet? Paste the prompt on the right into Claude Code / Cursor / Codex.</strong>',
-    'qs.cliTitle': 'Option 1: 3-Line Terminal Launch (macOS / Linux / Dev)',
-    'qs.cliCopy': 'Copy Commands',
-    'qs.cliDesc': 'For developers, team evaluation, or offline verification (on Windows, replace <code>python3</code> with <code>python</code> if needed):',
-    'qs.lnkZip': 'Latest Release ZIP ↗',
-    'qs.lnkSetup': 'Read AI_SETUP.md ↗',
-    'qs.lnkReadme': 'Full English README ↗',
-    'qs.agTitle': 'Option 2: 1-Click Prompt for Local Coding / Desktop Agents',
+    'm4.th4': 'Pairwise',
+    'm4.th5': 'Extra calls',
+    'm4.boostH': 'Top-3 keepers',
+    'm4.boostUnit': 'pp / SD',
+    'm4.riskH': 'Top-3 drop risks',
+    'm4.riskUnit': 'pp / SD',
+    'arch.h2': 'Four-step loop',
+    'arch.desc': 'Screen the draft, pick the opening, fix one shot, review after publish.',
+    'arch.s1Tag': '01',
+    'arch.s1H3': 'Script screening',
+    'arch.s1P': 'Dual-lens pre-shoot filter',
+    'arch.s2Tag': '02',
+    'arch.s2H3': 'Opening PK',
+    'arch.s2P': 'Swapped-order pick',
+    'arch.s3Tag': '03',
+    'arch.s3H3': 'X-Ray & revision',
+    'arch.s3P': 'Change only the drop shot',
+    'arch.s4Tag': '04',
+    'arch.s4H3': 'Post-publish review',
+    'arch.s4P': '24–25h calibration',
+    'clip.h2': 'Watch the 2-second sample “Over the Ridge”',
+    'clip.desc': 'No install. Use the breakdown on the right to see how a stranger decides to stay or swipe.',
+    'clip.vidCap': 'Built-in sample: <strong>“Over the Ridge”</strong>',
+    'clip.h3': 'Stay or swipe in 2 seconds',
+    'clip.lead': 'After launching locally you can run the full demo with zero API keys, or open the <a href="./classic.html">classic “Rain Visitor” demo</a>.',
+    'clip.b1t': '0.0–1.0s',
+    'clip.b1p': 'The subject is clear, so a stranger can find the focal point immediately.',
+    'clip.b2t': '1.0–2.0s',
+    'clip.b2p': 'Gaze points past the ridge, leaving curiosity for the next second.',
+    'clip.b3t': 'Swipe risk',
+    'clip.b3p': 'If the cut lingers on empty scenery after 2s, patience drops quickly.',
+    'clip.b4t': 'Next step',
+    'clip.b4p': 'Keep the first 2s framing, then check 2–5s and write a revision brief.',
+    'qs.h2': 'Launch locally in 60 seconds',
+    'qs.desc': 'Requires Python 3.11+, FFmpeg, and FFprobe. The full studio runs at <code>http://127.0.0.1:8800/</code>.',
+    'qs.cost': 'Local playback and heuristic checks are free. Optional AI checks confirm cost before sending.',
+    'qs.winTitle': 'Windows 1-click launch',
+    'qs.winDl': 'Download ZIP ↗',
+    'qs.winDesc': 'Unzip, then double-click <code>启动新版.cmd</code>. Stop with <code>停止服务.cmd</code>.',
+    'qs.cliTitle': 'Terminal launch',
+    'qs.cliCopy': 'Copy commands',
+    'qs.cliDesc': 'Use <code>python3</code> on macOS / Linux, or <code>python</code> on Windows.',
+    'qs.lnkZip': 'Release ZIP ↗',
+    'qs.lnkSetup': 'AI_SETUP.md ↗',
+    'qs.lnkReadme': 'English README ↗',
+    'qs.agTitle': 'Hand setup to a desktop agent',
     'qs.agCopy': 'Copy for Agent',
-    'qs.agTip': '⚠️ Requires a local agent with terminal & file access (Claude Code / Cursor / Codex / Doubao Desktop / WorkBuddy). Browser-only chatbots cannot run local commands.',
-    'plat.h2': 'Native Integration for AI Video Platforms',
-    'plat.cta': 'Discuss Platform Integration ↗',
-    'plat.c1h': 'Zero-Setup Pre-Screening',
-    'plat.c1p': 'Embed 0–5s audience checks directly beside your generation timeline so creators get instant retention feedback with zero Python/FFmpeg setup.',
-    'plat.c2h': 'Targeted Inpaint Without Regressions',
-    'plat.c2p': 'Pipe structured <code>MUST KEEP / ONLY CHANGE</code> briefs into shot-level inpainting and recuts—preserving working hooks and cutting wasted reroll credits.',
-    'plat.c3h': 'Closed-Loop Retention Flywheel',
-    'plat.c3p': 'Connect publish-side 2s/5s curves back into chronological calibration, turning generation tools from one-off lottery toys into daily production infrastructure.',
-    'hon.h2': 'Honest Boundaries & Open-Source Verifiability',
-    'hon.b1h': '1. Local-First, Zero Author Server Relay',
-    'hon.b1p': 'This page is pure static HTML—the 10s sandbox runs entirely in your browser with zero uploads or API keys. The full app runs locally on <code>http://127.0.0.1:8800/</code>; only when you explicitly confirm an AI check does it send the trimmed <2s or <5s clip directly to your chosen provider.',
-    'hon.b2h': '2. AI Simulation ≠ Real Viewers, Never Promises Virality',
-    'hon.b2p': 'Screening notes, revision briefs, and swapped PK measure multimodal simulation preferences and structural risks—not guaranteed performance. On-page backtest tables use synthetic demo cohorts; real account accuracy must always be verified against your own strict <code>[24.0h, 25.0h]</code> ledger.',
-    'hon.b3h': '3. Reproducible Metrics, Peer Review Welcome',
-    'hon.b3p': 'The repository ships a zero-network offline verifier (<code>verify_offline.py</code>), metric snapshots, and full capability boundaries. Every sample limitation and research caveat is documented openly.',
-    'hon.foot': '<strong>Shine · Audience Lab v2.1.0</strong> · MIT Open Source · Co-creation & inquiries: <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>'
+    'qs.agTip': 'Needs a local agent with file access, such as Cursor or Claude Code. Browser-only chat cannot install it.',
+    'plat.h2': 'Embed hooks for AI video platforms',
+    'plat.cta': 'Discuss integration ↗',
+    'plat.c1h': 'Screen at generate time',
+    'plat.c1p': 'Put the 0–5s audience check beside the generate box.',
+    'plat.c2h': 'Change one shot',
+    'plat.c2p': 'Pipe MUST KEEP / ONLY CHANGE into targeted inpaint.',
+    'plat.c3h': 'Post-publish loop',
+    'plat.c3p': 'Calibrate with real 2s/5s metrics in publish order.',
+    'hon.h2': 'Honest boundaries',
+    'hon.b1h': 'Local first',
+    'hon.b1p': 'The sandbox runs in your browser and uploads nothing. The full app runs at <code>127.0.0.1:8800</code>.',
+    'hon.b2h': 'No viral promise',
+    'hon.b2p': 'AI simulation is not a viewer interview. The curve is a relative trend; review demos use synthetic cohorts.',
+    'hon.b3h': 'Reproducible',
+    'hon.b3p': 'The repo ships offline checks via <code>verify_offline.py</code> and documented capability bounds.',
+    'hon.foot': '<strong>Shine · Audience Lab v2.1.0</strong> · MIT Open Source · <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>'
   };
 
   var UI_STR = {
@@ -3889,6 +2122,8 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
         ? '<strong>Cold Viewer Take:</strong> Paste your first 2–3 sentences on the left or pick a preset above to see which exact second strangers swipe away.'
         : '<strong>观众实话：</strong>先在左侧输入你的开头前 2–3 句话，或点上方任意预设，10 秒内看清陌生人会在哪一秒划走。';
       sbLastPrompt = '';
+      var emptyNudge = document.getElementById('sb-star-nudge');
+      if (emptyNudge) emptyNudge.hidden = true;
       return;
     }
 
@@ -4081,6 +2316,8 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
         : '0–2 秒直戳痛点且画面有具体冲突锚点，没有明显自嗨或推销感；下一步盯紧第 2–5 秒是否立刻亮出真凭实据兑现开头承诺。';
     }
     verdictEl.innerHTML = (isEn ? '<strong>Cold Viewer Take:</strong> ' : '<strong>观众实话：</strong>') + verdictText;
+    var starNudge = document.getElementById('sb-star-nudge');
+    if (starNudge) starNudge.hidden = false;
 
     /* Build Copyable Dual-Lens Prompt in active UI language */
     if (isEn) {
@@ -4264,6 +2501,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     renderBacktest(currentBtCohort);
     renderArch(currentArchIdx);
     runSandbox();
+    renderHeroCurve();
 
     if (persist) {
       try { localStorage.setItem('shine_lang', currentLang); } catch (e) {}
@@ -4301,8 +2539,75 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     return nav.indexOf('zh') === 0 ? 'zh' : 'en';
   }
 
+
+  /* ---------- Hero retention-curve preview (free demo values from the public X-Ray example) ---------- */
+  var HERO_POINTS = [
+    { t: 2.0, v: 70.4 },
+    { t: 3.5, v: 72.9 },
+    { t: 5.0, v: 67.0 },
+    { t: 8.0, v: 39.3, drop: true },
+    { t: 10.5, v: 53.6 },
+    { t: 13.0, v: 83.4 }
+  ];
+  var heroCurveSelected = 8.0;
+  function heroCurveCopy(point) {
+    var isEn = currentLang === 'en';
+    if (!point) {
+      return isEn
+        ? 'Click the 8.0s drop to inspect that second.'
+        : '点 8.0s 掉崖红谷，看这一秒发生了什么。';
+    }
+    if (point.drop) {
+      return isEn
+        ? '<b>8.0s drop · stay-intent 39.3</b> — mid-clip static screen. Relative trend only; click-to-seek review runs in the local studio.'
+        : '<b>8.0s 掉崖 · 续看意愿 39.3</b> — 中段切到静态画面。仅作相对走势；点曲线回看原片在本机完成。';
+    }
+    return isEn
+      ? ('<b>' + point.t.toFixed(1) + 's · stay-intent ' + point.v.toFixed(1) + '</b> — free demo checkpoint. Relative trend, not a platform %.')
+      : ('<b>' + point.t.toFixed(1) + 's · 续看意愿 ' + point.v.toFixed(1) + '</b> — 免费示例秒点。相对走势，不是平台真实留存 %。');
+  }
+  function renderHeroCurve() {
+    var svg = document.getElementById('hero-curve');
+    var readout = document.getElementById('hero-curve-readout');
+    if (!svg || !readout) return;
+    var w = 560, h = 230, padL = 36, padR = 16, padT = 18, padB = 32;
+    var minT = 2.0, maxT = 13.0;
+    function xOf(t) { return padL + (t - minT) / (maxT - minT) * (w - padL - padR); }
+    function yOf(v) { return padT + (1 - v / 100) * (h - padT - padB); }
+    var d = HERO_POINTS.map(function (p, i) {
+      return (i ? 'L' : 'M') + xOf(p.t).toFixed(1) + ' ' + yOf(p.v).toFixed(1);
+    }).join(' ');
+    var area = d + ' L' + xOf(13).toFixed(1) + ' ' + yOf(0).toFixed(1) + ' L' + xOf(2).toFixed(1) + ' ' + yOf(0).toFixed(1) + ' Z';
+    var y45 = yOf(45).toFixed(1);
+    var html = '';
+    html += '<defs><linearGradient id="curveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fafafa" stop-opacity="0.16"/><stop offset="100%" stop-color="#fafafa" stop-opacity="0"/></linearGradient></defs>';
+    [0, 45, 100].forEach(function (tick) {
+      html += '<line x1="' + padL + '" y1="' + yOf(tick).toFixed(1) + '" x2="' + (w - padR) + '" y2="' + yOf(tick).toFixed(1) + '" stroke="rgba(255,255,255,0.06)"/>';
+      html += '<text x="8" y="' + (yOf(tick) + 4).toFixed(1) + '" fill="#71717a" font-size="10" font-family="ui-monospace, monospace">' + tick + '</text>';
+    });
+    html += '<line x1="' + padL + '" y1="' + y45 + '" x2="' + (w - padR) + '" y2="' + y45 + '" stroke="#f07167" stroke-dasharray="4 5" stroke-opacity="0.7"/>';
+    html += '<path d="' + area + '" fill="url(#curveFill)"/>';
+    html += '<path d="' + d + '" fill="none" stroke="#f4f4f5" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+    HERO_POINTS.forEach(function (p) {
+      var selected = Math.abs(p.t - heroCurveSelected) < 0.01;
+      var fill = p.drop ? '#f07167' : '#f4f4f5';
+      html += '<g class="curve-point" data-t="' + p.t + '">';
+      html += '<circle cx="' + xOf(p.t).toFixed(1) + '" cy="' + yOf(p.v).toFixed(1) + '" r="' + (selected ? 7 : 4.5) + '" fill="' + fill + '" stroke="#09090b" stroke-width="2"/>';
+      html += '<text x="' + xOf(p.t).toFixed(1) + '" y="' + (h - 10) + '" text-anchor="middle" fill="' + (p.drop ? '#f07167' : '#71717a') + '" font-size="10" font-family="ui-monospace, monospace">' + p.t.toFixed(1) + 's</text>';
+      html += '</g>';
+    });
+    svg.innerHTML = html;
+    var current = HERO_POINTS.filter(function (p) { return Math.abs(p.t - heroCurveSelected) < 0.01; })[0];
+    readout.innerHTML = heroCurveCopy(current);
+    svg.querySelectorAll('.curve-point').forEach(function (g) {
+      g.addEventListener('click', function () {
+        heroCurveSelected = parseFloat(g.getAttribute('data-t'));
+        renderHeroCurve();
+      });
+    });
+  }
+  renderHeroCurve();
+
   applyLanguage(detectInitialLang(), false);
 })();
 </script>
-</body>
-</html>
