@@ -22,8 +22,9 @@ jobs:
   synthetic:
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
-        suite: [core, fact-verify-1, fact-verify-2, fact-verify-3, fact-verify-4]
+        suite: [core, fact-verify-1, fact-verify-2]
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -31,7 +32,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Install FFmpeg (macOS)
-        run: brew install ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            brew install ffmpeg
+          fi
       - name: Log toolchain versions
         run: |
           python3 --version
@@ -49,4 +53,4 @@ jobs:
         env:
           SHARD_NAME: ${{ matrix.suite }}
         run: |
-          python3 -B -S -X utf8 -c "import os, sys, unittest, tests.test_v221_bidirectional_fact_verify as m; idx = int(os.environ['SHARD_NAME'].rsplit('-', 1)[1]) - 1; f = lambda s: [y for x in s for y in (f(x) if isinstance(x, unittest.TestSuite) else [x])]; ts = f(unittest.defaultTestLoader.loadTestsFromModule(m))[idx::4]; sys.exit(0 if unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(ts)).wasSuccessful() else 1)"
+          python3 -B -S -X utf8 -c "import os, sys, unittest, tests.test_v221_bidirectional_fact_verify as m; idx = int(os.environ['SHARD_NAME'].rsplit('-', 1)[1]) - 1; f = lambda s: [y for x in s for y in (f(x) if isinstance(x, unittest.TestSuite) else [x])]; ts = f(unittest.defaultTestLoader.loadTestsFromModule(m))[idx::2]; sys.exit(0 if unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(ts)).wasSuccessful() else 1)"

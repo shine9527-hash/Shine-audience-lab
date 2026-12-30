@@ -83,15 +83,32 @@ class TestV203DetachedLauncher(unittest.TestCase):
                     text=True,
                     encoding="utf-8",
                     errors="replace",
-                    timeout=15,
+                    timeout=30,
                 )
                 self.assertEqual(stop_proc.returncode, 0, msg=stop_proc.stderr)
                 self.assertFalse(pid_file.exists(), "shine-room.pid should be removed after --stop")
 
-            # After --stop, port should refuse connections
-            time.sleep(0.5)
-            with self.assertRaises(Exception):
-                urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=2)
+            # After --stop, wait up to 6s for Windows detached child to finish releasing port and log handle
+            refused = False
+            deadline = time.time() + 6.0
+            while time.time() < deadline:
+                try:
+                    with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1):
+                        pass
+                except Exception:
+                    refused = True
+                    break
+                time.sleep(0.25)
+            self.assertTrue(refused, f"Server on port {port} still accepted connections 6s after --stop")
+            # Give Windows briefly released log file handle a moment before TemporaryDirectory cleanup
+            log_file = Path(td) / "shine-room.log"
+            if log_file.exists():
+                for _ in range(12):
+                    try:
+                        log_file.unlink()
+                        break
+                    except PermissionError:
+                        time.sleep(0.25)
 
     def test_02_isolated_mode_embedded_python_runs_room_and_opening_without_modulenotfound(self):
         """Simulate Windows Python Embeddable (python3xx._pth) via `-I` isolated mode (strips script dir from sys.path)."""

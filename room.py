@@ -1052,7 +1052,11 @@ def _is_shine_room_pid(pid: int) -> bool:
                 f"$p = Get-CimInstance Win32_Process -Filter \"ProcessId={pid}\" -ErrorAction SilentlyContinue; "
                 "if ($p -and ($p.Name -match 'python') -and ($p.CommandLine -match 'room\\.py')) { exit 0 } else { exit 1 }"
             )
-            r = subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], capture_output=True, timeout=8)
+            r = subprocess.run(
+                ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps_cmd],
+                capture_output=True,
+                timeout=20,
+            )
             return r.returncode == 0
         proc_cmd = Path(f"/proc/{pid}/cmdline")
         if proc_cmd.is_file():
