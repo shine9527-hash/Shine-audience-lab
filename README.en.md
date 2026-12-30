@@ -16,6 +16,7 @@
   <a href="skills/shine-mcp/SKILL.md"><img src="https://img.shields.io/badge/MCP%20Server-Claude%20%7C%20Cursor%20%7C%20Codex-f0c475?style=flat-square" alt="Local MCP Server" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-eab308?style=flat-square" alt="License: MIT" /></a>
   <a href="https://www.tensorblock.co/mcp/servers/github-shine9527-hash-shine-audience-lab-2fc19ade"><img src="https://mcp-index.tensorblock.co/v1/servers/github-shine9527-hash-shine-audience-lab-2fc19ade/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
+  <a href="https://glama.ai/mcp/servers/shine9527-hash/Shine-audience-lab"><img src="https://glama.ai/mcp/servers/shine9527-hash/Shine-audience-lab/badges/score.svg" alt="Shine Audience Lab MCP server on Glama" /></a>
 </p>
 
 <p>
