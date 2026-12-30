@@ -20,6 +20,11 @@ EXCESS_DROP_THRESHOLD_PP = 1.0
 LATER_WATCHPOINT_THRESHOLD_PP = 3.0
 MAX_TABLE_BYTES = 10 * 1024 * 1024
 MAX_XLSX_MEMBER_BYTES = 8 * 1024 * 1024
+# Same 16×64×36 grayscale opening samples as media.inspect_opening.
+# Mean abs gray delta below this is treated as "picture nearly unchanged".
+OPENING_GRAY_NEARLY_SAME_MAD = 2.0
+_OPENING_GRAY_SIZE = 64 * 36
+_OPENING_GRAY_FRAMES = 16
 
 _TIME_EXACT_HEADERS = ("时间", "时刻", "时间点", "秒", "秒数", "time", "sec", "second", "seconds", "timestamp")
 _TIME_HEADERS = ("时间", "时刻", "秒", "time", "sec", "second", "seconds")
@@ -574,6 +579,40 @@ def _is_pure_gain_change(path_a: Path, path_b: Path) -> tuple[bool, float | None
     return best >= 0.85, round(best, 4)
 
 
+def _opening_gray_pixels(path: Path) -> bytes:
+    """Decode the same [0, 2.000s) grayscale samples used by inspect_opening."""
+    import json
+    from media import run
+
+    opts = ("-protocol_whitelist", "file", "-format_whitelist", "mov,matroska,webm")
+    info = json.loads(run(
+        "ffprobe", *opts,
+        "-show_entries", "stream=index,codec_type:stream_disposition=attached_pic",
+        "-of", "json", str(path),
+    ))
+    videos = [
+        s for s in info.get("streams", [])
+        if s.get("codec_type") == "video" and not (s.get("disposition") or {}).get("attached_pic")
+    ]
+    if len(videos) != 1:
+        raise ValueError("目前要求时间轴从 0 开始、单画面、至多一条音轨（已自动忽略内嵌封面图；如仍报错请用剪映/FFmpeg 重新导出标准 MP4）")
+    pixels = run(
+        "ffmpeg", "-nostdin", *opts, "-i", str(path), "-map", f"0:{videos[0]['index']}",
+        "-vf", "trim=start=0:end=2,fps=8,scale=64:36:flags=area,format=gray",
+        "-frames:v", "16", "-f", "rawvideo", "-",
+    )
+    if len(pixels) != _OPENING_GRAY_SIZE * _OPENING_GRAY_FRAMES:
+        raise ValueError("取样帧不足")
+    return pixels
+
+
+def _mean_abs_delta(a: bytes, b: bytes) -> float:
+    n = min(len(a), len(b))
+    if n <= 0:
+        return 0.0
+    return sum(abs(x - y) for x, y in zip(a, b)) / n
+
+
 def compare_cuts(path_a: Path, path_b: Path) -> dict:
     """Compare [0, 2.000s) of two video cuts and block volume-only score gaming."""
     from estimate import estimate
@@ -588,17 +627,23 @@ def compare_cuts(path_a: Path, path_b: Path) -> dict:
     opening_identical = ev_a["opening"] == ev_b["opening"]
     tl_a = ev_a.get("timeline", [])
     tl_b = ev_b.get("timeline", [])
+    pix_a = _opening_gray_pixels(path_a)
+    pix_b = _opening_gray_pixels(path_b)
+    pixel_mad = _mean_abs_delta(pix_a, pix_b)
 
     first_visual_diff_s = None
     first_audio_diff_s = None
     max_visual_delta = 0.0
     max_audio_delta = 0.0
 
-    for sa, sb in zip(tl_a, tl_b):
+    for i, (sa, sb) in enumerate(zip(tl_a, tl_b)):
         vd = abs(float(sa.get("frame_delta", 0.0)) - float(sb.get("frame_delta", 0.0)))
         if vd > max_visual_delta:
             max_visual_delta = vd
-        if first_visual_diff_s is None and vd > 0.35:
+        start = i * 4 * _OPENING_GRAY_SIZE
+        end = start + 4 * _OPENING_GRAY_SIZE
+        window_mad = _mean_abs_delta(pix_a[start:end], pix_b[start:end])
+        if first_visual_diff_s is None and (vd > 0.35 or window_mad > OPENING_GRAY_NEARLY_SAME_MAD):
             first_visual_diff_s = float(sa["start_s"])
 
         ra, rb = sa.get("rms_dbfs"), sb.get("rms_dbfs")
@@ -613,10 +658,16 @@ def compare_cuts(path_a: Path, path_b: Path) -> dict:
         if first_audio_diff_s is None and ad > 1.0:
             first_audio_diff_s = float(sa["start_s"])
 
-    # Also compare overall visual summary features x[0..2] vs audio x[3]
+    # Also compare overall visual summary features x[0..2] vs audio x[3].
+    # change/texture/contrast ignore absolute brightness, so two flat frames of
+    # different colors can look identical on those summaries alone.
     vis_feat_diff = max(abs(ev_a["x"][i] - ev_b["x"][i]) for i in range(3))
     aud_feat_diff = abs(ev_a["x"][3] - ev_b["x"][3])
-    visual_nearly_same = vis_feat_diff < 0.08 and max_visual_delta < 0.35
+    visual_nearly_same = (
+        vis_feat_diff < 0.08
+        and max_visual_delta < 0.35
+        and pixel_mad < OPENING_GRAY_NEARLY_SAME_MAD
+    )
     audio_differs = (aud_feat_diff > 0.05 or max_audio_delta > 1.0)
     audio_corr: float | None = None
     volume_gaming_blocked = False

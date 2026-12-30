@@ -139,6 +139,46 @@ class V05Features(unittest.TestCase):
         self.assertFalse(diff["volume_gaming_blocked"])
         self.assertIsNone(diff["winner_declared"])
 
+    def test_compare_cuts_flat_color_openings_are_visually_different(self):
+        """Motion/texture/contrast summaries cannot tell two flat colors apart."""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+
+            def _solid(name: str, color: str, freq: int) -> Path:
+                dst = root / name
+                subprocess.run(
+                    [
+                        "ffmpeg", "-nostdin", "-v", "error", "-y",
+                        "-f", "lavfi", "-i", f"color=c={color}:size=160x284:rate=24:duration=2.50",
+                        "-f", "lavfi", "-i", f"sine=frequency={freq}:sample_rate=44100:duration=2.50",
+                        "-c:a", "aac", "-b:a", "48k",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-g", "12",
+                        str(dst),
+                    ],
+                    check=True,
+                    timeout=30,
+                )
+                return dst
+
+            dark = _solid("dark.mp4", "#404040", 440)
+            light = _solid("light.mp4", "#c0c0c0", 660)
+            red = _solid("red.mp4", "#cc3344", 440)
+            blue = _solid("blue.mp4", "#2266aa", 660)
+            red_alt = _solid("red_alt.mp4", "#cc3344", 660)
+
+            gray_diff = curve.compare_cuts(dark, light)
+            self.assertEqual(gray_diff["status"], "different")
+            self.assertFalse(gray_diff["opening_identical"])
+            self.assertIsNone(gray_diff["winner_declared"])
+
+            hue_diff = curve.compare_cuts(red, blue)
+            self.assertEqual(hue_diff["status"], "different")
+            self.assertFalse(hue_diff["opening_identical"])
+
+            tone_only = curve.compare_cuts(red, red_alt)
+            self.assertEqual(tone_only["status"], "audio_changed")
+            self.assertFalse(tone_only["opening_identical"])
+
     def test_semantic_viewer_seats_presets_and_config_hash(self):
         h1 = sem.compute_semantic_config_hash("deepseek-flash", provider="deepseek", audience_preset="target_pool")
         h2 = sem.compute_semantic_config_hash("deepseek-flash", provider="deepseek", audience_preset="emotion_drama")
