@@ -5051,7 +5051,8 @@ class TestV221BidirectionalFactVerify(unittest.TestCase):
                 cmd += ["-itsoffset", f"{offset_samples / 48000.0:.9f}"]
             cmd += [
                 "-i", str(wp),
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", "-shortest", str(mp),
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le",
+                "-movie_timescale", "48000", "-shortest", str(mp),
             ]
             subprocess.run(cmd, check=True)
             return mp
@@ -5271,7 +5272,8 @@ class TestV221BidirectionalFactVerify(unittest.TestCase):
                 cmd += ["-itsoffset", f"{offset_samples / 48000.0:.9f}"]
             cmd += [
                 "-i", str(wp),
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", "-shortest", str(mp),
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le",
+                "-movie_timescale", "48000", "-shortest", str(mp),
             ]
             subprocess.run(cmd, check=True)
             return mp
