@@ -505,7 +505,7 @@
   .mcp-card { margin-top: 14px; }
 
   /* v2.2.0 Zero-Key 100-Seat Truth Replay Theater Sandbox */
-  .theater-section { padding: 8px 0 32px; }
+  .theater-section { padding: 8px 0 32px; scroll-margin-top: 76px; }
   .theater-shell {
     background: linear-gradient(180deg, rgba(19, 22, 32, 0.96) 0%, rgba(11, 13, 19, 0.98) 100%);
     border: 1px solid rgba(240, 196, 117, 0.24);
@@ -514,7 +514,7 @@
     overflow: hidden;
   }
   .theater-head {
-    padding: 24px 28px 18px;
+    padding: 18px 28px 14px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: flex-start;
@@ -529,6 +529,7 @@
     letter-spacing: -0.02em;
     margin-top: 6px;
     line-height: 1.25;
+    word-break: keep-all;
   }
   .theater-sub {
     color: var(--text-1);
@@ -736,6 +737,7 @@
     font-weight: 700;
     color: var(--text-0);
     line-height: 1.35;
+    word-break: keep-all;
   }
   .th-screen-desc {
     font-size: 12.5px;
@@ -838,9 +840,9 @@
     z-index: 3;
   }
   .th-timeline-bar {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
+    margin: 0 0 12px;
+    padding: 0 0 12px;
+    border-bottom: 1px solid var(--border);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -898,6 +900,49 @@
     font-size: 11.5px;
     color: var(--text-2);
     line-height: 1.5;
+  }
+  .th-method-details {
+    margin-top: 10px;
+    max-width: 760px;
+  }
+  .th-method-details summary {
+    cursor: pointer;
+    color: var(--text-2);
+    font-size: 12.5px;
+    font-weight: 600;
+    list-style: none;
+  }
+  .th-method-details summary::-webkit-details-marker { display: none; }
+  .th-method-details .th-method-body,
+  .th-method-details .th-honest-note {
+    margin-top: 8px;
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .th-mode-switch .th-pill-btn {
+    font-size: 13px;
+    padding: 8px 14px;
+  }
+  .th-star-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    background: rgba(255,255,255,0.03);
+    text-decoration: none;
+    color: var(--text);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .th-star-cta:hover {
+    border-color: rgba(240, 196, 117, 0.45);
+    background: rgba(240, 196, 117, 0.06);
   }
   .th-chat-panel {
     background: rgba(15, 18, 28, 0.92);
@@ -1060,6 +1105,7 @@
     border-radius: 14px;
     border: 1px solid var(--border-strong);
     background: rgba(10, 12, 18, 0.92);
+    scroll-margin-top: 76px;
   }
   .th-truth-drawer.open { display: block; }
   .th-truth-grid {
@@ -1155,7 +1201,9 @@
 
     .theater-head, .theater-controls, .theater-stage-grid, .th-truth-bar { padding-left: 14px; padding-right: 14px; }
     .th-btn-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 6px; }
-    .th-pill-btn { padding: 7px 8px; font-size: 11.2px; text-align: center; line-height: 1.3; border-radius: 10px; }
+    .th-mode-switch { grid-template-columns: minmax(0, 1fr); }
+    .th-pill-btn { padding: 7px 8px; font-size: 11.2px; text-align: center; line-height: 1.3; border-radius: 10px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+    .theater-head h2 { font-size: clamp(20px, 6.4vw, 24px); }
     .th-screen-strip { grid-template-columns: 94px minmax(0, 1fr); gap: 10px; padding: 10px; align-items: start; }
     .th-phone-mini { width: 94px; height: auto; min-height: 128px; padding: 5px; border-radius: 11px; gap: 3px; }
     .th-phone-center { font-size: 9px; white-space: nowrap; }
@@ -1267,8 +1315,12 @@
                 <span class="tab-new" style="font-size:11px;padding:2px 8px;">v2.2 NEW · ZERO-KEY</span>
                 <span class="section-tag" style="margin-bottom:0;">100-SEAT TRUTH REPLAY SANDBOX · VERIFIED REAL CURVES</span>
               </div>
-              <h2 data-i18n="th.h2">百席放映厅真值回放沙盘 · 点击座位（含 4 席实录盲看视角）看离场原因</h2>
-              <p class="theater-sub" data-i18n="th.sub">免安装、免 API Key。默认进入「无剧透盲看态」：揭晓前统一遮罩 96 个普通示意席与留存总数（绝不泄露实发高低），仅开放 4 席独立零记忆盲看实录供拖动 0–5 秒做独立判断；点击底部一键揭晓或「历史真值复盘」后，才按实发留存曲线亮灭 100 席并展示各案例真实采集窗与对账单。</p>
+              <h2 data-i18n="th.h2">点任意一秒，看这一秒为什么留人或划走</h2>
+              <p class="theater-sub" data-i18n="th.sub">免安装、免 API Key。拖动时间轴，点座位，看这一秒发生了什么。</p>
+              <details class="th-method-details" id="th-why-blind">
+                <summary data-i18n="th.whyBlind">▸ 为什么默认先盲看？（点击展开说明）</summary>
+                <div class="th-method-body" data-i18n="th.whyBlindBody">默认先藏起真实留存，避免还没看画面就被结果带着走。你可以先自己猜，也可以点下方「直接看真实留存曲线」，马上看到掉崖秒点和对应画面。</div>
+              </details>
             </div>
             <div class="sandbox-live-pill">
               <i></i>
@@ -1277,13 +1329,13 @@
           </div>
 
           <div class="theater-controls">
-            <div class="th-btn-group" role="group" aria-label="Blind vs replay mode selector">
-              <button class="th-pill-btn active" type="button" data-th-mode="blind" id="th-mode-blind" data-i18n="th.modeBlind">🙈 无剧透盲看（默认）</button>
-              <button class="th-pill-btn" type="button" data-th-mode="replay" id="th-mode-replay" data-i18n="th.modeReplay">📊 历史真值复盘</button>
+            <div class="th-btn-group th-mode-switch" role="group" aria-label="Blind guess or show real retention curve">
+              <button class="th-pill-btn active" type="button" data-th-mode="blind" id="th-mode-blind" data-i18n="th.modeBlind">先盲看猜结果</button>
+              <button class="th-pill-btn" type="button" data-th-mode="replay" id="th-mode-replay" data-i18n="th.modeReplay">直接看真实留存曲线</button>
             </div>
             <div class="th-btn-group" role="group" aria-label="Verified case pair selector">
-              <button class="th-pill-btn active" type="button" data-th-pair="ip" id="th-pair-ip" data-i18n="th.pairIp">案例 1 · 知识口播（A / B 盲看对照）</button>
-              <button class="th-pill-btn" type="button" data-th-pair="drama" id="th-pair-drama" data-i18n="th.pairDrama">案例 2 · 情绪微剧场（A / B 盲看对照）</button>
+              <button class="th-pill-btn active" type="button" data-th-pair="ip" id="th-pair-ip" data-i18n="th.pairIp">案例 1 · 知识口播（A / B 对照）</button>
+              <button class="th-pill-btn" type="button" data-th-pair="drama" id="th-pair-drama" data-i18n="th.pairDrama">案例 2 · 情绪微剧场（A / B 对照）</button>
             </div>
             <div class="th-btn-group" role="group" aria-label="Clip side selector">
               <button class="th-pill-btn side-low active" type="button" data-th-side="low" id="th-side-low" data-i18n="th.sideLow">正在试映：片段 B</button>
@@ -1302,7 +1354,7 @@
                   <div class="th-phone-bottom" id="th-phone-sub">“卡在几百播真不是被限流”</div>
                 </div>
                 <div class="th-screen-meta">
-                  <h3 id="th-clip-title">片段 B · 知识口播样本（无剧透盲看态）</h3>
+                  <h3 id="th-clip-title">片段 B · 知识口播样本（先猜结果）</h3>
                   <p class="th-screen-desc" id="th-clip-scene">0.2s 直接切入白底多张信息卡，6 寸手机屏里字小且满屏无主焦；文字稿工整，点击下方座位先看陌生人前 2 秒真实反应。</p>
                   <div class="th-live-stats">
                     <span class="th-stat-chip time" id="th-stat-time">t = 2.0s</span>
@@ -1311,14 +1363,6 @@
                   </div>
                 </div>
               </div>
-
-              <div class="th-screen-arc" aria-hidden="true"></div>
-              <div class="th-seat-legend" id="th-seat-legend" aria-label="Seat status legend">
-                <span class="th-leg-item"><i class="th-leg-dot masked"></i><span>中性灰=盲看遮罩（未揭晓曲线）</span></span>
-                <span class="th-leg-item"><i class="th-leg-dot feat-gone"></i><span data-i18n="th.legFeatGone">红框=实录离场视角</span></span>
-                <span class="th-leg-item"><i class="th-leg-dot feat-stay"></i><span data-i18n="th.legFeatStay">绿框=实录在座视角</span></span>
-              </div>
-              <div class="th-seat-grid" id="th-seat-grid" role="group" aria-label="100 schematic audience seats"></div>
 
               <div class="th-timeline-bar">
                 <div class="th-scrubber-row">
@@ -1333,9 +1377,20 @@
                   <button class="th-tbtn" type="button" data-th-time="5.0" data-i18n="th.t50">5.0s 续看</button>
                 </div>
               </div>
-              <p class="th-honest-note" id="th-honest-note" data-i18n="th.honestNote">
-                说明：当前处于「无剧透盲看态」——96 个普通示意席已统一遮罩（不展示任何实发留存比例或明暗差异），仅开放 4 个独立零记忆盲看实录视角供先做判断；点击底部「揭晓」或上方「历史真值复盘」后，100 席灯阵才会按对应秒点的抖音实测留存曲线亮灭。
-              </p>
+
+              <div class="th-screen-arc" aria-hidden="true"></div>
+              <div class="th-seat-legend" id="th-seat-legend" aria-label="Seat status legend">
+                <span class="th-leg-item"><i class="th-leg-dot masked"></i><span>中性灰=还没揭晓真实留存</span></span>
+                <span class="th-leg-item"><i class="th-leg-dot feat-gone"></i><span data-i18n="th.legFeatGone">红框=实录离场视角</span></span>
+                <span class="th-leg-item"><i class="th-leg-dot feat-stay"></i><span data-i18n="th.legFeatStay">绿框=实录在座视角</span></span>
+              </div>
+              <div class="th-seat-grid" id="th-seat-grid" role="group" aria-label="100 schematic audience seats"></div>
+              <details class="th-method-details" id="th-honest-details">
+                <summary id="th-honest-summary" data-i18n="th.honestSummary">▸ 为什么座位先是灰色的？（点击展开说明）</summary>
+                <p class="th-honest-note" id="th-honest-note" data-i18n="th.honestNote">
+                  现在是先猜结果：灰色座位先不告诉你真实留存，只开放 4 个实录观众视角。点底部揭晓，或点上方「直接看真实留存曲线」，座位才会按这一秒的真实留存亮灭。
+                </p>
+              </details>
             </div>
 
             <!-- Right: Seat Interrogation Console -->
@@ -1346,7 +1401,7 @@
                   <div class="th-seat-avatar" id="th-avatar">#42</div>
                   <div>
                     <div class="th-seat-role" id="th-role">深夜刷手机泛路人</div>
-                    <div class="th-seat-meta" id="th-seat-meta">第 42 席 · 实录盲看视角</div>
+                    <div class="th-seat-meta" id="th-seat-meta">第 42 席 · 实录观众视角</div>
                   </div>
                 </div>
                 <span class="th-status-badge gone" id="th-seat-badge">1.6s 已划走</span>
@@ -1355,7 +1410,7 @@
               <div class="th-quote-box" id="th-quote"></div>
 
               <div>
-                <div class="th-q-label" data-i18n="th.qLabel">分层追问（严格区分：路人盲看 / 系统改镜 / 发后真值）：</div>
+                <div class="th-q-label" data-i18n="th.qLabel">点任意一秒，直接看这一秒为什么留人或划走</div>
                 <div class="th-q-chips" id="th-q-chips"></div>
               </div>
 
@@ -1371,10 +1426,13 @@
           <!-- 1-Click Verified Real Backend Truth Reveal Drawer -->
           <div class="th-truth-bar">
             <button class="th-truth-toggle" type="button" id="th-truth-toggle" aria-expanded="false" aria-controls="th-truth-drawer">
-              <span id="th-truth-btn-label" data-i18n="th.truthBtn">🔍 一键揭晓：本组实发抖音后台留存曲线、原发前误判与事后回测对账</span>
+              <span id="th-truth-btn-label" data-i18n="th.truthBtn">揭晓真实留存曲线和对应画面</span>
               <span id="th-truth-chevron">展开对账 ↓</span>
             </button>
             <div class="th-truth-drawer" id="th-truth-drawer">
+              <a class="th-star-cta" id="th-star-cta" href="https://github.com/shine9527-hash/Shine-audience-lab" target="_blank" rel="noopener">
+                <span data-i18n="th.starCta">觉得这套逐秒诊断有用？去 GitHub 点个 ⭐ Star，免费拿本地零依赖完整版 + MCP Server →</span>
+              </a>
               <div class="th-truth-grid">
                 <div class="th-svg-wrap" id="th-svg-wrap"></div>
                 <div>
@@ -1957,26 +2015,30 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     'hero.cta1': 'Explore 100-Seat Replay (10s)',
     'hero.ctaScript': 'Test a 0–5s script',
     'sb.bilingualBadge': 'ZH / EN',
-    'th.h2': 'Zero-Key 100-Seat Truth Replay · Click Any Seat (4 Grounded Persona Logs) to Ask Why',
-    'th.sub': 'Zero install, zero API key. Starts in Spoiler-Free Blind Mode by default: all 96 schematic seats and real retention totals stay masked before reveal (zero curve leakage), leaving only 4 independent zero-memory blind-watch logs active while you scrub 0–5s; click Reveal or Post-Publish Replay to map all 100 seats to real Douyin curves and per-case provenance.',
+    'th.h2': 'Click any second to see why viewers stayed or swiped away',
+    'th.sub': 'No install, no API key. Scrub the timeline, tap a seat, and see what happened in that second.',
+    'th.whyBlind': '▸ Why blind mode first?',
+    'th.whyBlindBody': 'The real curve stays hidden at first so the result does not steer your eyes before you watch the frame. Guess first, or tap Show Real Retention Curve Now to see the drop and the matching frame immediately.',
     'th.legStay': 'Gold = Staying',
     'th.legGone': 'Dim = Swiped',
     'th.legFeatGone': 'Coral Frame = Logged Exit',
     'th.legFeatStay': 'Green Frame = Logged Stay',
     'th.livePill': 'Static Real-Data Replay · $0 API Cost',
-    'th.modeBlind': '🙈 Blind Mode (Default)',
-    'th.modeReplay': '📊 Post-Publish Replay',
-    'th.pairIp': 'Case 1 · Tech Talk (Blind A / B)',
-    'th.pairDrama': 'Case 2 · Micro-Drama (Blind A / B)',
+    'th.modeBlind': 'Blind Guess First',
+    'th.modeReplay': 'Show Real Retention Curve Now',
+    'th.pairIp': 'Case 1 · Tech Talk (A / B)',
+    'th.pairDrama': 'Case 2 · Micro-Drama (A / B)',
     'th.sideLow': 'Screening: Clip B',
     'th.sideHigh': 'Compare: Clip A',
     'th.play': '▶ Play 0–5s',
     'th.t05': '0.5s First Glance',
     'th.t20': '2.0s Hook Gate',
     'th.t50': '5.0s Continuity',
-    'th.honestNote': 'Honest boundary: In Spoiler-Free Blind Mode, the 96 schematic seats are uniformly masked (no real retention counts or lit/dim curve hints are shown before reveal); only 4 independent zero-memory blind-watch logs are active. Click Reveal or Post-Publish Replay to map all 100 seats to real Douyin curves.',
-    'th.qLabel': 'Layered Q&A (Blind Viewer / System Revision / Post-Publish Replay):',
-    'th.truthBtn': '🔍 Reveal Real Douyin Retention Curves, Pre-Publish Miss & Post-Hoc Backtest Reconciliation',
+    'th.honestSummary': '▸ Why are the seats gray at first?',
+    'th.honestNote': 'Guess first: gray seats hide the real retention for now. Only 4 logged viewer reactions are open. Click Reveal, or tap Show Real Retention Curve Now, and the seats light up from this second of the real curve.',
+    'th.qLabel': 'Click any second to see why viewers stayed or swiped away',
+    'th.truthBtn': 'Reveal the real retention curve and matching frame',
+    'th.starCta': 'Find this second-by-second retention X-Ray useful? ⭐ Star on GitHub for the free zero-dependency local app + MCP Server →',
     'th.nextPrompt': 'Ready to test your own 0–5s hook next?',
     'th.toScript': 'Test My 0–5s Hook in 10s (Free) ↓',
     'th.toMcp': 'Run Full Video Locally / Plug in MCP ↓',
@@ -3354,8 +3416,8 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
   var THEATER_DATA = {
     ip: {
       pairLabels: {
-        blind: { zh: '案例 1 · 知识口播（A / B 盲看对照）', en: 'Case 1 · Tech Talk (Blind A / B)' },
-        replay: { zh: '案例 1 · 知识口播（EP01 成熟窗 26.8万 vs EP04 T+5h11m 1,306）', en: 'Case 1 · Tech Talk (EP01 Mature 268k vs EP04 T+5h11m 1,306)' }
+        blind: { zh: '案例 1 · 知识口播（A / B 对照）', en: 'Case 1 · Tech Talk (A / B)' },
+        replay: { zh: '案例 1 · 知识口播（26.8万 vs 1,306）', en: 'Case 1 · Tech Talk (268k vs 1,306)' }
       },
       prePublishActual: {
         hi: { zh: '首期冷启基准（无同版发前锁票）', en: 'Channel baseline (no pre-publish v3 ticket)' },
@@ -3370,8 +3432,8 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
         lo: { zh: '发后 T+5h11m 截断快照 · 1,306 播（24h 未采/待采；0–5s 逐秒实测）', en: 'Post-publish T+5h11m snapshot · 1,306 views (24h uncollected; 0–5s measured)' }
       },
       truthBtn: {
-        zh: '🔍 一键揭晓：案例 1 实发抖音留存曲线、原发前误判与事后回测对账',
-        en: '🔍 Reveal Case 1 Real Douyin Retention Curves, Pre-Publish Miss & Post-Hoc Backtest'
+        zh: '揭晓案例 1 的真实留存曲线和对应画面',
+        en: 'Reveal Case 1 real retention curve and matching frame'
       },
       provenance: {
         zh: '数据出处与口径声明（案例 1 · 知识口播）：来自本号抖音后台实测导出留存 CSV（非统一 24h 窗口——EP01 为成熟自然流量窗且原 CSV 每 2 秒实测，1/3/5s 为空心线性插值点；EP04 为发后 T+5h11m 截断快照，24h 未采）。事后 personal_ip_lab_v3.0 校准回测（28.6 / 7.7）与当时实盘发前误判严格分列，绝不把事后回测包装成发前预警，也不作跨窗终局播放归因。',
@@ -3380,7 +3442,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       low: {
         theme: 'theme-white-clutter',
         interpXs: [],
-        blindTitle: { zh: '片段 B · 知识口播样本（无剧透盲看态）', en: 'Clip B · Tech Talk Sample (Blind Mode)' },
+        blindTitle: { zh: '片段 B · 知识口播样本（先猜结果）', en: 'Clip B · Tech Talk Sample (Guess First)' },
         blindScene: {
           zh: '0.2s 直接切入白底多张信息卡，6 寸手机屏里字小且满屏无主焦；文字稿工整，点击下方座位先看陌生人前 2 秒真实反应。',
           en: 'Opens at 0.2s on bright white multi-card layout with small text on a 6" phone. Script reads cleanly—click seats below to inspect reactions before revealing outcomes.'
@@ -3410,9 +3472,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"Blinding white screen packed like a training slide deck. I couldn\'t find a single focal point, so my thumb swiped away under 1 second."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：哪一帧最劝退？', en: '① Blind Watch: Which frame pushed you out?' }, tag: '发前零记忆盲看 · 0.2s–0.8s 视觉负荷', a: { zh: '第 0.2 秒亮出的白底 6 格小卡片在 6 寸手机屏上字号过小，叠加右侧抖音点赞头像栏，一眼感觉“要费劲读说明书”，根本不想停下来看。', en: 'At 0.2s, six dense white cards collide with the Douyin right-side icons on a 6" screen—feels like homework, triggering an instant thumb swipe.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：只改哪一处？', en: '② Studio Surgical Fix (System Note): What to change?' }, tag: '系统改镜建议（不含发后剧透）', a: { zh: '把 0.2s 的白底 6 格卡片替换成暗色单主体特写：画面里只留 1 个一眼能看清的动作或曲线冲突，0.5 秒内让观众眼球有明确落点。', en: 'Replace the 0.2s 6-card white grid with a dark single-subject close-up so the eye locks onto one clear visual conflict within 0.5s.' } },
-              { q: { zh: '③ 发后真值对账：纯文字打分误判在哪？', en: '③ Post-Publish Ground Truth: Why did text scoring fail?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '发后 T+5h11m 截断快照显示，该片在该窗口录得 1,306 播、2s 留存 43.55%（24h 终局未采）；而纯文本打分器一帧画面没看，曾把这段工整口播排进同批第二名。', en: 'The post-publish T+5h11m snapshot logged 1,306 views and 43.55% 2s retention (24h/mature outcome uncollected)—yet a text-only scorer ranked this clean script #2 because it never saw the 0.2s slide.' } }
+              { q: { zh: '① 先看画面：哪一帧最劝退？', en: '① First look: Which frame pushed you out?' }, tag: '先看画面 · 0.2s–0.8s 视觉负荷', a: { zh: '第 0.2 秒亮出的白底 6 格小卡片在 6 寸手机屏上字号过小，叠加右侧抖音点赞头像栏，一眼感觉“要费劲读说明书”，根本不想停下来看。', en: 'At 0.2s, six dense white cards collide with the Douyin right-side icons on a 6" screen—feels like homework, triggering an instant thumb swipe.' } },
+              { q: { zh: '② 建议改哪一处：只改哪一处？', en: '② What to change: What to change?' }, tag: '改镜建议（不含发后剧透）', a: { zh: '把 0.2s 的白底 6 格卡片替换成暗色单主体特写：画面里只留 1 个一眼能看清的动作或曲线冲突，0.5 秒内让观众眼球有明确落点。', en: 'Replace the 0.2s 6-card white grid with a dark single-subject close-up so the eye locks onto one clear visual conflict within 0.5s.' } },
+              { q: { zh: '③ 发后真实数据：纯文字打分误判在哪？', en: '③ Real results after posting: Why did text scoring fail?' }, tag: '发后数据（非发前已知）', a: { zh: '发后 T+5h11m 截断快照显示，该片在该窗口录得 1,306 播、2s 留存 43.55%（24h 终局未采）；而纯文本打分器一帧画面没看，曾把这段工整口播排进同批第二名。', en: 'The post-publish T+5h11m snapshot logged 1,306 views and 43.55% 2s retention (24h/mature outcome uncollected)—yet a text-only scorer ranked this clean script #2 because it never saw the 0.2s slide.' } }
             ]
           },
           {
@@ -3423,9 +3485,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"The line about not being shadowbanned caught me for half a second, but the slide layout felt like a guru sales pitch—I swiped at 1.6s."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：哪一帧最劝退？', en: '① Blind Watch: Which frame pushed you out?' }, tag: '发前零记忆盲看 · 1.2s–1.6s 防卖课警报', a: { zh: '1.2 秒仍在静态白底卡片上铺字，没看见任何真实实验画面，第一反应不是好奇，而是“又一个教起号的营销号”。', en: 'At 1.2s the static white cards show zero real experiment visual, triggering an immediate "marketing guru" defense alarm.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：只改哪一处？', en: '② Studio Surgical Fix (System Note): What to change?' }, tag: '系统改镜建议 · 证据前置', a: { zh: '第 1 秒直接把真实实验界面或跳水曲线特写甩出来，让画面替口播作证，删掉白底说明卡片。', en: 'Cut directly at 1.0s to the live experiment screen or retention drop curve so visuals prove the spoken claim immediately.' } },
-              { q: { zh: '③ 发后真值对账：声画割裂差多少？', en: '③ Post-Publish Ground Truth: Audio-Visual gap?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '发后 T+5h11m 快照实测 2s 留存仅 43.55%（落后同类 75.17% 达 31.62pp）；把画面全换成白纸而原声不变，纯文本打分连小数点都不变。', en: 'In the T+5h11m snapshot, measured 2s retention was 43.55% (-31.62pp vs peer 75.17%), whereas a text-only scorer does not budge even if the frame is blank paper.' } }
+              { q: { zh: '① 先看画面：哪一帧最劝退？', en: '① First look: Which frame pushed you out?' }, tag: '先看画面 · 1.2s–1.6s 防卖课警报', a: { zh: '1.2 秒仍在静态白底卡片上铺字，没看见任何真实实验画面，第一反应不是好奇，而是“又一个教起号的营销号”。', en: 'At 1.2s the static white cards show zero real experiment visual, triggering an immediate "marketing guru" defense alarm.' } },
+              { q: { zh: '② 建议改哪一处：只改哪一处？', en: '② What to change: What to change?' }, tag: '改镜建议 · 证据前置', a: { zh: '第 1 秒直接把真实实验界面或跳水曲线特写甩出来，让画面替口播作证，删掉白底说明卡片。', en: 'Cut directly at 1.0s to the live experiment screen or retention drop curve so visuals prove the spoken claim immediately.' } },
+              { q: { zh: '③ 发后真实数据：声画割裂差多少？', en: '③ Real results after posting: Audio-Visual gap?' }, tag: '发后数据（非发前已知）', a: { zh: '发后 T+5h11m 快照实测 2s 留存仅 43.55%（落后同类 75.17% 达 31.62pp）；把画面全换成白纸而原声不变，纯文本打分连小数点都不变。', en: 'In the T+5h11m snapshot, measured 2s retention was 43.55% (-31.62pp vs peer 75.17%), whereas a text-only scorer does not budge even if the frame is blank paper.' } }
             ]
           },
           {
@@ -3436,9 +3498,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"I stayed past 2s for the shadowban hook, but by 2.8s the frame still felt cluttered with zero concrete proof, so I left."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：第 2–3 秒发生了什么？', en: '① Blind Watch: What broke between 2–3s?' }, tag: '发前零记忆盲看 · 2.0s–2.8s 无兑现', a: { zh: '过了第 2 秒仍然满屏细字平铺，镜头没有推近到具体证据，等了一秒没见实锤，手指就划走了。', en: 'Past 2s the screen stays cluttered with tiny labels and zero visual zoom into real proof, so patience runs out.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：只改哪一处？', en: '② Studio Surgical Fix (System Note): What to change?' }, tag: '系统改镜建议 · 2–3s 视觉兑现', a: { zh: '在 2.2 秒推近到单条红崖掉点的特写位置，用 1 个大号视觉锚点承接前 2 秒抛出的问题。', en: 'Punch in at 2.2s onto one single red cliff marker to visibly pay off the opening claim.' } },
-              { q: { zh: '③ 发后真值对账：2s 到 3s 掉了多少？', en: '③ Post-Publish Ground Truth: 2s to 3s drop?' }, tag: '发后历史复盘（非发前已知）', a: { zh: 'T+5h11m 实测 CSV 显示：2s 留存 43.55% 到 3s 再掉 13pp 至 30.53%，4s 仅剩 25.72%。当时旧版发前冻结预测曾误判放行（估 2s 跳出 ≤33%）；事后升级的 v3.0 校准回测打出 7.7 分红灯，印证了 6 寸手机壳截断复检的必要性。', en: 'T+5h11m CSV fell from 43.55% (2s) to 30.53% (3s) and 25.72% (4s). Our original pre-publish call missed (froze ≤33% 2s bounce); post-hoc v3.0 calibration backtest scored 7.7 RED, motivating the 6" mobile-viewport upgrade.' } }
+              { q: { zh: '① 先看画面：第 2–3 秒发生了什么？', en: '① First look: What broke between 2–3s?' }, tag: '先看画面 · 2.0s–2.8s 无兑现', a: { zh: '过了第 2 秒仍然满屏细字平铺，镜头没有推近到具体证据，等了一秒没见实锤，手指就划走了。', en: 'Past 2s the screen stays cluttered with tiny labels and zero visual zoom into real proof, so patience runs out.' } },
+              { q: { zh: '② 建议改哪一处：只改哪一处？', en: '② What to change: What to change?' }, tag: '改镜建议 · 2–3s 视觉兑现', a: { zh: '在 2.2 秒推近到单条红崖掉点的特写位置，用 1 个大号视觉锚点承接前 2 秒抛出的问题。', en: 'Punch in at 2.2s onto one single red cliff marker to visibly pay off the opening claim.' } },
+              { q: { zh: '③ 发后真实数据：2s 到 3s 掉了多少？', en: '③ Real results after posting: 2s to 3s drop?' }, tag: '发后数据（非发前已知）', a: { zh: 'T+5h11m 实测 CSV 显示：2s 留存 43.55% 到 3s 再掉 13pp 至 30.53%，4s 仅剩 25.72%。当时旧版发前冻结预测曾误判放行（估 2s 跳出 ≤33%）；事后升级的 v3.0 校准回测打出 7.7 分红灯，印证了 6 寸手机壳截断复检的必要性。', en: 'T+5h11m CSV fell from 43.55% (2s) to 30.53% (3s) and 25.72% (4s). Our original pre-publish call missed (froze ≤33% 2s bounce); post-hoc v3.0 calibration backtest scored 7.7 RED, motivating the 6" mobile-viewport upgrade.' } }
             ]
           },
           {
@@ -3449,9 +3511,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"I study retention professionally, so I tolerated the noisy white cards past 5s just to hear your breakdown."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：为什么你没划走？', en: '① Blind Watch: Why did you stay past 5s?' }, tag: '发前零记忆盲看 · 垂直同行幸存', a: { zh: '因为我本来就在找这个话题，哪怕排版粗糙也愿意忍一下；但我猜普通路人肯定受不了这个刺眼白底。', en: 'I actively hunt for this topic so I pushed through rough visuals—though a casual scroller would likely bounce immediately.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：如何兼顾路人？', en: '② Studio Surgical Fix (System Note): Keep cold viewers too?' }, tag: '系统改镜建议 · 降门槛不降硬核', a: { zh: '保留专业内容深度，只把 0–2s 入口改为暗调单焦视觉舞台，让非专业路人也能 0.5 秒看清主角。', en: 'Keep the rigorous proof, and switch only 0–2s to a dark single-focal visual stage readable in 0.5s.' } },
-              { q: { zh: '③ 发后真值对账：T+5h11m 快照 4–5s 留存怎样？', en: '③ Post-Publish Ground Truth: 4–5s retention in T+5h11m snapshot?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '发后 T+5h11m 快照 CSV 显示，该片到第 4 秒仅余 25.72%（第 5 秒 20.91%；24h 未采），说明该早期窗口前 5 秒已出现明显流失断层，单靠垂直铁粉难以拉平入口留存。', en: 'The T+5h11m snapshot CSV logged only 25.72% remaining at 4s and 20.91% at 5s (24h uncollected)—showing steep early drop-off that niche peers alone could not offset.' } }
+              { q: { zh: '① 先看画面：为什么你没划走？', en: '① First look: Why did you stay past 5s?' }, tag: '先看画面 · 垂直同行幸存', a: { zh: '因为我本来就在找这个话题，哪怕排版粗糙也愿意忍一下；但我猜普通路人肯定受不了这个刺眼白底。', en: 'I actively hunt for this topic so I pushed through rough visuals—though a casual scroller would likely bounce immediately.' } },
+              { q: { zh: '② 建议改哪一处：如何兼顾路人？', en: '② What to change: Keep cold viewers too?' }, tag: '改镜建议 · 降门槛不降硬核', a: { zh: '保留专业内容深度，只把 0–2s 入口改为暗调单焦视觉舞台，让非专业路人也能 0.5 秒看清主角。', en: 'Keep the rigorous proof, and switch only 0–2s to a dark single-focal visual stage readable in 0.5s.' } },
+              { q: { zh: '③ 发后真实数据：T+5h11m 快照 4–5s 留存怎样？', en: '③ Real results after posting: 4–5s retention in T+5h11m snapshot?' }, tag: '发后数据（非发前已知）', a: { zh: '发后 T+5h11m 快照 CSV 显示，该片到第 4 秒仅余 25.72%（第 5 秒 20.91%；24h 未采），说明该早期窗口前 5 秒已出现明显流失断层，单靠垂直铁粉难以拉平入口留存。', en: 'The T+5h11m snapshot CSV logged only 25.72% remaining at 4s and 20.91% at 5s (24h uncollected)—showing steep early drop-off that niche peers alone could not offset.' } }
             ]
           }
         ]
@@ -3459,7 +3521,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       high: {
         theme: 'theme-dark-cinema',
         interpXs: [1, 3, 5],
-        blindTitle: { zh: '片段 A · 知识口播样本（无剧透盲看态）', en: 'Clip A · Tech Talk Sample (Blind Mode)' },
+        blindTitle: { zh: '片段 A · 知识口播样本（先猜结果）', en: 'Clip A · Tech Talk Sample (Guess First)' },
         blindScene: {
           zh: '暗黑单焦放映厅开场，文字克制、呼吸语速约 4.36 字/秒；点击下方座位先看陌生人前 2 秒真实反应，底部可随时揭晓后台真值。',
           en: 'Single-focal obsidian theater opening with calm 4.36 chars/s pacing; click seats below to inspect reactions before revealing backend metrics.'
@@ -3489,9 +3551,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"Looks clean and cinematic, but tonight I only want comedy clips—I swiped once I realized it is a tech experiment."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：画面有让你反感吗？', en: '① Blind Watch: Did the visual bother you?' }, tag: '发前零记忆盲看 · 正常题材筛选', a: { zh: '画面完全不烦人，也没有卖课感，单纯是我今晚不想动脑看科技实验，顺手滑下一条。', en: 'Zero annoyance and no guru vibe—I just wanted pure comedy tonight, so I scrolled past calmly.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：需要改吗？', en: '② Studio Surgical Fix (System Note): Worth changing?' }, tag: '系统改镜建议 · 守住定位边界', a: { zh: '不必为迎合纯娱乐路人而破坏质感；若微调，可将悬念结果反差提前半拍，提升泛好奇人群停看率。', en: 'Do not dilute visual craft for pure comedy scrollers; optionally pull the curiosity reveal half a beat earlier.' } },
-              { q: { zh: '③ 发后真值对账：这个流失率算好吗？', en: '③ Post-Publish Ground Truth: Was retention strong?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '成熟流量窗原 CSV 实测 2s 留存 66.48%（跑赢同类 63.83% +2.65pp），4s 实测 52.54%（跑赢同类 +6.87pp；1/3/5s 为线性插值）；事后 v3.0 校准回测为绿灯 28.6 分。', en: 'Mature-window CSV measured 66.48% at 2s (+2.65pp vs peer 63.83%) and 52.54% at 4s (1/3/5s interpolated); post-hoc v3.0 calibration backtest scored 28.6 GREEN.' } }
+              { q: { zh: '① 先看画面：画面有让你反感吗？', en: '① First look: Did the visual bother you?' }, tag: '先看画面 · 正常题材筛选', a: { zh: '画面完全不烦人，也没有卖课感，单纯是我今晚不想动脑看科技实验，顺手滑下一条。', en: 'Zero annoyance and no guru vibe—I just wanted pure comedy tonight, so I scrolled past calmly.' } },
+              { q: { zh: '② 建议改哪一处：需要改吗？', en: '② What to change: Worth changing?' }, tag: '改镜建议 · 守住定位边界', a: { zh: '不必为迎合纯娱乐路人而破坏质感；若微调，可将悬念结果反差提前半拍，提升泛好奇人群停看率。', en: 'Do not dilute visual craft for pure comedy scrollers; optionally pull the curiosity reveal half a beat earlier.' } },
+              { q: { zh: '③ 发后真实数据：这个流失率算好吗？', en: '③ Real results after posting: Was retention strong?' }, tag: '发后数据（非发前已知）', a: { zh: '成熟流量窗原 CSV 实测 2s 留存 66.48%（跑赢同类 63.83% +2.65pp），4s 实测 52.54%（跑赢同类 +6.87pp；1/3/5s 为线性插值）；事后 v3.0 校准回测为绿灯 28.6 分。', en: 'Mature-window CSV measured 66.48% at 2s (+2.65pp vs peer 63.83%) and 52.54% at 4s (1/3/5s interpolated); post-hoc v3.0 calibration backtest scored 28.6 GREEN.' } }
             ]
           },
           {
@@ -3502,9 +3564,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"The dark-gold screening room hooked me past 2s; at 3.6s I realized it’s for creators, so I saved it and moved on."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：什么让你停过 2 秒？', en: '① Blind Watch: What held you past 2s?' }, tag: '发前零记忆盲看 · 0–2s 视觉奇观', a: { zh: '暗场里一排排亮灭的座位很直观，没有满屏字幕轰炸，一眼就知道讲的是“看片现场”。', en: 'The dark theater with glowing seats was immediately readable with zero text overload.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：如何留得更久？', en: '② Studio Surgical Fix (System Note): Keep non-creators longer?' }, tag: '系统改镜建议 · 跨圈层类比', a: { zh: '在 3–5 秒顺带把“发片前试映”类比成“交方案/投简历前找陌生人先看”，可扩大非创作者代入感。', en: 'Bridge "pre-publish screening" to "testing a deck or resume with strangers" around 3–5s to widen appeal.' } },
-              { q: { zh: '③ 发后真值对账：4s 数据如何？', en: '③ Post-Publish Ground Truth: 4s data?' }, tag: '发后历史复盘（非发前已知）', a: { zh: 'EP01 成熟自然流量窗实测 4s 留存 52.54%（领先同类 45.67%），收藏率 3.65%，该成熟窗录得 26.8 万自然播放。', en: 'In EP01\'s mature organic window, measured 4s retention hit 52.54% (vs 45.67% peer) with a 3.65% save rate and 268k organic views.' } }
+              { q: { zh: '① 先看画面：什么让你停过 2 秒？', en: '① First look: What held you past 2s?' }, tag: '先看画面 · 0–2s 视觉奇观', a: { zh: '暗场里一排排亮灭的座位很直观，没有满屏字幕轰炸，一眼就知道讲的是“看片现场”。', en: 'The dark theater with glowing seats was immediately readable with zero text overload.' } },
+              { q: { zh: '② 建议改哪一处：如何留得更久？', en: '② What to change: Keep non-creators longer?' }, tag: '改镜建议 · 跨圈层类比', a: { zh: '在 3–5 秒顺带把“发片前试映”类比成“交方案/投简历前找陌生人先看”，可扩大非创作者代入感。', en: 'Bridge "pre-publish screening" to "testing a deck or resume with strangers" around 3–5s to widen appeal.' } },
+              { q: { zh: '③ 发后真实数据：4s 数据如何？', en: '③ Real results after posting: 4s data?' }, tag: '发后数据（非发前已知）', a: { zh: 'EP01 成熟自然流量窗实测 4s 留存 52.54%（领先同类 45.67%），收藏率 3.65%，该成熟窗录得 26.8 万自然播放。', en: 'In EP01\'s mature organic window, measured 4s retention hit 52.54% (vs 45.67% peer) with a 3.65% save rate and 268k organic views.' } }
             ]
           },
           {
@@ -3515,9 +3577,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"Clean dark opening, unhurried voice, and the 100-seat dimming metaphor immediately made me stay to see if it actually works."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：最抓你的点是哪？', en: '① Blind Watch: What hooked you most?' }, tag: '发前零记忆盲看 · 零卖课感', a: { zh: '画面干净、语气像真正在做实验而不是喊口号，让我相信后面会拿出真结果对照。', en: 'Clean framing and calm lab tone—felt like a real experiment rather than hype.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：核心可复用点？', en: '② Studio Surgical Fix (System Note): Reusable takeaway?' }, tag: '系统改镜建议 · 入口模板', a: { zh: '前 2 秒坚持「1 个强辨识主视觉 + 1 个可证伪实验悬念」，并先在 6 寸手机壳里检查无遮挡。', en: 'Keep 1 unmistakable focal stage + 1 falsifiable experiment premise in 0–2s, checked in 6" mobile bounds.' } },
-              { q: { zh: '③ 发后真值对账：互动峰在哪里？', en: '③ Post-Publish Ground Truth: Peak engagement?' }, tag: '发后历史复盘（非发前已知）', a: { zh: 'EP01 成熟自然流量窗后台 CSV 记录：自曝早期翻车处触发 2.41x 同类点赞峰，片尾邀约冲到 3.19x，该窗整片点赞率 4.78%。', en: 'EP01\'s mature-window engagement CSV logged a 2.41x peer like spike on self-exposing failure and 3.19x at the ending invite (4.78% like rate).' } }
+              { q: { zh: '① 先看画面：最抓你的点是哪？', en: '① First look: What hooked you most?' }, tag: '先看画面 · 零卖课感', a: { zh: '画面干净、语气像真正在做实验而不是喊口号，让我相信后面会拿出真结果对照。', en: 'Clean framing and calm lab tone—felt like a real experiment rather than hype.' } },
+              { q: { zh: '② 建议改哪一处：核心可复用点？', en: '② What to change: Reusable takeaway?' }, tag: '改镜建议 · 入口模板', a: { zh: '前 2 秒坚持「1 个强辨识主视觉 + 1 个可证伪实验悬念」，并先在 6 寸手机壳里检查无遮挡。', en: 'Keep 1 unmistakable focal stage + 1 falsifiable experiment premise in 0–2s, checked in 6" mobile bounds.' } },
+              { q: { zh: '③ 发后真实数据：互动峰在哪里？', en: '③ Real results after posting: Peak engagement?' }, tag: '发后数据（非发前已知）', a: { zh: 'EP01 成熟自然流量窗后台 CSV 记录：自曝早期翻车处触发 2.41x 同类点赞峰，片尾邀约冲到 3.19x，该窗整片点赞率 4.78%。', en: 'EP01\'s mature-window engagement CSV logged a 2.41x peer like spike on self-exposing failure and 3.19x at the ending invite (4.78% like rate).' } }
             ]
           },
           {
@@ -3528,9 +3590,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"Promising real backend error checks instead of bragging 99/100 scores earned immediate trust—I stayed to the end."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：最打动你的信号？', en: '① Blind Watch: Strongest trust signal?' }, tag: '发前零记忆盲看 · 诚实克制', a: { zh: '敢把“验证准不准”摆在明面上讲，没有浮夸特效和满屏数据轰炸，一眼像真工程团队做的。', en: 'Leading with falsifiable verification instead of flashy buzzwords immediately signaled real engineering.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：工程如何复用？', en: '② Studio Surgical Fix (System Note): Engineering handoff?' }, tag: '系统改镜建议 · MCP 接入', a: { zh: '本地安装零依赖 `mcp_server.py` 后，可直接把前 2 秒试映与历史账本查询接进 Claude / Cursor / Codex。', en: 'Plug the zero-dep local `mcp_server.py` into Claude / Cursor / Codex to screen cuts before export.' } },
-              { q: { zh: '③ 发后真值对账：对照 B 片赢在哪？', en: '③ Post-Publish Ground Truth: Margin vs Clip B?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '按各自实测 CSV 对比 0–4s 入口曲线：EP01（成熟自然流量窗 26.8 万播）与 EP04（发后 T+5h11m 截断快照 1,306 播，24h 未采）在 2s 留存相差 +22.93pp（66.48% vs 43.55%），4s 相差 +26.82pp（52.54% vs 25.72%）；因两片采集窗口不同，此处仅对比分秒留存差，不作跨窗终局播放归因。', en: 'Comparing measured 0–4s curves in each clip\'s own window: EP01 (mature organic window, 268k views) vs EP04 (early T+5h11m snapshot, 1,306 views, 24h uncollected) differed by +22.93pp at 2s (66.48% vs 43.55%) and +26.82pp at 4s (52.54% vs 25.72%). The windows differ. Only same-second retention is compared.' } }
+              { q: { zh: '① 先看画面：最打动你的信号？', en: '① First look: Strongest trust signal?' }, tag: '先看画面 · 诚实克制', a: { zh: '敢把“验证准不准”摆在明面上讲，没有浮夸特效和满屏数据轰炸，一眼像真工程团队做的。', en: 'Leading with falsifiable verification instead of flashy buzzwords immediately signaled real engineering.' } },
+              { q: { zh: '② 建议改哪一处：工程如何复用？', en: '② What to change: Engineering handoff?' }, tag: '改镜建议 · MCP 接入', a: { zh: '本地安装零依赖 `mcp_server.py` 后，可直接把前 2 秒试映与历史账本查询接进 Claude / Cursor / Codex。', en: 'Plug the zero-dep local `mcp_server.py` into Claude / Cursor / Codex to screen cuts before export.' } },
+              { q: { zh: '③ 发后真实数据：对照 B 片赢在哪？', en: '③ Real results after posting: Margin vs Clip B?' }, tag: '发后数据（非发前已知）', a: { zh: '按各自实测 CSV 对比 0–4s 入口曲线：EP01（成熟自然流量窗 26.8 万播）与 EP04（发后 T+5h11m 截断快照 1,306 播，24h 未采）在 2s 留存相差 +22.93pp（66.48% vs 43.55%），4s 相差 +26.82pp（52.54% vs 25.72%）；因两片采集窗口不同，此处仅对比分秒留存差，不作跨窗终局播放归因。', en: 'Comparing measured 0–4s curves in each clip\'s own window: EP01 (mature organic window, 268k views) vs EP04 (early T+5h11m snapshot, 1,306 views, 24h uncollected) differed by +22.93pp at 2s (66.48% vs 43.55%) and +26.82pp at 4s (52.54% vs 25.72%). The windows differ. Only same-second retention is compared.' } }
             ]
           }
         ]
@@ -3538,8 +3600,8 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     },
     drama: {
       pairLabels: {
-        blind: { zh: '案例 2 · 情绪微剧场（A / B 盲看对照）', en: 'Case 2 · Micro-Drama (Blind A / B)' },
-        replay: { zh: '案例 2 · 情绪微剧场（实发历史 CSV · 126万+ vs 2.0万）', en: 'Case 2 · Micro-Drama (Verified CSV · 1.26M+ vs 20k)' }
+        blind: { zh: '案例 2 · 情绪微剧场（A / B 对照）', en: 'Case 2 · Micro-Drama (A / B)' },
+        replay: { zh: '案例 2 · 情绪微剧场（126万+ vs 2.0万）', en: 'Case 2 · Micro-Drama (1.26M+ vs 20k)' }
       },
       prePublishActual: {
         hi: { zh: '已核实历史实发作品（无同版 v3 锁票）', en: 'Verified published archive clip (pre-v3)' },
@@ -3554,8 +3616,8 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
         lo: { zh: '已核实历史留存 CSV（原始档案未单记小时窗）· 2.0 万播 / 554 赞', en: 'Verified archived retention CSV (capture hour unrecorded) · 20k views / 554 likes' }
       },
       truthBtn: {
-        zh: '🔍 一键揭晓：案例 2 实发微剧场留存曲线与裸模型 vs 校准对照',
-        en: '🔍 Reveal Case 2 Real Micro-Drama Retention Curves & Bare-LLM vs Calibrated Audit'
+        zh: '揭晓案例 2 的真实留存曲线和对应画面',
+        en: 'Reveal Case 2 real retention curve and matching frame'
       },
       provenance: {
         zh: '数据出处与口径声明（案例 2 · 情绪微剧场）：曲线与互动数来自本号已核实历史实发档案导出留存 CSV（《下意识的偏爱》126 万+ 播 / 10.31 万+ 赞 vs 《焦虑型依恋》2.0 万播 / 554 赞，0–5s 均为逐秒实测点，无插值点）。两片历史归档未单独记录精确采集小时数，此处不补造统一 24h 或其它未披露时间窗；仅用于展示裸通用大模型与校准观众视角盲排差异，不承诺未见账号绝对预测率。',
@@ -3564,7 +3626,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       low: {
         theme: 'theme-cold-anxious',
         interpXs: [],
-        blindTitle: { zh: '片段 B · 情绪微剧场样本（无剧透盲看态）', en: 'Clip B · Micro-Drama Sample (Blind Mode)' },
+        blindTitle: { zh: '片段 B · 情绪微剧场样本（先猜结果）', en: 'Clip B · Micro-Drama Sample (Guess First)' },
         blindScene: {
           zh: '深夜冷色调等微信不回、心率飙升的压抑近景；点击下方座位先看陌生人前 2 秒真实反应，底部可随时揭晓后台真值。',
           en: 'Cold late-night close-up waiting for a text reply with tense heartbeat cues; click seats below before revealing backend retention.'
@@ -3594,9 +3656,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"Exhausted after work and hit with cold texting anxiety at second 0. It’s realistic, sure, but I don’t want stress right now—instant swipe."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：哪一帧最劝退？', en: '① Blind Watch: Which moment caused the swipe?' }, tag: '发前零记忆盲看 · 0.0s–1.0s 情绪防御', a: { zh: '冷暗底色配上死盯手机屏幕的压抑感，半秒就让人胸口发闷；下班只想刷点轻松暖心的，手比脑子先划走了。', en: 'Cold dark framing and tense phone-staring hit like an instant wave of dread—my thumb swiped before my brain finished processing.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：只改哪一处？', en: '② Studio Surgical Fix (System Note): What to change?' }, tag: '系统改镜建议 · 暖入口反差法', a: { zh: '前 2 秒不要平铺压抑，先给一个具象温暖或微光悬念动作（如屏幕突然亮起），第 3 秒再落进委屈反转。', en: 'Replace the bleak 0–2s opening with a warm micro-action or curious light-up beat, then pivot into tension at 3s.' } },
-              { q: { zh: '③ 发后真值对账：为什么裸 AI 猜反了？', en: '③ Post-Publish Ground Truth: Why did bare LLMs fail?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '第 1 秒实测留存已跌至 80.50%（落后同类 91.14% 整整 10.6pp），2s 仅 60.10%；裸大模型当影评人夸“写实”，忘了路人的大拇指会躲避负能量。', en: 'Real CSV dropped to 80.50% at 1s (-10.6pp vs peer) and 60.10% at 2s; bare LLMs praised realism while ignoring human thumb avoidance.' } }
+              { q: { zh: '① 先看画面：哪一帧最劝退？', en: '① First look: Which moment caused the swipe?' }, tag: '先看画面 · 0.0s–1.0s 情绪防御', a: { zh: '冷暗底色配上死盯手机屏幕的压抑感，半秒就让人胸口发闷；下班只想刷点轻松暖心的，手比脑子先划走了。', en: 'Cold dark framing and tense phone-staring hit like an instant wave of dread—my thumb swiped before my brain finished processing.' } },
+              { q: { zh: '② 建议改哪一处：只改哪一处？', en: '② What to change: What to change?' }, tag: '改镜建议 · 暖入口反差法', a: { zh: '前 2 秒不要平铺压抑，先给一个具象温暖或微光悬念动作（如屏幕突然亮起），第 3 秒再落进委屈反转。', en: 'Replace the bleak 0–2s opening with a warm micro-action or curious light-up beat, then pivot into tension at 3s.' } },
+              { q: { zh: '③ 发后真实数据：为什么裸 AI 猜反了？', en: '③ Real results after posting: Why did bare LLMs fail?' }, tag: '发后数据（非发前已知）', a: { zh: '第 1 秒实测留存已跌至 80.50%（落后同类 91.14% 整整 10.6pp），2s 仅 60.10%；裸大模型当影评人夸“写实”，忘了路人的大拇指会躲避负能量。', en: 'Real CSV dropped to 80.50% at 1s (-10.6pp vs peer) and 60.10% at 2s; bare LLMs praised realism while ignoring human thumb avoidance.' } }
             ]
           },
           {
@@ -3607,9 +3669,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"I get the texting anxiety, but it feels suffocating—I wouldn’t send this to my partner because it feels like picking a fight."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：为什么不想转发？', en: '① Blind Watch: Why skip sharing?' }, tag: '发前零记忆盲看 · 社交转发压力', a: { zh: '整段都是单方面委屈压抑，如果发给另一半很像在指责对方不够关心自己，怕引发吵架，看完直接划走了。', en: 'It feels like one-sided resentment—sending it to a partner risks starting an argument, so I swiped away.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：怎么降低转发压力？', en: '② Studio Surgical Fix (System Note): Lower share friction?' }, tag: '系统改镜建议 · 双向温柔出口', a: { zh: '在 2–5 秒补入对方温柔回应或小偏爱动作，把“控诉你不回消息”改成“原来你也懂我的不安”。', en: 'Add a tender reciprocal action in 2–5s so sharing feels like warmth instead of accusation.' } },
-              { q: { zh: '③ 发后真值对账：真实数据怎么验证？', en: '③ Post-Publish Ground Truth: Real numbers?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '该片实测 2s 留存落后同类 12.45pp，整片点赞率仅 2.77%（554 赞）；存入本机 24h 账本后可显著拉出“冷压抑风险因子”。', en: 'Real 2s retention lagged peers by 12.45pp with a 2.77% like rate (554 likes); logging it in your 24h ledger surfaces this risk factor.' } }
+              { q: { zh: '① 先看画面：为什么不想转发？', en: '① First look: Why skip sharing?' }, tag: '先看画面 · 社交转发压力', a: { zh: '整段都是单方面委屈压抑，如果发给另一半很像在指责对方不够关心自己，怕引发吵架，看完直接划走了。', en: 'It feels like one-sided resentment—sending it to a partner risks starting an argument, so I swiped away.' } },
+              { q: { zh: '② 建议改哪一处：怎么降低转发压力？', en: '② What to change: Lower share friction?' }, tag: '改镜建议 · 双向温柔出口', a: { zh: '在 2–5 秒补入对方温柔回应或小偏爱动作，把“控诉你不回消息”改成“原来你也懂我的不安”。', en: 'Add a tender reciprocal action in 2–5s so sharing feels like warmth instead of accusation.' } },
+              { q: { zh: '③ 发后真实数据：真实数据怎么验证？', en: '③ Real results after posting: Real numbers?' }, tag: '发后数据（非发前已知）', a: { zh: '该片实测 2s 留存落后同类 12.45pp，整片点赞率仅 2.77%（554 赞）；存入本机 24h 账本后可显著拉出“冷压抑风险因子”。', en: 'Real 2s retention lagged peers by 12.45pp with a 2.77% like rate (554 likes); logging it in your 24h ledger surfaces this risk factor.' } }
             ]
           },
           {
@@ -3620,9 +3682,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"Stopped at 2s because it felt relatable, but by 3.4s it stayed heavy without relief or twist, so I left."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：第 3 秒缺什么？', en: '① Blind Watch: What was missing at 3s?' }, tag: '发前零记忆盲看 · 情绪单一平推', a: { zh: '一直在放大心慌焦虑，没有给观众一个“接下来会反转还是被安慰”的新期待，越看越累。', en: 'The anxiety kept escalating with no hint of relief or twist, making it exhausting to keep watching.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：只改哪一处？', en: '② Studio Surgical Fix (System Note): Single surgical edit?' }, tag: '系统改镜建议 · 3s 情绪转折', a: { zh: '在 2.5–3.2s 加入一个打破冷色调的暖光来电/推门微动作，让前 2 秒的揪心获得情绪释放。', en: 'Introduce a warm light-up call or door-opening beat at 2.5–3.2s to release the early tension.' } },
-              { q: { zh: '③ 发后真值对账：中段留存曲线？', en: '③ Post-Publish Ground Truth: Mid-clip curve?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '后台 3s 留存 51.50%（同类 62.40%）、4s 留存 46.95%（同类 56.30%），前 2 秒挖下的坑中段始终没爬回来。', en: 'Real CSV logged 51.50% at 3s (vs 62.40% peer) and 46.95% at 4s (vs 56.30% peer)—never recovering the 2s deficit.' } }
+              { q: { zh: '① 先看画面：第 3 秒缺什么？', en: '① First look: What was missing at 3s?' }, tag: '先看画面 · 情绪单一平推', a: { zh: '一直在放大心慌焦虑，没有给观众一个“接下来会反转还是被安慰”的新期待，越看越累。', en: 'The anxiety kept escalating with no hint of relief or twist, making it exhausting to keep watching.' } },
+              { q: { zh: '② 建议改哪一处：只改哪一处？', en: '② What to change: Single surgical edit?' }, tag: '改镜建议 · 3s 情绪转折', a: { zh: '在 2.5–3.2s 加入一个打破冷色调的暖光来电/推门微动作，让前 2 秒的揪心获得情绪释放。', en: 'Introduce a warm light-up call or door-opening beat at 2.5–3.2s to release the early tension.' } },
+              { q: { zh: '③ 发后真实数据：中段留存曲线？', en: '③ Real results after posting: Mid-clip curve?' }, tag: '发后数据（非发前已知）', a: { zh: '后台 3s 留存 51.50%（同类 62.40%）、4s 留存 46.95%（同类 56.30%），前 2 秒挖下的坑中段始终没爬回来。', en: 'Real CSV logged 51.50% at 3s (vs 62.40% peer) and 46.95% at 4s (vs 56.30% peer)—never recovering the 2s deficit.' } }
             ]
           },
           {
@@ -3633,9 +3695,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"This literally happened to me last night, so I watched all the way and shared it with my best friend."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：为什么你会看完？', en: '① Blind Watch: Why did you finish it?' }, tag: '发前零记忆盲看 · 窄众精准共鸣', a: { zh: '刚好撞上我这两天的心情，觉得被说中了；但平时心情好时刷到可能也会划走。', en: 'Hit my exact mood right now, though on a normal relaxed night I might have swiped past too.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：如何提前避坑？', en: '② Studio Surgical Fix (System Note): Catch before posting?' }, tag: '系统改镜建议 · 发前初选+PK', a: { zh: '在 Shine「开头 PK」里先锁下你自己的个人初选，再对比校准过的观众视角，提前发现“我觉得扎心 vs 路人 2 秒划走”的分歧。', en: 'Lock your own prior in Opening PK before running calibrated screening to spot creator-vs-scroller divergence early.' } },
-              { q: { zh: '③ 发后真值对账：对照 A 片差多远？', en: '③ Post-Publish Ground Truth: Gap vs Clip A?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '已核实历史留存 CSV 显示，该片 2s 跳出 39.90%（2s 留存 60.10%），同画风 A 片 2s 留存高出 +15.62pp（75.72% vs 60.10%）；两片历史归档统计分别为 2.0 万播与 126 万+ 播（同赛道历史留存与播量对照，不作单一因素因果断言）。', en: 'In our archived retention CSVs, Clip B logged a 39.90% 2s bounce (60.10% retention) while same-style Clip A held +15.62pp more at 2s (75.72% vs 60.10%), with archived totals of 20k vs 1.26M+ views (historical comparison, not a single-factor causal claim).' } }
+              { q: { zh: '① 先看画面：为什么你会看完？', en: '① First look: Why did you finish it?' }, tag: '先看画面 · 窄众精准共鸣', a: { zh: '刚好撞上我这两天的心情，觉得被说中了；但平时心情好时刷到可能也会划走。', en: 'Hit my exact mood right now, though on a normal relaxed night I might have swiped past too.' } },
+              { q: { zh: '② 建议改哪一处：如何提前避坑？', en: '② What to change: Catch before posting?' }, tag: '改镜建议 · 发前初选+PK', a: { zh: '在 Shine「开头 PK」里先锁下你自己的个人初选，再对比校准过的观众视角，提前发现“我觉得扎心 vs 路人 2 秒划走”的分歧。', en: 'Lock your own prior in Opening PK before running calibrated screening to spot creator-vs-scroller divergence early.' } },
+              { q: { zh: '③ 发后真实数据：对照 A 片差多远？', en: '③ Real results after posting: Gap vs Clip A?' }, tag: '发后数据（非发前已知）', a: { zh: '已核实历史留存 CSV 显示，该片 2s 跳出 39.90%（2s 留存 60.10%），同画风 A 片 2s 留存高出 +15.62pp（75.72% vs 60.10%）；两片历史归档统计分别为 2.0 万播与 126 万+ 播（同赛道历史留存与播量对照，不作单一因素因果断言）。', en: 'In our archived retention CSVs, Clip B logged a 39.90% 2s bounce (60.10% retention) while same-style Clip A held +15.62pp more at 2s (75.72% vs 60.10%), with archived totals of 20k vs 1.26M+ views (historical comparison, not a single-factor causal claim).' } }
             ]
           }
         ]
@@ -3643,7 +3705,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       high: {
         theme: 'theme-warm-sweet',
         interpXs: [],
-        blindTitle: { zh: '片段 A · 情绪微剧场样本（无剧透盲看态）', en: 'Clip A · Micro-Drama Sample (Blind Mode)' },
+        blindTitle: { zh: '片段 A · 情绪微剧场样本（先猜结果）', en: 'Clip A · Micro-Drama Sample (Guess First)' },
         blindScene: {
           zh: '暖光近景「把草莓喂给对方、兜里攒着糖」，0.5 秒大廓形动作清晰；点击下方座位先看陌生人前 2 秒真实反应，底部可随时揭晓后台真值。',
           en: 'Warm close-up of feeding a strawberry and saving candy with a clear 0.5s gesture; click seats below before revealing backend retention.'
@@ -3673,9 +3735,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"Pleasant warm lighting, just not my genre—I only watch tech reviews, so I swiped calmly at 1.5s."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：有让你觉得反感吗？', en: '① Blind Watch: Any negative pushback?' }, tag: '发前零记忆盲看 · 零负反馈入口', a: { zh: '完全不反感，画风暖洋洋的很舒服，只是不对我平时口味，平静滑过，绝不会点“不感兴趣”。', en: 'Zero hostility—pleasant warm palette; simply not my genre, so I scrolled neutrally.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：首帧赢在哪？', en: '② Studio Surgical Fix (System Note): Why does frame 1 work?' }, tag: '系统改镜建议 · 先降阻力再讲戏', a: { zh: '保住 0.5 秒大廓形暖光手部递物动作，静音刷到也能零思考读懂善意与偏爱。', en: 'Preserve the clear 0.5s warm silhouette gesture—instantly legible on mute with zero cognitive tax.' } },
-              { q: { zh: '③ 发后真值对账：真实跳出有多低？', en: '③ Post-Publish Ground Truth: Real 2s bounce?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '原生 2s 跳出仅 24.06%（2s 留存 75.72%，领先同类 68.78% 接近 +7pp），创下本号情绪剧场入口纪录。', en: 'Native 2s bounce hit 24.06% (75.72% retention vs 68.78% peer, +6.94pp), setting our channel record.' } }
+              { q: { zh: '① 先看画面：有让你觉得反感吗？', en: '① First look: Any negative pushback?' }, tag: '先看画面 · 零负反馈入口', a: { zh: '完全不反感，画风暖洋洋的很舒服，只是不对我平时口味，平静滑过，绝不会点“不感兴趣”。', en: 'Zero hostility—pleasant warm palette; simply not my genre, so I scrolled neutrally.' } },
+              { q: { zh: '② 建议改哪一处：首帧赢在哪？', en: '② What to change: Why does frame 1 work?' }, tag: '改镜建议 · 先降阻力再讲戏', a: { zh: '保住 0.5 秒大廓形暖光手部递物动作，静音刷到也能零思考读懂善意与偏爱。', en: 'Preserve the clear 0.5s warm silhouette gesture—instantly legible on mute with zero cognitive tax.' } },
+              { q: { zh: '③ 发后真实数据：真实跳出有多低？', en: '③ Real results after posting: Real 2s bounce?' }, tag: '发后数据（非发前已知）', a: { zh: '原生 2s 跳出仅 24.06%（2s 留存 75.72%，领先同类 68.78% 接近 +7pp），创下本号情绪剧场入口纪录。', en: 'Native 2s bounce hit 24.06% (75.72% retention vs 68.78% peer, +6.94pp), setting our channel record.' } }
             ]
           },
           {
@@ -3686,9 +3748,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"Super cozy lighting—smiled by 4s, tapped like, and scrolled on happily."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：单身路人也会留下来？', en: '① Blind Watch: Why stay even if single?' }, tag: '发前零记忆盲看 · 治愈感普适', a: { zh: '不肉麻也不说教，递草莓和攒糖两个小动作很具体，睡前看一眼心情直接变好了。', en: 'Not cheesy or preachy—concrete small gestures (strawberry, candy) feel genuinely comforting late at night.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：中段节奏原则？', en: '② Studio Surgical Fix (System Note): Mid-clip pacing?' }, tag: '系统改镜建议 · 动作连击不灌鸡汤', a: { zh: '3–5 秒用第二个具象小动作承接第一个动作，不要插大字鸡汤把情绪说破。', en: 'Follow the first concrete gesture with a second beat at 3–5s instead of inserting preachy quote cards.' } },
-              { q: { zh: '③ 发后真值对账：3–5s 数据表现？', en: '③ Post-Publish Ground Truth: 3–5s metrics?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '实测 3s 留存 69.84%（+9.5pp）、4s 60.21%；3–5s 动作连击触发 2.25x 同类点赞峰，全片点赞率达 8.18%。', en: '3s hit 69.84% (+9.5pp vs peer), 4s 60.21%; the 3–5s beat drove 2.25x peer like velocity (8.18% overall like rate).' } }
+              { q: { zh: '① 先看画面：单身路人也会留下来？', en: '① First look: Why stay even if single?' }, tag: '先看画面 · 治愈感普适', a: { zh: '不肉麻也不说教，递草莓和攒糖两个小动作很具体，睡前看一眼心情直接变好了。', en: 'Not cheesy or preachy—concrete small gestures (strawberry, candy) feel genuinely comforting late at night.' } },
+              { q: { zh: '② 建议改哪一处：中段节奏原则？', en: '② What to change: Mid-clip pacing?' }, tag: '改镜建议 · 动作连击不灌鸡汤', a: { zh: '3–5 秒用第二个具象小动作承接第一个动作，不要插大字鸡汤把情绪说破。', en: 'Follow the first concrete gesture with a second beat at 3–5s instead of inserting preachy quote cards.' } },
+              { q: { zh: '③ 发后真实数据：3–5s 数据表现？', en: '③ Real results after posting: 3–5s metrics?' }, tag: '发后数据（非发前已知）', a: { zh: '实测 3s 留存 69.84%（+9.5pp）、4s 60.21%；3–5s 动作连击触发 2.25x 同类点赞峰，全片点赞率达 8.18%。', en: '3s hit 69.84% (+9.5pp vs peer), 4s 60.21%; the 3–5s beat drove 2.25x peer like velocity (8.18% overall like rate).' } }
             ]
           },
           {
@@ -3699,9 +3761,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"Smiled within 0.5s at the strawberry gesture—immediately tagged my partner because this is literally us."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：为什么愿意立刻转发？', en: '① Blind Watch: Why share immediately?' }, tag: '发前零记忆盲看 · 零压力转发欲', a: { zh: '转给对象等于撒娇和夸他，完全没有任何指责或压力，看到第 3 秒心里就已经想好要艾特谁了。', en: 'Sending it feels like affection with zero guilt—by second 3 I already knew who I wanted to tag.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：如何保住优势？', en: '② Studio Surgical Fix (System Note): Protect what works?' }, tag: '系统改镜建议 · 静音大廓形', a: { zh: '在改版时锁定暖色光影与人物手部大廓形，用 Shine「改镜单 MUST KEEP」锁死别被视频 AI 洗丢。', en: 'Lock warm lighting and clear hand silhouette under MUST KEEP so generative rerolls never erase the hook.' } },
-              { q: { zh: '③ 发后真值对账：真实转发规模？', en: '③ Post-Publish Ground Truth: Real share count?' }, tag: '发后历史复盘（非发前已知）', a: { zh: '实盘跑出 3.55 万+ 分享、34.4% 享赞比与 10.31 万+ 点赞；校准观众视角在盲测中明确将 A 片排在 B 片之前。', en: 'Achieved 35.5k+ real shares (34.4% share-to-like) and 103k+ likes; calibrated audience blind-ranked Clip A clearly ahead.' } }
+              { q: { zh: '① 先看画面：为什么愿意立刻转发？', en: '① First look: Why share immediately?' }, tag: '先看画面 · 零压力转发欲', a: { zh: '转给对象等于撒娇和夸他，完全没有任何指责或压力，看到第 3 秒心里就已经想好要艾特谁了。', en: 'Sending it feels like affection with zero guilt—by second 3 I already knew who I wanted to tag.' } },
+              { q: { zh: '② 建议改哪一处：如何保住优势？', en: '② What to change: Protect what works?' }, tag: '改镜建议 · 静音大廓形', a: { zh: '在改版时锁定暖色光影与人物手部大廓形，用 Shine「改镜单 MUST KEEP」锁死别被视频 AI 洗丢。', en: 'Lock warm lighting and clear hand silhouette under MUST KEEP so generative rerolls never erase the hook.' } },
+              { q: { zh: '③ 发后真实数据：真实转发规模？', en: '③ Real results after posting: Real share count?' }, tag: '发后数据（非发前已知）', a: { zh: '实盘跑出 3.55 万+ 分享、34.4% 享赞比与 10.31 万+ 点赞；校准观众视角在盲测中明确将 A 片排在 B 片之前。', en: 'Achieved 35.5k+ real shares (34.4% share-to-like) and 103k+ likes; calibrated audience blind-ranked Clip A clearly ahead.' } }
             ]
           },
           {
@@ -3712,9 +3774,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
               en: '"Comparing these two side by side shows why gut-feel picking fails—same art style, tiny mood shift in 0–2s, huge retention gulf."'
             },
             qa: [
-              { q: { zh: '① 发前盲看：你最关注什么差异？', en: '① Blind Watch: Key difference you noticed?' }, tag: '发前零记忆盲看 · 同画风情绪对照', a: { zh: '两条都是极简双人动画，但 A 片让人 0.5 秒想停下来暖一下，B 片让人本能想划走避压抑。', en: 'Same minimalist two-character style—Clip A invites comfort in 0.5s while Clip B triggers avoidance.' } },
-              { q: { zh: '② 系统改镜（非路人口述）：我自己的号怎么用？', en: '② Studio Surgical Fix (System Note): How do I start?' }, tag: '系统改镜建议 · 5 条旧片冷启动', a: { zh: '先去下方 10 秒沙盒测你的开头脚本；装本机版导入 5+ 条自己发过的旧片，或一行接入本地 MCP Server。', en: 'Test a hook below in 10s, then import 5+ published clips locally or connect the local MCP Server.' } },
-              { q: { zh: '③ 发后真值对账：数据来源与边界？', en: '③ Post-Publish Ground Truth: Provenance?' }, tag: '发后历史复盘 · 诚实边界', a: { zh: '曲线来自本号真实抖音后台留存 CSV（2s: 75.72% vs 60.10%，4s: 60.21% vs 46.95%）；历史对比用于方法验证，不承诺未见账号绝对预测率。', en: 'Curves come from our exported Douyin CSVs (2s: 75.72% vs 60.10%, 4s: 60.21% vs 46.95%); historical proof, never a guarantee on unseen channels.' } }
+              { q: { zh: '① 先看画面：你最关注什么差异？', en: '① First look: Key difference you noticed?' }, tag: '先看画面 · 同画风情绪对照', a: { zh: '两条都是极简双人动画，但 A 片让人 0.5 秒想停下来暖一下，B 片让人本能想划走避压抑。', en: 'Same minimalist two-character style—Clip A invites comfort in 0.5s while Clip B triggers avoidance.' } },
+              { q: { zh: '② 建议改哪一处：我自己的号怎么用？', en: '② What to change: How do I start?' }, tag: '改镜建议 · 5 条旧片冷启动', a: { zh: '先去下方 10 秒沙盒测你的开头脚本；装本机版导入 5+ 条自己发过的旧片，或一行接入本地 MCP Server。', en: 'Test a hook below in 10s, then import 5+ published clips locally or connect the local MCP Server.' } },
+              { q: { zh: '③ 发后真实数据：数据来源与边界？', en: '③ Real results after posting: Provenance?' }, tag: '发后数据 · 诚实边界', a: { zh: '曲线来自本号真实抖音后台留存 CSV（2s: 75.72% vs 60.10%，4s: 60.21% vs 46.95%）；历史对比用于方法验证，不承诺未见账号绝对预测率。', en: 'Curves come from our exported Douyin CSVs (2s: 75.72% vs 60.10%, 4s: 60.21% vs 46.95%); historical proof, never a guarantee on unseen channels.' } }
             ]
           }
         ]
@@ -3764,7 +3826,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     if (thState.blindMode && !thState.truthOpen) {
       if (svgWrap) {
         svgWrap.innerHTML = '<div style="padding:18px;text-align:center;font-size:12px;color:var(--text-2);">' +
-          (currentLang === 'en' ? 'Blind mode active — real retention curves remain hidden until reveal.' : '当前为无剧透盲看态——实发留存曲线在点击揭晓前保持隐藏。') +
+          (currentLang === 'en' ? 'Guess first — the real retention curve stays hidden until you reveal it.' : '先猜结果——真实留存曲线会在揭晓后显示。') +
           '</div>';
       }
       if (tbl) tbl.innerHTML = '';
@@ -3847,7 +3909,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
         '</tbody>';
     } else {
       tbl.innerHTML =
-        '<thead><tr><th>分层对账维度（严禁混标发前与事后）</th><th>A 片</th><th>B 片</th></tr></thead>' +
+        '<thead><tr><th>对照项（发前判断和发后数据分开看）</th><th>A 片</th><th>B 片</th></tr></thead>' +
         '<tbody>' +
         '<tr><td>当时实盘发前预测</td><td class="num" style="color:var(--text-1);font-weight:500;">' + preAct.hi.zh + '</td><td class="num" style="color:#ffb29f;font-weight:600;">' + preAct.lo.zh + '</td></tr>' +
         '<tr><td>事后校准回测输出</td><td class="num" style="color:var(--emerald);font-weight:500;">' + postBt.hi.zh + '</td><td class="num" style="color:#ffb29f;font-weight:500;">' + postBt.lo.zh + '</td></tr>' +
@@ -3929,17 +3991,23 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       statGoneEl.textContent = lang === 'en' ? '4 Logged Blind Views Active · Curve Unlocks on Reveal' : '4 席独立盲看可点 · 揭晓后按曲线亮灭';
       if (legendEl) {
         legendEl.innerHTML = lang === 'en'
-          ? '<span class="th-leg-item"><i class="th-leg-dot masked"></i><span>Neutral = Blind Masked (Curve Hidden)</span></span>' +
+          ? '<span class="th-leg-item"><i class="th-leg-dot masked"></i><span>Gray = Real retention still hidden</span></span>' +
             '<span class="th-leg-item"><i class="th-leg-dot feat-gone"></i><span>Coral Frame = Logged Exit</span></span>' +
             '<span class="th-leg-item"><i class="th-leg-dot feat-stay"></i><span>Green Frame = Logged Stay</span></span>'
-          : '<span class="th-leg-item"><i class="th-leg-dot masked"></i><span>中性灰=盲看遮罩（未揭晓曲线）</span></span>' +
+          : '<span class="th-leg-item"><i class="th-leg-dot masked"></i><span>中性灰=还没揭晓真实留存</span></span>' +
             '<span class="th-leg-item"><i class="th-leg-dot feat-gone"></i><span>红框=实录离场视角</span></span>' +
             '<span class="th-leg-item"><i class="th-leg-dot feat-stay"></i><span>绿框=实录在座视角</span></span>';
       }
       if (honestEl) {
         honestEl.textContent = lang === 'en'
-          ? 'Honest boundary: In Spoiler-Free Blind Mode, the 96 schematic seats are uniformly masked (no real retention counts or lit/dim curve hints are shown before reveal); only 4 independent zero-memory blind-watch logs are active. Click Reveal or Post-Publish Replay to map all 100 seats to real Douyin curves.'
-          : '说明：当前处于「无剧透盲看态」——96 个普通示意席已统一遮罩（不展示任何实发留存比例或明暗差异），仅开放 4 个独立零记忆盲看实录视角供先做判断；点击底部「揭晓」或上方「历史真值复盘」后，100 席灯阵才会按对应秒点的抖音实测留存曲线亮灭。';
+          ? 'Guess first: gray seats hide the real retention for now. Only 4 logged viewer reactions are open. Click Reveal, or tap Show Real Retention Curve Now, and the seats light up from this second of the real curve.'
+          : '现在是先猜结果：灰色座位先不告诉你真实留存，只开放 4 个实录观众视角。点底部揭晓，或点上方「直接看真实留存曲线」，座位才会按这一秒的真实留存亮灭。';
+      }
+      var honestSummaryBlind = document.getElementById('th-honest-summary');
+      if (honestSummaryBlind) {
+        honestSummaryBlind.textContent = lang === 'en'
+          ? '▸ Why are the seats gray at first?'
+          : '▸ 为什么座位先是灰色的？（点击展开说明）';
       }
     } else {
       statStayEl.className = 'th-stat-chip stay';
@@ -3959,8 +4027,14 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       }
       if (honestEl) {
         honestEl.textContent = lang === 'en'
-          ? 'Honest boundary: In Post-Publish Replay Mode, the 100-seat grid is a schematic proportion map driven by real Douyin retention at each second (not 100 independent human interviews). The 4 framed seats hold zero-memory blind-watch logs, strictly separated from the real backend CSV curves below.'
-          : '说明：当前处于「历史真值复盘态」——100 个座位按对应秒点抖音实测留存比例映射为示意席位（非 100 位独立真人访谈）；亮框的 4 席典型视角整理自本号零记忆盲看实录，与下方真实后台 CSV 曲线严格分栏标注。';
+          ? 'The 100 seats now follow this second of the real Douyin retention curve. They are a proportion map, not 100 separate interviews. The 4 framed seats are logged viewer reactions, shown separately from the curve below.'
+          : '现在 100 个座位按这一秒的真实抖音留存亮灭。这是比例示意，不是 100 场独立访谈。带框的 4 席是实录观众反应，和下方曲线分开标注。';
+      }
+      var honestSummaryReplay = document.getElementById('th-honest-summary');
+      if (honestSummaryReplay) {
+        honestSummaryReplay.textContent = lang === 'en'
+          ? '▸ How to read the seats and curve?'
+          : '▸ 座位和曲线怎么读？（点击展开说明）';
       }
     }
     document.getElementById('th-range').value = thState.t.toFixed(1);
@@ -4093,8 +4167,8 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       proxyEl.style.display = 'block';
       if (seatMatch.reason === 'blind_masked_nearest') {
         proxyEl.textContent = lang === 'en'
-          ? ('Blind Mode (Masked): Schematic seat #' + thState.clickedSeat + ' hides real retention status before reveal — showing nearest logged blind-watch persona #' + activeSeat.id + ' (' + activeSeat.role.en + '). Reveal below to map all 100 seats to real curves.')
-          : ('盲看遮罩态：示意席 #' + thState.clickedSeat + ' 在揭晓前不显示真实留存状态，已切换至席号最近的独立盲看实录视角 #' + activeSeat.id + '（' + activeSeat.role.zh + '）。点击底部揭晓后将按实发曲线亮灭 100 席。');
+          ? ('Guess first: seat #' + thState.clickedSeat + ' hides real retention until reveal. Showing the nearest logged viewer #' + activeSeat.id + ' (' + activeSeat.role.en + '). Reveal to light all 100 seats from the real curve.')
+          : ('先猜结果：座位 #' + thState.clickedSeat + ' 揭晓前不显示真实留存，已切到最近的实录观众 #' + activeSeat.id + '（' + activeSeat.role.zh + '）。揭晓后 100 席会按真实曲线亮灭。');
       } else if (seatMatch.reason === 'same_state') {
         proxyEl.textContent = lang === 'en'
           ? ('Seat #' + thState.clickedSeat + ' is a schematic seat (' + (seatGoneNow ? 'swiped' : 'staying') + ' at t=' + thState.t.toFixed(1) + 's) — matched to same-state logged persona #' + activeSeat.id + ' (' + activeSeat.role.en + ').')
@@ -4118,8 +4192,8 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     av.className = 'th-seat-avatar' + (seatGoneNow ? '' : ' is-stay');
     document.getElementById('th-role').textContent = activeSeat.role[lang];
     document.getElementById('th-seat-meta').textContent = lang === 'en'
-      ? ('Logged Seat #' + activeSeat.id + ' · Zero-memory blind-watch persona')
-      : ('第 ' + activeSeat.id + ' 席 · 零记忆盲看实录视角');
+      ? ('Logged Seat #' + activeSeat.id + ' · recorded viewer reaction')
+      : ('第 ' + activeSeat.id + ' 席 · 实录观众视角');
     var badge = document.getElementById('th-seat-badge');
     if (activeSeat.exitAt === null) {
       badge.className = 'th-status-badge stay';
@@ -4146,7 +4220,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       qb.className = 'th-q-chip' + (!isLockedTruth && idx === thState.qIdx ? ' active' : '');
       if (isLockedTruth) {
         qb.setAttribute('data-qa-unlock', 'true');
-        qb.textContent = lang === 'en' ? '🔒 ③ Post-Publish Truth (Click to Reveal)' : '🔒 ③ 发后真值对账（点击揭晓）';
+        qb.textContent = lang === 'en' ? '🔒 ③ Real results after posting (click to reveal)' : '🔒 ③ 发后真实数据（点击揭晓）';
         qb.addEventListener('click', function () {
           thState.blindMode = false;
           thState.truthOpen = true;
@@ -4156,6 +4230,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
           var drw = document.getElementById('th-truth-drawer');
           if (drw) drw.classList.add('open');
           renderTheater();
+          if (drw) drw.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
       } else {
         qb.textContent = qaItem.q[lang];
@@ -4273,6 +4348,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       var drw = document.getElementById('th-truth-drawer');
       if (drw) drw.classList.toggle('open', thState.truthOpen);
       renderTheater();
+      if (thState.truthOpen && drw) {
+        drw.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     });
   });
 
@@ -4282,6 +4360,9 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     this.setAttribute('aria-expanded', thState.truthOpen ? 'true' : 'false');
     document.getElementById('th-truth-drawer').classList.toggle('open', thState.truthOpen);
     renderTheater();
+    if (thState.truthOpen) {
+      document.getElementById('th-truth-drawer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   });
 
 
