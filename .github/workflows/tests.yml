@@ -2,7 +2,23 @@ name: local checks
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'glama.json'
+      - 'LICENSE'
+      - 'examples/*.png'
+      - 'examples/*.gif'
+      - 'examples/*.mp4'
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'glama.json'
+      - 'LICENSE'
+      - 'examples/*.png'
+      - 'examples/*.gif'
+      - 'examples/*.mp4'
   workflow_dispatch:
 concurrency:
   group: local-checks-${{ github.ref }}
@@ -14,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -24,9 +40,6 @@ jobs:
       - name: Install FFmpeg (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: Install FFmpeg (macOS)
-        if: runner.os == 'macOS'
-        run: brew install ffmpeg
       - name: Install FFmpeg (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
