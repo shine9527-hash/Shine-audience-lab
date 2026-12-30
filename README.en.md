@@ -12,6 +12,7 @@
 <p>
   <a href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest"><img src="https://img.shields.io/badge/release-v2.2.0-6366f1?style=flat-square" alt="v2.2.0" /></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/Python%203.11%2B-Zero%20pip%20install-2ea44f?style=flat-square" alt="Zero pip install" /></a>
+  <a href="https://github.com/shine9527-hash/Shine-audience-lab/actions/workflows/tests.yml"><img src="https://github.com/shine9527-hash/Shine-audience-lab/actions/workflows/tests.yml/badge.svg" alt="CI: local checks" /></a>
   <a href="https://shinefun.xyz/?lang=en#theater-sandbox"><img src="https://img.shields.io/badge/100--Seat%20Truth%20Replay-shinefun.xyz%20(EN%2FZH)-0A66C2?style=flat-square" alt="100-Seat Truth Replay" /></a>
   <a href="skills/shine-mcp/SKILL.md"><img src="https://img.shields.io/badge/MCP%20Server-Claude%20%7C%20Cursor%20%7C%20Codex-f0c475?style=flat-square" alt="Local MCP Server" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-eab308?style=flat-square" alt="License: MIT" /></a>
@@ -69,6 +70,29 @@ codex mcp add shine-audience-lab -- python3 -B -X utf8 /abs/path/to/Shine-audien
 
 # Cursor / Antigravity ready-to-paste JSON snippet:
 python3 -B -X utf8 mcp_server.py --print-config --allowed-root /abs/path/to/your/videos
+```
+
+Paste this `mcpServers` config for Cursor / Claude Desktop / MCP clients (also helps ModelScope MCP auto-parse). Windows users should replace `python3` with `python`.
+
+```json
+{
+  "mcpServers": {
+    "shine-audience-lab": {
+      "command": "python3",
+      "args": [
+        "/ABSOLUTE/PATH/TO/Shine-audience-lab/mcp_server.py",
+        "--allowed-root",
+        "/ABSOLUTE/PATH/TO/YOUR/VIDEOS"
+      ]
+    }
+  }
+}
+```
+
+Or install the Agent Skill via skills.sh:
+
+```bash
+npx skills add shine9527-hash/Shine-audience-lab
 ```
 
 - **Five guarded tools + read-only resource:** `eval_opening_2s`, `xray_full_video` (with exact pre-rounding raw-float bounds), `compare_ab`, `query_account_ledger` (cross-source deduplicated via `opening_content_id_v1`), and `export_channel_context` (`shine://channel-audience-context.md`).
