@@ -8,6 +8,7 @@
   - **跨原生音轨旧缓存重验与失败闭环**：复用历史缓存时强制按当前音轨态重新执行本地事实复核；遇到异常/不受支持编码的本地文件宁可诚实标为无法物理核验，绝不编造通过；新增 `tests/test_v221_bidirectional_fact_verify.py` 共 81 项真实媒体与双端回归测试。
 - **`compare_cuts` / `compare_ab` 画面比较补上灰度取样像素差（PR `#6`）**：原先只用运动、纹理、对比三项摘要判断“画面几乎一致”。这三项不看绝对明暗，两段静止纯色开场即使颜色明显不同，也可能被判成 `audio_changed`。Linux 上 `#cc3344` vs `#2266aa` 曾因其中一帧出现 1 级压缩噪点而碰巧判为 `different`；macOS FFmpeg 9.1 把两帧都解成平坦画面后，同一对样片就会失败。现在与开场指纹使用同一套 16×64×36 灰度取样，平均像素差达到阈值即视为画面不同；同色换调仍保持 `audio_changed`。
 - **GitHub Actions 测试矩阵并行拆分（`.github/workflows/tests.yml` + `.github/workflows/macos-checks.yml`）**：将新增 81 项真实媒体事实复核单测均匀分片至 `fact-verify-1..4` 四路并行通道，与既有 `core` 通道同步执行，避免 Windows 串行超时并保持 CI 绿标常绿。
+- **Ubuntu FFmpeg 6.1 上 12/24 采样 AV 偏移夹具（`tests/test_v221_bidirectional_fact_verify.py`）**：合成 MP4 显式写入 `-movie_timescale 48000`。FFmpeg 6.1 的 MP4 封装默认 `movie_timescale=1000`，会把 `-itsoffset` 的 0.25 ms / 0.50 ms 音频起点四舍五入成 0，导致 `start_pts=12/24` 对齐用例在 Ubuntu 24.04 上误判为提前起音。原生探针仍按整数采样对齐，断言保持原样。
 
 ## v2.2.0 (2026-12-29) — 免 API Key「百席放映厅真值回放沙盘」+ 零依赖本地 `MCP Server`（Claude Code / Cursor / Codex 一行接入）+ 门面升级
 

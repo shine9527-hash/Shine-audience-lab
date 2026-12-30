@@ -5051,7 +5051,11 @@ class TestV221BidirectionalFactVerify(unittest.TestCase):
                 cmd += ["-itsoffset", f"{offset_samples / 48000.0:.9f}"]
             cmd += [
                 "-i", str(wp),
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", "-shortest", str(mp),
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", "-shortest",
+                # FFmpeg 6.x MP4 mux defaults movie_timescale to 1000, which rounds
+                # 12-sample (0.25 ms) and 24-sample (0.50 ms) audio offsets to 0.
+                "-movie_timescale", "48000",
+                str(mp),
             ]
             subprocess.run(cmd, check=True)
             return mp
@@ -5271,7 +5275,11 @@ class TestV221BidirectionalFactVerify(unittest.TestCase):
                 cmd += ["-itsoffset", f"{offset_samples / 48000.0:.9f}"]
             cmd += [
                 "-i", str(wp),
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", "-shortest", str(mp),
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", "-shortest",
+                # FFmpeg 6.x MP4 mux defaults movie_timescale to 1000, which rounds
+                # 12-sample (0.25 ms) and 24-sample (0.50 ms) audio offsets to 0.
+                "-movie_timescale", "48000",
+                str(mp),
             ]
             subprocess.run(cmd, check=True)
             return mp
