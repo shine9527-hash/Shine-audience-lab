@@ -9884,14 +9884,87 @@ function mountShineStudio(auth) {
       feedback.hidden=true;
       return;
     }
+    function renderFactVerifyMeta(container,c,is5s){
+      if(!c)return;
+      const tips=c.edit_tips_by_pass||{};
+      const tAb=String(tips.ab||'').trim(),tBa=String(tips.ba||'').trim();
+      const hasPolicy=Boolean(c.tip_policy&&typeof c.tip_policy==='object');
+      const tp=hasPolicy?c.tip_policy:{};
+      const active=Array.isArray(tp.active_tips)?tp.active_tips:[];
+      const paused=Array.isArray(tp.paused_tips)?tp.paused_tips:[];
+      const suppressed=Array.isArray(tp.suppressed_tips)?tp.suppressed_tips:[];
+      const alerts=Array.isArray(c.unilateral_alerts)?c.unilateral_alerts:[];
+      const conflicts=Array.isArray(c.fact_conflicts)?c.fact_conflicts:[];
+      const notes=Array.isArray(c.tech_notes)?c.tech_notes:[];
+      const fmtGlance=(g)=>g&&typeof g.cut_ts_s==='number'
+        ?('请速览 '+Number(g.pre_cut_ts_s||0).toFixed(2)+'s / '+Number(g.cut_ts_s).toFixed(2)+'s / '+Number(g.post_cut_ts_s||0).toFixed(2)+'s')
+        :'';
+      // Actionable edit tips MUST come strictly from tip_policy.active_tips when tip_policy is present!
+      // NEVER fall back to raw c.one_line_edit_tip or edit_tips_by_pass as active advice when paused/suppressed!
+      if(hasPolicy){
+        if(active.length){
+          const actTxt=active.map(x=>String(x.text||x||'').trim()).filter(Boolean).join('；');
+          if(actTxt)container.append(node('p',(is5s?'可执行改镜建议：':'当前可执行建议：')+actTxt,'hint'));
+        }else if(paused.length||suppressed.length){
+          container.append(node('p','当前暂无可自动执行的改镜建议（原建议已暂停或压制，请先核实争议事实）。','hint'));
+        }
+      }else if(is5s&&c.one_line_edit_tip){
+        container.append(node('p','只改一处：'+c.one_line_edit_tip,'hint'));
+      }
+      if(paused.length){
+        const pRow=node('div','','srcRow');
+        pRow.append(node('span','暂停待核','scBadge yellow'));
+        pRow.append(node('span','以下改镜建议涉及争议事实，暂不自动执行：'+paused.map(x=>x.text||x).join('；'),'hint'));
+        container.append(pRow);
+      }
+      if(suppressed.length){
+        container.append(node('p','已压制误报建议：'+suppressed.map(x=>x.text||x).join('；'),'hint'));
+      }
+      if(tAb||tBa){
+        const rawParts=[];
+        if(tAb)rawParts.push('正序「'+tAb+'」');
+        if(tBa&&tBa!==tAb)rawParts.push('换序「'+tBa+'」');
+        if(rawParts.length){
+          container.append(node('p','原始双遍观察（仅留底，非当前行动建议）：'+rawParts.join(' / '),'hint'));
+        }
+      }
+      for(const a of alerts){
+        const st=a.tech_status||'unprobed';
+        const srcLbl=a.source_pass==='ab'?'正序单边':a.source_pass==='ba'?'换序单边':a.source_pass==='tech_probe'?'本地探针':'双遍';
+        const stLbl=st==='verified'?'实测证实':st==='refuted'?'已证伪':a.flag==='unverified_absence_after_tail_cut'?'尾段硬切待速览':'未核实';
+        const tone=st==='verified'?'green':(a.flag==='unverified_absence_after_tail_cut'?'red':'yellow');
+        const ev=a.evidence||{};
+        const tsParts=[];
+        if(typeof ev.pts_s==='number')tsParts.push('@'+ev.pts_s.toFixed(2)+'s');
+        const gl=fmtGlance(ev.glance_timestamps_s);
+        if(gl)tsParts.push(gl);
+        const aRow=node('div','','srcRow');
+        aRow.append(node('span',srcLbl+' · '+stLbl,'scBadge '+tone));
+        aRow.append(node('span',(a.quote||a.claim_type||'')+(tsParts.length?'（'+tsParts.join('，')+'）':''),'hint'));
+        container.append(aRow);
+      }
+      for(const fc of conflicts){
+        const fRow=node('div','','srcRow');
+        const fSt=fc.tech_status==='verified'?('探针核定 '+(fc.verified_pass==='ab'?'正序':'换序')+'相符'):'正反事实分歧 · 待复核';
+        const gl=fmtGlance(fc.evidence?.glance_timestamps_s);
+        fRow.append(node('span',fSt,'scBadge '+(fc.tech_status==='verified'?'green':'yellow')));
+        fRow.append(node('span',(fc.dimension||'')+'：正序「'+(fc.ab_quote||'')+'」 vs 换序「'+(fc.ba_quote||'')+'」'+(gl?'（'+gl+'）':''),'hint'));
+        container.append(fRow);
+      }
+      if(notes.length){
+        container.append(node('p','本地像素附注：'+notes.join('、'),'hint'));
+      }
+    }
     if(pk&&r._mode5sPk){
       const yes=r.verdict==='decided'&&['A','B'].includes(r.winner);
+      const needsRev5=r.verdict==='decided_needs_fact_review'&&['A','B'].includes(r.winner);
       const hero5=node('div','','heroVerdict '+(yes?'tone-agree':'tone-abstain'));
       const tags5=node('div','','srcRow');
       tags5.append(makeTag('AI 0–5s 双窗预估','src-ai'),makeTag(r.provider==='gemini'?('原生片段 · A'+(r.audio_observed_a?'含声':'静音')+'/B'+(r.audio_observed_b?'含声':'静音')):'纯视觉 10 格 · 不含原声','src-file'),makeTag('独立于 2 秒官方账本','src-demo'));
+      if(needsRev5)tags5.append(makeTag('核心事实待复核 · 暂停自动推荐','src-warn'));
       hero5.append(tags5);
-      hero5.append(node('h2',yes?'0–5 秒双窗判断：两轮都更倾向开头 '+r.winner:r.verdict==='too_close'?'0–5 秒差距过小，AI 暂不推荐':'0–5 秒两次换序冲突，AI 暂不推荐'));
-      hero5.append(node('p',yes?'正反换序两轮一致偏向开头 '+r.winner+'（仅作剪辑选片参考，不写入 2 秒官方账本，也不接收 2 秒发前盲选）。':'建议切回上方前 5 秒并排复看，对照第 2–5 秒承接后自行决定。','heroSub'));
+      hero5.append(node('h2',yes?'0–5 秒双窗判断：两轮都更倾向开头 '+r.winner:needsRev5?'0–5 秒核心依据待核实，暂停自动推荐（偏选开头 '+r.winner+'）':r.verdict==='too_close'?'0–5 秒差距过小，AI 暂不推荐':'0–5 秒两次换序冲突，AI 暂不推荐'));
+      hero5.append(node('p',yes?'正反换序两轮一致偏向开头 '+r.winner+'（仅作剪辑选片参考，不写入 2 秒官方账本，也不接收 2 秒发前盲选）。':needsRev5?(r.reason||'正反两轮虽偏选同一开头，但核心依据存在待核事实，请先并排速览原片关键帧核实（未强行翻转胜负）。'):'建议切回上方前 5 秒并排复看，对照第 2–5 秒承接后自行决定。','heroSub'));
       const btnRow5=node('div','','row');
       btnRow5.append(btn('并排复看前 5 秒 ▶',()=>{setPlayWindow(5);el('playback')?.scrollIntoView({behavior:'smooth',block:'center'});play(null);},'primary'));
       hero5.append(btnRow5);
@@ -9907,7 +9980,7 @@ function mountShineStudio(auth) {
         const head=node('div','','scScoreHead');
         const alarm=(typeof c.ad_alarm_0_2s==='number'&&Number.isFinite(c.ad_alarm_0_2s))?c.ad_alarm_0_2s:null;
         const pay=(typeof c.payoff_2_5s==='number'&&Number.isFinite(c.payoff_2_5s))?c.payoff_2_5s:null;
-        head.append(node('b',lbl),node('span',yes&&r.winner===lbl.slice(-1)?'两轮偏选':'对比候选','scBadge '+(yes&&r.winner===lbl.slice(-1)?'green':'yellow')));
+        head.append(node('b',lbl),node('span',yes&&r.winner===lbl.slice(-1)?'两轮偏选':needsRev5&&r.winner===lbl.slice(-1)?'待核偏选':'对比候选','scBadge '+(yes&&r.winner===lbl.slice(-1)?'green':'yellow')));
         card.append(head);
         const dims=node('div','','scDimList');
         const mkRow=(name,val,badHigh)=>{
@@ -9924,7 +9997,9 @@ function mountShineStudio(auth) {
         dims.append(mkRow('0–2s 劝退/硬广警报（越低越干净）',alarm,true),mkRow('2–5s 同指标兑现（越高越稳）',pay,false));
         card.append(dims);
         if(c.summary)card.append(node('p',c.summary));
-        if(c.one_line_edit_tip)card.append(node('p','只改一处：'+c.one_line_edit_tip,'hint'));
+        const baSum=c.pass_observations?.ba?.summary;
+        if(baSum&&baSum!==c.summary)card.append(node('p','换序观察：'+baSum,'hint'));
+        renderFactVerifyMeta(card,c,true);
         dual.append(card);
       }
       feedback.append(dual);
@@ -9938,6 +10013,7 @@ function mountShineStudio(auth) {
     if(pk){
       if(playWindow!==2)setPlayWindow(2);
       const yes=r.verdict==='decided'&&r.official_recommendation===true&&['A','B'].includes(r.winner);
+      const needsRev2=r.verdict==='decided_needs_fact_review'&&['A','B'].includes(r.winner);
       const hp=r.human_prior_summary||null;
       const myChoice=hp?.choice_in_current_order||'skipped';
       // P1-2: Strictly ONLY explicit A vs B or B vs A is an opposite disagreement!
@@ -9955,6 +10031,7 @@ function mountShineStudio(auth) {
         makeTag(IS_EN?((r.source_has_audio_a?'A Audio':'A Silent')+' · '+(r.source_has_audio_b?'B Audio':'B Silent')):((r.source_has_audio_a?'A 含原声':'A 静音')+' · '+(r.source_has_audio_b?'B 含原声':'B 静音')),'src-file')
       );
       if(isOpposite)tags.append(makeTag(IS_EN?'Clear Disagreement':'存在明确分歧','src-warn'));
+      if(needsRev2)tags.append(makeTag(IS_EN?'Fact Review Required · Pick Paused':'核心事实待复核 · 暂停正式推荐','src-warn'));
       hero.append(tags);
       let headline='',subText='';
       if(yes){
@@ -9984,6 +10061,17 @@ function mountShineStudio(auth) {
             ?('Both swapped orders leaned toward Opening '+r.winner+'. Rewatch the first 2s before deciding.')
             :('换顺序看了两遍都偏向开头 '+r.winner+'。复看前 2 秒后再决定是否采纳。');
         }
+      }else if(needsRev2){
+        headline=IS_EN?('Fact Review Needed — Official Pick Paused (Tentative '+r.winner+')'):('核心依据待核实，暂停正式推荐（两轮偏选开头 '+r.winner+'）');
+        const gMap=r.fact_verification?.glance_timestamps_by_side||{};
+        const gParts=[];
+        for(const [sk,gv] of Object.entries(gMap)){
+          if(gv&&typeof gv.cut_ts_s==='number')gParts.push(sk+': '+Number(gv.pre_cut_ts_s||0).toFixed(2)+'s / '+Number(gv.cut_ts_s).toFixed(2)+'s / '+Number(gv.post_cut_ts_s||0).toFixed(2)+'s');
+        }
+        const gSuffix=gParts.length?(IS_EN?(' Keyframes to glance: '+gParts.join('; ')):(' 请优先速览关键帧：'+gParts.join('；')+'。')):'';
+        subText=(IS_EN
+          ?'Both swapped passes leaned toward Opening '+r.winner+', but a key differentiating claim needs frame-level verification (winner NOT flipped). Rewatch the flagged timestamps first.'
+          :(r.reason||'正反两轮虽均偏选开头 '+r.winner+'，但核心区分依据涉及争议事实或尾段硬切，已暂停正式推荐，请并排速览原片关键帧后自行拍板（未强行翻转胜负）。'))+gSuffix;
       }else if(r.verdict==='too_close'){
         headline=IS_EN?'Too Close to Call — AI Abstains':'两条开头差距过小，AI 暂不推荐';
         subText=IS_EN
@@ -10006,8 +10094,8 @@ function mountShineStudio(auth) {
       );
       const cAi=node('div','','vsCell');
       const aiTitle=IS_EN
-        ?(yes?'AI Relatively Prefers Opening '+r.winner:(r.verdict==='too_close'?'Too Close · Abstain':'Order Conflict · Abstain'))
-        :(yes?'相对更偏开头 '+r.winner:(r.verdict==='too_close'?'差距过小 · 暂不推荐':'两轮冲突 · 暂不推荐'));
+        ?(yes?'AI Relatively Prefers Opening '+r.winner:(needsRev2?'Tentative '+r.winner+' · Needs Fact Review':r.verdict==='too_close'?'Too Close · Abstain':'Order Conflict · Abstain'))
+        :(yes?'相对更偏开头 '+r.winner:(needsRev2?'两轮偏选 '+r.winner+' · 核心事实待核':r.verdict==='too_close'?'差距过小 · 暂不推荐':'两轮冲突 · 暂不推荐'));
       const aiNote=IS_EN
         ?(r.reused?'Reused cached swapped result (0 calls)':('Swapped order '+(r.outbound_calls||2)+' calls · first 2s only'))
         :(r.reused?'复用本机已有换序结果（本次 0 外发）':('正反换序 '+(r.outbound_calls||2)+' 次 · 仅比较前 2 秒'));
@@ -10026,7 +10114,11 @@ function mountShineStudio(auth) {
       const winCard=yes?r.side_by_side_cards?.[r.winner]:null;
       const otherSide=yes?(r.winner==='A'?'B':'A'):null;
       const otherCard=otherSide?r.side_by_side_cards?.[otherSide]:null;
-      const reasonTxt=(r.diff_reason_ab||r.diff_reason_ba||'').trim();
+      const reasonAb=(r.diff_reason_ab||'').trim();
+      const reasonBa=(r.diff_reason_ba||'').trim();
+      const reasonTxt=(reasonAb&&reasonBa&&reasonAb!==reasonBa)
+        ?(IS_EN?('Pass 1 (A→B): '+reasonAb+' | Pass 2 (B→A): '+reasonBa):('正序（A→B）：'+reasonAb+'；换序（B→A）：'+reasonBa))
+        :(reasonAb||reasonBa);
       const whyTxt=reasonTxt
         ?(IS_EN?(reasonTxt+' (0–2s overall view only; no ungrounded timestamps)'):(reasonTxt+'（只看前 2 秒整体观感，不拆具体秒点）'))
         :(IS_EN?'Please rewatch the original 0–2s window directly to verify what you see and hear; unverified text was omitted.':('请回看原窗口（前 2 秒）直接核实画面'+(r.source_has_audio_a||r.source_has_audio_b?'与原声':'，静音片段不作听觉判断')+'，未保留无法核实的文字推断。'));
@@ -10227,7 +10319,28 @@ function mountShineStudio(auth) {
           const lab=node('div',name,'label'+cls);lab.prepend(icon(sym));grid.append(lab);
           for(const c of cards){
             const rawVal=(key==='leave_trigger'?(c?.leave_trigger||c?.behavior_who_leaves):c?.[key])||'未提供';
-            grid.append(node('div',String(rawVal).replace(/^\s*[（(]演示[）)]\s*/,''),cls));
+            const cleanTxt=String(rawVal).replace(/^\s*[（(]演示[）)]\s*/,'');
+            const po=pk&&c?.pass_observations&&typeof c.pass_observations==='object'?c.pass_observations:null;
+            const abObs=po&&typeof po.ab?.[key]==='string'?po.ab[key].replace(/^\s*[（(]演示[）)]\s*/,'').trim():'';
+            const baObs=po&&typeof po.ba?.[key]==='string'?po.ba[key].replace(/^\s*[（(]演示[）)]\s*/,'').trim():'';
+            if(pk&&key==='one_line_edit_tip'){
+              const cell=node('div','',cls);
+              if(!(c&&c.tip_policy&&typeof c.tip_policy==='object')){
+                cell.append(node('p',cleanTxt));
+              }
+              renderFactVerifyMeta(cell,c,false);
+              grid.append(cell);
+            }else if(pk&&abObs&&baObs&&abObs!==baObs){
+              const cell=node('div','',cls);
+              cell.append(node('p',abObs),node('p','换序观察：'+baObs,'hint'));
+              grid.append(cell);
+            }else if(pk&&baObs&&!abObs){
+              const cell=node('div','',cls);
+              cell.append(node('p','换序观察：'+baObs,'hint'));
+              grid.append(cell);
+            }else{
+              grid.append(node('div',abObs||cleanTxt,cls));
+            }
           }
         }
         feedback.append(grid);

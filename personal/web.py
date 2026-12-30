@@ -21,6 +21,7 @@ from . import track as t
 from . import mm_engine
 from . import loop_memory
 from . import pk_prior
+from . import pk_fact_verify
 from . import script_lab
 from . import jev_xray
 
@@ -44,6 +45,16 @@ def _has_mod(name: str) -> bool:
         return bool(importlib.util.find_spec(name))
     except (ImportError, ValueError):
         return False
+
+
+def _hydrate_pk_fact_verification_status(payload: dict) -> dict:
+    """Attach explicit `fact_verification_status` across all PK live & replay routes."""
+    fv_obj = payload.get("fact_verification")
+    if isinstance(fv_obj, dict) and fv_obj.get("schema"):
+        payload["fact_verification_status"] = "verified_post_watch"
+    else:
+        payload["fact_verification_status"] = "not_available_legacy"
+    return payload
 
 
 def _ht_cache_path() -> Path:
@@ -2265,17 +2276,33 @@ def handle(h, route: str, n: int, get):
                 clip_dst = Path(d) / "strict_2s.mp4"
                 sliced = mm_engine.slice_strict_2s_mp4(video, clip_dst)
                 clip_bytes = clip_dst.read_bytes()
+                audio_probe_wav_2s = None
+                if sliced.get("has_audio"):
+                    try:
+                        ap2 = mm_engine.extract_native_audio_probe_wav(video, Path(d) / "probe_audio_2s.wav", window_sec=2.0)
+                    except Exception:
+                        ap2 = None
+                    audio_probe_wav_2s = ap2 if ap2 else pk_fact_verify.NATIVE_AUDIO_PROBE_FAILED
                 from urllib.parse import parse_qs, urlsplit
                 qs_5s = (parse_qs(urlsplit(h.path).query).get("include_5s") or [""])[0].strip().lower()
                 want_5s = (get("include_5s").lower() in ("1", "true", "yes")) or (qs_5s in ("1", "true", "yes"))
                 sliced_5s = None
                 clip_bytes_5s = None
+                audio_probe_wav_5s = None
                 five_sec_unavail = None
                 if want_5s:
                     clip_dst_5s = Path(d) / "strict_5s.mp4"
                     try:
                         sliced_5s = mm_engine.slice_strict_5s_mp4(video, clip_dst_5s)
                         clip_bytes_5s = clip_dst_5s.read_bytes()
+                        if sliced_5s.get("has_audio"):
+                            try:
+                                ap5 = mm_engine.extract_native_audio_probe_wav(
+                                    video, Path(d) / "probe_audio_5s.wav", window_sec=5.0
+                                )
+                            except Exception:
+                                ap5 = None
+                            audio_probe_wav_5s = ap5 if ap5 else pk_fact_verify.NATIVE_AUDIO_PROBE_FAILED
                     except ValueError as exc5:
                         # P1-1: Never break valid 2s staging when clip is shorter than 5s!
                         five_sec_unavail = str(exc5)
@@ -2289,7 +2316,9 @@ def handle(h, route: str, n: int, get):
                     "payload_sha": sliced["sha256"],
                     "has_audio": bool(sliced["has_audio"]),
                     "bytes": clip_bytes,
+                    "audio_probe_wav_2s": audio_probe_wav_2s,
                     "bytes_5s": clip_bytes_5s,
+                    "audio_probe_wav_5s": audio_probe_wav_5s,
                     "payload_sha_5s": sliced_5s["sha256"] if sliced_5s else None,
                     "has_audio_5s": bool(sliced_5s["has_audio"]) if sliced_5s else False,
                     "duration_5s": sliced_5s["video_duration_s"] if sliced_5s else None,
@@ -2717,6 +2746,7 @@ def handle(h, route: str, n: int, get):
                     reason_short = ca.get("five_sec_unavailable_reason") or cb.get("five_sec_unavailable_reason") or "有视频画面不足五秒，无法做前五秒双窗选片。"
                     raise _HttpError(400, reason_short, err_code="short_clip_under_5s")
                 ba_cur, bb_cur = ca["bytes_5s"], cb["bytes_5s"]
+                ap_a_5s, ap_b_5s = ca.get("audio_probe_wav_5s"), cb.get("audio_probe_wav_5s")
                 sha_a_mp4, sha_b_mp4 = ca["payload_sha_5s"], cb["payload_sha_5s"]
                 sha_a_2s, sha_b_2s = ca["payload_sha"], cb["payload_sha"]
                 aud_a, aud_b = bool(ca.get("has_audio_5s")), bool(cb.get("has_audio_5s"))
@@ -2777,6 +2807,7 @@ def handle(h, route: str, n: int, get):
                     previews[tok] = (
                         sig, now_ts + 180.0, sent_a, sent_b, aud_a, aud_b,
                         sent_sha_a, sent_sha_b, sha_a_2s, sha_b_2s, sha_a_mp4, sha_b_mp4,
+                        ba_cur, bb_cur, ap_a_5s, ap_b_5s,
                     )
                     _prune_old(previews, 32)
                     return h.send({
@@ -2843,6 +2874,10 @@ def handle(h, route: str, n: int, get):
                 fr_sha_a, fr_sha_b = rec_tok[6], rec_tok[7]
                 fr_sha_2s_a, fr_sha_2s_b = rec_tok[8], rec_tok[9]
                 fr_sha_5s_a, fr_sha_5s_b = rec_tok[10], rec_tok[11]
+                fr_raw_mp4_a = rec_tok[12] if len(rec_tok) > 12 else fr_a
+                fr_raw_mp4_b = rec_tok[13] if len(rec_tok) > 13 else fr_b
+                fr_ap_a = rec_tok[14] if len(rec_tok) > 14 else None
+                fr_ap_b = rec_tok[15] if len(rec_tok) > 15 else None
                 try:
                     ok5_pre = pk_prior.record_5s_exposure(
                         t.DATA,
@@ -2880,6 +2915,10 @@ def handle(h, route: str, n: int, get):
                     strip_a_5s=(None if use_gemini else fr_a), strip_b_5s=(None if use_gemini else fr_b),
                     has_audio_a=fr_aud_a, has_audio_b=fr_aud_b,
                     attempt_counter=attempts,
+                    probe_media_a=(None if use_gemini else fr_raw_mp4_a),
+                    probe_media_b=(None if use_gemini else fr_raw_mp4_b),
+                    audio_probe_media_a=(fr_ap_a if use_gemini else None),
+                    audio_probe_media_b=(fr_ap_b if use_gemini else None),
                 )
                 comb = mm_engine.combine_swapped_pk(
                     float(raw_5s["p_a_when_first"]), float(raw_5s["p_b_when_first"]),
@@ -2888,6 +2927,44 @@ def handle(h, route: str, n: int, get):
                     min_margin=mm_engine.OFFICIAL_PK_MIN_MARGIN,
                     window_label="前 5 秒",
                 )
+                if isinstance(raw_5s.get("fact_verification"), dict):
+                    comb = pk_fact_verify.adjudicate_combined_verdict(
+                        comb,
+                        raw_5s["fact_verification"],
+                        diff_reason_ab=str(raw_5s.get("diff_reason_ab") or ""),
+                        diff_reason_ba=str(raw_5s.get("diff_reason_ba") or ""),
+                        id_a="A",
+                        id_b="B",
+                    )
+                else:
+                    ca_cur = raw_5s.get("card_a") if isinstance(raw_5s.get("card_a"), dict) else {}
+                    cb_cur = raw_5s.get("card_b") if isinstance(raw_5s.get("card_b"), dict) else {}
+                    fv5 = pk_fact_verify.reconcile_bidirectional_pk(
+                        window_sec=5.0,
+                        id_a="A",
+                        id_b="B",
+                        card_a_ab=ca_cur,
+                        card_a_ba=ca_cur,
+                        card_b_ab=cb_cur,
+                        card_b_ba=cb_cur,
+                        diff_reason_ab=str(raw_5s.get("diff_reason_ab") or ""),
+                        diff_reason_ba=str(raw_5s.get("diff_reason_ba") or ""),
+                        combined=comb,
+                        media_a=fr_raw_mp4_a,
+                        media_b=fr_raw_mp4_b,
+                        audio_probe_media_a=(fr_ap_a if use_gemini else None),
+                        audio_probe_media_b=(fr_ap_b if use_gemini else None),
+                        audio_observed_a=bool(fr_aud_a),
+                        audio_observed_b=bool(fr_aud_b),
+                    )
+                    if isinstance(raw_5s.get("card_a"), dict):
+                        raw_5s["card_a"] = pk_fact_verify.apply_card_patch(ca_cur, fv5["card_a_patch"], fv5["sanitized_tip_a"])
+                    if isinstance(raw_5s.get("card_b"), dict):
+                        raw_5s["card_b"] = pk_fact_verify.apply_card_patch(cb_cur, fv5["card_b_patch"], fv5["sanitized_tip_b"])
+                    raw_5s["fact_verification"] = fv5["fact_verification"]
+                    if isinstance(fv5.get("combined"), dict):
+                        comb = fv5["combined"]
+                _hydrate_pk_fact_verification_status(raw_5s)
                 post_5s_storage_failed = False
                 try:
                     ok5_ret = pk_prior.record_5s_exposure(
@@ -3100,8 +3177,12 @@ def handle(h, route: str, n: int, get):
                 def _apply_margin_to_pk_record(
                     ev_rec: dict, *, req_margin: float, reused_flag: bool, out_calls: int,
                     aud_a_flag: bool | None = None, aud_b_flag: bool | None = None,
+                    media_a_bytes: bytes | None = None, media_b_bytes: bytes | None = None,
+                    audio_probe_a: bytes | str | None = None, audio_probe_b: bytes | str | None = None,
                 ) -> dict:
-                    """Re-evaluate verdict strictly against THIS request's confirmed min_margin + read-time grounding filter."""
+                    """Re-evaluate verdict strictly against THIS request's confirmed min_margin,
+                    current native local probe evidence (0 extra paid calls!), and read-time grounding filter.
+                    """
                     out = mm_engine.sanitize_pk_payload_read(
                         dict(ev_rec["payload"]),
                         has_audio_a=aud_a_flag,
@@ -3111,6 +3192,9 @@ def handle(h, route: str, n: int, get):
                     raw_pa = out.get("raw_p_a_when_first")
                     raw_pb = out.get("raw_p_b_when_first")
                     if raw_pa is not None and raw_pb is not None:
+                        # P0-01: Always clear stale derived fields BEFORE recomputing margin & fact adjudication!
+                        out.pop("tentative_winner", None)
+                        out["fact_review_required"] = False
                         recomb = mm_engine.combine_swapped_pk(
                             float(raw_pa),
                             float(raw_pb),
@@ -3120,8 +3204,78 @@ def handle(h, route: str, n: int, get):
                             opening_b=out.get("opening_b"),
                             min_margin=req_margin,
                         )
+                        fv_stored = out.get("fact_verification")
+                        if isinstance(fv_stored, dict) and fv_stored.get("schema"):
+                            cur_ap_sha_a = pk_fact_verify.compute_audio_probe_fingerprint(audio_probe_a)
+                            cur_ap_sha_b = pk_fact_verify.compute_audio_probe_fingerprint(audio_probe_b)
+                            stored_ap_sha_a = str(fv_stored.get("audio_probe_sha256_a") or "")
+                            stored_ap_sha_b = str(fv_stored.get("audio_probe_sha256_b") or "")
+                            need_local_reverify = (
+                                (stored_ap_sha_a != cur_ap_sha_a)
+                                or (stored_ap_sha_b != cur_ap_sha_b)
+                            )
+                            if need_local_reverify and (
+                                media_a_bytes is not None
+                                or media_b_bytes is not None
+                                or audio_probe_a is not None
+                                or audio_probe_b is not None
+                            ):
+                                # P0-RC10-01: Model slice matched cache (0 extra paid calls!), but local native
+                                # probe evidence changed -> re-run zero-API local fact reconciliation on CURRENT media
+                                # without mutating the cached disk ledger row!
+                                cards_cur = out.get("side_by_side_cards") if isinstance(out.get("side_by_side_cards"), dict) else {}
+                                ca_cur = dict(cards_cur.get("A") or {}) if isinstance(cards_cur.get("A"), dict) else {}
+                                cb_cur = dict(cards_cur.get("B") or {}) if isinstance(cards_cur.get("B"), dict) else {}
+                                po_a = ca_cur.get("pass_observations") if isinstance(ca_cur.get("pass_observations"), dict) else {}
+                                po_b = cb_cur.get("pass_observations") if isinstance(cb_cur.get("pass_observations"), dict) else {}
+                                etp_a = ca_cur.get("edit_tips_by_pass") if isinstance(ca_cur.get("edit_tips_by_pass"), dict) else {}
+                                etp_b = cb_cur.get("edit_tips_by_pass") if isinstance(cb_cur.get("edit_tips_by_pass"), dict) else {}
+                                ca_base = dict(ca_cur)
+                                cb_base = dict(cb_cur)
+                                if etp_a.get("ab") or etp_a.get("ba"):
+                                    ca_base["one_line_edit_tip"] = etp_a.get("ab") or etp_a.get("ba") or ""
+                                if etp_b.get("ab") or etp_b.get("ba"):
+                                    cb_base["one_line_edit_tip"] = etp_b.get("ab") or etp_b.get("ba") or ""
+                                eff_aud_a = bool(out.get("source_has_audio_a") if aud_a_flag is None else aud_a_flag)
+                                eff_aud_b = bool(out.get("source_has_audio_b") if aud_b_flag is None else aud_b_flag)
+                                fv_fresh = pk_fact_verify.reconcile_bidirectional_pk(
+                                    window_sec=2.0,
+                                    id_a="A",
+                                    id_b="B",
+                                    card_a_ab=(po_a.get("ab") if isinstance(po_a.get("ab"), dict) else ca_base),
+                                    card_a_ba=(po_a.get("ba") if isinstance(po_a.get("ba"), dict) else ca_base),
+                                    card_b_ab=(po_b.get("ab") if isinstance(po_b.get("ab"), dict) else cb_base),
+                                    card_b_ba=(po_b.get("ba") if isinstance(po_b.get("ba"), dict) else cb_base),
+                                    diff_reason_ab=str(out.get("diff_reason_ab") or ""),
+                                    diff_reason_ba=str(out.get("diff_reason_ba") or ""),
+                                    combined=recomb,
+                                    media_a=media_a_bytes,
+                                    media_b=media_b_bytes,
+                                    audio_probe_media_a=audio_probe_a,
+                                    audio_probe_media_b=audio_probe_b,
+                                    audio_observed_a=eff_aud_a,
+                                    audio_observed_b=eff_aud_b,
+                                )
+                                out["side_by_side_cards"] = {
+                                    "A": pk_fact_verify.apply_card_patch(ca_base, fv_fresh["card_a_patch"], fv_fresh["sanitized_tip_a"]),
+                                    "B": pk_fact_verify.apply_card_patch(cb_base, fv_fresh["card_b_patch"], fv_fresh["sanitized_tip_b"]),
+                                }
+                                out["fact_verification"] = fv_fresh["fact_verification"]
+                                if isinstance(fv_fresh.get("combined"), dict):
+                                    recomb = fv_fresh["combined"]
+                            else:
+                                fv_copy = json.loads(json.dumps(fv_stored, ensure_ascii=False))
+                                recomb = pk_fact_verify.adjudicate_combined_verdict(
+                                    recomb,
+                                    fv_copy,
+                                    diff_reason_ab=str(out.get("diff_reason_ab") or ""),
+                                    diff_reason_ba=str(out.get("diff_reason_ba") or ""),
+                                    id_a="A",
+                                    id_b="B",
+                                )
+                                out["fact_verification"] = fv_copy
                         out.update(recomb)
-                        out["official_recommendation"] = (recomb["verdict"] == "decided")
+                        out["official_recommendation"] = bool(recomb.get("verdict") == "decided")
                         out["min_margin"] = req_margin
                         out["decision_recomputed_for_margin"] = True
                     elif round(float(out.get("min_margin", mm_engine.OFFICIAL_PK_MIN_MARGIN)), 4) != req_margin:
@@ -3130,6 +3284,7 @@ def handle(h, route: str, n: int, get):
                             "旧版账本记录未保留未舍入原始两票，更改门槛时无法安全重算，请重新确认比对。",
                             err_code="legacy_pk_reconfirm_required",
                         )
+                    _hydrate_pk_fact_verification_status(out)
                     out["reused"] = bool(reused_flag)
                     out["outbound_calls"] = int(out_calls)
                     out["pk_id"] = ev_rec["pk_id"]
@@ -3318,6 +3473,8 @@ def handle(h, route: str, n: int, get):
                     reused_out = _apply_margin_to_pk_record(
                         existing_pk, req_margin=margin_val, reused_flag=True, out_calls=0,
                         aud_a_flag=bool(ca["has_audio"]), aud_b_flag=bool(cb["has_audio"]),
+                        media_a_bytes=ca["bytes"], media_b_bytes=cb["bytes"],
+                        audio_probe_a=ca.get("audio_probe_wav_2s"), audio_probe_b=cb.get("audio_probe_wav_2s"),
                     )
                     reused_summary, reused_tok = _sync_reused_prior_summary(prior_summary_out, prior_rec_cur)
                     reused_out["payload_sha_a"] = full_sha_a_cur
@@ -3381,6 +3538,8 @@ def handle(h, route: str, n: int, get):
                             reused_out2 = _apply_margin_to_pk_record(
                                 existing_after_claim, req_margin=margin_val, reused_flag=True, out_calls=0,
                                 aud_a_flag=bool(ca["has_audio"]), aud_b_flag=bool(cb["has_audio"]),
+                                media_a_bytes=ca["bytes"], media_b_bytes=cb["bytes"],
+                                audio_probe_a=ca.get("audio_probe_wav_2s"), audio_probe_b=cb.get("audio_probe_wav_2s"),
                             )
                             reused_summary2, reused_tok2 = _sync_reused_prior_summary(prior_summary_out, prior_rec_cur)
                             reused_out2["payload_sha_a"] = full_sha_a_cur
@@ -3400,6 +3559,7 @@ def handle(h, route: str, n: int, get):
                         my_ev = threading.Event()
                         pk_inflight[inflight_key] = my_ev
                         bytes_a, bytes_b, aud_a, aud_b = ca["bytes"], cb["bytes"], ca["has_audio"], cb["has_audio"]
+                        ap_a_2s, ap_b_2s = ca.get("audio_probe_wav_2s"), cb.get("audio_probe_wav_2s")
                         is_waiter = False
                     else:
                         my_ev = None
@@ -3441,6 +3601,8 @@ def handle(h, route: str, n: int, get):
                     after_out = _apply_margin_to_pk_record(
                         existing_after, req_margin=margin_val, reused_flag=True, out_calls=0,
                         aud_a_flag=bool(ca["has_audio"]), aud_b_flag=bool(cb["has_audio"]),
+                        media_a_bytes=ca["bytes"], media_b_bytes=cb["bytes"],
+                        audio_probe_a=ca.get("audio_probe_wav_2s"), audio_probe_b=cb.get("audio_probe_wav_2s"),
                     )
                     after_summary, after_tok = _sync_reused_prior_summary(prior_summary_out, prior_rec_cur)
                     after_out["payload_sha_a"] = full_sha_a_cur
@@ -3468,6 +3630,8 @@ def handle(h, route: str, n: int, get):
                     gkey, bytes_a, bytes_b,
                     has_audio_a=aud_a, has_audio_b=aud_b, gepa_criteria=gepa_qs, model=target_model,
                     attempt_counter=pk_attempts,
+                    audio_probe_media_a=ap_a_2s,
+                    audio_probe_media_b=ap_b_2s,
                 )
                 calls_executed = int(pk_attempts[0] or raw_pk.get("outbound_calls", 2))
                 raw_pa = float(raw_pk["p_a_when_first"])
@@ -3492,6 +3656,40 @@ def handle(h, route: str, n: int, get):
                         audio_note="本条源片无音轨，未听原声（仅看画面）。",
                         window_sec=2.0,
                     )
+                fv_2s = raw_pk.get("fact_verification")
+                if isinstance(fv_2s, dict):
+                    comb = pk_fact_verify.adjudicate_combined_verdict(
+                        comb,
+                        fv_2s,
+                        diff_reason_ab=str(raw_pk.get("diff_reason_ab") or ""),
+                        diff_reason_ba=str(raw_pk.get("diff_reason_ba") or ""),
+                        id_a="A",
+                        id_b="B",
+                    )
+                else:
+                    fv2_res = pk_fact_verify.reconcile_bidirectional_pk(
+                        window_sec=2.0,
+                        id_a="A",
+                        id_b="B",
+                        card_a_ab=card_a_out,
+                        card_a_ba=card_a_out,
+                        card_b_ab=card_b_out,
+                        card_b_ba=card_b_out,
+                        diff_reason_ab=str(raw_pk.get("diff_reason_ab") or ""),
+                        diff_reason_ba=str(raw_pk.get("diff_reason_ba") or ""),
+                        combined=comb,
+                        media_a=bytes_a,
+                        media_b=bytes_b,
+                        audio_probe_media_a=ap_a_2s,
+                        audio_probe_media_b=ap_b_2s,
+                        audio_observed_a=bool(aud_a),
+                        audio_observed_b=bool(aud_b),
+                    )
+                    card_a_out = pk_fact_verify.apply_card_patch(card_a_out, fv2_res["card_a_patch"], fv2_res["sanitized_tip_a"])
+                    card_b_out = pk_fact_verify.apply_card_patch(card_b_out, fv2_res["card_b_patch"], fv2_res["sanitized_tip_b"])
+                    fv_2s = fv2_res["fact_verification"]
+                    if isinstance(fv2_res.get("combined"), dict):
+                        comb = fv2_res["combined"]
                 payload_out = {
                     "dry_run": False,
                     "reused": False,
@@ -3516,7 +3714,9 @@ def handle(h, route: str, n: int, get):
                     "diff_reason_ba": raw_pk.get("diff_reason_ba", ""),
                     "gepa_criteria_used": raw_pk.get("gepa_criteria_used", list(gepa_qs)),
                     "side_by_side_cards": {"A": card_a_out, "B": card_b_out},
+                    "fact_verification": fv_2s,
                 }
+                _hydrate_pk_fact_verification_status(payload_out)
                 try:
                     with lock:
                         rec_pk = loop_memory.record_pk_evidence(
@@ -3573,6 +3773,10 @@ def handle(h, route: str, n: int, get):
                     out_calls=calls_executed,
                     aud_a_flag=bool(aud_a),
                     aud_b_flag=bool(aud_b),
+                    media_a_bytes=bytes_a,
+                    media_b_bytes=bytes_b,
+                    audio_probe_a=ap_a_2s,
+                    audio_probe_b=ap_b_2s,
                 )
                 # P0-4: Secondary prior-DB update MUST be checked for BOTH exceptions AND False return!
                 # Never silently claim exposure_state="returned", lose attempted_requests/may_have_billed, or leak raw exception text!
@@ -3814,6 +4018,7 @@ def handle(h, route: str, n: int, get):
                         )
                 if ev is not None:
                     out = mm_engine.sanitize_pk_payload_read(dict(ev["payload"]), window_sec=2.0)
+                    _hydrate_pk_fact_verification_status(out)
                     out["reused"] = True
                     out["outbound_calls"] = 0
                     out["decision_display_mode"] = "stored_original_decision"

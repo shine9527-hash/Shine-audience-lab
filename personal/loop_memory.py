@@ -27,6 +27,8 @@ import statistics
 import threading
 import time as _time
 
+from . import pk_fact_verify
+
 try:
     import msvcrt as _msvcrt
 except ImportError:  # pragma: no cover - non-Windows
@@ -1909,21 +1911,35 @@ def _swap_pk_payload(payload: dict, *, oa: str, ob: str) -> dict:
         out["source_has_audio_b"] = aud_a_old
 
     def _flip_ab_labels(txt: str) -> str:
-        s = str(txt or "")
-        if not s:
-            return ""
-        # Single-pass unified flip so '开头A片' -> '开头B片' without double-flipping!
-        return re.sub(
-            r"(?<![A-Za-z0-9])(?:(开头\s*)([AB])(\s*片)?|([AB])(\s*片))(?![A-Za-z0-9])",
-            lambda m: (
-                (m.group(1) or "") + ("B" if m.group(2) == "A" else "A") + (m.group(3) or "")
-                if m.group(2) is not None
-                else ("B" if m.group(4) == "A" else "A") + (m.group(5) or "")
-            ),
-            s,
-        )
+        return pk_fact_verify.flip_ab_candidate_labels(txt)
 
-    _SKIP_FLIP_KEYS = frozenset(("feedback_status", "model", "audio_guard_stripped_fields"))
+    _SKIP_FLIP_KEYS = frozenset((
+        "feedback_status", "model", "audio_guard_stripped_fields",
+        "tech_status", "claim_type", "source_pass", "probe_metrics",
+        "probe", "evidence", "dimension", "action", "flag", "status",
+        "coverage", "audio_state", "verified_pass", "ab_polarity", "ba_polarity",
+        "downgraded", "needs_human_frame_glance", "semantic_object_detected",
+        "fact_conflict_flagged", "reason_code", "honesty_note", "schema",
+        "probes_executed", "tech_notes", "tip_policy_status", "trigger_kind",
+        "origin_field", "polarity", "side",
+        "matched_in_diff_reason", "matched_diff_passes",
+        "ab_matched_in_diff", "ba_matched_in_diff",
+        "audio_probe_sha256_a", "audio_probe_sha256_b",
+    ))
+
+    def _swap_pass_name(p):
+        if p == "ab":
+            return "ba"
+        if p == "ba":
+            return "ab"
+        return p
+
+    def _swap_side_name(s_val):
+        if s_val == "A":
+            return "B"
+        if s_val == "B":
+            return "A"
+        return s_val
 
     def _flip_val(val):
         if isinstance(val, str):
@@ -1934,10 +1950,109 @@ def _swap_pk_payload(payload: dict, *, oa: str, ob: str) -> dict:
             return [_flip_val(x) for x in val]
         return val
 
+    def _flip_alerts(items):
+        if not isinstance(items, list):
+            return items
+        res = []
+        for it in items:
+            if not isinstance(it, dict):
+                res.append(_flip_val(it))
+                continue
+            d = _flip_val(it)
+            if "source_pass" in it:
+                d["source_pass"] = _swap_pass_name(it["source_pass"])
+            if "side" in it:
+                d["side"] = _swap_side_name(it["side"])
+            if "matched_diff_passes" in it and isinstance(it.get("matched_diff_passes"), list):
+                d["matched_diff_passes"] = [_swap_pass_name(p) for p in it["matched_diff_passes"]]
+            res.append(d)
+        return res
+
+    def _flip_conflicts(items):
+        if not isinstance(items, list):
+            return items
+        res = []
+        for it in items:
+            if not isinstance(it, dict):
+                res.append(_flip_val(it))
+                continue
+            d = _flip_val(it)
+            if "ab_quote" in it or "ba_quote" in it:
+                d["ab_quote"] = _flip_ab_labels(it.get("ba_quote", ""))
+                d["ba_quote"] = _flip_ab_labels(it.get("ab_quote", ""))
+            if "ab_raw_clause" in it or "ba_raw_clause" in it:
+                d["ab_raw_clause"] = _flip_ab_labels(it.get("ba_raw_clause", ""))
+                d["ba_raw_clause"] = _flip_ab_labels(it.get("ab_raw_clause", ""))
+            if "ab_polarity" in it or "ba_polarity" in it:
+                d["ab_polarity"] = it.get("ba_polarity")
+                d["ba_polarity"] = it.get("ab_polarity")
+            if "ab_matched_in_diff" in it or "ba_matched_in_diff" in it:
+                d["ab_matched_in_diff"] = it.get("ba_matched_in_diff")
+                d["ba_matched_in_diff"] = it.get("ab_matched_in_diff")
+            if "matched_diff_passes" in it and isinstance(it.get("matched_diff_passes"), list):
+                d["matched_diff_passes"] = [_swap_pass_name(p) for p in it["matched_diff_passes"]]
+            if "verified_pass" in it:
+                d["verified_pass"] = _swap_pass_name(it.get("verified_pass"))
+            if "side" in it:
+                d["side"] = _swap_side_name(it["side"])
+            res.append(d)
+        return res
+
+    def _flip_tip_policy(tp):
+        if not isinstance(tp, dict):
+            return tp
+        d = dict(tp)
+        for lk in ("active_tips", "paused_tips", "suppressed_tips"):
+            if isinstance(tp.get(lk), list):
+                new_list = []
+                for tip_item in tp[lk]:
+                    if isinstance(tip_item, dict):
+                        td = _flip_val(tip_item)
+                        if "source_pass" in tip_item:
+                            td["source_pass"] = _swap_pass_name(tip_item["source_pass"])
+                        new_list.append(td)
+                    else:
+                        new_list.append(_flip_val(tip_item))
+                d[lk] = new_list
+        return d
+
     def _flip_card(card_obj):
         if not isinstance(card_obj, dict):
             return card_obj
-        return _flip_val(card_obj)
+        d = _flip_val(card_obj)
+        po = card_obj.get("pass_observations")
+        if isinstance(po, dict):
+            new_po = {
+                "ab": _flip_val(po.get("ba")) if "ba" in po else {},
+                "ba": _flip_val(po.get("ab")) if "ab" in po else {},
+            }
+            d["pass_observations"] = new_po
+            old_ab = po.get("ab") if isinstance(po.get("ab"), dict) else {}
+            new_ab = new_po.get("ab") if isinstance(new_po.get("ab"), dict) else {}
+            # Keep top-level observation fields coherent with swapped pass_observations["ab"]
+            # when top-level originally mirrored pass_observations["ab"] (preserves exact double-swap round-trip).
+            for ok_k in (
+                "seen_0_2s", "seen_0_1s", "seen_1_2s", "heard_0_2s",
+                "felt_first_reaction", "behavior_who_stays", "behavior_who_leaves", "summary",
+            ):
+                if ok_k in new_ab and isinstance(new_ab.get(ok_k), str) and new_ab[ok_k].strip():
+                    orig_top = str(card_obj.get(ok_k) or "").strip()
+                    orig_ab_v = str(old_ab.get(ok_k) or "").strip()
+                    if (not orig_top) or (orig_top == orig_ab_v):
+                        d[ok_k] = new_ab[ok_k]
+        etp = card_obj.get("edit_tips_by_pass")
+        if isinstance(etp, dict):
+            d["edit_tips_by_pass"] = {
+                "ab": _flip_ab_labels(etp.get("ba", "")),
+                "ba": _flip_ab_labels(etp.get("ab", "")),
+            }
+        if "unilateral_alerts" in card_obj:
+            d["unilateral_alerts"] = _flip_alerts(card_obj.get("unilateral_alerts"))
+        if "fact_conflicts" in card_obj:
+            d["fact_conflicts"] = _flip_conflicts(card_obj.get("fact_conflicts"))
+        if "tip_policy" in card_obj:
+            d["tip_policy"] = _flip_tip_policy(card_obj.get("tip_policy"))
+        return d
 
     dr_ab = _flip_ab_labels(out.get("diff_reason_ab", ""))
     dr_ba = _flip_ab_labels(out.get("diff_reason_ba", ""))
@@ -1946,8 +2061,71 @@ def _swap_pk_payload(payload: dict, *, oa: str, ob: str) -> dict:
     cards = out.get("side_by_side_cards")
     if isinstance(cards, dict):
         out["side_by_side_cards"] = {"A": _flip_card(cards.get("B")), "B": _flip_card(cards.get("A"))}
+    if "card_a" in out or "card_b" in out:
+        old_ca, old_cb = out.get("card_a"), out.get("card_b")
+        out["card_a"] = _flip_card(old_cb)
+        out["card_b"] = _flip_card(old_ca)
+    fv_old = out.get("fact_verification")
+    if isinstance(fv_old, dict):
+        fv_new = dict(fv_old)
+        if "audio_probe_sha256_a" in fv_old or "audio_probe_sha256_b" in fv_old:
+            fv_new["audio_probe_sha256_a"] = fv_old.get("audio_probe_sha256_b", "")
+            fv_new["audio_probe_sha256_b"] = fv_old.get("audio_probe_sha256_a", "")
+        ss = fv_old.get("side_summary")
+        if isinstance(ss, dict):
+            def _flip_ss(s_obj):
+                if not isinstance(s_obj, dict):
+                    return s_obj
+                sd = dict(s_obj)
+                if "unilateral_alerts" in s_obj:
+                    sd["unilateral_alerts"] = _flip_alerts(s_obj.get("unilateral_alerts"))
+                if "fact_conflicts" in s_obj:
+                    sd["fact_conflicts"] = _flip_conflicts(s_obj.get("fact_conflicts"))
+                return sd
+            fv_new["side_summary"] = {"A": _flip_ss(ss.get("B")), "B": _flip_ss(ss.get("A"))}
+        gt = fv_old.get("glance_timestamps_by_side")
+        if isinstance(gt, dict):
+            gt_new = {}
+            if "B" in gt:
+                gt_new["A"] = gt["B"]
+            if "A" in gt:
+                gt_new["B"] = gt["A"]
+            fv_new["glance_timestamps_by_side"] = gt_new
+        trigs = fv_old.get("downgrade_triggers")
+        if isinstance(trigs, list):
+            new_trigs = []
+            for tr in trigs:
+                if isinstance(tr, dict):
+                    td = dict(tr)
+                    if tr.get("side") == "A":
+                        td["side"] = "B"
+                    elif tr.get("side") == "B":
+                        td["side"] = "A"
+                    if "source_pass" in tr:
+                        td["source_pass"] = _swap_pass_name(tr.get("source_pass"))
+                    if "in_diff_reason_ab" in tr or "in_diff_reason_ba" in tr:
+                        td["in_diff_reason_ab"] = tr.get("in_diff_reason_ba")
+                        td["in_diff_reason_ba"] = tr.get("in_diff_reason_ab")
+                    if "remaining_pillars_ab" in tr or "remaining_pillars_ba" in tr:
+                        td["remaining_pillars_ab"] = tr.get("remaining_pillars_ba")
+                        td["remaining_pillars_ba"] = tr.get("remaining_pillars_ab")
+                    new_trigs.append(td)
+                else:
+                    new_trigs.append(tr)
+            fv_new["downgrade_triggers"] = new_trigs
+        out["fact_verification"] = fv_new
+    if out.get("tentative_winner") in ("A", "B"):
+        out["tentative_winner"] = "B" if out["tentative_winner"] == "A" else "A"
     if out.get("verdict") == "decided" and out.get("winner") in ("A", "B"):
         out["reason"] = f"正反两次盲比方向一致且差距达标，更推荐 {out['winner']}（前 2 秒跳出风险更低）。"
+    elif out.get("verdict") == "decided_needs_fact_review" and out.get("winner") in ("A", "B"):
+        out["official_recommendation"] = False
+        trigs_cur = ((out.get("fact_verification") or {}).get("downgrade_triggers") or [])
+        dims_zh = "、".join(sorted({str(t.get("dimension") or "") for t in trigs_cur if isinstance(t, dict) and t.get("dimension")}))
+        out["reason"] = (
+            f"正反两轮虽均偏选 {out['winner']}，但核心区分依据涉及待核实事实（{dims_zh or 'fact_conflict'}），"
+            "已暂停正式推荐，请并排速览原片关键帧后自行拍板（未强行翻转胜负）。"
+        )
     out["swapped_from_cached_order"] = True
     return out
 

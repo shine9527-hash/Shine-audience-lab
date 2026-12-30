@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import array
 import base64
+from fractions import Fraction
 import hashlib
 import json
 import math
@@ -30,6 +31,9 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import wave
+
+from . import pk_fact_verify
 
 VERSION = "mm-engine-v1.1.0"
 
@@ -1044,7 +1048,7 @@ _VISUAL_CAPTION_PHRASE_RE = re.compile(
 # Structural Chinese + English acoustic/auditory grounding gate
 _ZH_SOUND_SUFFIX_RE = re.compile(r"[\u4e00-\u9fff]{1,3}声(?![明誉称势望援波])")
 _UNGROUNDED_AUDIO_CLAIM_RE = re.compile(
-    r"(?:传来|耳[朵边膜]|听到|听见|听出|听得[出清到见]|听着|听起来|听感|听不出|听不清|听不下|声音|原声|音轨|音效|音律|尾音|声浪|啸叫|颤音|沙哑|嗓音|夹子音|播音腔|播报腔|广告腔|配音腔|配乐|背景音乐|背景音|bgm|歌声|唱腔|演唱|哼唱|唱得|念得|读得|背稿|念稿|嘴瓢|结巴|卡点|洗脑|唠叨|人声|口播|旁白|画外音|念白|台词|语气|语速|语调|腔调|口音|方言|普通话|口吻|声线|叫卖|吆喝|嗓子|嗓门|喊话|呼喊|呐喊|嘶吼|喧哗|吵闹|太吵|刺耳|嘶哑|清脆|洪亮|低沉|响亮|噪音|噪声|杂音|底噪|环境音|白噪音|静音|无声|回音|回响|混响|环绕声|立体声|声场|混音|低音炮|低频|中频|高频|重低音|低音|高音|轰鸣|震耳|欲聋|爆音|破音|电流|喷麦|音质|音色|音量|分贝|配音|伴奏|前奏|间奏|尾奏|副歌|和弦|犬吠|犬叫|狗叫|猫叫|鸟叫|汽笛|警笛|哨子|讲到|喊半价|喊着|说得太[快慢急]|讲得太[快慢急]|说话太[快慢急]|咬字|吐字|鼓点|节拍|节奏感|一响|响起|响了|音乐|旋律|曲子|乐曲|乐器|清唱|钢琴|吉他|贝斯|提琴|萨克斯|笛子|长笛|唢呐|二胡|古筝|琵琶|架子鼓|军鼓|管弦|交响|电音|说唱|嗡嗡|滋滋|吱吱|咔嚓|轰隆|叮咚)"
+    r"(?:传来|耳[朵边膜]|听到|听见|听出|听得[出清到见]|听着|听起来|听感|听不出|听不清|听不下|声音|原声|音轨|音效|音律|尾音|声浪|啸叫|颤音|沙哑|嗓音|夹子音|播音腔|播报腔|广告腔|配音腔|配乐|背景音乐|背景音|bgm|歌声|唱腔|演唱|哼唱|唱得|开唱|开口唱|开口说话|开口就问|起音|说话|讲话|唱词|入词|亮嗓|哼声|轻唱|独唱|轻哼|卡音|纯器乐|没声音|没有声音|念得|读得|背稿|念稿|嘴瓢|结巴|卡点|洗脑|唠叨|人声|口播|旁白|画外音|念白|台词|语气|语速|语调|腔调|口音|方言|普通话|口吻|声线|叫卖|吆喝|嗓子|嗓门|喊话|呼喊|呐喊|嘶吼|喧哗|吵闹|太吵|刺耳|嘶哑|清脆|洪亮|低沉|响亮|噪音|噪声|杂音|底噪|环境音|白噪音|静音|无声|回音|回响|混响|环绕声|立体声|声场|混音|低音炮|低频|中频|高频|重低音|低音|高音|轰鸣|震耳|欲聋|爆音|破音|电流|喷麦|音质|音色|音量|分贝|配音|伴奏|前奏|间奏|尾奏|副歌|和弦|犬吠|犬叫|狗叫|猫叫|鸟叫|汽笛|警笛|哨子|讲到|喊半价|喊着|说得太[快慢急]|讲得太[快慢急]|说话太[快慢急]|咬字|吐字|鼓点|节拍|节奏感|一响|响起|响了|音乐|旋律|曲子|乐曲|乐器|清唱|钢琴|吉他|贝斯|提琴|萨克斯|笛子|长笛|唢呐|二胡|古筝|琵琶|架子鼓|军鼓|管弦|交响|电音|说唱|嗡嗡|滋滋|吱吱|咔嚓|轰隆|叮咚)"
     r"|\b(?:hear|heard|hearing|sound|sounds|sounding|audio|voice|voiceover|narrator|narration|music|musical|song|songs|tune|tunes|backing\s+track|soundtrack|piano|guitar|violin|cello|sax|saxophone|flute|drum|drums|bass|treble|low[- ]?freq(?:uency)?|high[- ]?freq(?:uency)?|intro|chord|melody|rhythm|beat|beats|bgm|reverb|echo|roar|roaring|deafening|loud|loudness|noise|noisy|acoustic|mix|mixing|singing|spoken|speech|chatter|tone|accent|dialect|muted?|siren|blares?|buzz(?:ing)?|hiss(?:ing)?|static|chime|whistle|bark(?:ing)?|(?:whisper|shout|yell|laugh|scream|sigh|giggl)(?:s|ed|ing|e)?|applause|laughter)\b",
     re.IGNORECASE,
 )
@@ -1323,18 +1327,15 @@ _BEYOND_5S_PHRASE_RE = re.compile(
 
 
 def _has_ungrounded_audio_claim(text: str) -> bool:
-    s = str(text or "").strip()
-    if not s:
-        return False
-    masked = _VISUAL_CAPTION_PHRASE_RE.sub("", s)
-    return bool(_UNGROUNDED_AUDIO_CLAIM_RE.search(masked) or _ZH_SOUND_SUFFIX_RE.search(masked))
+    """Delegate 100% to `pk_fact_verify.has_auditory_claim` (guaranteed FV == MM parity)."""
+    return pk_fact_verify.has_auditory_claim(text)
 
 
 def _has_beyond_window_claim(text: str, *, window_sec: float) -> bool:
     s = str(text or "").strip()
     if not s:
         return False
-    masked = _VISUAL_CAPTION_PHRASE_RE.sub("", s)
+    masked = pk_fact_verify.strip_visual_subtitle_quotes(s)
     lim = float(window_sec) + 1e-6
     boundary_lo = float(window_sec) - 1e-6
 
@@ -1456,19 +1457,183 @@ def _verify_pk_free_text(
 ) -> tuple[str, list[str]]:
     """Verify free-text PK evidence against exact modality (`none`/`mixed`/`both`) and window bounds.
 
-    - Under `audio_policy in ('none', 'mixed')`, unverified acoustic claims cannot be grounded to
-      the observed audio side and are rejected cleanly.
     - Any explicit timestamp or discourse claim exceeding `window_sec` is rejected cleanly.
+    - Under `audio_policy in ('none', 'mixed')`, unverified acoustic claims are scrubbed at
+      clause granularity so independent visual facts (`B无产品露出，开头有人唱歌` -> `B无产品露出`,
+      `调大BGM，放大字幕` -> `放大字幕`) survive cleanly, while single-clause/all-audio text returns `""`.
     """
     s = str(text or "").strip()
     if not s:
         return "", []
     reasons: list[str] = []
-    if audio_policy in ("none", "mixed") and _has_ungrounded_audio_claim(s):
+    has_bw = _has_beyond_window_claim(s, window_sec=window_sec)
+    has_aud = audio_policy in ("none", "mixed") and _has_ungrounded_audio_claim(s)
+    if has_aud:
         reasons.append("ungrounded_audio")
-    if _has_beyond_window_claim(s, window_sec=window_sec):
+    if has_bw:
         reasons.append("beyond_window")
-    if reasons:
+    if has_bw:
+        return "", reasons
+    if has_aud:
+        # Protect visual subtitle quote spans via shared pk_fact_verify PUA helpers across ALL
+        # segmentation, contrast/conjunction splitting, subject extraction, and auditory filtering;
+        # restore ONLY on surviving output!
+        s_prot, saved_quotes = pk_fact_verify.stash_visual_subtitle_quotes(s)
+        cand_a_re = re.compile(
+            rf"(?:{pk_fact_verify._LABEL_A_RE}|{pk_fact_verify._FIRST_POS_RE}|稿件?[一1](?![秒帧镜幕步句次轮遍种点项]))"
+        )
+        cand_b_re = re.compile(
+            rf"(?:{pk_fact_verify._LABEL_B_RE}|{pk_fact_verify._SECOND_POS_RE}|稿件?[二2](?![秒帧镜幕步句次轮遍种点项]))"
+        )
+        any_cand_re = re.compile(
+            rf"(?:{pk_fact_verify._LABEL_A_RE}|{pk_fact_verify._LABEL_B_RE}|"
+            rf"{pk_fact_verify._FIRST_POS_RE}|{pk_fact_verify._SECOND_POS_RE}|"
+            rf"稿件?[一二12](?![秒帧镜幕步句次轮遍种点项]))"
+        )
+        other_switch_re = re.compile(r"^(?:另一(?:条|侧|个|版|段|边)|对方|对手)")
+        # Unify mid-sentence contrast & anaphora splitting with pk_fact_verify._SHARED_CONTRAST_HEAD_RE_SRC
+        # (`相比之下`/`但是`/`不过`/`然而`/`反观`/`反而`/`而是`/`反之`/`但`/`而`/`却`, plus bare `另一条`/`对方`)
+        # while preserving single-clause traps like '字幕写着“半价”但背景音乐太吵' that introduce no candidate!
+        mid_contrast_cand_re = re.compile(
+            rf"(?<=.)[\s\u3000]*(?={pk_fact_verify._SHARED_CONTRAST_HEAD_RE_SRC}[\s\u3000]*"
+            rf"(?:{pk_fact_verify._LABEL_A_RE}|{pk_fact_verify._LABEL_B_RE}|"
+            rf"{pk_fact_verify._FIRST_POS_RE}|{pk_fact_verify._SECOND_POS_RE}|"
+            rf"稿件?[一二12](?![秒帧镜幕步句次轮遍种点项])|另一(?:条|侧|个|版|段|边)|对方|对手))"
+        )
+        mid_other_switch_re = re.compile(r"(?<=.)[\s\u3000]*(?=(?:另一(?:条|侧|个|版|段|边)|对方|对手))")
+        switch_head_only_re = re.compile(rf"^{pk_fact_verify._SHARED_CONTRAST_HEAD_RE_SRC}[\s\u3000]*$")
+
+        def _opposite_cand_label(lbl: str) -> str:
+            t_lbl = str(lbl or "").strip()
+            if not t_lbl:
+                return ""
+            flipped = pk_fact_verify.flip_ab_candidate_labels(t_lbl)
+            if flipped != t_lbl:
+                return flipped
+            for a_tok, b_tok in (
+                ("第一", "第二"), ("第1", "第2"), ("首", "次"),
+                ("稿件一", "稿件二"), ("稿件1", "稿件2"), ("稿一", "稿二"), ("稿1", "稿2"), ("1", "2"),
+            ):
+                if a_tok in t_lbl:
+                    return t_lbl.replace(a_tok, b_tok, 1)
+                if b_tok in t_lbl:
+                    return t_lbl.replace(b_tok, a_tok, 1)
+            return ""
+
+        punct_parts = [p.strip() for p in re.split(r"[，,。；;！？!\n]+", s_prot) if p.strip()]
+        raw_parts: list[str] = []
+        for pp in punct_parts:
+            c_sub = [x.strip() for x in mid_contrast_cand_re.split(pp) if x.strip()]
+            for cp in (c_sub if len(c_sub) > 1 else [pp]):
+                last_idx = 0
+                for m_sw in mid_other_switch_re.finditer(cp):
+                    pref = cp[last_idx:m_sw.start()].strip()
+                    if pref and not switch_head_only_re.fullmatch(pref):
+                        raw_parts.append(pref)
+                        last_idx = m_sw.end()
+                tail = cp[last_idx:].strip()
+                if tail:
+                    raw_parts.append(tail)
+        # Split mixed clauses that join visual + audio via additive conjunctions (`且`/`并且`/`同时`/`并`),
+        # strictly protecting negative compounds (`并未`/`并没`/`并不`/`并非`/`并无`/`并且`) while quotes
+        # remain masked as sentinels!
+        parts: list[str] = []
+        for rp in raw_parts:
+            if _has_ungrounded_audio_claim(rp):
+                sub = [x.strip() for x in re.split(r"(?:并且|而且|同时|以及|且|并(?!未|没|不|非|无|且))", rp) if x.strip()]
+                parts.extend(sub if len(sub) > 1 else [rp])
+            else:
+                parts.append(rp)
+        if len(parts) > 1:
+            lead_conj_strip_re = re.compile(
+                rf"^(?:(?:{pk_fact_verify._SHARED_CONTRAST_HEAD_RE_SRC}|而且|并且|且|同时|另外|此外|不是|并非)[\s\u3000]*)+"
+            )
+            lead_cand_re = re.compile(
+                rf"^((?:{pk_fact_verify._LABEL_A_RE}|{pk_fact_verify._LABEL_B_RE}|"
+                rf"{pk_fact_verify._FIRST_POS_RE}|{pk_fact_verify._SECOND_POS_RE}|"
+                rf"稿件?[一二12](?![秒帧镜幕步句次轮遍种点项]))(?:\s*(?:片|条|个|版))?)"
+            )
+
+            def _single_lead_cand(chunk_unconj: str) -> str:
+                m_lc = lead_cand_re.match(chunk_unconj)
+                if not m_lc:
+                    return ""
+                has_a_c = bool(cand_a_re.search(chunk_unconj))
+                has_b_c = bool(cand_b_re.search(chunk_unconj))
+                return m_lc.group(1).strip() if (has_a_c != has_b_c) else ""
+
+            kept: list[str] = []
+            prev_dropped = False
+            anchor_cand = ""
+            carried_cand = ""
+            for p in parts:
+                if _has_ungrounded_audio_claim(p) or _has_beyond_window_claim(p, window_sec=window_sec):
+                    prev_dropped = True
+                    p_unconj = lead_conj_strip_re.sub("", p).strip()
+                    lbl = _single_lead_cand(p_unconj)
+                    if lbl:
+                        anchor_cand = lbl
+                        carried_cand = lbl
+                    elif other_switch_re.match(p_unconj):
+                        # Non-oscillating anaphora (`另一条`/`对方`) resolves strictly to opposite(anchor_cand)!
+                        carried_cand = _opposite_cand_label(anchor_cand)
+                    elif cand_a_re.search(p_unconj) and cand_b_re.search(p_unconj):
+                        carried_cand = ""
+                    continue
+                if prev_dropped:
+                    m_con = re.match(
+                        rf"^(?:{pk_fact_verify._SHARED_CONTRAST_HEAD_RE_SRC}|并且|而且|且|同时)[\s\u3000]*(.+)$",
+                        p,
+                    )
+                    if m_con:
+                        body = m_con.group(1).strip()
+                        m_os = other_switch_re.match(body)
+                        if m_os and anchor_cand:
+                            opp = _opposite_cand_label(anchor_cand)
+                            if opp:
+                                body = f"{opp}{body[m_os.end():]}"
+                        has_explicit_cand = bool(any_cand_re.search(body))
+                        is_dangling_mod = bool(re.match(r"^(?:在(?:第|前|\d)|比|更|较|略|也|还|仍|才|就|只)", body))
+                        if body and len(body) >= 2 and (has_explicit_cand or not is_dangling_mod):
+                            if not has_explicit_cand and carried_cand:
+                                body = f"{carried_cand}{body}"
+                            elif has_explicit_cand and not m_os:
+                                lbl_k = _single_lead_cand(body)
+                                if lbl_k:
+                                    anchor_cand = lbl_k
+                            carried_cand = ""
+                            prev_dropped = False
+                            kept.append(body)
+                            continue
+                        carried_cand = ""
+                        continue
+                    # Drop grammatically broken dangling continuations whose head/subject clause was stripped
+                    if re.match(
+                        r"^(?:并(?!未|没|不|非|无)|却|因此|所以|从而|进而|在(?:第|前|\d))",
+                        p,
+                    ):
+                        carried_cand = ""
+                        continue
+                m_os_p = other_switch_re.match(p)
+                if m_os_p and anchor_cand and (prev_dropped or not any(any_cand_re.search(k) for k in kept)):
+                    opp = _opposite_cand_label(anchor_cand)
+                    if opp:
+                        p = f"{opp}{p[m_os_p.end():]}"
+                has_explicit_p = bool(any_cand_re.search(p))
+                if not has_explicit_p and carried_cand:
+                    p = f"{carried_cand}{p}"
+                elif has_explicit_p and not m_os_p:
+                    lbl_k = _single_lead_cand(p)
+                    if lbl_k:
+                        anchor_cand = lbl_k
+                carried_cand = ""
+                prev_dropped = False
+                kept.append(p)
+            if kept:
+                cleaned = pk_fact_verify.restore_visual_subtitle_quotes("，".join(kept), saved_quotes)
+                if s.endswith("。") and not cleaned.endswith("。"):
+                    cleaned += "。"
+                return cleaned, reasons
         return "", reasons
     return s, []
 
@@ -1509,7 +1674,7 @@ def sanitize_pk_payload_read(
                     if isinstance(cc.get(fk), str) and cc[fk]:
                         val_ok, why = _verify_pk_free_text(cc[fk], window_sec=window_sec, audio_policy=side_pol)
                         if why:
-                            cc[fk] = ""
+                            cc[fk] = val_ok
                             if fk not in stripped_now:
                                 stripped_now.append(fk)
                 if not aud_flag:
@@ -1528,7 +1693,7 @@ def sanitize_pk_payload_read(
                         if isinstance(ap2.get(pk_f), str) and ap2[pk_f]:
                             val_ok, why = _verify_pk_free_text(ap2[pk_f], window_sec=window_sec, audio_policy=side_pol)
                             if why:
-                                ap2[pk_f] = ""
+                                ap2[pk_f] = val_ok
                                 if f"action_plan_3layer.{pk_f}" not in stripped_now:
                                     stripped_now.append(f"action_plan_3layer.{pk_f}")
                     if not aud_flag:
@@ -1539,6 +1704,83 @@ def sanitize_pk_payload_read(
                             stripped_now.append("action_plan_3layer.audio_pace")
                     ap2["present"] = bool(ap2.get("edit_first") or ap2.get("visual_shot") or ap2.get("audio_pace") or ap2.get("falsifiable_check"))
                     cc["action_plan_3layer"] = ap2
+                po = cc.get("pass_observations")
+                if isinstance(po, dict):
+                    po2 = {}
+                    for pk_ord in ("ab", "ba"):
+                        sub = po.get(pk_ord)
+                        if isinstance(sub, dict):
+                            sub2 = dict(sub)
+                            for sfk in ("seen_0_2s", "seen_0_1s", "seen_1_2s", "felt_first_reaction", "behavior_who_stays", "behavior_who_leaves", "one_line_edit_tip", "summary"):
+                                if isinstance(sub2.get(sfk), str) and sub2[sfk]:
+                                    s_ok, swhy = _verify_pk_free_text(sub2[sfk], window_sec=window_sec, audio_policy=side_pol)
+                                    if swhy:
+                                        sub2[sfk] = s_ok
+                            if not aud_flag and "heard_0_2s" in sub2:
+                                sub2["heard_0_2s"] = ""
+                            elif aud_flag and isinstance(sub2.get("heard_0_2s"), str) and _has_beyond_window_claim(sub2["heard_0_2s"], window_sec=window_sec):
+                                sub2["heard_0_2s"] = ""
+                            po2[pk_ord] = sub2
+                    cc["pass_observations"] = po2
+                etp = cc.get("edit_tips_by_pass")
+                if isinstance(etp, dict):
+                    etp2 = {}
+                    for pk_ord in ("ab", "ba"):
+                        ev_s = str(etp.get(pk_ord) or "")
+                        if ev_s:
+                            ev_ok, _ = _verify_pk_free_text(ev_s, window_sec=window_sec, audio_policy=side_pol)
+                            etp2[pk_ord] = ev_ok
+                        else:
+                            etp2[pk_ord] = ""
+                    cc["edit_tips_by_pass"] = etp2
+                if isinstance(cc.get("unilateral_alerts"), list):
+                    clean_alerts = []
+                    for al in cc["unilateral_alerts"]:
+                        if not isinstance(al, dict):
+                            continue
+                        ct = str(al.get("claim_type") or "")
+                        if (not aud_flag) and ct in ("audio_noise", "audio_silence", "audio_vocal", "audio_silence_vs_vocal"):
+                            continue
+                        al2 = dict(al)
+                        if isinstance(al2.get("quote"), str) and al2["quote"]:
+                            q_ok, q_why = _verify_pk_free_text(al2["quote"], window_sec=window_sec, audio_policy=side_pol)
+                            if q_why and not q_ok:
+                                continue
+                            al2["quote"] = q_ok
+                        clean_alerts.append(al2)
+                    cc["unilateral_alerts"] = clean_alerts
+                if isinstance(cc.get("fact_conflicts"), list):
+                    clean_confs = []
+                    for fc in cc["fact_conflicts"]:
+                        if not isinstance(fc, dict):
+                            continue
+                        dim = str(fc.get("dimension") or "")
+                        if (not aud_flag) and dim in ("audio_silence_vs_vocal", "audio_silence", "audio_noise", "audio_vocal"):
+                            continue
+                        fc2 = dict(fc)
+                        for qk in ("ab_quote", "ba_quote"):
+                            if isinstance(fc2.get(qk), str) and fc2[qk]:
+                                q_ok, _ = _verify_pk_free_text(fc2[qk], window_sec=window_sec, audio_policy=side_pol)
+                                fc2[qk] = q_ok
+                        clean_confs.append(fc2)
+                    cc["fact_conflicts"] = clean_confs
+                tp = cc.get("tip_policy")
+                if isinstance(tp, dict):
+                    tp2 = dict(tp)
+                    for tlk in ("active_tips", "paused_tips", "suppressed_tips"):
+                        if isinstance(tp.get(tlk), list):
+                            new_tl = []
+                            for titem in tp[tlk]:
+                                if isinstance(titem, dict):
+                                    t_txt = str(titem.get("text") or "")
+                                    t_ok, t_why = _verify_pk_free_text(t_txt, window_sec=window_sec, audio_policy=side_pol)
+                                    if t_why and not t_ok:
+                                        continue
+                                    ti2 = dict(titem)
+                                    ti2["text"] = t_ok
+                                    new_tl.append(ti2)
+                            tp2[tlk] = new_tl
+                    cc["tip_policy"] = tp2
                 cc["audio_guard_stripped_fields"] = stripped_now
                 # Recompute card completeness metadata accurately after read-time stripping
                 if stripped_now:
@@ -1555,6 +1797,20 @@ def sanitize_pk_payload_read(
                         cc["missing_notice"] = "部分无法核实的跨窗或听觉描述已过滤，请结合原窗口复看。"
                 new_cards[side_k] = cc
         out["side_by_side_cards"] = new_cards
+        fv_obj = out.get("fact_verification")
+        if isinstance(fv_obj, dict) and isinstance(fv_obj.get("side_summary"), dict):
+            fv2 = dict(fv_obj)
+            ss2 = dict(fv_obj["side_summary"])
+            for side_k in ("A", "B"):
+                if isinstance(ss2.get(side_k), dict) and isinstance(new_cards.get(side_k), dict):
+                    sd2 = dict(ss2[side_k])
+                    if "unilateral_alerts" in new_cards[side_k]:
+                        sd2["unilateral_alerts"] = list(new_cards[side_k]["unilateral_alerts"])
+                    if "fact_conflicts" in new_cards[side_k]:
+                        sd2["fact_conflicts"] = list(new_cards[side_k]["fact_conflicts"])
+                    ss2[side_k] = sd2
+            fv2["side_summary"] = ss2
+            out["fact_verification"] = fv2
     return out
 
 
@@ -1920,6 +2176,8 @@ def call_gemini_pk_swapped_pair(
     model: str = "gemini-4-neon",
     timeout: float = 90.0,
     attempt_counter: list[int] | None = None,
+    audio_probe_media_a: bytes | None = None,
+    audio_probe_media_b: bytes | None = None,
 ) -> dict:
     """Real server-side bidirectional AB + BA swapped comparison via pure-stdlib Gemini REST!
     - Runs forward (A first, B second) AND reverse (B first, A second) strictly independently (2 calls).
@@ -1990,33 +2248,65 @@ def call_gemini_pk_swapped_pair(
     fwd = _one_order(mp4_a, mp4_b, has_audio_a, has_audio_b)
     rev = _one_order(mp4_b, mp4_a, has_audio_b, has_audio_a)
 
-    def _merge_card_dicts(primary: dict, secondary: dict, *, audio_observed: bool) -> dict:
+    def _clean_pass_card(raw_card: dict, *, audio_observed: bool) -> dict:
         keys = ("seen_0_2s", "seen_0_1s", "seen_1_2s", "heard_0_2s", "felt_first_reaction", "behavior_who_stays", "behavior_who_leaves", "one_line_edit_tip")
         pol = "both" if audio_observed else "none"
-        merged = {}
+        cleaned = {}
         for k in keys:
-            v1_raw = str((primary or {}).get(k) or "").strip()
-            v2_raw = str((secondary or {}).get(k) or "").strip()
+            v_raw = str((raw_card or {}).get(k) or "").strip()
             if k == "heard_0_2s":
-                v1 = "" if (not audio_observed or _has_beyond_window_claim(v1_raw, window_sec=2.0)) else v1_raw
-                v2 = "" if (not audio_observed or _has_beyond_window_claim(v2_raw, window_sec=2.0)) else v2_raw
+                cleaned[k] = "" if (not audio_observed or _has_beyond_window_claim(v_raw, window_sec=2.0)) else v_raw
             else:
-                v1, _ = _verify_pk_free_text(v1_raw, window_sec=2.0, audio_policy=pol)
-                v2, _ = _verify_pk_free_text(v2_raw, window_sec=2.0, audio_policy=pol)
-            merged[k] = v1 if v1 else v2
-        return merged
+                v_ok, _ = _verify_pk_free_text(v_raw, window_sec=2.0, audio_policy=pol)
+                cleaned[k] = v_ok
+        return cleaned
 
-    card_a = _build_audience_card(
-        _merge_card_dicts(fwd["first_card"], rev["second_card"], audio_observed=has_audio_a),
-        audio_observed=has_audio_a,
-        audio_note="本次片段静音或无音轨，未听原声（仅看画面）。",
+    def _merge_clean_cards(primary: dict, secondary: dict) -> dict:
+        keys = ("seen_0_2s", "seen_0_1s", "seen_1_2s", "heard_0_2s", "felt_first_reaction", "behavior_who_stays", "behavior_who_leaves", "one_line_edit_tip")
+        return {k: (primary.get(k) or secondary.get(k) or "") for k in keys}
+
+    a_ab_clean = _clean_pass_card(fwd["first_card"], audio_observed=has_audio_a)
+    a_ba_clean = _clean_pass_card(rev["second_card"], audio_observed=has_audio_a)
+    b_ab_clean = _clean_pass_card(fwd["second_card"], audio_observed=has_audio_b)
+    b_ba_clean = _clean_pass_card(rev["first_card"], audio_observed=has_audio_b)
+
+    fv_2s = pk_fact_verify.reconcile_bidirectional_pk(
         window_sec=2.0,
+        id_a="A",
+        id_b="B",
+        card_a_ab=a_ab_clean,
+        card_a_ba=a_ba_clean,
+        card_b_ab=b_ab_clean,
+        card_b_ba=b_ba_clean,
+        diff_reason_ab=fwd["diff_reason"],
+        diff_reason_ba=rev["diff_reason"],
+        media_a=mp4_a,
+        media_b=mp4_b,
+        audio_probe_media_a=audio_probe_media_a,
+        audio_probe_media_b=audio_probe_media_b,
+        audio_observed_a=has_audio_a,
+        audio_observed_b=has_audio_b,
     )
-    card_b = _build_audience_card(
-        _merge_card_dicts(fwd["second_card"], rev["first_card"], audio_observed=has_audio_b),
-        audio_observed=has_audio_b,
-        audio_note="本次片段静音或无音轨，未听原声（仅看画面）。",
-        window_sec=2.0,
+
+    card_a = pk_fact_verify.apply_card_patch(
+        _build_audience_card(
+            _merge_clean_cards(a_ab_clean, a_ba_clean),
+            audio_observed=has_audio_a,
+            audio_note="本次片段静音或无音轨，未听原声（仅看画面）。",
+            window_sec=2.0,
+        ),
+        fv_2s["card_a_patch"],
+        fv_2s["sanitized_tip_a"],
+    )
+    card_b = pk_fact_verify.apply_card_patch(
+        _build_audience_card(
+            _merge_clean_cards(b_ab_clean, b_ba_clean),
+            audio_observed=has_audio_b,
+            audio_note="本次片段静音或无音轨，未听原声（仅看画面）。",
+            window_sec=2.0,
+        ),
+        fv_2s["card_b_patch"],
+        fv_2s["sanitized_tip_b"],
     )
     return {
         "model": model,
@@ -2028,6 +2318,7 @@ def call_gemini_pk_swapped_pair(
         "diff_reason_ba": rev["diff_reason"],
         "card_a": card_a,
         "card_b": card_b,
+        "fact_verification": fv_2s["fact_verification"],
         "gepa_criteria_used": norm_criteria,
     }
 
@@ -3914,6 +4205,143 @@ def slice_strict_5s_mp4(src_video: pathlib.Path, dst_mp4: pathlib.Path) -> dict:
     }
 
 
+def extract_native_audio_probe_wav(
+    src_video: pathlib.Path,
+    dst_wav: pathlib.Path,
+    *,
+    window_sec: float,
+) -> bytes | None:
+    """Extract an un-resampled, native-sample-rate mono PCM WAV of `[0, window_sec]` on the
+    exact shared video display timeline strictly for local zero-API `pk_fact_verify` probing.
+    Uses exact `Fraction` integer-sample AV offset alignment (ZERO deadband, ZERO resampling,
+    ZERO AAC re-encoding). NEVER uploaded to any cloud model and NEVER alters the model MP4!
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    ffprobe = shutil.which("ffprobe")
+    if not ffmpeg or not ffprobe:
+        return None
+    try:
+        src = pathlib.Path(src_video).resolve(strict=True)
+        opts = ("-protocol_whitelist", "file", "-format_whitelist", "mov,matroska,webm")
+        info = json.loads(subprocess.check_output(
+            [ffprobe, "-v", "error", *opts,
+             "-show_entries", "stream=index,codec_type,start_pts,time_base,start_time,sample_rate:stream_disposition=attached_pic",
+             "-of", "json", str(src)],
+            timeout=30,
+        ).decode("utf-8"))
+        streams = info.get("streams") or []
+        vids = [s for s in streams if s.get("codec_type") == "video" and not (s.get("disposition") or {}).get("attached_pic")]
+        auds = [s for s in streams if s.get("codec_type") == "audio"]
+        if len(vids) != 1 or not auds:
+            return None
+        v_st, a_st = vids[0], auds[0]
+        v_idx, a_idx = int(v_st["index"]), int(a_st["index"])
+
+        def _parse_tb(raw_tb: object) -> Fraction | None:
+            s_tb = str(raw_tb or "").strip()
+            if not s_tb or s_tb == "N/A":
+                return None
+            try:
+                if "/" in s_tb:
+                    n_s, d_s = s_tb.split("/", 1)
+                    d_i = int(d_s)
+                    return Fraction(int(n_s), d_i) if d_i > 0 else None
+                f_v = Fraction(s_tb)
+                return f_v if f_v > 0 else None
+            except (ValueError, ZeroDivisionError):
+                return None
+
+        def _first_pkt_pts(s_idx: int) -> int | None:
+            try:
+                pr = subprocess.check_output(
+                    [ffprobe, "-v", "error", *opts, "-select_streams", str(s_idx),
+                     "-read_intervals", "%+0.2", "-show_entries", "packet=pts", "-of", "json", str(src)],
+                    timeout=20,
+                ).decode("utf-8")
+                pkts = json.loads(pr).get("packets") or []
+                if pkts and pkts[0].get("pts") not in (None, "N/A", ""):
+                    return int(pkts[0]["pts"])
+            except Exception:
+                return None
+            return None
+
+        def _exact_start_frac(st: dict, s_idx: int) -> Fraction:
+            tb = _parse_tb(st.get("time_base"))
+            sp = st.get("start_pts")
+            st_f: Fraction | None = None
+            if sp not in (None, "N/A", "") and tb is not None:
+                try:
+                    st_f = Fraction(int(sp), 1) * tb
+                except (ValueError, TypeError):
+                    st_f = None
+            if st_f is None:
+                st_raw = st.get("start_time")
+                if st_raw not in (None, "N/A", ""):
+                    try:
+                        st_f = Fraction(str(st_raw).strip())
+                    except (ValueError, TypeError):
+                        st_f = Fraction(0)
+                else:
+                    st_f = Fraction(0)
+            # Only adopt positive packet PTS when container omitted/zeroed start_pts (never negative AAC priming!)
+            if st_f == 0 and tb is not None:
+                p0 = _first_pkt_pts(s_idx)
+                if p0 is not None and p0 > 0:
+                    st_f = Fraction(p0, 1) * tb
+            return st_f
+
+        v_start_frac = _exact_start_frac(v_st, v_idx)
+        a_start_frac = _exact_start_frac(a_st, a_idx)
+        delta_frac = a_start_frac - v_start_frac
+
+        sr_raw = a_st.get("sample_rate")
+        native_sr = int(Fraction(str(sr_raw).strip())) if sr_raw not in (None, "N/A", "") else 16000
+        if native_sr < 8000:
+            native_sr = 16000
+
+        # Exact integer-sample alignment on video display timeline (ZERO deadband, ZERO resampling!)
+        shift_samples = int(round(delta_frac * native_sr))
+        win_frac = Fraction(str(max(0.2, float(window_sec))))
+        win_prod = win_frac * native_sr
+        win_samples = (win_prod.numerator + win_prod.denominator - 1) // win_prod.denominator
+
+        if shift_samples >= win_samples:
+            aligned_pcm = b"\x00\x00" * win_samples
+        elif shift_samples >= 0:
+            need_raw = win_samples - shift_samples
+            raw_dur = (need_raw / float(native_sr)) + 0.5
+            raw_pcm = subprocess.check_output(
+                [ffmpeg, "-nostdin", "-v", "error", *opts, "-i", str(src),
+                 "-map", f"0:{a_idx}", "-vn", "-ac", "1",
+                 "-t", f"{raw_dur:.6f}", "-f", "s16le", "pipe:1"],
+                timeout=30,
+            )
+            even_len = len(raw_pcm) - (len(raw_pcm) % 2)
+            aligned_pcm = (b"\x00\x00" * shift_samples) + raw_pcm[: min(even_len, need_raw * 2)]
+        else:
+            skip_samples = -shift_samples
+            raw_dur = ((skip_samples + win_samples) / float(native_sr)) + 0.5
+            raw_pcm = subprocess.check_output(
+                [ffmpeg, "-nostdin", "-v", "error", *opts, "-i", str(src),
+                 "-map", f"0:{a_idx}", "-vn", "-ac", "1",
+                 "-t", f"{raw_dur:.6f}", "-f", "s16le", "pipe:1"],
+                timeout=30,
+            )
+            even_len = len(raw_pcm) - (len(raw_pcm) % 2)
+            start_b = min(even_len, skip_samples * 2)
+            end_b = min(even_len, (skip_samples + win_samples) * 2)
+            aligned_pcm = raw_pcm[start_b:end_b]
+
+        with wave.open(str(dst_wav), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(native_sr)
+            wf.writeframes(aligned_pcm)
+        return dst_wav.read_bytes()
+    except Exception:
+        return None
+
+
 def make_visual_strip_jpg(
     mp4_path: pathlib.Path,
     dst_jpg: pathlib.Path,
@@ -4054,14 +4482,16 @@ def _relabel_pk_ab(text: str, first_lbl: str, second_lbl: str) -> str:
     s = str(text or "").strip()
     if not s:
         return ""
+    masked, stash = pk_fact_verify.stash_visual_subtitle_quotes(s)
     def _rep(m: re.Match[str]) -> str:
         tok = m.group(0)
         return first_lbl if ("一" in tok or "1" in tok) else second_lbl
-    return re.sub(
+    relabeled = re.sub(
         r"(?:第一|第二|第1|第2)(?:条(?:视频|候选)?|个(?:视频|候选)|候选)|稿件?[一二12](?![秒帧镜幕步句次轮遍种点项])",
         _rep,
-        s,
+        masked,
     )
+    return pk_fact_verify.restore_visual_subtitle_quotes(relabeled, stash)
 
 
 def call_continuity_2_5s(
@@ -4225,6 +4655,10 @@ def call_pk_5s_swapped_pair(
     gepa_criteria: list[str] | None = None,
     timeout: float = 90.0,
     attempt_counter: list[int] | None = None,
+    probe_media_a: bytes | None = None,
+    probe_media_b: bytes | None = None,
+    audio_probe_media_a: bytes | None = None,
+    audio_probe_media_b: bytes | None = None,
 ) -> dict:
     """2-call strictly order-swapped (A->B and B->A) 0-5s dual-window PK (Gemini native or Doubao 10-frame strip)."""
     if not api_key or not api_key.strip():
@@ -4365,6 +4799,49 @@ def call_pk_5s_swapped_pair(
         fwd["second_payoff"], rev["first_payoff"],
     )
 
+    diff_ab_5s = _relabel_pk_ab(fwd["diff_reason"], "A 片", "B 片")
+    diff_ba_5s = _relabel_pk_ab(rev["diff_reason"], "B 片", "A 片")
+    use_strip_probe = (provider != "gemini") and (probe_media_a is None and probe_media_b is None)
+    fv_5s = pk_fact_verify.reconcile_bidirectional_pk(
+        window_sec=5.0,
+        id_a="A 片",
+        id_b="B 片",
+        card_a_ab={"summary": fwd["first_summary"], "one_line_edit_tip": fwd["first_edit_tip"]},
+        card_a_ba={"summary": rev["second_summary"], "one_line_edit_tip": rev["second_edit_tip"]},
+        card_b_ab={"summary": fwd["second_summary"], "one_line_edit_tip": fwd["second_edit_tip"]},
+        card_b_ba={"summary": rev["first_summary"], "one_line_edit_tip": rev["first_edit_tip"]},
+        diff_reason_ab=diff_ab_5s,
+        diff_reason_ba=diff_ba_5s,
+        media_a=(probe_media_a if probe_media_a is not None else m_a),
+        media_b=(probe_media_b if probe_media_b is not None else m_b),
+        audio_probe_media_a=audio_probe_media_a,
+        audio_probe_media_b=audio_probe_media_b,
+        audio_observed_a=audio_obs_a,
+        audio_observed_b=audio_obs_b,
+        strip_layout=("5x2" if use_strip_probe else "auto"),
+        strip_has_pad=use_strip_probe,
+    )
+    card_a_5s = pk_fact_verify.apply_card_patch(
+        {
+            "ad_alarm_0_2s": _avg_opt(fwd["first_ad_alarm"], rev["second_ad_alarm"]),
+            "payoff_2_5s": _avg_opt(fwd["first_payoff"], rev["second_payoff"]),
+            "summary": fwd["first_summary"] or rev["second_summary"],
+            "one_line_edit_tip": fwd["first_edit_tip"] or rev["second_edit_tip"],
+        },
+        fv_5s["card_a_patch"],
+        fv_5s["sanitized_tip_a"],
+    )
+    card_b_5s = pk_fact_verify.apply_card_patch(
+        {
+            "ad_alarm_0_2s": _avg_opt(fwd["second_ad_alarm"], rev["first_ad_alarm"]),
+            "payoff_2_5s": _avg_opt(fwd["second_payoff"], rev["first_payoff"]),
+            "summary": fwd["second_summary"] or rev["first_summary"],
+            "one_line_edit_tip": fwd["second_edit_tip"] or rev["first_edit_tip"],
+        },
+        fv_5s["card_b_patch"],
+        fv_5s["sanitized_tip_b"],
+    )
+
     return {
         "schema": "shine-pk-5s-swapped-v1",
         "model": model,
@@ -4375,21 +4852,12 @@ def call_pk_5s_swapped_pair(
         "outbound_calls": 2,
         "p_a_when_first": fwd["p_first_better"],
         "p_b_when_first": rev["p_first_better"],
-        "diff_reason_ab": _relabel_pk_ab(fwd["diff_reason"], "A 片", "B 片"),
-        "diff_reason_ba": _relabel_pk_ab(rev["diff_reason"], "B 片", "A 片"),
+        "diff_reason_ab": diff_ab_5s,
+        "diff_reason_ba": diff_ba_5s,
         "scores_incomplete": any(x is None for x in all_scores),
-        "card_a": {
-            "ad_alarm_0_2s": _avg_opt(fwd["first_ad_alarm"], rev["second_ad_alarm"]),
-            "payoff_2_5s": _avg_opt(fwd["first_payoff"], rev["second_payoff"]),
-            "summary": fwd["first_summary"] or rev["second_summary"],
-            "one_line_edit_tip": fwd["first_edit_tip"] or rev["second_edit_tip"],
-        },
-        "card_b": {
-            "ad_alarm_0_2s": _avg_opt(fwd["second_ad_alarm"], rev["first_ad_alarm"]),
-            "payoff_2_5s": _avg_opt(fwd["second_payoff"], rev["first_payoff"]),
-            "summary": fwd["second_summary"] or rev["first_summary"],
-            "one_line_edit_tip": fwd["second_edit_tip"] or rev["first_edit_tip"],
-        },
+        "card_a": card_a_5s,
+        "card_b": card_b_5s,
+        "fact_verification": fv_5s["fact_verification"],
         "gepa_criteria_used": norm_criteria,
     }
 

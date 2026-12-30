@@ -31,8 +31,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-latest]
+        suite: [core, fact-verify-1, fact-verify-2, fact-verify-3, fact-verify-4]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -48,24 +49,37 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           python3 --version
+          node --version || true
           ffmpeg -version | head -n 1
       - name: Log toolchain versions (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           python --version
+          if (Get-Command node -ErrorAction SilentlyContinue) { node --version }
           (ffmpeg -version | Select-Object -First 1)
       - name: Run offline verification (Unix)
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && matrix.suite == 'core'
         run: python3 -B -S -X utf8 skills/opening-2s/scripts/verify_offline.py
       - name: Run offline verification (Windows)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && matrix.suite == 'core'
         shell: pwsh
         run: python -B -S -X utf8 skills/opening-2s/scripts/verify_offline.py
-      - name: Run unit tests (Unix)
-        if: runner.os != 'Windows'
-        run: python3 -B -S -X utf8 -m unittest discover -s tests -v
-      - name: Run unit tests (Windows)
-        if: runner.os == 'Windows'
+      - name: Run core unit tests (Unix)
+        if: runner.os != 'Windows' && matrix.suite == 'core'
+        run: python3 -B -S -X utf8 -c "import pathlib, sys, unittest; mods = ['tests.' + p.stem for p in sorted(pathlib.Path('tests').glob('test_*.py')) if p.stem != 'test_v221_bidirectional_fact_verify']; suite = unittest.defaultTestLoader.loadTestsFromNames(mods); sys.exit(0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1)"
+      - name: Run core unit tests (Windows)
+        if: runner.os == 'Windows' && matrix.suite == 'core'
         shell: pwsh
-        run: python -B -S -X utf8 -m unittest discover -s tests -v
+        run: python -B -S -X utf8 -c "import pathlib, sys, unittest; mods = ['tests.' + p.stem for p in sorted(pathlib.Path('tests').glob('test_*.py')) if p.stem != 'test_v221_bidirectional_fact_verify']; suite = unittest.defaultTestLoader.loadTestsFromNames(mods); sys.exit(0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1)"
+      - name: Run v2.2.1 fact-verify shard (Unix)
+        if: runner.os != 'Windows' && startsWith(matrix.suite, 'fact-verify-')
+        env:
+          SHARD_NAME: ${{ matrix.suite }}
+        run: python3 -B -S -X utf8 -c "import os, sys, unittest, tests.test_v221_bidirectional_fact_verify as m; idx = int(os.environ['SHARD_NAME'].rsplit('-', 1)[1]) - 1; f = lambda s: [y for x in s for y in (f(x) if isinstance(x, unittest.TestSuite) else [x])]; ts = f(unittest.defaultTestLoader.loadTestsFromModule(m))[idx::4]; sys.exit(0 if unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(ts)).wasSuccessful() else 1)"
+      - name: Run v2.2.1 fact-verify shard (Windows)
+        if: runner.os == 'Windows' && startsWith(matrix.suite, 'fact-verify-')
+        shell: pwsh
+        env:
+          SHARD_NAME: ${{ matrix.suite }}
+        run: python -B -S -X utf8 -c "import os, sys, unittest, tests.test_v221_bidirectional_fact_verify as m; idx = int(os.environ['SHARD_NAME'].rsplit('-', 1)[1]) - 1; f = lambda s: [y for x in s for y in (f(x) if isinstance(x, unittest.TestSuite) else [x])]; ts = f(unittest.defaultTestLoader.loadTestsFromModule(m))[idx::4]; sys.exit(0 if unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(ts)).wasSuccessful() else 1)"

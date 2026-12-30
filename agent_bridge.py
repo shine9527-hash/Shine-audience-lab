@@ -14,6 +14,8 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import shutil
+import subprocess
 import sys
 from typing import Any
 
@@ -21,7 +23,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from personal import jev_xray, loop_memory, mm_engine  # noqa: E402
+from personal import jev_xray, loop_memory, mm_engine, pk_fact_verify  # noqa: E402
 
 BRIDGE_SCHEMA = "shine-agent-bridge-v1"
 DEFAULT_TIER = "tier3_agent_native"
@@ -103,6 +105,34 @@ def slice_video_for_agent(src_video: pathlib.Path, out_dir: pathlib.Path) -> dic
     meta_5s = mm_engine.slice_strict_5s_mp4(src, clip_5s)
     has_aud_2s = bool(meta_2s.get("has_audio"))
     has_aud_5s = bool(meta_5s.get("has_audio"))
+    probe_audio_2s = out / "probe_audio_2s.wav"
+    audio_probe_2s_path = ""
+    audio_probe_2s_status = "no_audio"
+    if has_aud_2s:
+        try:
+            ap2 = mm_engine.extract_native_audio_probe_wav(src, probe_audio_2s, window_sec=2.0)
+        except Exception:
+            ap2 = None
+        if ap2 and probe_audio_2s.is_file():
+            audio_probe_2s_path = str(probe_audio_2s)
+            audio_probe_2s_status = "ok"
+        else:
+            probe_audio_2s.unlink(missing_ok=True)
+            audio_probe_2s_status = "unavailable"
+    probe_audio_5s = out / "probe_audio_5s.wav"
+    audio_probe_5s_path = ""
+    audio_probe_5s_status = "no_audio"
+    if has_aud_5s:
+        try:
+            ap5 = mm_engine.extract_native_audio_probe_wav(src, probe_audio_5s, window_sec=5.0)
+        except Exception:
+            ap5 = None
+        if ap5 and probe_audio_5s.is_file():
+            audio_probe_5s_path = str(probe_audio_5s)
+            audio_probe_5s_status = "ok"
+        else:
+            probe_audio_5s.unlink(missing_ok=True)
+            audio_probe_5s_status = "unavailable"
     sha_2s = str(meta_2s["sha256"])
     sha_5s = str(meta_5s["sha256"])
     manifest = {
@@ -120,6 +150,10 @@ def slice_video_for_agent(src_video: pathlib.Path, out_dir: pathlib.Path) -> dic
         "duration_5s": round(float(meta_5s.get("duration_s") or 0.0), 3),
         "clip_2s_path": str(clip_2s),
         "clip_5s_path": str(clip_5s),
+        "audio_probe_2s_path": audio_probe_2s_path,
+        "audio_probe_2s_status": audio_probe_2s_status,
+        "audio_probe_5s_path": audio_probe_5s_path,
+        "audio_probe_5s_status": audio_probe_5s_status,
         "prompt_2s": build_agent_prompt_2s(has_aud_2s),
         "prompt_5s": build_agent_prompt_5s(has_aud_5s),
     }
@@ -440,17 +474,20 @@ def combine_agent_pk_5s(
         if not isinstance(data, dict):
             raise ValueError("PK 单轮评估必须是 JSON 对象。")
         p_first = mm_engine._check_finite_number(data.get("p_first_better"), "p_first_better", 0.0, 1.0)
-        reason = str(data.get("diff_reason") or "").strip()[:160]
-        if mm_engine._has_forbidden_pred_pct(reason):
+        reason_raw = str(data.get("diff_reason") or "").strip()[:160]
+        if mm_engine._has_forbidden_pred_pct(reason_raw):
             raise ValueError("PK diff_reason 包含未验证百分比预测，已拦截。")
-        if ((not aud1 and not aud2) or (aud1 != aud2)) and mm_engine._has_ungrounded_audio_claim(reason):
-            reason = ""
+        audio_pol = "none" if (not aud1 and not aud2) else ("mixed" if (aud1 != aud2) else "both")
+        reason, _ = mm_engine._verify_pk_free_text(reason_raw, window_sec=5.0, audio_policy=audio_pol)
 
         def _f(k: str, aud: bool, lim: int = 120) -> str:
             s = str(data.get(k) or "").strip()[:lim]
             if mm_engine._has_forbidden_pred_pct(s):
                 raise ValueError(f"PK 字段 {k} 包含未验证百分比预测，已拦截。")
-            return "" if (not aud and mm_engine._has_ungrounded_audio_claim(s)) else s
+            clean_s, _ = mm_engine._verify_pk_free_text(
+                s, window_sec=5.0, audio_policy=("both" if aud else "none")
+            )
+            return clean_s
 
         def _opt(k: str) -> float | None:
             v = data.get(k)
@@ -488,6 +525,95 @@ def combine_agent_pk_5s(
         min_margin=mm_engine.OFFICIAL_PK_MIN_MARGIN,
         window_label="前 5 秒",
     )
+    diff_ab = mm_engine._relabel_pk_ab(fwd["diff_reason"], a_id, b_id)
+    diff_ba = mm_engine._relabel_pk_ab(rev["diff_reason"], b_id, a_id)
+    clip_a_raw = str(a_manifest.get("clip_5s_path") or "").strip()
+    clip_b_raw = str(b_manifest.get("clip_5s_path") or "").strip()
+    media_a = clip_a_raw if (clip_a_raw and pathlib.Path(clip_a_raw).is_file()) else None
+    media_b = clip_b_raw if (clip_b_raw and pathlib.Path(clip_b_raw).is_file()) else None
+
+    def _probe_audio_codec(media_path: str | None) -> str:
+        if not media_path:
+            return ""
+        ffprobe = shutil.which("ffprobe")
+        if not ffprobe:
+            return ""
+        try:
+            r = subprocess.run(
+                [ffprobe, "-v", "error", "-select_streams", "a:0",
+                 "-show_entries", "stream=codec_name", "-of", "default=nw=1:nk=1", media_path],
+                capture_output=True, text=True, encoding="utf-8", timeout=15,
+            )
+            if r.returncode != 0:
+                return ""
+            return (r.stdout or "").strip().lower()
+        except Exception:
+            return ""
+
+    def _resolve_audio_probe_5s(man: dict[str, Any], media_path: str | None, aud_obs: bool) -> str | None:
+        if not aud_obs:
+            return None
+        ap_path = str(man.get("audio_probe_5s_path") or "").strip()
+        ap_status = str(man.get("audio_probe_5s_status") or "").strip().lower()
+        if ap_path and ap_status != "unavailable" and pathlib.Path(ap_path).is_file():
+            return ap_path
+        if (
+            ap_status == "unavailable"
+            or bool(ap_path)
+            or str(man.get("schema") or "").strip() == "shine-agent-slice-manifest-v1"
+        ):
+            return pk_fact_verify.NATIVE_AUDIO_PROBE_FAILED
+        # Legacy/ad-hoc manifest without native probe metadata: allow direct lossless PCM/FLAC/ALAC media
+        # ONLY when ffprobe explicitly confirms a lossless codec; fail closed on unknown/failed probe or lossy AAC!
+        if not media_path:
+            return None
+        codec = _probe_audio_codec(media_path)
+        if codec.startswith("pcm_") or codec in ("flac", "alac"):
+            return None
+        return pk_fact_verify.NATIVE_AUDIO_PROBE_FAILED
+
+    audio_probe_a = _resolve_audio_probe_5s(a_manifest, media_a, aud_a)
+    audio_probe_b = _resolve_audio_probe_5s(b_manifest, media_b, aud_b)
+
+    fv_res = pk_fact_verify.reconcile_bidirectional_pk(
+        window_sec=5.0,
+        id_a=a_id,
+        id_b=b_id,
+        card_a_ab={"summary": fwd["first_summary"], "one_line_edit_tip": fwd["first_edit_tip"]},
+        card_a_ba={"summary": rev["second_summary"], "one_line_edit_tip": rev["second_edit_tip"]},
+        card_b_ab={"summary": fwd["second_summary"], "one_line_edit_tip": fwd["second_edit_tip"]},
+        card_b_ba={"summary": rev["first_summary"], "one_line_edit_tip": rev["first_edit_tip"]},
+        diff_reason_ab=diff_ab,
+        diff_reason_ba=diff_ba,
+        combined=comb,
+        media_a=media_a,
+        media_b=media_b,
+        audio_probe_media_a=audio_probe_a,
+        audio_probe_media_b=audio_probe_b,
+        audio_observed_a=aud_a,
+        audio_observed_b=aud_b,
+    )
+    comb_final = fv_res["combined"] if isinstance(fv_res.get("combined"), dict) else comb
+    card_a = pk_fact_verify.apply_card_patch(
+        {
+            "ad_alarm_0_2s": _avg(fwd["first_ad_alarm"], rev["second_ad_alarm"]),
+            "payoff_2_5s": _avg(fwd["first_payoff"], rev["second_payoff"]),
+            "summary": fwd["first_summary"] or rev["second_summary"],
+            "one_line_edit_tip": fwd["first_edit_tip"] or rev["second_edit_tip"],
+        },
+        fv_res["card_a_patch"],
+        fv_res["sanitized_tip_a"],
+    )
+    card_b = pk_fact_verify.apply_card_patch(
+        {
+            "ad_alarm_0_2s": _avg(fwd["second_ad_alarm"], rev["first_ad_alarm"]),
+            "payoff_2_5s": _avg(fwd["second_payoff"], rev["first_payoff"]),
+            "summary": fwd["second_summary"] or rev["first_summary"],
+            "one_line_edit_tip": fwd["second_edit_tip"] or rev["first_edit_tip"],
+        },
+        fv_res["card_b_patch"],
+        fv_res["sanitized_tip_b"],
+    )
     return {
         "schema": "shine-pk-5s-swapped-v1",
         "bridge_schema": BRIDGE_SCHEMA,
@@ -499,21 +625,13 @@ def combine_agent_pk_5s(
         "audio_observed_b": aud_b,
         "p_a_when_first": fwd["p_first_better"],
         "p_b_when_first": rev["p_first_better"],
-        "diff_reason_ab": mm_engine._relabel_pk_ab(fwd["diff_reason"], a_id, b_id),
-        "diff_reason_ba": mm_engine._relabel_pk_ab(rev["diff_reason"], b_id, a_id),
-        "card_a": {
-            "ad_alarm_0_2s": _avg(fwd["first_ad_alarm"], rev["second_ad_alarm"]),
-            "payoff_2_5s": _avg(fwd["first_payoff"], rev["second_payoff"]),
-            "summary": fwd["first_summary"] or rev["second_summary"],
-            "one_line_edit_tip": fwd["first_edit_tip"] or rev["second_edit_tip"],
-        },
-        "card_b": {
-            "ad_alarm_0_2s": _avg(fwd["second_ad_alarm"], rev["first_ad_alarm"]),
-            "payoff_2_5s": _avg(fwd["second_payoff"], rev["first_payoff"]),
-            "summary": fwd["second_summary"] or rev["first_summary"],
-            "one_line_edit_tip": fwd["second_edit_tip"] or rev["first_edit_tip"],
-        },
-        "combined": comb,
+        "diff_reason_ab": diff_ab,
+        "diff_reason_ba": diff_ba,
+        "card_a": card_a,
+        "card_b": card_b,
+        "combined": comb_final,
+        "official_recommendation": bool(comb_final.get("verdict") == "decided"),
+        "fact_verification": fv_res["fact_verification"],
         "outbound_rest_api_calls": 0,
     }
 

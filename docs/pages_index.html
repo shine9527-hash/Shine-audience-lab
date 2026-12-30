@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shine · Audience Lab v2.2.0 — 让短视频流量，不再只靠运气（百席放映厅真值沙盘 · 本地 MCP Server）</title>
-<meta name="description" content="Shine-audience-lab v2.2.0：发前标出观众会在哪一秒划走，只改那一处。免 API Key 体验百席放映厅真值回放沙盘与 10 秒开头脚本沙盒，支持本地零依赖 MCP Server 一行接入 Claude Code / Cursor / Codex，完整逐秒曲线在本机运行。">
+<title>Shine · Audience Lab v2.2.1 — 让短视频流量，不再只靠运气（百席放映厅真值沙盘 · 本地 MCP Server）</title>
+<meta name="description" content="Shine-audience-lab v2.2.1：发前标出观众会在哪一秒划走，只改那一处。免 API Key 体验百席放映厅真值回放沙盘与 10 秒开头脚本沙盒，支持本地零依赖 MCP Server 一行接入 Claude Code / Cursor / Codex，完整逐秒曲线在本机运行。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Shine · Audience Lab — Take the guesswork out of short-video retention">
 <meta property="og:description" content="Spot which second viewers swipe away before you post, and fix only that moment. Test an opening script in 10s here; run full video X-Ray locally.">
@@ -1256,7 +1256,7 @@
           </svg>
         </span>
         <span>Shine</span>
-        <span class="ver-badge">v2.2.0</span>
+        <span class="ver-badge">v2.2.1</span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
         <a href="#theater-sandbox" data-i18n="nav.theater">百席沙盘</a>
@@ -1281,7 +1281,7 @@
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <div class="hero-kicker" data-i18n-html="hero.kicker"><strong>v2.2.0 正式开源</strong> · 免 Key 百席真值沙盘 · 本地 MCP Server · MIT</div>
+          <div class="hero-kicker" data-i18n-html="hero.kicker"><strong>v2.2.1 正式开源</strong> · 免 Key 百席真值沙盘 · 本地 MCP Server · MIT</div>
           <h1 data-i18n-html="hero.h1">让短视频流量，<br>不再只靠运气</h1>
           <p class="hero-sub" data-i18n="hero.sub">发前标出观众会在哪一秒划走，只改那一处。免 API Key 体验 100 席真值放映厅与 10 秒开头沙盒，完整逐秒 X 光与 MCP Server 在本机运行。</p>
           <div class="cta-row">
@@ -1561,7 +1561,7 @@
     <section class="section" id="modules">
       <div class="container">
         <div class="section-head">
-          <div class="section-kicker">v2.2.0</div>
+          <div class="section-kicker">v2.2.1</div>
           <h2 data-i18n="mod.h2">四个界面，按创作顺序看</h2>
           <p class="section-desc" data-i18n="mod.desc">点曲线回看原片、开头 PK、改镜单、24–25h 复盘。完整能力在本机运行。</p>
         </div>
@@ -1970,7 +1970,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
       </div>
       <div class="footer-bottom">
         <div data-i18n-html="hon.foot">
-          <strong>Shine · Audience Lab v2.2.0</strong> · MIT Open Source ·
+          <strong>Shine · Audience Lab v2.2.1</strong> · MIT Open Source ·
           <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>
         </div>
         <div class="footer-links">
@@ -2002,14 +2002,14 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
 
   /* ---------- Bilingual Dictionary (EN; ZH preserved automatically from DOM) ---------- */
   var I18N_EN = {
-    'meta.title': 'Shine · Audience Lab v2.2.0 — Take the guesswork out of short-video retention',
-    'meta.desc': 'Shine-audience-lab v2.2.0: spot which second viewers swipe away before you post, and fix only that moment. Try the zero-key 100-Seat Truth Replay Sandbox and 10s script check here; run full video X-Ray & local MCP Server locally.',
+    'meta.title': 'Shine · Audience Lab v2.2.1 — Take the guesswork out of short-video retention',
+    'meta.desc': 'Shine-audience-lab v2.2.1: spot which second viewers swipe away before you post, and fix only that moment. Try the zero-key 100-Seat Truth Replay Sandbox and 10s script check here; run full video X-Ray & local MCP Server locally.',
     'nav.langZh': 'ZH',
     'nav.theater': '100-Seat Replay',
     'nav.sandbox': '10s Script',
     'nav.modules': 'Product',
     'nav.quickstart': 'Local setup',
-    'hero.kicker': '<strong>v2.2.0 Open-Source</strong> · Zero-Key 100-Seat Replay · Local MCP Server · MIT',
+    'hero.kicker': '<strong>v2.2.1 Open-Source</strong> · Zero-Key 100-Seat Replay · Local MCP Server · MIT',
     'hero.h1': 'Take the guesswork out of short-video retention.',
     'hero.sub': 'Spot which second viewers swipe away before you post, and fix only that moment. Explore the zero-key 100-Seat Truth Replay and 10s script sandbox here; run full-video X-Ray & local MCP Server on your machine.',
     'hero.cta1': 'Explore 100-Seat Replay (10s)',
@@ -2211,7 +2211,7 @@ python3 -B -X utf8 room.py --port 8800 --db shine-local.sqlite</pre>
     'hon.b2p': 'AI simulation is not a viewer interview. The curve is a relative trend; review demos use synthetic cohorts.',
     'hon.b3h': 'Reproducible',
     'hon.b3p': 'The repo ships offline checks via <code>verify_offline.py</code> and documented capability bounds.',
-    'hon.foot': '<strong>Shine · Audience Lab v2.2.0</strong> · MIT Open Source · <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>'
+    'hon.foot': '<strong>Shine · Audience Lab v2.2.1</strong> · MIT Open Source · <a href="mailto:ts2011nirvana@gmail.com">ts2011nirvana@gmail.com</a>'
   };
 
   var UI_STR = {

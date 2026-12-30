@@ -10,7 +10,7 @@
 **Stress-test every opening against physically cut, spoiler-free audience simulation, patch only the drop-off second, and calibrate locally with real 24-hour retention.**
 
 <p>
-  <a href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest"><img src="https://img.shields.io/badge/release-v2.2.0-6366f1?style=flat-square" alt="v2.2.0" /></a>
+  <a href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest"><img src="https://img.shields.io/badge/release-v2.2.1-6366f1?style=flat-square" alt="v2.2.1" /></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/Python%203.11%2B-Zero%20pip%20install-2ea44f?style=flat-square" alt="Zero pip install" /></a>
   <a href="https://github.com/shine9527-hash/Shine-audience-lab/actions/workflows/tests.yml"><img src="https://github.com/shine9527-hash/Shine-audience-lab/actions/workflows/tests.yml/badge.svg" alt="CI: local checks" /></a>
   <a href="https://shinefun.xyz/?lang=en#theater-sandbox"><img src="https://img.shields.io/badge/100--Seat%20Truth%20Replay-shinefun.xyz%20(EN%2FZH)-0A66C2?style=flat-square" alt="100-Seat Truth Replay" /></a>

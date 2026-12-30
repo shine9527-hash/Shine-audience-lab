@@ -1,7 +1,8 @@
-# v2.2.0 创作者版能力边界
+# v2.2.1 创作者版能力边界
 
 | 操作 | 实际用到的信息 | 如何理解结果 |
 | --- | --- | --- |
+| 开头 PK 零费用双向事实复核（`v2.2.1` · `personal/pk_fact_verify.py` + `personal/mm_engine.py` + `personal/web.py` + `agent_bridge.py` + `room.html`） | 对 0–2s / 0–5s 正反双序 PK 的原始观察，在本机用 FFmpeg 逐帧像素亮度与原始音轨波形执行局部物理核查；**0 额外云端 API 请求**，发往模型的原始请求逐字节不变 | 完整保留双序原始观察，不再吞掉单边抓到的真实缺陷；若正反序在关键可见/可听事实上冲突，先暂停相关改镜建议，仅当核心选片依据受损时降级选片结论并提示人工回看；无法解码或无物理核验能力时诚实标示未核验，不冒充核验通过，不污染 24–25h 正式账本 |
 | 免 API Key 百席放映厅真值回放沙盘（`v2.2.0` · `docs/pages_index.html`） | 纯浏览器静态展示本号 2 组历史实发作品（`EP01 成熟流量窗` vs `EP04 T+5h11m 截断快照`、`偏爱` vs `焦虑`）的抖音后台实测留存 CSV 与零记忆盲看典型视角；**0 安装、0 API Key、0 网络上传** | 默认进入**真正无剧透盲看态**（揭晓前统一遮罩 96 个普通示意席与留存总数、完全与实发曲线解耦，仅开放 4 席独立零记忆盲看实录）；`0.1s` 精度时间轴与快捷键严格同步；点击揭晓或切换「历史真值复盘」后按对应秒点实测留存曲线亮灭 100 席，并按当前案例动态切换证据来源、采集窗口、插值点图例与脚注（不将早窗称“最终”，不作跨窗终局播放归因，不补造案例 2 未披露小时窗；`390×844` 手机端全列防裁切、英文整页零汉字） |
 | 本地优先零依赖 `MCP Server` 与只读 `channel-audience-context.md`（`v2.2.0` · `mcp_server.py` + `skills/shine-mcp/SKILL.md`） | 仅读取用户显式授权的 `--allowed-root` 白名单目录内视频与本地 SQLite / 个人账本；离线协议与查账纯 Python 标准库（部分 Gemini 实调需可选 `google-genai` SDK）；默认 0 外部网络请求，仅 `xray_full_video` 提供 `dry_run`（按原始有限秒值先校验 `>=0.8s`、`5s` 范围 `<=5.0s` 与 `<=duration_s-0.15s` 再处理精度并复检），`eval_opening_2s`/`compare_ab` 实调均需显式双确认 `allow_external_api=true` + `confirm_outbound=true` | 供 Claude Code / Cursor / Codex / Antigravity 直接调用 `eval_opening_2s`、`xray_full_video`、`compare_ab`、`query_account_ledger` 与 `export_channel_context`；JSON-RPC `tools/call` 仅在省略 `arguments` 时默认 `{}`，对显式 `"arguments": null` 返回 `-32602`；跨源账本按统一解码内容指纹 `opening_content_id_v1` 去重（官方 SQLite 优先；未关联旧版个人记录分库列示、绝不虚跨 5 条门槛），永远 0 费用且绝不修改 24–25h 正式账本，绝不回传 API Key 或私有笔记 |
 | 逐秒 X 光曲线直连原片回看（`v2.1.0` · `room.html`） | 仅在本机浏览器对用户已选本地原片执行 `<video>` 定位播放（支持鼠标点击、手机触屏与键盘确认，目标检查点提前 `0.5s` 起播）；**0 额外云端请求**，独立管理全长复看状态，退出即恢复 2 秒 / 5 秒切片上限 | 帮助你亲眼核对 AI 标出的风险检查点是否真实成立；明确区分「AI 风险检查点」与「平台后台真实留存掉点」；默认选中、悬停或键盘移动焦点绝不误触发跳播；示例 X 光严格与本地已选原片隔离 |

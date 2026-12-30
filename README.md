@@ -10,7 +10,7 @@
 **在按下发布键之前，用物理截断的真实观众视角看出哪一秒容易划走、只改那一处，再用 24 小时实盘留存持续校准你的专属观众先验。**
 
 <p>
-  <a href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest"><img src="https://img.shields.io/badge/release-v2.2.0-6366f1?style=flat-square" alt="v2.2.0" /></a>
+  <a href="https://github.com/shine9527-hash/Shine-audience-lab/releases/latest"><img src="https://img.shields.io/badge/release-v2.2.1-6366f1?style=flat-square" alt="v2.2.1" /></a>
   <a href="#快速开始"><img src="https://img.shields.io/badge/Python%203.11%2B-Zero%20pip%20install-2ea44f?style=flat-square" alt="Zero pip install" /></a>
   <a href="https://github.com/shine9527-hash/Shine-audience-lab/actions/workflows/tests.yml"><img src="https://github.com/shine9527-hash/Shine-audience-lab/actions/workflows/tests.yml/badge.svg" alt="CI: local checks" /></a>
   <a href="https://shinefun.xyz/#theater-sandbox"><img src="https://img.shields.io/badge/%E7%99%BE%E5%B8%AD%E7%9C%9F%E5%80%BC%E6%94%BE%E6%98%A0%E5%8E%85-shinefun.xyz%20(%E4%B8%AD%2FEN)-0A66C2?style=flat-square" alt="100-Seat Truth Replay" /></a>
