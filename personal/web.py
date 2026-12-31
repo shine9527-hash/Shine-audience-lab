@@ -3845,7 +3845,9 @@ def handle(h, route: str, n: int, get):
                 winning["call_status"] = "ok"
                 winning["attempted_requests"] = calls_executed
                 winning["may_have_billed"] = calls_executed > 0
-                return h.send(winning)
+                # Send only after finally releases the inflight lease. HTTP writes
+                # are unbuffered, so returning h.send() here lets the client see
+                # completion while .shine_data_write.lock is still open.
             except _HttpError:
                 raise
             except Exception as exc:
@@ -3896,6 +3898,7 @@ def handle(h, route: str, n: int, get):
                 with lock:
                     _state(h).setdefault("pk_inflight", {}).pop(inflight_key, None)
                     my_ev.set()
+            return h.send(winning)
         if route == "/personal/loop/import-reference":
             # Codex R102 next-layer bridge: import historical videos as strictly isolated reference memory!
             body = _read_json(h, n, limit=1048576)

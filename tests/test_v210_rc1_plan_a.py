@@ -92,7 +92,13 @@ class _LocalRoomHarness:
 
         socket.getfqdn = _blocked_getfqdn
         try:
-            return room.HTTPServer(("127.0.0.1", 0), room.Room)
+            srv = room.HTTPServer(("127.0.0.1", 0), room.Room)
+            # Join request threads on close so TemporaryDirectory cleanup cannot
+            # race a handler that still holds personal_data/.shine_data_write.lock.
+            # ThreadingHTTPServer defaults to daemon threads, which server_close()
+            # does not wait for.
+            srv.daemon_threads = False
+            return srv
         finally:
             socket.getfqdn = orig_getfqdn
 
@@ -140,6 +146,16 @@ class _LocalRoomHarness:
                 return err.code, json.loads(txt)
             except Exception:
                 return err.code, {"error": txt}
+
+
+def _assert_write_lock_released(data_dir: pathlib.Path) -> None:
+    """HTTP completion must release the cross-process lock before temp-dir cleanup.
+
+    Windows refuses to delete a file that is still open (WinError 32). A zero
+    timeout fails if the handler still holds `.shine_data_write.lock`.
+    """
+    with loop_memory.data_write_lock(data_dir, timeout=0.0):
+        pass
 
 
 def _fake_gemini_pk_resp(p_first: float = 0.72, diff_reason: str = "第一条主画面更清晰", audio_hallucination: bool = False) -> dict:
@@ -248,6 +264,7 @@ class TestV210RC1PlanAAdversarial(unittest.TestCase):
                         self.assertEqual(res["outbound_calls"], 2)
                         self.assertTrue(res["human_prior_summary"]["blind_qualified"])
                         self.assertEqual(res["human_prior_summary"]["choice_in_current_order"], chosen_prior)
+                        _assert_write_lock_released(h.data_dir)
                 finally:
                     h.close()
 
@@ -839,6 +856,7 @@ class TestV210RC1PlanAAdversarial(unittest.TestCase):
                         "consent": "pk-two-clips", "preview_token": pv["preview_token"], "human_prior": "A",
                     })
                     self.assertEqual(st, 200)
+                _assert_write_lock_released(h.data_dir)
                 # Inspect raw SQLite bytes for leaked secrets, filenames, or local paths
                 raw_db = pk_prior.store_path(h.data_dir).read_bytes()
                 for forbidden in (b"SUPER_SECRET_KEY_XYZ", b"a.mp4", b"b.mp4", b"C:\\Users", b"/Users/"):

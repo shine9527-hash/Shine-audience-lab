@@ -3290,7 +3290,7 @@ class TestV221BidirectionalFactVerify(unittest.TestCase):
 
     def test_rc7_p1_02_bingwei_tip_split_and_fail_closed_pause_node_dom(self):
         """P1-RC6-02: '保持产品并未出现的开场' & '保持产品并未露出后删掉黑屏' protect '并未' and fail closed so unverified absence tips NEVER enter Node active advice."""
-        from tests.test_v210_rc1_plan_a import _LocalRoomHarness
+        from tests.test_v210_rc1_plan_a import _LocalRoomHarness, _assert_write_lock_released
         import os
 
         self.assertEqual(fv._split_tip_clauses("保持产品并未出现的开场"), ["保持产品并未出现的开场"])
@@ -3331,6 +3331,7 @@ class TestV221BidirectionalFactVerify(unittest.TestCase):
                              mock.patch.object(mm_engine, "_http_post_json", side_effect=_stub_t):
                             _, pv = h.post("/personal/pk/compare", {"stage_a": sa["stage_id"], "stage_b": sb["stage_id"], "account_scope": "default", "track": "talk", "min_margin": 0.03})
                             _, r = h.post("/personal/pk/compare", {"stage_a": sa["stage_id"], "stage_b": sb["stage_id"], "account_scope": "default", "track": "talk", "min_margin": 0.03, "consent": "pk-two-clips", "preview_token": pv["preview_token"]})
+                            _assert_write_lock_released(h.data_dir)
                             self.assertEqual(r["verdict"], "decided_needs_fact_review")
                             self.assertFalse(r["official_recommendation"])
                             cb = r["side_by_side_cards"]["B"]
